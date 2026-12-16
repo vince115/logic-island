@@ -1,0 +1,3292 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`cicd12-checkout: the same log viewer as before the totals 1`] = `
+"<fieldset class="loadingGate" role="none" disabled="" data-hydration-gate="">
+<div class="example" data-devops-explorer="logs">
+<h3>結帳的五分鐘：三個服務、37 筆紀錄</h3>
+<p class="muted">Lantern Tea 某天早上 10:00 起五分鐘的結帳日誌（示意資料）：閘道、訂單與付款服務的 37 筆結構化紀錄，其中兩次結帳因卡片服務逾時而失敗；另有四行程式直接印出的原始行。</p>
+<p class="illustrative">示意資料：由課程撰寫或以固定的種子產生的教學日誌，不是任何真實服務或日誌產品的資料；篩選、分組與遮蔽的規則是本課程自己的模型。</p>
+<p class="facts">37 筆紀錄，從 0:12 到 2:21（時間是從開始算起的分:秒）；服務：gateway、orders、payments；等級：除錯 1、資訊 28、警告 2、錯誤 6。</p>
+<p class="subhead">篩選</p>
+<div class="controls">
+<label for="_R_0_-service">服務</label>
+<select id="_R_0_-service" class="select">
+<option value="" selected="">全部的服務</option>
+<option value="gateway">gateway</option>
+<option value="orders">orders</option>
+<option value="payments">payments</option>
+</select>
+<label for="_R_0_-level">最低等級</label>
+<select id="_R_0_-level" class="select">
+<option value="" selected="">全部的等級</option>
+<option value="info">資訊（info）以上</option>
+<option value="warn">警告（warn）以上</option>
+<option value="error">錯誤（error）以上</option>
+</select>
+<label for="_R_0_-field">欄位</label>
+<select id="_R_0_-field" class="select">
+<option value="" selected="">（不依欄位篩選）</option>
+<option value="request_id">request_id</option>
+<option value="user_id">user_id</option>
+<option value="path">path</option>
+<option value="order_id">order_id</option>
+<option value="status">status</option>
+<option value="duration_ms">duration_ms</option>
+<option value="attempt">attempt</option>
+<option value="authorization">authorization</option>
+<option value="user_email">user_email</option>
+</select>
+<label for="_R_0_-op">比較</label>
+<select id="_R_0_-op" class="select" disabled="">
+<option value="=" selected="">= 等於</option>
+<option value="!=">!= 不等於</option>
+<option value="&gt;">&gt; 大於</option>
+<option value="&gt;=">&gt;= 大於或等於</option>
+<option value="&lt;">&lt; 小於</option>
+<option value="&lt;=">&lt;= 小於或等於</option>
+</select>
+<label for="_R_0_-value">值</label>
+<input id="_R_0_-value" class="input" disabled="" spellCheck="false" autoCapitalize="off" autoComplete="off" placeholder="先選欄位" value=""/>
+<label for="_R_0_-from">從（秒或 分:秒）</label>
+<input id="_R_0_-from" class="input" inputMode="numeric" spellCheck="false" autoComplete="off" placeholder="例如 0:00" value=""/>
+<label for="_R_0_-to">到（不含）</label>
+<input id="_R_0_-to" class="input" inputMode="numeric" spellCheck="false" autoComplete="off" placeholder="例如 15:00" value=""/>
+</div>
+<div class="vizControls">
+<button type="button">
+<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-ccw" aria-hidden="true">
+<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8">
+</path>
+<path d="M3 3v5h5">
+</path>
+</svg>清除篩選</button>
+</div>
+<p class="facts" aria-live="polite">符合的紀錄 37 筆（共 37 筆）；第 1／2 頁，第 1–20 筆。</p>
+<div class="tableWrap">
+<table class="table">
+<caption>符合篩選的紀錄（依時間，每頁 20 筆）</caption>
+<thead>
+<tr>
+<th scope="col">#</th>
+<th scope="col">時間</th>
+<th scope="col">服務</th>
+<th scope="col">主機</th>
+<th scope="col">等級</th>
+<th scope="col">訊息</th>
+<th scope="col">欄位</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">1</th>
+<td>0:12</td>
+<td>gateway</td>
+<td>gateway-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">POST /checkout received</td>
+<td class="wrap">
+<code>request_id=chk-3a91 user_id=u-2048 path=/checkout</code>
+</td>
+</tr>
+<tr>
+<th scope="row">2</th>
+<td>0:12</td>
+<td>orders</td>
+<td>orders-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">order T-5001 created</td>
+<td class="wrap">
+<code>request_id=chk-3a91 order_id=T-5001</code>
+</td>
+</tr>
+<tr>
+<th scope="row">3</th>
+<td>0:13</td>
+<td>payments</td>
+<td>payments-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">charge approved</td>
+<td class="wrap">
+<code>request_id=chk-3a91 order_id=T-5001 status=200 duration_ms=640</code>
+</td>
+</tr>
+<tr>
+<th scope="row">4</th>
+<td>0:13</td>
+<td>orders</td>
+<td>orders-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">order T-5001 paid</td>
+<td class="wrap">
+<code>request_id=chk-3a91 order_id=T-5001</code>
+</td>
+</tr>
+<tr>
+<th scope="row">5</th>
+<td>0:13</td>
+<td>gateway</td>
+<td>gateway-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">POST /checkout 200</td>
+<td class="wrap">
+<code>request_id=chk-3a91 user_id=u-2048 path=/checkout status=200 duration_ms=1180</code>
+</td>
+</tr>
+<tr>
+<th scope="row">6</th>
+<td>0:25</td>
+<td>gateway</td>
+<td>gateway-2</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">GET /teas 200</td>
+<td class="wrap">
+<code>request_id=chk-3a92 user_id=u-1877 path=/teas status=200 duration_ms=35</code>
+</td>
+</tr>
+<tr>
+<th scope="row">7</th>
+<td>0:40</td>
+<td>gateway</td>
+<td>gateway-2</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">POST /checkout received</td>
+<td class="wrap">
+<code>request_id=chk-3a93 user_id=u-1877 path=/checkout</code>
+</td>
+</tr>
+<tr>
+<th scope="row">8</th>
+<td>0:40</td>
+<td>orders</td>
+<td>orders-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">order T-5002 created</td>
+<td class="wrap">
+<code>request_id=chk-3a93 order_id=T-5002</code>
+</td>
+</tr>
+<tr>
+<th scope="row">9</th>
+<td>0:41</td>
+<td>payments</td>
+<td>payments-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">charge approved</td>
+<td class="wrap">
+<code>request_id=chk-3a93 order_id=T-5002 status=200 duration_ms=710</code>
+</td>
+</tr>
+<tr>
+<th scope="row">10</th>
+<td>0:41</td>
+<td>orders</td>
+<td>orders-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">order T-5002 paid</td>
+<td class="wrap">
+<code>request_id=chk-3a93 order_id=T-5002</code>
+</td>
+</tr>
+<tr>
+<th scope="row">11</th>
+<td>0:41</td>
+<td>gateway</td>
+<td>gateway-2</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">POST /checkout 200</td>
+<td class="wrap">
+<code>request_id=chk-3a93 user_id=u-1877 path=/checkout status=200 duration_ms=1240</code>
+</td>
+</tr>
+<tr>
+<th scope="row">12</th>
+<td>0:58</td>
+<td>gateway</td>
+<td>gateway-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">GET /teas/oolong 200</td>
+<td class="wrap">
+<code>request_id=chk-3a94 user_id=u-2210 path=/teas/oolong status=200 duration_ms=41</code>
+</td>
+</tr>
+<tr>
+<th scope="row">13</th>
+<td>1:02</td>
+<td>gateway</td>
+<td>gateway-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">POST /checkout received</td>
+<td class="wrap">
+<code>request_id=chk-3a95 user_id=u-2210 path=/checkout</code>
+</td>
+</tr>
+<tr>
+<th scope="row">14</th>
+<td>1:02</td>
+<td>orders</td>
+<td>orders-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">order T-5003 created</td>
+<td class="wrap">
+<code>request_id=chk-3a95 order_id=T-5003</code>
+</td>
+</tr>
+<tr>
+<th scope="row">15</th>
+<td>1:03</td>
+<td>payments</td>
+<td>payments-1</td>
+<td data-level="warn">警告（warn）</td>
+<td class="wrap">card provider returned 503, retrying</td>
+<td class="wrap">
+<code>request_id=chk-3a95 order_id=T-5003 status=503 attempt=1</code>
+</td>
+</tr>
+<tr>
+<th scope="row">16</th>
+<td>1:05</td>
+<td>payments</td>
+<td>payments-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">charge approved</td>
+<td class="wrap">
+<code>request_id=chk-3a95 order_id=T-5003 status=200 duration_ms=1900</code>
+</td>
+</tr>
+<tr>
+<th scope="row">17</th>
+<td>1:05</td>
+<td>orders</td>
+<td>orders-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">order T-5003 paid</td>
+<td class="wrap">
+<code>request_id=chk-3a95 order_id=T-5003</code>
+</td>
+</tr>
+<tr>
+<th scope="row">18</th>
+<td>1:05</td>
+<td>gateway</td>
+<td>gateway-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">POST /checkout 200</td>
+<td class="wrap">
+<code>request_id=chk-3a95 user_id=u-2210 path=/checkout status=200 duration_ms=3050</code>
+</td>
+</tr>
+<tr>
+<th scope="row">19</th>
+<td>1:08</td>
+<td>gateway</td>
+<td>gateway-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">GET /cart 200</td>
+<td class="wrap">
+<code>request_id=chk-3a96 user_id=u-3107 path=/cart status=200 duration_ms=28</code>
+</td>
+</tr>
+<tr>
+<th scope="row">20</th>
+<td>1:10</td>
+<td>gateway</td>
+<td>gateway-2</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">POST /checkout received</td>
+<td class="wrap">
+<code>request_id=chk-3a97 user_id=u-3107 path=/checkout</code>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="vizControls" role="group" aria-label="換頁">
+<button type="button" disabled="">第一頁</button>
+<button type="button" disabled="">上一頁</button>
+<button type="button">下一頁</button>
+<button type="button">最後一頁</button>
+</div>
+<p class="subhead">分組計數</p>
+<div class="controls">
+<label for="_R_0_-group">分組依據</label>
+<select id="_R_0_-group" class="select">
+<option value="service" selected="">服務</option>
+<option value="level">等級</option>
+<option value="host">主機</option>
+<option value="request_id">欄位 request_id</option>
+<option value="user_id">欄位 user_id</option>
+<option value="path">欄位 path</option>
+<option value="order_id">欄位 order_id</option>
+<option value="status">欄位 status</option>
+<option value="duration_ms">欄位 duration_ms</option>
+<option value="attempt">欄位 attempt</option>
+<option value="authorization">欄位 authorization</option>
+<option value="user_email">欄位 user_email</option>
+</select>
+</div>
+<div class="tableWrap">
+<table class="table">
+<caption>符合篩選的紀錄依服務分組（筆數多的在前）</caption>
+<thead>
+<tr>
+<th scope="col">值</th>
+<th scope="col">筆數</th>
+<th scope="col">比例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">gateway</th>
+<td>16</td>
+<td>43%</td>
+</tr>
+<tr>
+<th scope="row">orders</th>
+<td>12</td>
+<td>32%</td>
+</tr>
+<tr>
+<th scope="row">payments</th>
+<td>9</td>
+<td>24%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="subhead">以關聯 ID 追蹤一個請求</p>
+<div class="controls">
+<label for="_R_0_-trace">request_id（關聯 ID）</label>
+<select id="_R_0_-trace" class="select">
+<option value="chk-3a91" selected="">chk-3a91</option>
+<option value="chk-3a93">chk-3a93</option>
+<option value="chk-3a95">chk-3a95</option>
+<option value="chk-3a97">chk-3a97</option>
+<option value="chk-3a98">chk-3a98</option>
+<option value="chk-3aa0">chk-3aa0</option>
+</select>
+</div>
+<p class="facts" aria-live="polite">request_id = chk-3a91：5 筆紀錄，經過的服務依序是 gateway → orders → payments → orders → gateway；從第一筆到最後一筆 1 秒；沒有錯誤。</p>
+<div class="tableWrap">
+<table class="table">
+<caption>request_id = chk-3a91 的紀錄（依時間；Δ 是和前一筆相差的秒數）</caption>
+<thead>
+<tr>
+<th scope="col">#</th>
+<th scope="col">時間</th>
+<th scope="col">Δ（秒）</th>
+<th scope="col">距第一筆（秒）</th>
+<th scope="col">服務</th>
+<th scope="col">主機</th>
+<th scope="col">等級</th>
+<th scope="col">訊息</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">1</th>
+<td>0:12</td>
+<td>—</td>
+<td>0</td>
+<td>gateway</td>
+<td>gateway-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">POST /checkout received</td>
+</tr>
+<tr>
+<th scope="row">2</th>
+<td>0:12</td>
+<td>+0</td>
+<td>0</td>
+<td>orders</td>
+<td>orders-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">order T-5001 created</td>
+</tr>
+<tr>
+<th scope="row">3</th>
+<td>0:13</td>
+<td>+1</td>
+<td>1</td>
+<td>payments</td>
+<td>payments-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">charge approved</td>
+</tr>
+<tr>
+<th scope="row">4</th>
+<td>0:13</td>
+<td>+0</td>
+<td>1</td>
+<td>orders</td>
+<td>orders-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">order T-5001 paid</td>
+</tr>
+<tr>
+<th scope="row">5</th>
+<td>0:13</td>
+<td>+0</td>
+<td>1</td>
+<td>gateway</td>
+<td>gateway-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">POST /checkout 200</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="subhead">原始的日誌行</p>
+<div class="tableWrap">
+<table class="table">
+<caption>程式直接印出的日誌行</caption>
+<thead>
+<tr>
+<th scope="col">行</th>
+<th scope="col">內容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">legacy</th>
+<td class="wrap">
+<code>2026-11-24 10:01:16 ERROR charge failed for mei.lin@example.com, provider timeout</code>
+</td>
+</tr>
+<tr>
+<th scope="row">zh</th>
+<td class="wrap">
+<code>付款失敗：卡片服務逾時（第 2 次嘗試）</code>
+</td>
+</tr>
+<tr>
+<th scope="row">kv</th>
+<td class="wrap">
+<code>level=error service=payments request_id=chk-3a97 order_id=T-5007 msg=&quot;provider timeout&quot;</code>
+</td>
+</tr>
+<tr>
+<th scope="row">json</th>
+<td class="wrap">
+<code>{&quot;ts&quot;:&quot;2026-11-24T10:01:16Z&quot;,&quot;service&quot;:&quot;payments&quot;,&quot;level&quot;:&quot;error&quot;,&quot;request_id&quot;:&quot;chk-3a97&quot;,&quot;status&quot;:504}</code>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<details class="details">
+<summary>解析的結果（每一行是不是結構化的）</summary>
+<ul>
+<li>legacy：非結構化（純文字），只能用文字搜尋</li>
+<li>zh：非結構化（純文字），只能用文字搜尋</li>
+<li>kv：結構化（key=value），5 個欄位</li>
+<li>json：結構化（JSON），5 個欄位</li>
+</ul>
+</details>
+<p class="subhead">遮蔽敏感資料</p>
+<div class="rulesField">
+<label for="_R_0_-rules">遮蔽規則（一行一條，例如 field password 或 pattern email）</label>
+<textarea id="_R_0_-rules" class="rules" rows="4" spellCheck="false" autoCapitalize="off" autoComplete="off" aria-describedby="_R_0_-patterns">
+</textarea>
+<ul id="_R_0_-patterns" class="patterns" aria-label="可以用的樣式">
+<li>
+<code>pattern email</code>：電子郵件地址</li>
+<li>
+<code>pattern card</code>：像卡號的數字（13–19 位，可夾空格或連字號）</li>
+<li>
+<code>pattern token</code>：存取權杖（Bearer 之後的字串，或 sk_、tok_ 開頭的長字串）</li>
+<li>
+<code>pattern ipv4</code>：IPv4 位址</li>
+<li>
+<code>pattern digits</code>：任何連續 4 位以上的數字</li>
+<li>
+<code>field 欄位名稱</code>：整個欄位的值換成 ***</li>
+</ul>
+</div>
+<div class="vizControls">
+<button type="button">
+<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-ccw" aria-hidden="true">
+<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8">
+</path>
+<path d="M3 3v5h5">
+</path>
+</svg>恢復課程的規則</button>
+</div>
+<div aria-live="polite">
+<p class="facts">還沒有規則：日誌原樣送出。</p>
+</div>
+<details class="details">
+<summary>遮蔽後的日誌（課程寫的 37 筆紀錄與 4 行原始行，JSON Lines）</summary>
+<pre class="jsonLines" tabindex="0" aria-label="遮蔽後的日誌">{&quot;ts&quot;:12,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout received&quot;,&quot;request_id&quot;:&quot;chk-3a91&quot;,&quot;user_id&quot;:&quot;u-2048&quot;,&quot;path&quot;:&quot;/checkout&quot;}
+{&quot;ts&quot;:12,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order T-5001 created&quot;,&quot;request_id&quot;:&quot;chk-3a91&quot;,&quot;order_id&quot;:&quot;T-5001&quot;}
+{&quot;ts&quot;:13,&quot;service&quot;:&quot;payments&quot;,&quot;host&quot;:&quot;payments-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;charge approved&quot;,&quot;request_id&quot;:&quot;chk-3a91&quot;,&quot;order_id&quot;:&quot;T-5001&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:640}
+{&quot;ts&quot;:13,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order T-5001 paid&quot;,&quot;request_id&quot;:&quot;chk-3a91&quot;,&quot;order_id&quot;:&quot;T-5001&quot;}
+{&quot;ts&quot;:13,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout 200&quot;,&quot;request_id&quot;:&quot;chk-3a91&quot;,&quot;user_id&quot;:&quot;u-2048&quot;,&quot;path&quot;:&quot;/checkout&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:1180}
+{&quot;ts&quot;:25,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-2&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;GET /teas 200&quot;,&quot;request_id&quot;:&quot;chk-3a92&quot;,&quot;user_id&quot;:&quot;u-1877&quot;,&quot;path&quot;:&quot;/teas&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:35}
+{&quot;ts&quot;:40,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-2&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout received&quot;,&quot;request_id&quot;:&quot;chk-3a93&quot;,&quot;user_id&quot;:&quot;u-1877&quot;,&quot;path&quot;:&quot;/checkout&quot;}
+{&quot;ts&quot;:40,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order T-5002 created&quot;,&quot;request_id&quot;:&quot;chk-3a93&quot;,&quot;order_id&quot;:&quot;T-5002&quot;}
+{&quot;ts&quot;:41,&quot;service&quot;:&quot;payments&quot;,&quot;host&quot;:&quot;payments-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;charge approved&quot;,&quot;request_id&quot;:&quot;chk-3a93&quot;,&quot;order_id&quot;:&quot;T-5002&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:710}
+{&quot;ts&quot;:41,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order T-5002 paid&quot;,&quot;request_id&quot;:&quot;chk-3a93&quot;,&quot;order_id&quot;:&quot;T-5002&quot;}
+{&quot;ts&quot;:41,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-2&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout 200&quot;,&quot;request_id&quot;:&quot;chk-3a93&quot;,&quot;user_id&quot;:&quot;u-1877&quot;,&quot;path&quot;:&quot;/checkout&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:1240}
+{&quot;ts&quot;:58,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;GET /teas/oolong 200&quot;,&quot;request_id&quot;:&quot;chk-3a94&quot;,&quot;user_id&quot;:&quot;u-2210&quot;,&quot;path&quot;:&quot;/teas/oolong&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:41}
+{&quot;ts&quot;:62,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout received&quot;,&quot;request_id&quot;:&quot;chk-3a95&quot;,&quot;user_id&quot;:&quot;u-2210&quot;,&quot;path&quot;:&quot;/checkout&quot;}
+{&quot;ts&quot;:62,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order T-5003 created&quot;,&quot;request_id&quot;:&quot;chk-3a95&quot;,&quot;order_id&quot;:&quot;T-5003&quot;}
+{&quot;ts&quot;:63,&quot;service&quot;:&quot;payments&quot;,&quot;host&quot;:&quot;payments-1&quot;,&quot;level&quot;:&quot;warn&quot;,&quot;message&quot;:&quot;card provider returned 503, retrying&quot;,&quot;request_id&quot;:&quot;chk-3a95&quot;,&quot;order_id&quot;:&quot;T-5003&quot;,&quot;status&quot;:503,&quot;attempt&quot;:1}
+{&quot;ts&quot;:65,&quot;service&quot;:&quot;payments&quot;,&quot;host&quot;:&quot;payments-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;charge approved&quot;,&quot;request_id&quot;:&quot;chk-3a95&quot;,&quot;order_id&quot;:&quot;T-5003&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:1900}
+{&quot;ts&quot;:65,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order T-5003 paid&quot;,&quot;request_id&quot;:&quot;chk-3a95&quot;,&quot;order_id&quot;:&quot;T-5003&quot;}
+{&quot;ts&quot;:65,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout 200&quot;,&quot;request_id&quot;:&quot;chk-3a95&quot;,&quot;user_id&quot;:&quot;u-2210&quot;,&quot;path&quot;:&quot;/checkout&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:3050}
+{&quot;ts&quot;:68,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;GET /cart 200&quot;,&quot;request_id&quot;:&quot;chk-3a96&quot;,&quot;user_id&quot;:&quot;u-3107&quot;,&quot;path&quot;:&quot;/cart&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:28}
+{&quot;ts&quot;:70,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-2&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout received&quot;,&quot;request_id&quot;:&quot;chk-3a97&quot;,&quot;user_id&quot;:&quot;u-3107&quot;,&quot;path&quot;:&quot;/checkout&quot;}
+{&quot;ts&quot;:70,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order T-5007 created&quot;,&quot;request_id&quot;:&quot;chk-3a97&quot;,&quot;order_id&quot;:&quot;T-5007&quot;}
+{&quot;ts&quot;:70,&quot;service&quot;:&quot;payments&quot;,&quot;host&quot;:&quot;payments-1&quot;,&quot;level&quot;:&quot;debug&quot;,&quot;message&quot;:&quot;calling card provider&quot;,&quot;request_id&quot;:&quot;chk-3a97&quot;,&quot;order_id&quot;:&quot;T-5007&quot;,&quot;authorization&quot;:&quot;Bearer tok_demo7c41e9b2&quot;}
+{&quot;ts&quot;:71,&quot;service&quot;:&quot;payments&quot;,&quot;host&quot;:&quot;payments-1&quot;,&quot;level&quot;:&quot;warn&quot;,&quot;message&quot;:&quot;card provider slow, retrying&quot;,&quot;request_id&quot;:&quot;chk-3a97&quot;,&quot;order_id&quot;:&quot;T-5007&quot;,&quot;attempt&quot;:1}
+{&quot;ts&quot;:76,&quot;service&quot;:&quot;payments&quot;,&quot;host&quot;:&quot;payments-1&quot;,&quot;level&quot;:&quot;error&quot;,&quot;message&quot;:&quot;charge failed for mei.lin@example.com card 4111 1111 1111 1111: provider timeout&quot;,&quot;request_id&quot;:&quot;chk-3a97&quot;,&quot;order_id&quot;:&quot;T-5007&quot;,&quot;user_email&quot;:&quot;mei.lin@example.com&quot;,&quot;status&quot;:504,&quot;duration_ms&quot;:5200,&quot;attempt&quot;:2}
+{&quot;ts&quot;:77,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;error&quot;,&quot;message&quot;:&quot;order T-5007 failed: payment error&quot;,&quot;request_id&quot;:&quot;chk-3a97&quot;,&quot;order_id&quot;:&quot;T-5007&quot;,&quot;status&quot;:502}
+{&quot;ts&quot;:77,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-2&quot;,&quot;level&quot;:&quot;error&quot;,&quot;message&quot;:&quot;POST /checkout 502&quot;,&quot;request_id&quot;:&quot;chk-3a97&quot;,&quot;user_id&quot;:&quot;u-3107&quot;,&quot;path&quot;:&quot;/checkout&quot;,&quot;status&quot;:502,&quot;duration_ms&quot;:7300}
+{&quot;ts&quot;:90,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout received&quot;,&quot;request_id&quot;:&quot;chk-3a98&quot;,&quot;user_id&quot;:&quot;u-1550&quot;,&quot;path&quot;:&quot;/checkout&quot;}
+{&quot;ts&quot;:90,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order T-5008 created&quot;,&quot;request_id&quot;:&quot;chk-3a98&quot;,&quot;order_id&quot;:&quot;T-5008&quot;}
+{&quot;ts&quot;:95,&quot;service&quot;:&quot;payments&quot;,&quot;host&quot;:&quot;payments-1&quot;,&quot;level&quot;:&quot;error&quot;,&quot;message&quot;:&quot;charge failed: card provider timeout&quot;,&quot;request_id&quot;:&quot;chk-3a98&quot;,&quot;order_id&quot;:&quot;T-5008&quot;,&quot;status&quot;:504,&quot;duration_ms&quot;:5000,&quot;attempt&quot;:1}
+{&quot;ts&quot;:95,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;error&quot;,&quot;message&quot;:&quot;order T-5008 failed: payment error&quot;,&quot;request_id&quot;:&quot;chk-3a98&quot;,&quot;order_id&quot;:&quot;T-5008&quot;,&quot;status&quot;:502}
+{&quot;ts&quot;:95,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-1&quot;,&quot;level&quot;:&quot;error&quot;,&quot;message&quot;:&quot;POST /checkout 502&quot;,&quot;request_id&quot;:&quot;chk-3a98&quot;,&quot;user_id&quot;:&quot;u-1550&quot;,&quot;path&quot;:&quot;/checkout&quot;,&quot;status&quot;:502,&quot;duration_ms&quot;:5400}
+{&quot;ts&quot;:110,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-2&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;GET /teas 200&quot;,&quot;request_id&quot;:&quot;chk-3a99&quot;,&quot;user_id&quot;:&quot;u-1550&quot;,&quot;path&quot;:&quot;/teas&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:33}
+{&quot;ts&quot;:140,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-2&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout received&quot;,&quot;request_id&quot;:&quot;chk-3aa0&quot;,&quot;user_id&quot;:&quot;u-2048&quot;,&quot;path&quot;:&quot;/checkout&quot;}
+{&quot;ts&quot;:140,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order T-5009 created&quot;,&quot;request_id&quot;:&quot;chk-3aa0&quot;,&quot;order_id&quot;:&quot;T-5009&quot;}
+{&quot;ts&quot;:141,&quot;service&quot;:&quot;payments&quot;,&quot;host&quot;:&quot;payments-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;charge approved&quot;,&quot;request_id&quot;:&quot;chk-3aa0&quot;,&quot;order_id&quot;:&quot;T-5009&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:690}
+{&quot;ts&quot;:141,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order T-5009 paid&quot;,&quot;request_id&quot;:&quot;chk-3aa0&quot;,&quot;order_id&quot;:&quot;T-5009&quot;}
+{&quot;ts&quot;:141,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-2&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout 200&quot;,&quot;request_id&quot;:&quot;chk-3aa0&quot;,&quot;user_id&quot;:&quot;u-2048&quot;,&quot;path&quot;:&quot;/checkout&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:1210}
+2026-11-24 10:01:16 ERROR charge failed for mei.lin@example.com, provider timeout
+付款失敗：卡片服務逾時（第 2 次嘗試）
+level=error service=payments request_id=chk-3a97 order_id=T-5007 msg=&quot;provider timeout&quot;
+{&quot;ts&quot;:&quot;2026-11-24T10:01:16Z&quot;,&quot;service&quot;:&quot;payments&quot;,&quot;level&quot;:&quot;error&quot;,&quot;request_id&quot;:&quot;chk-3a97&quot;,&quot;status&quot;:504}</pre>
+</details>
+</div>
+</fieldset>"
+`;
+
+exports[`cicd12-masking: the same log viewer as before the totals 1`] = `
+"<fieldset class="loadingGate" role="none" disabled="" data-hydration-gate="">
+<div class="example" data-devops-explorer="logs">
+<h3>遮蔽之前與之後</h3>
+<p class="muted">「結帳的五分鐘」的同一批紀錄與原始行（示意資料），從一條 field user_email 規則開始。結果列出必須隱藏的電子郵件、卡號與權杖，以及查問題必須保留的 request_id、訂單編號、使用者 ID 與路徑。</p>
+<p class="illustrative">示意資料：由課程撰寫或以固定的種子產生的教學日誌，不是任何真實服務或日誌產品的資料；篩選、分組與遮蔽的規則是本課程自己的模型。</p>
+<p class="facts">37 筆紀錄，從 0:12 到 2:21（時間是從開始算起的分:秒）；服務：gateway、orders、payments；等級：除錯 1、資訊 28、警告 2、錯誤 6。</p>
+<p class="subhead">篩選</p>
+<div class="controls">
+<label for="_R_0_-service">服務</label>
+<select id="_R_0_-service" class="select">
+<option value="" selected="">全部的服務</option>
+<option value="gateway">gateway</option>
+<option value="orders">orders</option>
+<option value="payments">payments</option>
+</select>
+<label for="_R_0_-level">最低等級</label>
+<select id="_R_0_-level" class="select">
+<option value="" selected="">全部的等級</option>
+<option value="info">資訊（info）以上</option>
+<option value="warn">警告（warn）以上</option>
+<option value="error">錯誤（error）以上</option>
+</select>
+<label for="_R_0_-field">欄位</label>
+<select id="_R_0_-field" class="select">
+<option value="" selected="">（不依欄位篩選）</option>
+<option value="request_id">request_id</option>
+<option value="user_id">user_id</option>
+<option value="path">path</option>
+<option value="order_id">order_id</option>
+<option value="status">status</option>
+<option value="duration_ms">duration_ms</option>
+<option value="attempt">attempt</option>
+<option value="authorization">authorization</option>
+<option value="user_email">user_email</option>
+</select>
+<label for="_R_0_-op">比較</label>
+<select id="_R_0_-op" class="select" disabled="">
+<option value="=" selected="">= 等於</option>
+<option value="!=">!= 不等於</option>
+<option value="&gt;">&gt; 大於</option>
+<option value="&gt;=">&gt;= 大於或等於</option>
+<option value="&lt;">&lt; 小於</option>
+<option value="&lt;=">&lt;= 小於或等於</option>
+</select>
+<label for="_R_0_-value">值</label>
+<input id="_R_0_-value" class="input" disabled="" spellCheck="false" autoCapitalize="off" autoComplete="off" placeholder="先選欄位" value=""/>
+<label for="_R_0_-from">從（秒或 分:秒）</label>
+<input id="_R_0_-from" class="input" inputMode="numeric" spellCheck="false" autoComplete="off" placeholder="例如 0:00" value=""/>
+<label for="_R_0_-to">到（不含）</label>
+<input id="_R_0_-to" class="input" inputMode="numeric" spellCheck="false" autoComplete="off" placeholder="例如 15:00" value=""/>
+</div>
+<div class="vizControls">
+<button type="button">
+<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-ccw" aria-hidden="true">
+<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8">
+</path>
+<path d="M3 3v5h5">
+</path>
+</svg>清除篩選</button>
+</div>
+<p class="facts" aria-live="polite">符合的紀錄 37 筆（共 37 筆）；第 1／2 頁，第 1–20 筆。</p>
+<div class="tableWrap">
+<table class="table">
+<caption>符合篩選的紀錄（依時間，每頁 20 筆）</caption>
+<thead>
+<tr>
+<th scope="col">#</th>
+<th scope="col">時間</th>
+<th scope="col">服務</th>
+<th scope="col">主機</th>
+<th scope="col">等級</th>
+<th scope="col">訊息</th>
+<th scope="col">欄位</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">1</th>
+<td>0:12</td>
+<td>gateway</td>
+<td>gateway-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">POST /checkout received</td>
+<td class="wrap">
+<code>request_id=chk-3a91 user_id=u-2048 path=/checkout</code>
+</td>
+</tr>
+<tr>
+<th scope="row">2</th>
+<td>0:12</td>
+<td>orders</td>
+<td>orders-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">order T-5001 created</td>
+<td class="wrap">
+<code>request_id=chk-3a91 order_id=T-5001</code>
+</td>
+</tr>
+<tr>
+<th scope="row">3</th>
+<td>0:13</td>
+<td>payments</td>
+<td>payments-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">charge approved</td>
+<td class="wrap">
+<code>request_id=chk-3a91 order_id=T-5001 status=200 duration_ms=640</code>
+</td>
+</tr>
+<tr>
+<th scope="row">4</th>
+<td>0:13</td>
+<td>orders</td>
+<td>orders-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">order T-5001 paid</td>
+<td class="wrap">
+<code>request_id=chk-3a91 order_id=T-5001</code>
+</td>
+</tr>
+<tr>
+<th scope="row">5</th>
+<td>0:13</td>
+<td>gateway</td>
+<td>gateway-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">POST /checkout 200</td>
+<td class="wrap">
+<code>request_id=chk-3a91 user_id=u-2048 path=/checkout status=200 duration_ms=1180</code>
+</td>
+</tr>
+<tr>
+<th scope="row">6</th>
+<td>0:25</td>
+<td>gateway</td>
+<td>gateway-2</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">GET /teas 200</td>
+<td class="wrap">
+<code>request_id=chk-3a92 user_id=u-1877 path=/teas status=200 duration_ms=35</code>
+</td>
+</tr>
+<tr>
+<th scope="row">7</th>
+<td>0:40</td>
+<td>gateway</td>
+<td>gateway-2</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">POST /checkout received</td>
+<td class="wrap">
+<code>request_id=chk-3a93 user_id=u-1877 path=/checkout</code>
+</td>
+</tr>
+<tr>
+<th scope="row">8</th>
+<td>0:40</td>
+<td>orders</td>
+<td>orders-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">order T-5002 created</td>
+<td class="wrap">
+<code>request_id=chk-3a93 order_id=T-5002</code>
+</td>
+</tr>
+<tr>
+<th scope="row">9</th>
+<td>0:41</td>
+<td>payments</td>
+<td>payments-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">charge approved</td>
+<td class="wrap">
+<code>request_id=chk-3a93 order_id=T-5002 status=200 duration_ms=710</code>
+</td>
+</tr>
+<tr>
+<th scope="row">10</th>
+<td>0:41</td>
+<td>orders</td>
+<td>orders-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">order T-5002 paid</td>
+<td class="wrap">
+<code>request_id=chk-3a93 order_id=T-5002</code>
+</td>
+</tr>
+<tr>
+<th scope="row">11</th>
+<td>0:41</td>
+<td>gateway</td>
+<td>gateway-2</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">POST /checkout 200</td>
+<td class="wrap">
+<code>request_id=chk-3a93 user_id=u-1877 path=/checkout status=200 duration_ms=1240</code>
+</td>
+</tr>
+<tr>
+<th scope="row">12</th>
+<td>0:58</td>
+<td>gateway</td>
+<td>gateway-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">GET /teas/oolong 200</td>
+<td class="wrap">
+<code>request_id=chk-3a94 user_id=u-2210 path=/teas/oolong status=200 duration_ms=41</code>
+</td>
+</tr>
+<tr>
+<th scope="row">13</th>
+<td>1:02</td>
+<td>gateway</td>
+<td>gateway-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">POST /checkout received</td>
+<td class="wrap">
+<code>request_id=chk-3a95 user_id=u-2210 path=/checkout</code>
+</td>
+</tr>
+<tr>
+<th scope="row">14</th>
+<td>1:02</td>
+<td>orders</td>
+<td>orders-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">order T-5003 created</td>
+<td class="wrap">
+<code>request_id=chk-3a95 order_id=T-5003</code>
+</td>
+</tr>
+<tr>
+<th scope="row">15</th>
+<td>1:03</td>
+<td>payments</td>
+<td>payments-1</td>
+<td data-level="warn">警告（warn）</td>
+<td class="wrap">card provider returned 503, retrying</td>
+<td class="wrap">
+<code>request_id=chk-3a95 order_id=T-5003 status=503 attempt=1</code>
+</td>
+</tr>
+<tr>
+<th scope="row">16</th>
+<td>1:05</td>
+<td>payments</td>
+<td>payments-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">charge approved</td>
+<td class="wrap">
+<code>request_id=chk-3a95 order_id=T-5003 status=200 duration_ms=1900</code>
+</td>
+</tr>
+<tr>
+<th scope="row">17</th>
+<td>1:05</td>
+<td>orders</td>
+<td>orders-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">order T-5003 paid</td>
+<td class="wrap">
+<code>request_id=chk-3a95 order_id=T-5003</code>
+</td>
+</tr>
+<tr>
+<th scope="row">18</th>
+<td>1:05</td>
+<td>gateway</td>
+<td>gateway-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">POST /checkout 200</td>
+<td class="wrap">
+<code>request_id=chk-3a95 user_id=u-2210 path=/checkout status=200 duration_ms=3050</code>
+</td>
+</tr>
+<tr>
+<th scope="row">19</th>
+<td>1:08</td>
+<td>gateway</td>
+<td>gateway-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">GET /cart 200</td>
+<td class="wrap">
+<code>request_id=chk-3a96 user_id=u-3107 path=/cart status=200 duration_ms=28</code>
+</td>
+</tr>
+<tr>
+<th scope="row">20</th>
+<td>1:10</td>
+<td>gateway</td>
+<td>gateway-2</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">POST /checkout received</td>
+<td class="wrap">
+<code>request_id=chk-3a97 user_id=u-3107 path=/checkout</code>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="vizControls" role="group" aria-label="換頁">
+<button type="button" disabled="">第一頁</button>
+<button type="button" disabled="">上一頁</button>
+<button type="button">下一頁</button>
+<button type="button">最後一頁</button>
+</div>
+<p class="subhead">分組計數</p>
+<div class="controls">
+<label for="_R_0_-group">分組依據</label>
+<select id="_R_0_-group" class="select">
+<option value="service" selected="">服務</option>
+<option value="level">等級</option>
+<option value="host">主機</option>
+<option value="request_id">欄位 request_id</option>
+<option value="user_id">欄位 user_id</option>
+<option value="path">欄位 path</option>
+<option value="order_id">欄位 order_id</option>
+<option value="status">欄位 status</option>
+<option value="duration_ms">欄位 duration_ms</option>
+<option value="attempt">欄位 attempt</option>
+<option value="authorization">欄位 authorization</option>
+<option value="user_email">欄位 user_email</option>
+</select>
+</div>
+<div class="tableWrap">
+<table class="table">
+<caption>符合篩選的紀錄依服務分組（筆數多的在前）</caption>
+<thead>
+<tr>
+<th scope="col">值</th>
+<th scope="col">筆數</th>
+<th scope="col">比例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">gateway</th>
+<td>16</td>
+<td>43%</td>
+</tr>
+<tr>
+<th scope="row">orders</th>
+<td>12</td>
+<td>32%</td>
+</tr>
+<tr>
+<th scope="row">payments</th>
+<td>9</td>
+<td>24%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="subhead">以關聯 ID 追蹤一個請求</p>
+<div class="controls">
+<label for="_R_0_-trace">request_id（關聯 ID）</label>
+<select id="_R_0_-trace" class="select">
+<option value="chk-3a91" selected="">chk-3a91</option>
+<option value="chk-3a93">chk-3a93</option>
+<option value="chk-3a95">chk-3a95</option>
+<option value="chk-3a97">chk-3a97</option>
+<option value="chk-3a98">chk-3a98</option>
+<option value="chk-3aa0">chk-3aa0</option>
+</select>
+</div>
+<p class="facts" aria-live="polite">request_id = chk-3a91：5 筆紀錄，經過的服務依序是 gateway → orders → payments → orders → gateway；從第一筆到最後一筆 1 秒；沒有錯誤。</p>
+<div class="tableWrap">
+<table class="table">
+<caption>request_id = chk-3a91 的紀錄（依時間；Δ 是和前一筆相差的秒數）</caption>
+<thead>
+<tr>
+<th scope="col">#</th>
+<th scope="col">時間</th>
+<th scope="col">Δ（秒）</th>
+<th scope="col">距第一筆（秒）</th>
+<th scope="col">服務</th>
+<th scope="col">主機</th>
+<th scope="col">等級</th>
+<th scope="col">訊息</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">1</th>
+<td>0:12</td>
+<td>—</td>
+<td>0</td>
+<td>gateway</td>
+<td>gateway-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">POST /checkout received</td>
+</tr>
+<tr>
+<th scope="row">2</th>
+<td>0:12</td>
+<td>+0</td>
+<td>0</td>
+<td>orders</td>
+<td>orders-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">order T-5001 created</td>
+</tr>
+<tr>
+<th scope="row">3</th>
+<td>0:13</td>
+<td>+1</td>
+<td>1</td>
+<td>payments</td>
+<td>payments-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">charge approved</td>
+</tr>
+<tr>
+<th scope="row">4</th>
+<td>0:13</td>
+<td>+0</td>
+<td>1</td>
+<td>orders</td>
+<td>orders-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">order T-5001 paid</td>
+</tr>
+<tr>
+<th scope="row">5</th>
+<td>0:13</td>
+<td>+0</td>
+<td>1</td>
+<td>gateway</td>
+<td>gateway-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">POST /checkout 200</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="subhead">原始的日誌行</p>
+<div class="tableWrap">
+<table class="table">
+<caption>程式直接印出的日誌行</caption>
+<thead>
+<tr>
+<th scope="col">行</th>
+<th scope="col">內容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">legacy</th>
+<td class="wrap">
+<code>2026-11-24 10:01:16 ERROR charge failed for mei.lin@example.com, provider timeout</code>
+</td>
+</tr>
+<tr>
+<th scope="row">zh</th>
+<td class="wrap">
+<code>付款失敗：卡片服務逾時（第 2 次嘗試）</code>
+</td>
+</tr>
+<tr>
+<th scope="row">kv</th>
+<td class="wrap">
+<code>level=error service=payments request_id=chk-3a97 order_id=T-5007 msg=&quot;provider timeout&quot;</code>
+</td>
+</tr>
+<tr>
+<th scope="row">json</th>
+<td class="wrap">
+<code>{&quot;ts&quot;:&quot;2026-11-24T10:01:16Z&quot;,&quot;service&quot;:&quot;payments&quot;,&quot;level&quot;:&quot;error&quot;,&quot;request_id&quot;:&quot;chk-3a97&quot;,&quot;status&quot;:504}</code>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<details class="details">
+<summary>解析的結果（每一行是不是結構化的）</summary>
+<ul>
+<li>legacy：非結構化（純文字），只能用文字搜尋</li>
+<li>zh：非結構化（純文字），只能用文字搜尋</li>
+<li>kv：結構化（key=value），5 個欄位</li>
+<li>json：結構化（JSON），5 個欄位</li>
+</ul>
+</details>
+<p class="subhead">遮蔽敏感資料</p>
+<div class="rulesField">
+<label for="_R_0_-rules">遮蔽規則（一行一條，例如 field password 或 pattern email）</label>
+<textarea id="_R_0_-rules" class="rules" rows="4" spellCheck="false" autoCapitalize="off" autoComplete="off" aria-describedby="_R_0_-patterns">field user_email</textarea>
+<ul id="_R_0_-patterns" class="patterns" aria-label="可以用的樣式">
+<li>
+<code>pattern email</code>：電子郵件地址</li>
+<li>
+<code>pattern card</code>：像卡號的數字（13–19 位，可夾空格或連字號）</li>
+<li>
+<code>pattern token</code>：存取權杖（Bearer 之後的字串，或 sk_、tok_ 開頭的長字串）</li>
+<li>
+<code>pattern ipv4</code>：IPv4 位址</li>
+<li>
+<code>pattern digits</code>：任何連續 4 位以上的數字</li>
+<li>
+<code>field 欄位名稱</code>：整個欄位的值換成 ***</li>
+</ul>
+</div>
+<div class="vizControls">
+<button type="button">
+<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-ccw" aria-hidden="true">
+<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8">
+</path>
+<path d="M3 3v5h5">
+</path>
+</svg>恢復課程的規則</button>
+</div>
+<div aria-live="polite">
+<p class="facts">1 條規則改動了 1 個值（訊息、欄位或原始行）。</p>
+<ul class="checkList" aria-label="遮蔽的結果">
+<li data-bad="">必須隱藏「mei.lin@example.com」：仍看得到（第 24 筆紀錄的 message）</li>
+<li data-bad="">必須隱藏「4111 1111 1111 1111」：仍看得到（第 24 筆紀錄的 message）</li>
+<li data-bad="">必須隱藏「tok_demo7c41e9b2」：仍看得到（第 22 筆紀錄的 authorization）</li>
+<li>必須保留「chk-3a97」：仍保留</li>
+<li>必須保留「T-5007」：仍保留</li>
+<li>必須保留「u-3107」：仍保留</li>
+<li>必須保留「/checkout」：仍保留</li>
+</ul>
+</div>
+<details class="details">
+<summary>遮蔽後的日誌（課程寫的 37 筆紀錄與 4 行原始行，JSON Lines）</summary>
+<pre class="jsonLines" tabindex="0" aria-label="遮蔽後的日誌">{&quot;ts&quot;:12,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout received&quot;,&quot;request_id&quot;:&quot;chk-3a91&quot;,&quot;user_id&quot;:&quot;u-2048&quot;,&quot;path&quot;:&quot;/checkout&quot;}
+{&quot;ts&quot;:12,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order T-5001 created&quot;,&quot;request_id&quot;:&quot;chk-3a91&quot;,&quot;order_id&quot;:&quot;T-5001&quot;}
+{&quot;ts&quot;:13,&quot;service&quot;:&quot;payments&quot;,&quot;host&quot;:&quot;payments-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;charge approved&quot;,&quot;request_id&quot;:&quot;chk-3a91&quot;,&quot;order_id&quot;:&quot;T-5001&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:640}
+{&quot;ts&quot;:13,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order T-5001 paid&quot;,&quot;request_id&quot;:&quot;chk-3a91&quot;,&quot;order_id&quot;:&quot;T-5001&quot;}
+{&quot;ts&quot;:13,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout 200&quot;,&quot;request_id&quot;:&quot;chk-3a91&quot;,&quot;user_id&quot;:&quot;u-2048&quot;,&quot;path&quot;:&quot;/checkout&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:1180}
+{&quot;ts&quot;:25,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-2&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;GET /teas 200&quot;,&quot;request_id&quot;:&quot;chk-3a92&quot;,&quot;user_id&quot;:&quot;u-1877&quot;,&quot;path&quot;:&quot;/teas&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:35}
+{&quot;ts&quot;:40,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-2&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout received&quot;,&quot;request_id&quot;:&quot;chk-3a93&quot;,&quot;user_id&quot;:&quot;u-1877&quot;,&quot;path&quot;:&quot;/checkout&quot;}
+{&quot;ts&quot;:40,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order T-5002 created&quot;,&quot;request_id&quot;:&quot;chk-3a93&quot;,&quot;order_id&quot;:&quot;T-5002&quot;}
+{&quot;ts&quot;:41,&quot;service&quot;:&quot;payments&quot;,&quot;host&quot;:&quot;payments-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;charge approved&quot;,&quot;request_id&quot;:&quot;chk-3a93&quot;,&quot;order_id&quot;:&quot;T-5002&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:710}
+{&quot;ts&quot;:41,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order T-5002 paid&quot;,&quot;request_id&quot;:&quot;chk-3a93&quot;,&quot;order_id&quot;:&quot;T-5002&quot;}
+{&quot;ts&quot;:41,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-2&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout 200&quot;,&quot;request_id&quot;:&quot;chk-3a93&quot;,&quot;user_id&quot;:&quot;u-1877&quot;,&quot;path&quot;:&quot;/checkout&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:1240}
+{&quot;ts&quot;:58,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;GET /teas/oolong 200&quot;,&quot;request_id&quot;:&quot;chk-3a94&quot;,&quot;user_id&quot;:&quot;u-2210&quot;,&quot;path&quot;:&quot;/teas/oolong&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:41}
+{&quot;ts&quot;:62,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout received&quot;,&quot;request_id&quot;:&quot;chk-3a95&quot;,&quot;user_id&quot;:&quot;u-2210&quot;,&quot;path&quot;:&quot;/checkout&quot;}
+{&quot;ts&quot;:62,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order T-5003 created&quot;,&quot;request_id&quot;:&quot;chk-3a95&quot;,&quot;order_id&quot;:&quot;T-5003&quot;}
+{&quot;ts&quot;:63,&quot;service&quot;:&quot;payments&quot;,&quot;host&quot;:&quot;payments-1&quot;,&quot;level&quot;:&quot;warn&quot;,&quot;message&quot;:&quot;card provider returned 503, retrying&quot;,&quot;request_id&quot;:&quot;chk-3a95&quot;,&quot;order_id&quot;:&quot;T-5003&quot;,&quot;status&quot;:503,&quot;attempt&quot;:1}
+{&quot;ts&quot;:65,&quot;service&quot;:&quot;payments&quot;,&quot;host&quot;:&quot;payments-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;charge approved&quot;,&quot;request_id&quot;:&quot;chk-3a95&quot;,&quot;order_id&quot;:&quot;T-5003&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:1900}
+{&quot;ts&quot;:65,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order T-5003 paid&quot;,&quot;request_id&quot;:&quot;chk-3a95&quot;,&quot;order_id&quot;:&quot;T-5003&quot;}
+{&quot;ts&quot;:65,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout 200&quot;,&quot;request_id&quot;:&quot;chk-3a95&quot;,&quot;user_id&quot;:&quot;u-2210&quot;,&quot;path&quot;:&quot;/checkout&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:3050}
+{&quot;ts&quot;:68,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;GET /cart 200&quot;,&quot;request_id&quot;:&quot;chk-3a96&quot;,&quot;user_id&quot;:&quot;u-3107&quot;,&quot;path&quot;:&quot;/cart&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:28}
+{&quot;ts&quot;:70,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-2&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout received&quot;,&quot;request_id&quot;:&quot;chk-3a97&quot;,&quot;user_id&quot;:&quot;u-3107&quot;,&quot;path&quot;:&quot;/checkout&quot;}
+{&quot;ts&quot;:70,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order T-5007 created&quot;,&quot;request_id&quot;:&quot;chk-3a97&quot;,&quot;order_id&quot;:&quot;T-5007&quot;}
+{&quot;ts&quot;:70,&quot;service&quot;:&quot;payments&quot;,&quot;host&quot;:&quot;payments-1&quot;,&quot;level&quot;:&quot;debug&quot;,&quot;message&quot;:&quot;calling card provider&quot;,&quot;request_id&quot;:&quot;chk-3a97&quot;,&quot;order_id&quot;:&quot;T-5007&quot;,&quot;authorization&quot;:&quot;Bearer tok_demo7c41e9b2&quot;}
+{&quot;ts&quot;:71,&quot;service&quot;:&quot;payments&quot;,&quot;host&quot;:&quot;payments-1&quot;,&quot;level&quot;:&quot;warn&quot;,&quot;message&quot;:&quot;card provider slow, retrying&quot;,&quot;request_id&quot;:&quot;chk-3a97&quot;,&quot;order_id&quot;:&quot;T-5007&quot;,&quot;attempt&quot;:1}
+{&quot;ts&quot;:76,&quot;service&quot;:&quot;payments&quot;,&quot;host&quot;:&quot;payments-1&quot;,&quot;level&quot;:&quot;error&quot;,&quot;message&quot;:&quot;charge failed for mei.lin@example.com card 4111 1111 1111 1111: provider timeout&quot;,&quot;request_id&quot;:&quot;chk-3a97&quot;,&quot;order_id&quot;:&quot;T-5007&quot;,&quot;user_email&quot;:&quot;***&quot;,&quot;status&quot;:504,&quot;duration_ms&quot;:5200,&quot;attempt&quot;:2}
+{&quot;ts&quot;:77,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;error&quot;,&quot;message&quot;:&quot;order T-5007 failed: payment error&quot;,&quot;request_id&quot;:&quot;chk-3a97&quot;,&quot;order_id&quot;:&quot;T-5007&quot;,&quot;status&quot;:502}
+{&quot;ts&quot;:77,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-2&quot;,&quot;level&quot;:&quot;error&quot;,&quot;message&quot;:&quot;POST /checkout 502&quot;,&quot;request_id&quot;:&quot;chk-3a97&quot;,&quot;user_id&quot;:&quot;u-3107&quot;,&quot;path&quot;:&quot;/checkout&quot;,&quot;status&quot;:502,&quot;duration_ms&quot;:7300}
+{&quot;ts&quot;:90,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout received&quot;,&quot;request_id&quot;:&quot;chk-3a98&quot;,&quot;user_id&quot;:&quot;u-1550&quot;,&quot;path&quot;:&quot;/checkout&quot;}
+{&quot;ts&quot;:90,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order T-5008 created&quot;,&quot;request_id&quot;:&quot;chk-3a98&quot;,&quot;order_id&quot;:&quot;T-5008&quot;}
+{&quot;ts&quot;:95,&quot;service&quot;:&quot;payments&quot;,&quot;host&quot;:&quot;payments-1&quot;,&quot;level&quot;:&quot;error&quot;,&quot;message&quot;:&quot;charge failed: card provider timeout&quot;,&quot;request_id&quot;:&quot;chk-3a98&quot;,&quot;order_id&quot;:&quot;T-5008&quot;,&quot;status&quot;:504,&quot;duration_ms&quot;:5000,&quot;attempt&quot;:1}
+{&quot;ts&quot;:95,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;error&quot;,&quot;message&quot;:&quot;order T-5008 failed: payment error&quot;,&quot;request_id&quot;:&quot;chk-3a98&quot;,&quot;order_id&quot;:&quot;T-5008&quot;,&quot;status&quot;:502}
+{&quot;ts&quot;:95,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-1&quot;,&quot;level&quot;:&quot;error&quot;,&quot;message&quot;:&quot;POST /checkout 502&quot;,&quot;request_id&quot;:&quot;chk-3a98&quot;,&quot;user_id&quot;:&quot;u-1550&quot;,&quot;path&quot;:&quot;/checkout&quot;,&quot;status&quot;:502,&quot;duration_ms&quot;:5400}
+{&quot;ts&quot;:110,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-2&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;GET /teas 200&quot;,&quot;request_id&quot;:&quot;chk-3a99&quot;,&quot;user_id&quot;:&quot;u-1550&quot;,&quot;path&quot;:&quot;/teas&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:33}
+{&quot;ts&quot;:140,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-2&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout received&quot;,&quot;request_id&quot;:&quot;chk-3aa0&quot;,&quot;user_id&quot;:&quot;u-2048&quot;,&quot;path&quot;:&quot;/checkout&quot;}
+{&quot;ts&quot;:140,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order T-5009 created&quot;,&quot;request_id&quot;:&quot;chk-3aa0&quot;,&quot;order_id&quot;:&quot;T-5009&quot;}
+{&quot;ts&quot;:141,&quot;service&quot;:&quot;payments&quot;,&quot;host&quot;:&quot;payments-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;charge approved&quot;,&quot;request_id&quot;:&quot;chk-3aa0&quot;,&quot;order_id&quot;:&quot;T-5009&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:690}
+{&quot;ts&quot;:141,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order T-5009 paid&quot;,&quot;request_id&quot;:&quot;chk-3aa0&quot;,&quot;order_id&quot;:&quot;T-5009&quot;}
+{&quot;ts&quot;:141,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-2&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout 200&quot;,&quot;request_id&quot;:&quot;chk-3aa0&quot;,&quot;user_id&quot;:&quot;u-2048&quot;,&quot;path&quot;:&quot;/checkout&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:1210}
+2026-11-24 10:01:16 ERROR charge failed for mei.lin@example.com, provider timeout
+付款失敗：卡片服務逾時（第 2 次嘗試）
+level=error service=payments request_id=chk-3a97 order_id=T-5007 msg=&quot;provider timeout&quot;
+{&quot;ts&quot;:&quot;2026-11-24T10:01:16Z&quot;,&quot;service&quot;:&quot;payments&quot;,&quot;level&quot;:&quot;error&quot;,&quot;request_id&quot;:&quot;chk-3a97&quot;,&quot;status&quot;:504}</pre>
+</details>
+</div>
+</fieldset>"
+`;
+
+exports[`cicd12-ten: the same log viewer as before the totals 1`] = `
+"<fieldset class="loadingGate" role="none" disabled="" data-hydration-gate="">
+<div class="example" data-devops-explorer="logs">
+<h3>完整的十分鐘：1,237 筆</h3>
+<p class="muted">同一段時間的完整日誌（示意資料）：「結帳的五分鐘」的 37 筆，加上閘道 10:00–10:10 的 1,200 筆瀏覽請求（由固定種子產生，全部是資訊等級、status 200）。用篩選與分組找出要看的那幾筆。</p>
+<p class="illustrative">示意資料：由課程撰寫或以固定的種子產生的教學日誌，不是任何真實服務或日誌產品的資料；篩選、分組與遮蔽的規則是本課程自己的模型。</p>
+<p class="facts">1,237 筆紀錄，從 0:00 到 9:59（時間是從開始算起的分:秒）；服務：gateway、orders、payments；等級：除錯 1、資訊 1228、警告 2、錯誤 6。其中 1,200 筆是以固定種子產生的一般流量。</p>
+<p class="subhead">篩選</p>
+<div class="controls">
+<label for="_R_0_-service">服務</label>
+<select id="_R_0_-service" class="select">
+<option value="" selected="">全部的服務</option>
+<option value="gateway">gateway</option>
+<option value="orders">orders</option>
+<option value="payments">payments</option>
+</select>
+<label for="_R_0_-level">最低等級</label>
+<select id="_R_0_-level" class="select">
+<option value="" selected="">全部的等級</option>
+<option value="info">資訊（info）以上</option>
+<option value="warn">警告（warn）以上</option>
+<option value="error">錯誤（error）以上</option>
+</select>
+<label for="_R_0_-field">欄位</label>
+<select id="_R_0_-field" class="select">
+<option value="" selected="">（不依欄位篩選）</option>
+<option value="request_id">request_id</option>
+<option value="user_id">user_id</option>
+<option value="path">path</option>
+<option value="status">status</option>
+<option value="duration_ms">duration_ms</option>
+<option value="order_id">order_id</option>
+<option value="attempt">attempt</option>
+<option value="authorization">authorization</option>
+<option value="user_email">user_email</option>
+</select>
+<label for="_R_0_-op">比較</label>
+<select id="_R_0_-op" class="select" disabled="">
+<option value="=" selected="">= 等於</option>
+<option value="!=">!= 不等於</option>
+<option value="&gt;">&gt; 大於</option>
+<option value="&gt;=">&gt;= 大於或等於</option>
+<option value="&lt;">&lt; 小於</option>
+<option value="&lt;=">&lt;= 小於或等於</option>
+</select>
+<label for="_R_0_-value">值</label>
+<input id="_R_0_-value" class="input" disabled="" spellCheck="false" autoCapitalize="off" autoComplete="off" placeholder="先選欄位" value=""/>
+<label for="_R_0_-from">從（秒或 分:秒）</label>
+<input id="_R_0_-from" class="input" inputMode="numeric" spellCheck="false" autoComplete="off" placeholder="例如 0:00" value=""/>
+<label for="_R_0_-to">到（不含）</label>
+<input id="_R_0_-to" class="input" inputMode="numeric" spellCheck="false" autoComplete="off" placeholder="例如 15:00" value=""/>
+</div>
+<div class="vizControls">
+<button type="button">
+<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-ccw" aria-hidden="true">
+<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8">
+</path>
+<path d="M3 3v5h5">
+</path>
+</svg>清除篩選</button>
+</div>
+<p class="facts" aria-live="polite">符合的紀錄 1,237 筆（共 1,237 筆）；第 1／62 頁，第 1–20 筆。</p>
+<div class="tableWrap">
+<table class="table">
+<caption>符合篩選的紀錄（依時間，每頁 20 筆）</caption>
+<thead>
+<tr>
+<th scope="col">#</th>
+<th scope="col">時間</th>
+<th scope="col">服務</th>
+<th scope="col">主機</th>
+<th scope="col">等級</th>
+<th scope="col">訊息</th>
+<th scope="col">欄位</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">1</th>
+<td>0:00</td>
+<td>gateway</td>
+<td>gateway-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">GET /teas/oolong 200</td>
+<td class="wrap">
+<code>request_id=req-0391 user_id=u-1099 path=/teas/oolong status=200 duration_ms=173</code>
+</td>
+</tr>
+<tr>
+<th scope="row">2</th>
+<td>0:01</td>
+<td>gateway</td>
+<td>gateway-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">GET /teas 200</td>
+<td class="wrap">
+<code>request_id=req-0127 user_id=u-1152 path=/teas status=200 duration_ms=121</code>
+</td>
+</tr>
+<tr>
+<th scope="row">3</th>
+<td>0:01</td>
+<td>gateway</td>
+<td>gateway-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">GET /teas 200</td>
+<td class="wrap">
+<code>request_id=req-0207 user_id=u-1172 path=/teas status=200 duration_ms=432</code>
+</td>
+</tr>
+<tr>
+<th scope="row">4</th>
+<td>0:01</td>
+<td>gateway</td>
+<td>gateway-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">GET /cart 200</td>
+<td class="wrap">
+<code>request_id=req-0247 user_id=u-1271 path=/cart status=200 duration_ms=233</code>
+</td>
+</tr>
+<tr>
+<th scope="row">5</th>
+<td>0:01</td>
+<td>gateway</td>
+<td>gateway-2</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">GET /teas/oolong 200</td>
+<td class="wrap">
+<code>request_id=req-0990 user_id=u-1149 path=/teas/oolong status=200 duration_ms=347</code>
+</td>
+</tr>
+<tr>
+<th scope="row">6</th>
+<td>0:02</td>
+<td>gateway</td>
+<td>gateway-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">GET /teas 200</td>
+<td class="wrap">
+<code>request_id=req-0554 user_id=u-1105 path=/teas status=200 duration_ms=105</code>
+</td>
+</tr>
+<tr>
+<th scope="row">7</th>
+<td>0:03</td>
+<td>gateway</td>
+<td>gateway-2</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">GET /teas/sencha 200</td>
+<td class="wrap">
+<code>request_id=req-0149 user_id=u-1335 path=/teas/sencha status=200 duration_ms=403</code>
+</td>
+</tr>
+<tr>
+<th scope="row">8</th>
+<td>0:03</td>
+<td>gateway</td>
+<td>gateway-2</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">GET /teas/oolong 200</td>
+<td class="wrap">
+<code>request_id=req-0489 user_id=u-1095 path=/teas/oolong status=200 duration_ms=320</code>
+</td>
+</tr>
+<tr>
+<th scope="row">9</th>
+<td>0:03</td>
+<td>gateway</td>
+<td>gateway-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">GET /teas/oolong 200</td>
+<td class="wrap">
+<code>request_id=req-0749 user_id=u-1228 path=/teas/oolong status=200 duration_ms=199</code>
+</td>
+</tr>
+<tr>
+<th scope="row">10</th>
+<td>0:03</td>
+<td>gateway</td>
+<td>gateway-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">GET /teas/oolong 200</td>
+<td class="wrap">
+<code>request_id=req-1166 user_id=u-1387 path=/teas/oolong status=200 duration_ms=326</code>
+</td>
+</tr>
+<tr>
+<th scope="row">11</th>
+<td>0:04</td>
+<td>gateway</td>
+<td>gateway-2</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">GET /teas 200</td>
+<td class="wrap">
+<code>request_id=req-0108 user_id=u-1037 path=/teas status=200 duration_ms=432</code>
+</td>
+</tr>
+<tr>
+<th scope="row">12</th>
+<td>0:05</td>
+<td>gateway</td>
+<td>gateway-2</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">GET /teas/sencha 200</td>
+<td class="wrap">
+<code>request_id=req-0111 user_id=u-1184 path=/teas/sencha status=200 duration_ms=261</code>
+</td>
+</tr>
+<tr>
+<th scope="row">13</th>
+<td>0:06</td>
+<td>gateway</td>
+<td>gateway-2</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">GET /teas/sencha 200</td>
+<td class="wrap">
+<code>request_id=req-0044 user_id=u-1120 path=/teas/sencha status=200 duration_ms=184</code>
+</td>
+</tr>
+<tr>
+<th scope="row">14</th>
+<td>0:06</td>
+<td>gateway</td>
+<td>gateway-2</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">GET /teas 200</td>
+<td class="wrap">
+<code>request_id=req-0583 user_id=u-1390 path=/teas status=200 duration_ms=150</code>
+</td>
+</tr>
+<tr>
+<th scope="row">15</th>
+<td>0:06</td>
+<td>gateway</td>
+<td>gateway-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">GET /cart 200</td>
+<td class="wrap">
+<code>request_id=req-0644 user_id=u-1043 path=/cart status=200 duration_ms=374</code>
+</td>
+</tr>
+<tr>
+<th scope="row">16</th>
+<td>0:06</td>
+<td>gateway</td>
+<td>gateway-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">GET /teas/oolong 200</td>
+<td class="wrap">
+<code>request_id=req-1101 user_id=u-1026 path=/teas/oolong status=200 duration_ms=336</code>
+</td>
+</tr>
+<tr>
+<th scope="row">17</th>
+<td>0:06</td>
+<td>gateway</td>
+<td>gateway-2</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">GET /teas 200</td>
+<td class="wrap">
+<code>request_id=req-1138 user_id=u-1343 path=/teas status=200 duration_ms=58</code>
+</td>
+</tr>
+<tr>
+<th scope="row">18</th>
+<td>0:07</td>
+<td>gateway</td>
+<td>gateway-2</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">GET /teas/sencha 200</td>
+<td class="wrap">
+<code>request_id=req-0467 user_id=u-1175 path=/teas/sencha status=200 duration_ms=163</code>
+</td>
+</tr>
+<tr>
+<th scope="row">19</th>
+<td>0:08</td>
+<td>gateway</td>
+<td>gateway-2</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">GET /teas/oolong 200</td>
+<td class="wrap">
+<code>request_id=req-0969 user_id=u-1212 path=/teas/oolong status=200 duration_ms=47</code>
+</td>
+</tr>
+<tr>
+<th scope="row">20</th>
+<td>0:09</td>
+<td>gateway</td>
+<td>gateway-2</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">GET /teas/sencha 200</td>
+<td class="wrap">
+<code>request_id=req-0024 user_id=u-1070 path=/teas/sencha status=200 duration_ms=427</code>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="vizControls" role="group" aria-label="換頁">
+<button type="button" disabled="">第一頁</button>
+<button type="button" disabled="">上一頁</button>
+<button type="button">下一頁</button>
+<button type="button">最後一頁</button>
+</div>
+<p class="subhead">分組計數</p>
+<div class="controls">
+<label for="_R_0_-group">分組依據</label>
+<select id="_R_0_-group" class="select">
+<option value="service" selected="">服務</option>
+<option value="level">等級</option>
+<option value="host">主機</option>
+<option value="request_id">欄位 request_id</option>
+<option value="user_id">欄位 user_id</option>
+<option value="path">欄位 path</option>
+<option value="status">欄位 status</option>
+<option value="duration_ms">欄位 duration_ms</option>
+<option value="order_id">欄位 order_id</option>
+<option value="attempt">欄位 attempt</option>
+<option value="authorization">欄位 authorization</option>
+<option value="user_email">欄位 user_email</option>
+</select>
+</div>
+<div class="tableWrap">
+<table class="table">
+<caption>符合篩選的紀錄依服務分組（筆數多的在前）</caption>
+<thead>
+<tr>
+<th scope="col">值</th>
+<th scope="col">筆數</th>
+<th scope="col">比例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">gateway</th>
+<td>1,216</td>
+<td>98%</td>
+</tr>
+<tr>
+<th scope="row">orders</th>
+<td>12</td>
+<td>1%</td>
+</tr>
+<tr>
+<th scope="row">payments</th>
+<td>9</td>
+<td>1%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="subhead">以關聯 ID 追蹤一個請求</p>
+<div class="controls">
+<label for="_R_0_-trace">request_id（關聯 ID）</label>
+<select id="_R_0_-trace" class="select">
+<option value="chk-3a91" selected="">chk-3a91</option>
+<option value="chk-3a93">chk-3a93</option>
+<option value="chk-3a95">chk-3a95</option>
+<option value="chk-3a97">chk-3a97</option>
+<option value="chk-3a98">chk-3a98</option>
+<option value="chk-3aa0">chk-3aa0</option>
+</select>
+</div>
+<p class="facts" aria-live="polite">request_id = chk-3a91：5 筆紀錄，經過的服務依序是 gateway → orders → payments → orders → gateway；從第一筆到最後一筆 1 秒；沒有錯誤。</p>
+<div class="tableWrap">
+<table class="table">
+<caption>request_id = chk-3a91 的紀錄（依時間；Δ 是和前一筆相差的秒數）</caption>
+<thead>
+<tr>
+<th scope="col">#</th>
+<th scope="col">時間</th>
+<th scope="col">Δ（秒）</th>
+<th scope="col">距第一筆（秒）</th>
+<th scope="col">服務</th>
+<th scope="col">主機</th>
+<th scope="col">等級</th>
+<th scope="col">訊息</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">24</th>
+<td>0:12</td>
+<td>—</td>
+<td>0</td>
+<td>gateway</td>
+<td>gateway-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">POST /checkout received</td>
+</tr>
+<tr>
+<th scope="row">25</th>
+<td>0:12</td>
+<td>+0</td>
+<td>0</td>
+<td>orders</td>
+<td>orders-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">order T-5001 created</td>
+</tr>
+<tr>
+<th scope="row">27</th>
+<td>0:13</td>
+<td>+1</td>
+<td>1</td>
+<td>payments</td>
+<td>payments-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">charge approved</td>
+</tr>
+<tr>
+<th scope="row">28</th>
+<td>0:13</td>
+<td>+0</td>
+<td>1</td>
+<td>orders</td>
+<td>orders-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">order T-5001 paid</td>
+</tr>
+<tr>
+<th scope="row">29</th>
+<td>0:13</td>
+<td>+0</td>
+<td>1</td>
+<td>gateway</td>
+<td>gateway-1</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">POST /checkout 200</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="subhead">遮蔽敏感資料</p>
+<div class="rulesField">
+<label for="_R_0_-rules">遮蔽規則（一行一條，例如 field password 或 pattern email）</label>
+<textarea id="_R_0_-rules" class="rules" rows="4" spellCheck="false" autoCapitalize="off" autoComplete="off" aria-describedby="_R_0_-patterns">
+</textarea>
+<ul id="_R_0_-patterns" class="patterns" aria-label="可以用的樣式">
+<li>
+<code>pattern email</code>：電子郵件地址</li>
+<li>
+<code>pattern card</code>：像卡號的數字（13–19 位，可夾空格或連字號）</li>
+<li>
+<code>pattern token</code>：存取權杖（Bearer 之後的字串，或 sk_、tok_ 開頭的長字串）</li>
+<li>
+<code>pattern ipv4</code>：IPv4 位址</li>
+<li>
+<code>pattern digits</code>：任何連續 4 位以上的數字</li>
+<li>
+<code>field 欄位名稱</code>：整個欄位的值換成 ***</li>
+</ul>
+</div>
+<div class="vizControls">
+<button type="button">
+<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-ccw" aria-hidden="true">
+<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8">
+</path>
+<path d="M3 3v5h5">
+</path>
+</svg>恢復課程的規則</button>
+</div>
+<div aria-live="polite">
+<p class="facts">還沒有規則：日誌原樣送出。</p>
+</div>
+<details class="details">
+<summary>遮蔽後的日誌（課程寫的 37 筆紀錄，JSON Lines）</summary>
+<pre class="jsonLines" tabindex="0" aria-label="遮蔽後的日誌">{&quot;ts&quot;:12,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout received&quot;,&quot;request_id&quot;:&quot;chk-3a91&quot;,&quot;user_id&quot;:&quot;u-2048&quot;,&quot;path&quot;:&quot;/checkout&quot;}
+{&quot;ts&quot;:12,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order T-5001 created&quot;,&quot;request_id&quot;:&quot;chk-3a91&quot;,&quot;order_id&quot;:&quot;T-5001&quot;}
+{&quot;ts&quot;:13,&quot;service&quot;:&quot;payments&quot;,&quot;host&quot;:&quot;payments-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;charge approved&quot;,&quot;request_id&quot;:&quot;chk-3a91&quot;,&quot;order_id&quot;:&quot;T-5001&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:640}
+{&quot;ts&quot;:13,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order T-5001 paid&quot;,&quot;request_id&quot;:&quot;chk-3a91&quot;,&quot;order_id&quot;:&quot;T-5001&quot;}
+{&quot;ts&quot;:13,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout 200&quot;,&quot;request_id&quot;:&quot;chk-3a91&quot;,&quot;user_id&quot;:&quot;u-2048&quot;,&quot;path&quot;:&quot;/checkout&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:1180}
+{&quot;ts&quot;:25,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-2&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;GET /teas 200&quot;,&quot;request_id&quot;:&quot;chk-3a92&quot;,&quot;user_id&quot;:&quot;u-1877&quot;,&quot;path&quot;:&quot;/teas&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:35}
+{&quot;ts&quot;:40,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-2&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout received&quot;,&quot;request_id&quot;:&quot;chk-3a93&quot;,&quot;user_id&quot;:&quot;u-1877&quot;,&quot;path&quot;:&quot;/checkout&quot;}
+{&quot;ts&quot;:40,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order T-5002 created&quot;,&quot;request_id&quot;:&quot;chk-3a93&quot;,&quot;order_id&quot;:&quot;T-5002&quot;}
+{&quot;ts&quot;:41,&quot;service&quot;:&quot;payments&quot;,&quot;host&quot;:&quot;payments-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;charge approved&quot;,&quot;request_id&quot;:&quot;chk-3a93&quot;,&quot;order_id&quot;:&quot;T-5002&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:710}
+{&quot;ts&quot;:41,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order T-5002 paid&quot;,&quot;request_id&quot;:&quot;chk-3a93&quot;,&quot;order_id&quot;:&quot;T-5002&quot;}
+{&quot;ts&quot;:41,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-2&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout 200&quot;,&quot;request_id&quot;:&quot;chk-3a93&quot;,&quot;user_id&quot;:&quot;u-1877&quot;,&quot;path&quot;:&quot;/checkout&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:1240}
+{&quot;ts&quot;:58,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;GET /teas/oolong 200&quot;,&quot;request_id&quot;:&quot;chk-3a94&quot;,&quot;user_id&quot;:&quot;u-2210&quot;,&quot;path&quot;:&quot;/teas/oolong&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:41}
+{&quot;ts&quot;:62,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout received&quot;,&quot;request_id&quot;:&quot;chk-3a95&quot;,&quot;user_id&quot;:&quot;u-2210&quot;,&quot;path&quot;:&quot;/checkout&quot;}
+{&quot;ts&quot;:62,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order T-5003 created&quot;,&quot;request_id&quot;:&quot;chk-3a95&quot;,&quot;order_id&quot;:&quot;T-5003&quot;}
+{&quot;ts&quot;:63,&quot;service&quot;:&quot;payments&quot;,&quot;host&quot;:&quot;payments-1&quot;,&quot;level&quot;:&quot;warn&quot;,&quot;message&quot;:&quot;card provider returned 503, retrying&quot;,&quot;request_id&quot;:&quot;chk-3a95&quot;,&quot;order_id&quot;:&quot;T-5003&quot;,&quot;status&quot;:503,&quot;attempt&quot;:1}
+{&quot;ts&quot;:65,&quot;service&quot;:&quot;payments&quot;,&quot;host&quot;:&quot;payments-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;charge approved&quot;,&quot;request_id&quot;:&quot;chk-3a95&quot;,&quot;order_id&quot;:&quot;T-5003&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:1900}
+{&quot;ts&quot;:65,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order T-5003 paid&quot;,&quot;request_id&quot;:&quot;chk-3a95&quot;,&quot;order_id&quot;:&quot;T-5003&quot;}
+{&quot;ts&quot;:65,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout 200&quot;,&quot;request_id&quot;:&quot;chk-3a95&quot;,&quot;user_id&quot;:&quot;u-2210&quot;,&quot;path&quot;:&quot;/checkout&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:3050}
+{&quot;ts&quot;:68,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;GET /cart 200&quot;,&quot;request_id&quot;:&quot;chk-3a96&quot;,&quot;user_id&quot;:&quot;u-3107&quot;,&quot;path&quot;:&quot;/cart&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:28}
+{&quot;ts&quot;:70,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-2&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout received&quot;,&quot;request_id&quot;:&quot;chk-3a97&quot;,&quot;user_id&quot;:&quot;u-3107&quot;,&quot;path&quot;:&quot;/checkout&quot;}
+{&quot;ts&quot;:70,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order T-5007 created&quot;,&quot;request_id&quot;:&quot;chk-3a97&quot;,&quot;order_id&quot;:&quot;T-5007&quot;}
+{&quot;ts&quot;:70,&quot;service&quot;:&quot;payments&quot;,&quot;host&quot;:&quot;payments-1&quot;,&quot;level&quot;:&quot;debug&quot;,&quot;message&quot;:&quot;calling card provider&quot;,&quot;request_id&quot;:&quot;chk-3a97&quot;,&quot;order_id&quot;:&quot;T-5007&quot;,&quot;authorization&quot;:&quot;Bearer tok_demo7c41e9b2&quot;}
+{&quot;ts&quot;:71,&quot;service&quot;:&quot;payments&quot;,&quot;host&quot;:&quot;payments-1&quot;,&quot;level&quot;:&quot;warn&quot;,&quot;message&quot;:&quot;card provider slow, retrying&quot;,&quot;request_id&quot;:&quot;chk-3a97&quot;,&quot;order_id&quot;:&quot;T-5007&quot;,&quot;attempt&quot;:1}
+{&quot;ts&quot;:76,&quot;service&quot;:&quot;payments&quot;,&quot;host&quot;:&quot;payments-1&quot;,&quot;level&quot;:&quot;error&quot;,&quot;message&quot;:&quot;charge failed for mei.lin@example.com card 4111 1111 1111 1111: provider timeout&quot;,&quot;request_id&quot;:&quot;chk-3a97&quot;,&quot;order_id&quot;:&quot;T-5007&quot;,&quot;user_email&quot;:&quot;mei.lin@example.com&quot;,&quot;status&quot;:504,&quot;duration_ms&quot;:5200,&quot;attempt&quot;:2}
+{&quot;ts&quot;:77,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;error&quot;,&quot;message&quot;:&quot;order T-5007 failed: payment error&quot;,&quot;request_id&quot;:&quot;chk-3a97&quot;,&quot;order_id&quot;:&quot;T-5007&quot;,&quot;status&quot;:502}
+{&quot;ts&quot;:77,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-2&quot;,&quot;level&quot;:&quot;error&quot;,&quot;message&quot;:&quot;POST /checkout 502&quot;,&quot;request_id&quot;:&quot;chk-3a97&quot;,&quot;user_id&quot;:&quot;u-3107&quot;,&quot;path&quot;:&quot;/checkout&quot;,&quot;status&quot;:502,&quot;duration_ms&quot;:7300}
+{&quot;ts&quot;:90,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout received&quot;,&quot;request_id&quot;:&quot;chk-3a98&quot;,&quot;user_id&quot;:&quot;u-1550&quot;,&quot;path&quot;:&quot;/checkout&quot;}
+{&quot;ts&quot;:90,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order T-5008 created&quot;,&quot;request_id&quot;:&quot;chk-3a98&quot;,&quot;order_id&quot;:&quot;T-5008&quot;}
+{&quot;ts&quot;:95,&quot;service&quot;:&quot;payments&quot;,&quot;host&quot;:&quot;payments-1&quot;,&quot;level&quot;:&quot;error&quot;,&quot;message&quot;:&quot;charge failed: card provider timeout&quot;,&quot;request_id&quot;:&quot;chk-3a98&quot;,&quot;order_id&quot;:&quot;T-5008&quot;,&quot;status&quot;:504,&quot;duration_ms&quot;:5000,&quot;attempt&quot;:1}
+{&quot;ts&quot;:95,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;error&quot;,&quot;message&quot;:&quot;order T-5008 failed: payment error&quot;,&quot;request_id&quot;:&quot;chk-3a98&quot;,&quot;order_id&quot;:&quot;T-5008&quot;,&quot;status&quot;:502}
+{&quot;ts&quot;:95,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-1&quot;,&quot;level&quot;:&quot;error&quot;,&quot;message&quot;:&quot;POST /checkout 502&quot;,&quot;request_id&quot;:&quot;chk-3a98&quot;,&quot;user_id&quot;:&quot;u-1550&quot;,&quot;path&quot;:&quot;/checkout&quot;,&quot;status&quot;:502,&quot;duration_ms&quot;:5400}
+{&quot;ts&quot;:110,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-2&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;GET /teas 200&quot;,&quot;request_id&quot;:&quot;chk-3a99&quot;,&quot;user_id&quot;:&quot;u-1550&quot;,&quot;path&quot;:&quot;/teas&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:33}
+{&quot;ts&quot;:140,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-2&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout received&quot;,&quot;request_id&quot;:&quot;chk-3aa0&quot;,&quot;user_id&quot;:&quot;u-2048&quot;,&quot;path&quot;:&quot;/checkout&quot;}
+{&quot;ts&quot;:140,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order T-5009 created&quot;,&quot;request_id&quot;:&quot;chk-3aa0&quot;,&quot;order_id&quot;:&quot;T-5009&quot;}
+{&quot;ts&quot;:141,&quot;service&quot;:&quot;payments&quot;,&quot;host&quot;:&quot;payments-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;charge approved&quot;,&quot;request_id&quot;:&quot;chk-3aa0&quot;,&quot;order_id&quot;:&quot;T-5009&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:690}
+{&quot;ts&quot;:141,&quot;service&quot;:&quot;orders&quot;,&quot;host&quot;:&quot;orders-1&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order T-5009 paid&quot;,&quot;request_id&quot;:&quot;chk-3aa0&quot;,&quot;order_id&quot;:&quot;T-5009&quot;}
+{&quot;ts&quot;:141,&quot;service&quot;:&quot;gateway&quot;,&quot;host&quot;:&quot;gateway-2&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout 200&quot;,&quot;request_id&quot;:&quot;chk-3aa0&quot;,&quot;user_id&quot;:&quot;u-2048&quot;,&quot;path&quot;:&quot;/checkout&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:1210}</pre>
+</details>
+</div>
+</fieldset>"
+`;
+
+exports[`kub13-fleet: the same traces as before, but for the attributes of the chosen span 1`] = `
+"<fieldset class="loadingGate" role="none" disabled="" data-hydration-gate="">
+<div class="example" data-devops-explorer="traces">
+<h3>一天的樣本：500 次結帳的取樣與基數</h3>
+<p class="muted">500 次依呼叫結構產生的結帳（示意資料，每次 8 個 span；正式環境每天約 3,000,000 次）：約 2.5% 的庫存查詢慢了 900 ms，約 1.2% 的卡片授權失敗。用它試頭部與尾端取樣，並計算標籤的基數。</p>
+<p class="illustrative">示意資料：由課程撰寫或以固定的種子產生的教學追蹤，不是任何真實服務、追蹤系統或 SDK 的資料；自身時間、關鍵路徑、取樣與基數的規則是本課程自己的模型。</p>
+<p class="facts">500 個追蹤、4,000 個 span；有錯誤的追蹤 7 個；追蹤時間 p50 145 ms、p95 182 ms、p99 1,054 ms（最近排名法）。其中 500 個是以固定種子依呼叫結構產生的。正式環境每天約 3,000,000 個請求（追蹤）。</p>
+<p class="subhead">選一個追蹤</p>
+<div class="controls">
+<label for="_R_0_-trace">追蹤（trace id 的前 8 碼、入口與時間）</label>
+<select id="_R_0_-trace" class="select">
+<optgroup label="產生的追蹤：有錯誤的">
+<option value="dc0d4748de144501cf64ae360fd12401" selected="">dc0d4748… storefront：POST /checkout，144 ms，有錯誤</option>
+<option value="127adbe5adf6b999b408b9aaa528daba">127adbe5… storefront：POST /checkout，165 ms，有錯誤</option>
+<option value="03d56ceb17caccc12297747b9e066cc1">03d56ceb… storefront：POST /checkout，106 ms，有錯誤</option>
+<option value="d15f485d0f55121fc5c0e9b66783fec2">d15f485d… storefront：POST /checkout，138 ms，有錯誤</option>
+<option value="9d93563ffe1d4d775162a495f23fc5c4">9d93563f… storefront：POST /checkout，115 ms，有錯誤</option>
+<option value="2d9044f790c74ef8bcdd607e031d1ab7">2d9044f7… storefront：POST /checkout，135 ms，有錯誤</option>
+<option value="449162ab82cdd61da4cbc84c6d3d4713">449162ab… storefront：POST /checkout，112 ms，有錯誤</option>
+</optgroup>
+<optgroup label="產生的追蹤：最慢的">
+<option value="59276dfdc891de5c3fb12d4943030d34">59276dfd… storefront：POST /checkout，1,076 ms</option>
+<option value="198e4b5de221eca8584d0df0b19134ae">198e4b5d… storefront：POST /checkout，1,073 ms</option>
+<option value="bfe3e253cc04092fd2ab4fa00325d126">bfe3e253… storefront：POST /checkout，1,068 ms</option>
+<option value="17d9d5973b6806f4ea7106d147f77aa9">17d9d597… storefront：POST /checkout，1,067 ms</option>
+<option value="48698d22cc9ba77dd203aca86e0d0254">48698d22… storefront：POST /checkout，1,058 ms</option>
+<option value="529b41a3f0509dc8b979ae3933398b97">529b41a3… storefront：POST /checkout，1,054 ms</option>
+<option value="95ace1016ef03c427cceb929bad7837d">95ace101… storefront：POST /checkout，1,050 ms</option>
+<option value="3359b11f81f0ec883fc97cbfb2f1e818">3359b11f… storefront：POST /checkout，1,041 ms</option>
+<option value="368f46f36cbb3c75fd1f4b0c4fff74c3">368f46f3… storefront：POST /checkout，1,040 ms</option>
+<option value="0b1772990728567f600575940cb4d731">0b177299… storefront：POST /checkout，1,038 ms</option>
+</optgroup>
+</select>
+</div>
+<p class="facts">trace id：<code>dc0d4748de144501cf64ae360fd12401</code>
+</p>
+<p class="facts">這個追蹤有 8 個 span，從 0 ms 到 144 ms，共 144 ms，其中有錯誤的 span。關鍵路徑依序經過 storefront → checkout → inventory → payments → checkout；各服務在關鍵路徑上的時間：payments 84 ms、inventory 32 ms、checkout 24 ms、storefront 4 ms；瓶頸是 payments。</p>
+<p class="facts" aria-live="polite">第 1／8 個 span：storefront：POST /checkout（伺服器端，正常），從 0 ms 到 144 ms，持續 144 ms，自身時間 4 ms；在關鍵路徑上（其中 4 ms 是它自己的時間）。</p>
+<ul class="legend" aria-label="圖例">
+<li>
+<span class="swatch to">
+</span>span 的期間</li>
+<li>
+<span class="swatch dropped">
+</span>狀態是錯誤的 span</li>
+<li>
+<span class="swatch pathSwatch">
+</span>關鍵路徑上屬於它自己的時間</li>
+</ul>
+<ol class="waterfall" aria-label="瀑布圖（每列一個 span；用方向鍵或 Home、End 切換）">
+<li class="wfRow" data-selected="">
+<button type="button" class="wfLabel" aria-pressed="true" tabindex="0" style="padding-left:calc(0em + 6px)">storefront：POST /checkout<small>144 ms</small>
+</button>
+<span class="track" aria-hidden="true">
+<span class="bar" style="left:0.000%;width:100.000%">
+</span>
+<span class="pathSeg" style="left:98.611%;width:1.389%">
+</span>
+<span class="pathSeg" style="left:0.000%;width:1.389%">
+</span>
+</span>
+</li>
+<li class="wfRow">
+<button type="button" class="wfLabel" aria-pressed="false" tabindex="-1" style="padding-left:calc(0.8em + 6px)">checkout：POST /orders<small>140 ms</small>
+</button>
+<span class="track" aria-hidden="true">
+<span class="bar" style="left:1.389%;width:97.222%">
+</span>
+<span class="pathSeg" style="left:94.444%;width:4.167%">
+</span>
+<span class="pathSeg" style="left:1.389%;width:3.472%">
+</span>
+</span>
+</li>
+<li class="wfRow">
+<button type="button" class="wfLabel" aria-pressed="false" tabindex="-1" style="padding-left:calc(1.6em + 6px)">checkout：SELECT cart<small>4 ms</small>
+</button>
+<span class="track" aria-hidden="true">
+<span class="bar" style="left:4.861%;width:2.778%">
+</span>
+<span class="pathSeg" style="left:4.861%;width:2.778%">
+</span>
+</span>
+</li>
+<li class="wfRow">
+<button type="button" class="wfLabel" aria-pressed="false" tabindex="-1" style="padding-left:calc(1.6em + 6px)">inventory：POST /reserve<small>32 ms</small>
+</button>
+<span class="track" aria-hidden="true">
+<span class="bar" style="left:7.639%;width:22.222%">
+</span>
+<span class="pathSeg" style="left:26.389%;width:3.472%">
+</span>
+<span class="pathSeg" style="left:7.639%;width:2.778%">
+</span>
+</span>
+</li>
+<li class="wfRow">
+<button type="button" class="wfLabel" aria-pressed="false" tabindex="-1" style="padding-left:calc(2.4000000000000004em + 6px)">inventory：SELECT stock WHERE sku IN (?)<small>23 ms</small>
+</button>
+<span class="track" aria-hidden="true">
+<span class="bar" style="left:10.417%;width:15.972%">
+</span>
+<span class="pathSeg" style="left:10.417%;width:15.972%">
+</span>
+</span>
+</li>
+<li class="wfRow">
+<button type="button" class="wfLabel" aria-pressed="false" tabindex="-1" style="padding-left:calc(1.6em + 6px)">payments：POST /charge<small>84 ms</small>
+</button>
+<span class="track" aria-hidden="true">
+<span class="bar" style="left:29.861%;width:58.333%">
+</span>
+<span class="pathSeg" style="left:85.417%;width:2.778%">
+</span>
+<span class="pathSeg" style="left:29.861%;width:2.778%">
+</span>
+</span>
+</li>
+<li class="wfRow">
+<button type="button" class="wfLabel" aria-pressed="false" tabindex="-1" style="padding-left:calc(2.4000000000000004em + 6px)">payments：provider.authorize<small>76 ms</small>
+</button>
+<span class="track" aria-hidden="true">
+<span class="bar" data-error="" style="left:32.639%;width:52.778%">
+</span>
+<span class="pathSeg" style="left:32.639%;width:52.778%">
+</span>
+</span>
+</li>
+<li class="wfRow">
+<button type="button" class="wfLabel" aria-pressed="false" tabindex="-1" style="padding-left:calc(1.6em + 6px)">checkout：INSERT orders<small>9 ms</small>
+</button>
+<span class="track" aria-hidden="true">
+<span class="bar" style="left:88.194%;width:6.250%">
+</span>
+<span class="pathSeg" style="left:88.194%;width:6.250%">
+</span>
+</span>
+</li>
+</ol>
+<p class="wfAxis" aria-hidden="true">
+<span>0 ms</span>
+<span>72 ms</span>
+<span>144 ms</span>
+</p>
+<div class="tableWrap">
+<table class="table">
+<caption>每個 span 的時間（瀑布圖的文字版，時間是從追蹤開始算起的毫秒）</caption>
+<thead>
+<tr>
+<th scope="col">#</th>
+<th scope="col">span（服務：操作）</th>
+<th scope="col">種類</th>
+<th scope="col">狀態</th>
+<th scope="col">開始</th>
+<th scope="col">持續</th>
+<th scope="col">自身時間</th>
+<th scope="col">關鍵路徑</th>
+</tr>
+</thead>
+<tbody>
+<tr data-current="">
+<th scope="row">1</th>
+<td>storefront：POST /checkout</td>
+<td>伺服器端</td>
+<td>正常</td>
+<td>0</td>
+<td>144</td>
+<td>4</td>
+<td>在路徑上（自己 4 ms）</td>
+</tr>
+<tr>
+<th scope="row">2</th>
+<td>　checkout：POST /orders</td>
+<td>伺服器端</td>
+<td>正常</td>
+<td>2</td>
+<td>140</td>
+<td>11</td>
+<td>在路徑上（自己 11 ms）</td>
+</tr>
+<tr>
+<th scope="row">3</th>
+<td>　　checkout：SELECT cart</td>
+<td>用戶端</td>
+<td>正常</td>
+<td>7</td>
+<td>4</td>
+<td>4</td>
+<td>在路徑上（自己 4 ms）</td>
+</tr>
+<tr>
+<th scope="row">4</th>
+<td>　　inventory：POST /reserve</td>
+<td>伺服器端</td>
+<td>正常</td>
+<td>11</td>
+<td>32</td>
+<td>9</td>
+<td>在路徑上（自己 9 ms）</td>
+</tr>
+<tr>
+<th scope="row">5</th>
+<td>　　　inventory：SELECT stock WHERE sku IN (?)</td>
+<td>用戶端</td>
+<td>正常</td>
+<td>15</td>
+<td>23</td>
+<td>23</td>
+<td>在路徑上（自己 23 ms）</td>
+</tr>
+<tr>
+<th scope="row">6</th>
+<td>　　payments：POST /charge</td>
+<td>伺服器端</td>
+<td>正常</td>
+<td>43</td>
+<td>84</td>
+<td>8</td>
+<td>在路徑上（自己 8 ms）</td>
+</tr>
+<tr>
+<th scope="row">7</th>
+<td>　　　payments：provider.authorize</td>
+<td>用戶端</td>
+<td data-bad="">錯誤</td>
+<td>47</td>
+<td>76</td>
+<td>76</td>
+<td>在路徑上（自己 76 ms）</td>
+</tr>
+<tr>
+<th scope="row">8</th>
+<td>　　checkout：INSERT orders</td>
+<td>用戶端</td>
+<td>正常</td>
+<td>127</td>
+<td>9</td>
+<td>9</td>
+<td>在路徑上（自己 9 ms）</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="subhead">取樣：要保留哪些追蹤</p>
+<div class="controls">
+<label for="_R_0_-head">頭部取樣：保留的比例（%）</label>
+<input id="_R_0_-head" class="input" inputMode="decimal" spellCheck="false" autoComplete="off" placeholder="例如 10 或 0.5" value="10"/>
+<label for="_R_0_-tail">尾端取樣</label>
+<select id="_R_0_-tail" class="select">
+<option value="off" selected="">不用（只有頭部取樣）</option>
+<option value="on">使用（在追蹤完成後再決定）</option>
+</select>
+<label for="_R_0_-errors">尾端：保留有錯誤的追蹤</label>
+<select id="_R_0_-errors" class="select" disabled="">
+<option value="no" selected="">不特別保留</option>
+<option value="yes">全部保留</option>
+</select>
+<label for="_R_0_-slower">尾端：保留慢於幾毫秒的追蹤（空白表示不用這條）</label>
+<input id="_R_0_-slower" class="input" disabled="" inputMode="decimal" spellCheck="false" autoComplete="off" placeholder="不用尾端取樣" value=""/>
+<label for="_R_0_-rest">尾端：其餘的追蹤保留的比例（%）</label>
+<input id="_R_0_-rest" class="input" disabled="" inputMode="decimal" spellCheck="false" autoComplete="off" placeholder="不用尾端取樣" value=""/>
+</div>
+<div class="controls">
+<label for="_R_0_-watch">列為慢的門檻（ms，預設是 p95）</label>
+<input id="_R_0_-watch" class="input" inputMode="numeric" spellCheck="false" autoComplete="off" value="182"/>
+</div>
+<div class="vizControls">
+<button type="button">
+<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-ccw" aria-hidden="true">
+<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8">
+</path>
+<path d="M3 3v5h5">
+</path>
+</svg>恢復預設（頭部 10%）</button>
+</div>
+<p class="facts" aria-live="polite">保留 57／500 個追蹤（11.4%），有錯誤的 2／7 個，慢於 182 ms 的 3／23 個；估計每天保留 2,736,000 個 span。</p>
+<div class="tableWrap">
+<table class="table">
+<caption>取樣的結果（課程的追蹤）</caption>
+<thead>
+<tr>
+<th scope="col">項目</th>
+<th scope="col">全部</th>
+<th scope="col">保留</th>
+<th scope="col">保留的比例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">追蹤</th>
+<td>500</td>
+<td>57</td>
+<td>11.4%</td>
+</tr>
+<tr>
+<th scope="row">有錯誤的追蹤</th>
+<td>7</td>
+<td data-bad="">2</td>
+<td>28.6%</td>
+</tr>
+<tr>
+<th scope="row">慢於 182 ms 的追蹤</th>
+<td>23</td>
+<td data-bad="">3</td>
+<td>13%</td>
+</tr>
+<tr>
+<th scope="row">span</th>
+<td>4,000</td>
+<td>456</td>
+<td>11.4%</td>
+</tr>
+<tr>
+<th scope="row">每天的 span（估計）</th>
+<td>24,000,000</td>
+<td>2,736,000</td>
+<td>11.4%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="facts">頭部取樣丟掉 443 個追蹤；沒有尾端取樣。</p>
+<p class="subhead">基數：一個指標會有幾條序列</p>
+<div class="tableWrap">
+<table class="table">
+<caption>span 的標籤與不同值的個數（勾選要放進指標的標籤）</caption>
+<thead>
+<tr>
+<th scope="col">計入</th>
+<th scope="col">標籤</th>
+<th scope="col">不同值的個數</th>
+</tr>
+</thead>
+<tbody>
+<tr data-current="">
+<td>
+<label class="pick">
+<input type="checkbox" aria-label="計入標籤 service" checked=""/>
+</label>
+</td>
+<th scope="row">service</th>
+<td>4</td>
+</tr>
+<tr data-current="">
+<td>
+<label class="pick">
+<input type="checkbox" aria-label="計入標籤 name" checked=""/>
+</label>
+</td>
+<th scope="row">name</th>
+<td>8</td>
+</tr>
+<tr data-current="">
+<td>
+<label class="pick">
+<input type="checkbox" aria-label="計入標籤 status" checked=""/>
+</label>
+</td>
+<th scope="row">status</th>
+<td>2</td>
+</tr>
+<tr>
+<td>
+<label class="pick">
+<input type="checkbox" aria-label="計入標籤 kind"/>
+</label>
+</td>
+<th scope="row">kind</th>
+<td>2</td>
+</tr>
+<tr>
+<td>
+<label class="pick">
+<input type="checkbox" aria-label="計入標籤 http.route"/>
+</label>
+</td>
+<th scope="row">http.route</th>
+<td>1</td>
+</tr>
+<tr>
+<td>
+<label class="pick">
+<input type="checkbox" aria-label="計入標籤 user_id"/>
+</label>
+</td>
+<th scope="row">user_id</th>
+<td>500</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="controls">
+<label for="_R_0_-extra-name">假設再加一個標籤：名稱</label>
+<input id="_R_0_-extra-name" class="input" spellCheck="false" autoCapitalize="off" autoComplete="off" value="user_id"/>
+<label for="_R_0_-extra-count">不同值的個數（空白表示不加）</label>
+<input id="_R_0_-extra-count" class="input" inputMode="numeric" spellCheck="false" autoComplete="off" placeholder="例如 50000" value=""/>
+</div>
+<p class="facts" aria-live="polite">可能的序列數（service、name、status）：4 × 8 × 2 = 64 條。</p>
+</div>
+</fieldset>"
+`;
+
+exports[`kub13-logs: the same log viewer as before the totals 1`] = `
+"<fieldset class="loadingGate" role="none" disabled="" data-hydration-gate="">
+<div class="example" data-devops-explorer="logs">
+<h3>結帳的日誌：帶著 trace_id 的 18 筆紀錄</h3>
+<p class="muted">同一個下午與幾個請求有關的結構化日誌（示意資料，時間從 14:00:00 起算），來自 storefront、checkout、inventory 與 payments 的 Pod；關聯欄位是 trace_id，和追蹤探索器的 trace id 相同。</p>
+<p class="illustrative">示意資料：由課程撰寫或以固定的種子產生的教學日誌，不是任何真實服務或日誌產品的資料；篩選、分組與遮蔽的規則是本課程自己的模型。</p>
+<p class="facts">18 筆紀錄，從 12:07 到 52:31（時間是從開始算起的分:秒）；服務：checkout、inventory、payments、storefront；等級：除錯 0、資訊 13、警告 2、錯誤 3。</p>
+<p class="subhead">篩選</p>
+<div class="controls">
+<label for="_R_0_-service">服務</label>
+<select id="_R_0_-service" class="select">
+<option value="" selected="">全部的服務</option>
+<option value="checkout">checkout</option>
+<option value="inventory">inventory</option>
+<option value="payments">payments</option>
+<option value="storefront">storefront</option>
+</select>
+<label for="_R_0_-level">最低等級</label>
+<select id="_R_0_-level" class="select">
+<option value="" selected="">全部的等級</option>
+<option value="info">資訊（info）以上</option>
+<option value="warn">警告（warn）以上</option>
+<option value="error">錯誤（error）以上</option>
+</select>
+<label for="_R_0_-field">欄位</label>
+<select id="_R_0_-field" class="select">
+<option value="" selected="">（不依欄位篩選）</option>
+<option value="trace_id">trace_id</option>
+<option value="user_id">user_id</option>
+<option value="order_id">order_id</option>
+<option value="status">status</option>
+<option value="duration_ms">duration_ms</option>
+<option value="table">table</option>
+<option value="version">version</option>
+<option value="items">items</option>
+</select>
+<label for="_R_0_-op">比較</label>
+<select id="_R_0_-op" class="select" disabled="">
+<option value="=" selected="">= 等於</option>
+<option value="!=">!= 不等於</option>
+<option value="&gt;">&gt; 大於</option>
+<option value="&gt;=">&gt;= 大於或等於</option>
+<option value="&lt;">&lt; 小於</option>
+<option value="&lt;=">&lt;= 小於或等於</option>
+</select>
+<label for="_R_0_-value">值</label>
+<input id="_R_0_-value" class="input" disabled="" spellCheck="false" autoCapitalize="off" autoComplete="off" placeholder="先選欄位" value=""/>
+<label for="_R_0_-from">從（秒或 分:秒）</label>
+<input id="_R_0_-from" class="input" inputMode="numeric" spellCheck="false" autoComplete="off" placeholder="例如 0:00" value=""/>
+<label for="_R_0_-to">到（不含）</label>
+<input id="_R_0_-to" class="input" inputMode="numeric" spellCheck="false" autoComplete="off" placeholder="例如 15:00" value=""/>
+</div>
+<div class="vizControls">
+<button type="button">
+<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-ccw" aria-hidden="true">
+<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8">
+</path>
+<path d="M3 3v5h5">
+</path>
+</svg>清除篩選</button>
+</div>
+<p class="facts" aria-live="polite">符合的紀錄 18 筆（共 18 筆）；第 1／1 頁，第 1–18 筆。</p>
+<div class="tableWrap">
+<table class="table">
+<caption>符合篩選的紀錄（依時間，每頁 20 筆）</caption>
+<thead>
+<tr>
+<th scope="col">#</th>
+<th scope="col">時間</th>
+<th scope="col">服務</th>
+<th scope="col">主機</th>
+<th scope="col">等級</th>
+<th scope="col">訊息</th>
+<th scope="col">欄位</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">1</th>
+<td>12:07</td>
+<td>storefront</td>
+<td>storefront-7d9c5b8f6-k2x8p</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">POST /checkout received</td>
+<td class="wrap">
+<code>trace_id=5d2f8c1a9e7b4036b8a1c4e2f9d70b13 user_id=u-20417</code>
+</td>
+</tr>
+<tr>
+<th scope="row">2</th>
+<td>12:07</td>
+<td>checkout</td>
+<td>checkout-5f7b9d6c4-q8m2t</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">order created</td>
+<td class="wrap">
+<code>trace_id=5d2f8c1a9e7b4036b8a1c4e2f9d70b13 order_id=K-2031</code>
+</td>
+</tr>
+<tr>
+<th scope="row">3</th>
+<td>12:07</td>
+<td>storefront</td>
+<td>storefront-7d9c5b8f6-k2x8p</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">POST /checkout 200</td>
+<td class="wrap">
+<code>trace_id=5d2f8c1a9e7b4036b8a1c4e2f9d70b13 status=200 duration_ms=142</code>
+</td>
+</tr>
+<tr>
+<th scope="row">4</th>
+<td>22:40</td>
+<td>storefront</td>
+<td>storefront-7d9c5b8f6-k2x8p</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">GET /account/orders received</td>
+<td class="wrap">
+<code>trace_id=7e14b9c2d05a4f6e9b3c8a1f2e6d4c97 user_id=u-10288</code>
+</td>
+</tr>
+<tr>
+<th scope="row">5</th>
+<td>22:42</td>
+<td>checkout</td>
+<td>checkout-5f7b9d6c4-q8m2t</td>
+<td data-level="warn">警告（warn）</td>
+<td class="wrap">slow query</td>
+<td class="wrap">
+<code>trace_id=7e14b9c2d05a4f6e9b3c8a1f2e6d4c97 table=orders duration_ms=2160</code>
+</td>
+</tr>
+<tr>
+<th scope="row">6</th>
+<td>22:42</td>
+<td>storefront</td>
+<td>storefront-7d9c5b8f6-k2x8p</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">GET /account/orders 200</td>
+<td class="wrap">
+<code>trace_id=7e14b9c2d05a4f6e9b3c8a1f2e6d4c97 status=200 duration_ms=2215</code>
+</td>
+</tr>
+<tr>
+<th scope="row">7</th>
+<td>36:02</td>
+<td>inventory</td>
+<td>inventory-84b6f5c9d-r2v6j</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">inventory 2.3.0 started</td>
+<td class="wrap">
+<code>version=2.3.0</code>
+</td>
+</tr>
+<tr>
+<th scope="row">8</th>
+<td>41:15</td>
+<td>storefront</td>
+<td>storefront-7d9c5b8f6-k2x8p</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">POST /checkout received</td>
+<td class="wrap">
+<code>trace_id=c3a91e5f0b7d4c28a6e2f1b9d8047e5a user_id=u-31877</code>
+</td>
+</tr>
+<tr>
+<th scope="row">9</th>
+<td>41:15</td>
+<td>checkout</td>
+<td>checkout-5f7b9d6c4-q8m2t</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">order created</td>
+<td class="wrap">
+<code>trace_id=c3a91e5f0b7d4c28a6e2f1b9d8047e5a order_id=K-2081</code>
+</td>
+</tr>
+<tr>
+<th scope="row">10</th>
+<td>41:16</td>
+<td>inventory</td>
+<td>inventory-84b6f5c9d-r2v6j</td>
+<td data-level="warn">警告（warn）</td>
+<td class="wrap">reserve slower than 500 ms</td>
+<td class="wrap">
+<code>trace_id=c3a91e5f0b7d4c28a6e2f1b9d8047e5a order_id=K-2081 items=40 duration_ms=890</code>
+</td>
+</tr>
+<tr>
+<th scope="row">11</th>
+<td>41:16</td>
+<td>storefront</td>
+<td>storefront-7d9c5b8f6-k2x8p</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">POST /checkout 200</td>
+<td class="wrap">
+<code>trace_id=c3a91e5f0b7d4c28a6e2f1b9d8047e5a status=200 duration_ms=1130</code>
+</td>
+</tr>
+<tr>
+<th scope="row">12</th>
+<td>48:05</td>
+<td>inventory</td>
+<td>inventory-6c8d7f9b5-h4n7w</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">inventory 2.2.4 serving again (rollback)</td>
+<td class="wrap">
+<code>version=2.2.4</code>
+</td>
+</tr>
+<tr>
+<th scope="row">13</th>
+<td>52:30</td>
+<td>storefront</td>
+<td>storefront-7d9c5b8f6-k2x8p</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">POST /checkout received</td>
+<td class="wrap">
+<code>trace_id=9b06e3d7a4c1452f8e7d0c6b3a19f284 user_id=u-27730</code>
+</td>
+</tr>
+<tr>
+<th scope="row">14</th>
+<td>52:30</td>
+<td>checkout</td>
+<td>checkout-5f7b9d6c4-q8m2t</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">order created</td>
+<td class="wrap">
+<code>trace_id=9b06e3d7a4c1452f8e7d0c6b3a19f284 order_id=K-2093</code>
+</td>
+</tr>
+<tr>
+<th scope="row">15</th>
+<td>52:30</td>
+<td>inventory</td>
+<td>inventory-6c8d7f9b5-h4n7w</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">stock reserved</td>
+<td class="wrap">
+<code>trace_id=9b06e3d7a4c1452f8e7d0c6b3a19f284 order_id=K-2093 items=3</code>
+</td>
+</tr>
+<tr>
+<th scope="row">16</th>
+<td>52:31</td>
+<td>payments</td>
+<td>payments-9a7c6d5e4-t3k9z</td>
+<td data-level="error">錯誤（error）</td>
+<td class="wrap">card provider timeout</td>
+<td class="wrap">
+<code>trace_id=9b06e3d7a4c1452f8e7d0c6b3a19f284 order_id=K-2093 status=504 duration_ms=1500</code>
+</td>
+</tr>
+<tr>
+<th scope="row">17</th>
+<td>52:31</td>
+<td>checkout</td>
+<td>checkout-5f7b9d6c4-q8m2t</td>
+<td data-level="error">錯誤（error）</td>
+<td class="wrap">order failed: payment error</td>
+<td class="wrap">
+<code>trace_id=9b06e3d7a4c1452f8e7d0c6b3a19f284 order_id=K-2093 status=502</code>
+</td>
+</tr>
+<tr>
+<th scope="row">18</th>
+<td>52:31</td>
+<td>storefront</td>
+<td>storefront-7d9c5b8f6-k2x8p</td>
+<td data-level="error">錯誤（error）</td>
+<td class="wrap">POST /checkout 502</td>
+<td class="wrap">
+<code>trace_id=9b06e3d7a4c1452f8e7d0c6b3a19f284 status=502 duration_ms=1600</code>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="subhead">分組計數</p>
+<div class="controls">
+<label for="_R_0_-group">分組依據</label>
+<select id="_R_0_-group" class="select">
+<option value="service" selected="">服務</option>
+<option value="level">等級</option>
+<option value="host">主機</option>
+<option value="trace_id">欄位 trace_id</option>
+<option value="user_id">欄位 user_id</option>
+<option value="order_id">欄位 order_id</option>
+<option value="status">欄位 status</option>
+<option value="duration_ms">欄位 duration_ms</option>
+<option value="table">欄位 table</option>
+<option value="version">欄位 version</option>
+<option value="items">欄位 items</option>
+</select>
+</div>
+<div class="tableWrap">
+<table class="table">
+<caption>符合篩選的紀錄依服務分組（筆數多的在前）</caption>
+<thead>
+<tr>
+<th scope="col">值</th>
+<th scope="col">筆數</th>
+<th scope="col">比例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">storefront</th>
+<td>8</td>
+<td>44%</td>
+</tr>
+<tr>
+<th scope="row">checkout</th>
+<td>5</td>
+<td>28%</td>
+</tr>
+<tr>
+<th scope="row">inventory</th>
+<td>4</td>
+<td>22%</td>
+</tr>
+<tr>
+<th scope="row">payments</th>
+<td>1</td>
+<td>6%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="subhead">以關聯 ID 追蹤一個請求</p>
+<div class="controls">
+<label for="_R_0_-trace">trace_id（關聯 ID）</label>
+<select id="_R_0_-trace" class="select">
+<option value="5d2f8c1a9e7b4036b8a1c4e2f9d70b13" selected="">5d2f8c1a9e7b4036b8a1c4e2f9d70b13</option>
+<option value="7e14b9c2d05a4f6e9b3c8a1f2e6d4c97">7e14b9c2d05a4f6e9b3c8a1f2e6d4c97</option>
+<option value="c3a91e5f0b7d4c28a6e2f1b9d8047e5a">c3a91e5f0b7d4c28a6e2f1b9d8047e5a</option>
+<option value="9b06e3d7a4c1452f8e7d0c6b3a19f284">9b06e3d7a4c1452f8e7d0c6b3a19f284</option>
+</select>
+</div>
+<p class="facts" aria-live="polite">trace_id = 5d2f8c1a9e7b4036b8a1c4e2f9d70b13：3 筆紀錄，經過的服務依序是 storefront → checkout → storefront；從第一筆到最後一筆 0 秒；沒有錯誤。</p>
+<div class="tableWrap">
+<table class="table">
+<caption>trace_id = 5d2f8c1a9e7b4036b8a1c4e2f9d70b13 的紀錄（依時間；Δ 是和前一筆相差的秒數）</caption>
+<thead>
+<tr>
+<th scope="col">#</th>
+<th scope="col">時間</th>
+<th scope="col">Δ（秒）</th>
+<th scope="col">距第一筆（秒）</th>
+<th scope="col">服務</th>
+<th scope="col">主機</th>
+<th scope="col">等級</th>
+<th scope="col">訊息</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">1</th>
+<td>12:07</td>
+<td>—</td>
+<td>0</td>
+<td>storefront</td>
+<td>storefront-7d9c5b8f6-k2x8p</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">POST /checkout received</td>
+</tr>
+<tr>
+<th scope="row">2</th>
+<td>12:07</td>
+<td>+0</td>
+<td>0</td>
+<td>checkout</td>
+<td>checkout-5f7b9d6c4-q8m2t</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">order created</td>
+</tr>
+<tr>
+<th scope="row">3</th>
+<td>12:07</td>
+<td>+0</td>
+<td>0</td>
+<td>storefront</td>
+<td>storefront-7d9c5b8f6-k2x8p</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">POST /checkout 200</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="subhead">遮蔽敏感資料</p>
+<div class="rulesField">
+<label for="_R_0_-rules">遮蔽規則（一行一條，例如 field password 或 pattern email）</label>
+<textarea id="_R_0_-rules" class="rules" rows="4" spellCheck="false" autoCapitalize="off" autoComplete="off" aria-describedby="_R_0_-patterns">
+</textarea>
+<ul id="_R_0_-patterns" class="patterns" aria-label="可以用的樣式">
+<li>
+<code>pattern email</code>：電子郵件地址</li>
+<li>
+<code>pattern card</code>：像卡號的數字（13–19 位，可夾空格或連字號）</li>
+<li>
+<code>pattern token</code>：存取權杖（Bearer 之後的字串，或 sk_、tok_ 開頭的長字串）</li>
+<li>
+<code>pattern ipv4</code>：IPv4 位址</li>
+<li>
+<code>pattern digits</code>：任何連續 4 位以上的數字</li>
+<li>
+<code>field 欄位名稱</code>：整個欄位的值換成 ***</li>
+</ul>
+</div>
+<div class="vizControls">
+<button type="button">
+<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-ccw" aria-hidden="true">
+<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8">
+</path>
+<path d="M3 3v5h5">
+</path>
+</svg>恢復課程的規則</button>
+</div>
+<div aria-live="polite">
+<p class="facts">還沒有規則：日誌原樣送出。</p>
+</div>
+<details class="details">
+<summary>遮蔽後的日誌（課程寫的 18 筆紀錄，JSON Lines）</summary>
+<pre class="jsonLines" tabindex="0" aria-label="遮蔽後的日誌">{&quot;ts&quot;:727,&quot;service&quot;:&quot;storefront&quot;,&quot;host&quot;:&quot;storefront-7d9c5b8f6-k2x8p&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout received&quot;,&quot;trace_id&quot;:&quot;5d2f8c1a9e7b4036b8a1c4e2f9d70b13&quot;,&quot;user_id&quot;:&quot;u-20417&quot;}
+{&quot;ts&quot;:727,&quot;service&quot;:&quot;checkout&quot;,&quot;host&quot;:&quot;checkout-5f7b9d6c4-q8m2t&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order created&quot;,&quot;trace_id&quot;:&quot;5d2f8c1a9e7b4036b8a1c4e2f9d70b13&quot;,&quot;order_id&quot;:&quot;K-2031&quot;}
+{&quot;ts&quot;:727,&quot;service&quot;:&quot;storefront&quot;,&quot;host&quot;:&quot;storefront-7d9c5b8f6-k2x8p&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout 200&quot;,&quot;trace_id&quot;:&quot;5d2f8c1a9e7b4036b8a1c4e2f9d70b13&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:142}
+{&quot;ts&quot;:1360,&quot;service&quot;:&quot;storefront&quot;,&quot;host&quot;:&quot;storefront-7d9c5b8f6-k2x8p&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;GET /account/orders received&quot;,&quot;trace_id&quot;:&quot;7e14b9c2d05a4f6e9b3c8a1f2e6d4c97&quot;,&quot;user_id&quot;:&quot;u-10288&quot;}
+{&quot;ts&quot;:1362,&quot;service&quot;:&quot;checkout&quot;,&quot;host&quot;:&quot;checkout-5f7b9d6c4-q8m2t&quot;,&quot;level&quot;:&quot;warn&quot;,&quot;message&quot;:&quot;slow query&quot;,&quot;trace_id&quot;:&quot;7e14b9c2d05a4f6e9b3c8a1f2e6d4c97&quot;,&quot;table&quot;:&quot;orders&quot;,&quot;duration_ms&quot;:2160}
+{&quot;ts&quot;:1362,&quot;service&quot;:&quot;storefront&quot;,&quot;host&quot;:&quot;storefront-7d9c5b8f6-k2x8p&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;GET /account/orders 200&quot;,&quot;trace_id&quot;:&quot;7e14b9c2d05a4f6e9b3c8a1f2e6d4c97&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:2215}
+{&quot;ts&quot;:2162,&quot;service&quot;:&quot;inventory&quot;,&quot;host&quot;:&quot;inventory-84b6f5c9d-r2v6j&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;inventory 2.3.0 started&quot;,&quot;version&quot;:&quot;2.3.0&quot;}
+{&quot;ts&quot;:2475,&quot;service&quot;:&quot;storefront&quot;,&quot;host&quot;:&quot;storefront-7d9c5b8f6-k2x8p&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout received&quot;,&quot;trace_id&quot;:&quot;c3a91e5f0b7d4c28a6e2f1b9d8047e5a&quot;,&quot;user_id&quot;:&quot;u-31877&quot;}
+{&quot;ts&quot;:2475,&quot;service&quot;:&quot;checkout&quot;,&quot;host&quot;:&quot;checkout-5f7b9d6c4-q8m2t&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order created&quot;,&quot;trace_id&quot;:&quot;c3a91e5f0b7d4c28a6e2f1b9d8047e5a&quot;,&quot;order_id&quot;:&quot;K-2081&quot;}
+{&quot;ts&quot;:2476,&quot;service&quot;:&quot;inventory&quot;,&quot;host&quot;:&quot;inventory-84b6f5c9d-r2v6j&quot;,&quot;level&quot;:&quot;warn&quot;,&quot;message&quot;:&quot;reserve slower than 500 ms&quot;,&quot;trace_id&quot;:&quot;c3a91e5f0b7d4c28a6e2f1b9d8047e5a&quot;,&quot;order_id&quot;:&quot;K-2081&quot;,&quot;items&quot;:40,&quot;duration_ms&quot;:890}
+{&quot;ts&quot;:2476,&quot;service&quot;:&quot;storefront&quot;,&quot;host&quot;:&quot;storefront-7d9c5b8f6-k2x8p&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout 200&quot;,&quot;trace_id&quot;:&quot;c3a91e5f0b7d4c28a6e2f1b9d8047e5a&quot;,&quot;status&quot;:200,&quot;duration_ms&quot;:1130}
+{&quot;ts&quot;:2885,&quot;service&quot;:&quot;inventory&quot;,&quot;host&quot;:&quot;inventory-6c8d7f9b5-h4n7w&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;inventory 2.2.4 serving again (rollback)&quot;,&quot;version&quot;:&quot;2.2.4&quot;}
+{&quot;ts&quot;:3150,&quot;service&quot;:&quot;storefront&quot;,&quot;host&quot;:&quot;storefront-7d9c5b8f6-k2x8p&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;POST /checkout received&quot;,&quot;trace_id&quot;:&quot;9b06e3d7a4c1452f8e7d0c6b3a19f284&quot;,&quot;user_id&quot;:&quot;u-27730&quot;}
+{&quot;ts&quot;:3150,&quot;service&quot;:&quot;checkout&quot;,&quot;host&quot;:&quot;checkout-5f7b9d6c4-q8m2t&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;order created&quot;,&quot;trace_id&quot;:&quot;9b06e3d7a4c1452f8e7d0c6b3a19f284&quot;,&quot;order_id&quot;:&quot;K-2093&quot;}
+{&quot;ts&quot;:3150,&quot;service&quot;:&quot;inventory&quot;,&quot;host&quot;:&quot;inventory-6c8d7f9b5-h4n7w&quot;,&quot;level&quot;:&quot;info&quot;,&quot;message&quot;:&quot;stock reserved&quot;,&quot;trace_id&quot;:&quot;9b06e3d7a4c1452f8e7d0c6b3a19f284&quot;,&quot;order_id&quot;:&quot;K-2093&quot;,&quot;items&quot;:3}
+{&quot;ts&quot;:3151,&quot;service&quot;:&quot;payments&quot;,&quot;host&quot;:&quot;payments-9a7c6d5e4-t3k9z&quot;,&quot;level&quot;:&quot;error&quot;,&quot;message&quot;:&quot;card provider timeout&quot;,&quot;trace_id&quot;:&quot;9b06e3d7a4c1452f8e7d0c6b3a19f284&quot;,&quot;order_id&quot;:&quot;K-2093&quot;,&quot;status&quot;:504,&quot;duration_ms&quot;:1500}
+{&quot;ts&quot;:3151,&quot;service&quot;:&quot;checkout&quot;,&quot;host&quot;:&quot;checkout-5f7b9d6c4-q8m2t&quot;,&quot;level&quot;:&quot;error&quot;,&quot;message&quot;:&quot;order failed: payment error&quot;,&quot;trace_id&quot;:&quot;9b06e3d7a4c1452f8e7d0c6b3a19f284&quot;,&quot;order_id&quot;:&quot;K-2093&quot;,&quot;status&quot;:502}
+{&quot;ts&quot;:3151,&quot;service&quot;:&quot;storefront&quot;,&quot;host&quot;:&quot;storefront-7d9c5b8f6-k2x8p&quot;,&quot;level&quot;:&quot;error&quot;,&quot;message&quot;:&quot;POST /checkout 502&quot;,&quot;trace_id&quot;:&quot;9b06e3d7a4c1452f8e7d0c6b3a19f284&quot;,&quot;status&quot;:502,&quot;duration_ms&quot;:1600}</pre>
+</details>
+</div>
+</fieldset>"
+`;
+
+exports[`kub13-traces: the same traces as before, but for the attributes of the chosen span 1`] = `
+"<fieldset class="loadingGate" role="none" disabled="" data-hydration-gate="">
+<div class="example" data-devops-explorer="traces">
+<h3>結帳的追蹤：4 個課程寫的追蹤與 200 次一般的結帳</h3>
+<p class="muted">同一個下午的追蹤（示意資料）：正常的結帳、N+1 的結帳、等待慢查詢的訂單紀錄頁、卡片服務逾時的結帳，加上 200 次依呼叫結構產生的一般結帳。連結到結帳的日誌（trace_id）與儀表板的範例追蹤。</p>
+<p class="illustrative">示意資料：由課程撰寫或以固定的種子產生的教學追蹤，不是任何真實服務、追蹤系統或 SDK 的資料；自身時間、關鍵路徑、取樣與基數的規則是本課程自己的模型。</p>
+<p class="facts">204 個追蹤、1,666 個 span；有錯誤的追蹤 1 個；追蹤時間 p50 141 ms、p95 176 ms、p99 1,130 ms（最近排名法）。其中 200 個是以固定種子依呼叫結構產生的。正式環境每天約 3,000,000 個請求（追蹤）。</p>
+<p class="subhead">選一個追蹤</p>
+<div class="controls">
+<label for="_R_0_-trace">追蹤（trace id 的前 8 碼、入口與時間）</label>
+<select id="_R_0_-trace" class="select">
+<optgroup label="課程寫的追蹤">
+<option value="5d2f8c1a9e7b4036b8a1c4e2f9d70b13" selected="">5d2f8c1a… storefront：POST /checkout，142 ms</option>
+<option value="c3a91e5f0b7d4c28a6e2f1b9d8047e5a">c3a91e5f… storefront：POST /checkout，1,130 ms</option>
+<option value="7e14b9c2d05a4f6e9b3c8a1f2e6d4c97">7e14b9c2… storefront：GET /account/orders，2,215 ms</option>
+<option value="9b06e3d7a4c1452f8e7d0c6b3a19f284">9b06e3d7… storefront：POST /checkout，1,600 ms，有錯誤</option>
+</optgroup>
+<optgroup label="產生的追蹤：最慢的">
+<option value="0d5e98aab5b1617351cc2a057b8a059b">0d5e98aa… storefront：POST /checkout，185 ms</option>
+<option value="c64d3e86da45bd4a3e060f31252c3ef1">c64d3e86… storefront：POST /checkout，185 ms</option>
+<option value="aea29c86c6a240c66c2f9fa590bfe556">aea29c86… storefront：POST /checkout，183 ms</option>
+<option value="71954420b54f621bf06404debad2d519">71954420… storefront：POST /checkout，183 ms</option>
+<option value="aaede21d993462c4001e21aea77f040f">aaede21d… storefront：POST /checkout，177 ms</option>
+<option value="addfd4952ecdc291a69fb9806ee61b57">addfd495… storefront：POST /checkout，177 ms</option>
+<option value="828374566bc0e5b1d1b064cbe2c84578">82837456… storefront：POST /checkout，176 ms</option>
+<option value="1a5a627c8693ff74b693b03386fd0246">1a5a627c… storefront：POST /checkout，176 ms</option>
+<option value="351c3fb0a8052214e40cb0ef73b89ef4">351c3fb0… storefront：POST /checkout，174 ms</option>
+<option value="2000b4b7de0c941c6fdc81d75a1fa499">2000b4b7… storefront：POST /checkout，173 ms</option>
+</optgroup>
+</select>
+</div>
+<p class="facts">trace id：<code>5d2f8c1a9e7b4036b8a1c4e2f9d70b13</code>
+</p>
+<p class="facts">這個追蹤有 8 個 span，從 0 ms 到 142 ms，共 142 ms，沒有錯誤。關鍵路徑依序經過 storefront → checkout → inventory → payments → checkout；各服務在關鍵路徑上的時間：payments 70 ms、inventory 38 ms、checkout 24 ms、storefront 10 ms；瓶頸是 payments。</p>
+<p class="facts" aria-live="polite">第 1／8 個 span：storefront：POST /checkout（伺服器端，正常），從 0 ms 到 142 ms，持續 142 ms，自身時間 10 ms；在關鍵路徑上（其中 10 ms 是它自己的時間）。</p>
+<ul class="legend" aria-label="圖例">
+<li>
+<span class="swatch to">
+</span>span 的期間</li>
+<li>
+<span class="swatch dropped">
+</span>狀態是錯誤的 span</li>
+<li>
+<span class="swatch pathSwatch">
+</span>關鍵路徑上屬於它自己的時間</li>
+</ul>
+<ol class="waterfall" aria-label="瀑布圖（每列一個 span；用方向鍵或 Home、End 切換）">
+<li class="wfRow" data-selected="">
+<button type="button" class="wfLabel" aria-pressed="true" tabindex="0" style="padding-left:calc(0em + 6px)">storefront：POST /checkout<small>142 ms</small>
+</button>
+<span class="track" aria-hidden="true">
+<span class="bar" style="left:0.000%;width:100.000%">
+</span>
+<span class="pathSeg" style="left:95.775%;width:4.225%">
+</span>
+<span class="pathSeg" style="left:0.000%;width:2.817%">
+</span>
+</span>
+</li>
+<li class="wfRow">
+<button type="button" class="wfLabel" aria-pressed="false" tabindex="-1" style="padding-left:calc(0.8em + 6px)">checkout：POST /orders<small>132 ms</small>
+</button>
+<span class="track" aria-hidden="true">
+<span class="bar" style="left:2.817%;width:92.958%">
+</span>
+<span class="pathSeg" style="left:93.662%;width:2.113%">
+</span>
+<span class="pathSeg" style="left:87.324%;width:0.704%">
+</span>
+<span class="pathSeg" style="left:36.620%;width:1.408%">
+</span>
+<span class="pathSeg" style="left:9.155%;width:0.704%">
+</span>
+<span class="pathSeg" style="left:2.817%;width:1.408%">
+</span>
+</span>
+</li>
+<li class="wfRow">
+<button type="button" class="wfLabel" aria-pressed="false" tabindex="-1" style="padding-left:calc(1.6em + 6px)">checkout：SELECT cart<small>7 ms</small>
+</button>
+<span class="track" aria-hidden="true">
+<span class="bar" style="left:4.225%;width:4.930%">
+</span>
+<span class="pathSeg" style="left:4.225%;width:4.930%">
+</span>
+</span>
+</li>
+<li class="wfRow">
+<button type="button" class="wfLabel" aria-pressed="false" tabindex="-1" style="padding-left:calc(1.6em + 6px)">inventory：POST /reserve<small>38 ms</small>
+</button>
+<span class="track" aria-hidden="true">
+<span class="bar" style="left:9.859%;width:26.761%">
+</span>
+<span class="pathSeg" style="left:32.394%;width:4.225%">
+</span>
+<span class="pathSeg" style="left:9.859%;width:2.817%">
+</span>
+</span>
+</li>
+<li class="wfRow">
+<button type="button" class="wfLabel" aria-pressed="false" tabindex="-1" style="padding-left:calc(2.4000000000000004em + 6px)">inventory：SELECT stock WHERE sku IN (?)<small>28 ms</small>
+</button>
+<span class="track" aria-hidden="true">
+<span class="bar" style="left:12.676%;width:19.718%">
+</span>
+<span class="pathSeg" style="left:12.676%;width:19.718%">
+</span>
+</span>
+</li>
+<li class="wfRow">
+<button type="button" class="wfLabel" aria-pressed="false" tabindex="-1" style="padding-left:calc(1.6em + 6px)">payments：POST /charge<small>70 ms</small>
+</button>
+<span class="track" aria-hidden="true">
+<span class="bar" style="left:38.028%;width:49.296%">
+</span>
+<span class="pathSeg" style="left:83.099%;width:4.225%">
+</span>
+<span class="pathSeg" style="left:38.028%;width:2.817%">
+</span>
+</span>
+</li>
+<li class="wfRow">
+<button type="button" class="wfLabel" aria-pressed="false" tabindex="-1" style="padding-left:calc(2.4000000000000004em + 6px)">payments：provider.authorize<small>60 ms</small>
+</button>
+<span class="track" aria-hidden="true">
+<span class="bar" style="left:40.845%;width:42.254%">
+</span>
+<span class="pathSeg" style="left:40.845%;width:42.254%">
+</span>
+</span>
+</li>
+<li class="wfRow">
+<button type="button" class="wfLabel" aria-pressed="false" tabindex="-1" style="padding-left:calc(1.6em + 6px)">checkout：INSERT orders<small>8 ms</small>
+</button>
+<span class="track" aria-hidden="true">
+<span class="bar" style="left:88.028%;width:5.634%">
+</span>
+<span class="pathSeg" style="left:88.028%;width:5.634%">
+</span>
+</span>
+</li>
+</ol>
+<p class="wfAxis" aria-hidden="true">
+<span>0 ms</span>
+<span>71 ms</span>
+<span>142 ms</span>
+</p>
+<div class="tableWrap">
+<table class="table">
+<caption>每個 span 的時間（瀑布圖的文字版，時間是從追蹤開始算起的毫秒）</caption>
+<thead>
+<tr>
+<th scope="col">#</th>
+<th scope="col">span（服務：操作）</th>
+<th scope="col">種類</th>
+<th scope="col">狀態</th>
+<th scope="col">開始</th>
+<th scope="col">持續</th>
+<th scope="col">自身時間</th>
+<th scope="col">關鍵路徑</th>
+</tr>
+</thead>
+<tbody>
+<tr data-current="">
+<th scope="row">1</th>
+<td>storefront：POST /checkout</td>
+<td>伺服器端</td>
+<td>正常</td>
+<td>0</td>
+<td>142</td>
+<td>10</td>
+<td>在路徑上（自己 10 ms）</td>
+</tr>
+<tr>
+<th scope="row">2</th>
+<td>　checkout：POST /orders</td>
+<td>伺服器端</td>
+<td>正常</td>
+<td>4</td>
+<td>132</td>
+<td>9</td>
+<td>在路徑上（自己 9 ms）</td>
+</tr>
+<tr>
+<th scope="row">3</th>
+<td>　　checkout：SELECT cart</td>
+<td>用戶端</td>
+<td>正常</td>
+<td>6</td>
+<td>7</td>
+<td>7</td>
+<td>在路徑上（自己 7 ms）</td>
+</tr>
+<tr>
+<th scope="row">4</th>
+<td>　　inventory：POST /reserve</td>
+<td>伺服器端</td>
+<td>正常</td>
+<td>14</td>
+<td>38</td>
+<td>10</td>
+<td>在路徑上（自己 10 ms）</td>
+</tr>
+<tr>
+<th scope="row">5</th>
+<td>　　　inventory：SELECT stock WHERE sku IN (?)</td>
+<td>用戶端</td>
+<td>正常</td>
+<td>18</td>
+<td>28</td>
+<td>28</td>
+<td>在路徑上（自己 28 ms）</td>
+</tr>
+<tr>
+<th scope="row">6</th>
+<td>　　payments：POST /charge</td>
+<td>伺服器端</td>
+<td>正常</td>
+<td>54</td>
+<td>70</td>
+<td>10</td>
+<td>在路徑上（自己 10 ms）</td>
+</tr>
+<tr>
+<th scope="row">7</th>
+<td>　　　payments：provider.authorize</td>
+<td>用戶端</td>
+<td>正常</td>
+<td>58</td>
+<td>60</td>
+<td>60</td>
+<td>在路徑上（自己 60 ms）</td>
+</tr>
+<tr>
+<th scope="row">8</th>
+<td>　　checkout：INSERT orders</td>
+<td>用戶端</td>
+<td>正常</td>
+<td>125</td>
+<td>8</td>
+<td>8</td>
+<td>在路徑上（自己 8 ms）</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="subhead">儀表板的範例追蹤（exemplar）</p>
+<ul class="checkList">
+<li>第 12 分鐘「結帳的 p95 延遲」：<button type="button" class="linkButton" aria-pressed="true">開啟追蹤 5d2f8c1a…</button>
+</li>
+<li>第 22 分鐘「結帳的 p95 延遲」：<button type="button" class="linkButton" aria-pressed="false">開啟追蹤 7e14b9c2…</button>
+</li>
+<li>第 41 分鐘「結帳的 p95 延遲」：<button type="button" class="linkButton" aria-pressed="false">開啟追蹤 c3a91e5f…</button>
+</li>
+</ul>
+<p class="subhead">帶著這個 trace id 的日誌</p>
+<div class="tableWrap">
+<table class="table">
+<caption>trace_id = 5d2f8c1a… 的紀錄（3 筆，依時間）</caption>
+<thead>
+<tr>
+<th scope="col">#</th>
+<th scope="col">時間</th>
+<th scope="col">服務</th>
+<th scope="col">等級</th>
+<th scope="col">訊息</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">1</th>
+<td>12:07</td>
+<td>storefront</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">POST /checkout received</td>
+</tr>
+<tr>
+<th scope="row">2</th>
+<td>12:07</td>
+<td>checkout</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">order created</td>
+</tr>
+<tr>
+<th scope="row">3</th>
+<td>12:07</td>
+<td>storefront</td>
+<td data-level="info">資訊（info）</td>
+<td class="wrap">POST /checkout 200</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="subhead">取樣：要保留哪些追蹤</p>
+<div class="controls">
+<label for="_R_0_-head">頭部取樣：保留的比例（%）</label>
+<input id="_R_0_-head" class="input" inputMode="decimal" spellCheck="false" autoComplete="off" placeholder="例如 10 或 0.5" value="10"/>
+<label for="_R_0_-tail">尾端取樣</label>
+<select id="_R_0_-tail" class="select">
+<option value="off" selected="">不用（只有頭部取樣）</option>
+<option value="on">使用（在追蹤完成後再決定）</option>
+</select>
+<label for="_R_0_-errors">尾端：保留有錯誤的追蹤</label>
+<select id="_R_0_-errors" class="select" disabled="">
+<option value="no" selected="">不特別保留</option>
+<option value="yes">全部保留</option>
+</select>
+<label for="_R_0_-slower">尾端：保留慢於幾毫秒的追蹤（空白表示不用這條）</label>
+<input id="_R_0_-slower" class="input" disabled="" inputMode="decimal" spellCheck="false" autoComplete="off" placeholder="不用尾端取樣" value=""/>
+<label for="_R_0_-rest">尾端：其餘的追蹤保留的比例（%）</label>
+<input id="_R_0_-rest" class="input" disabled="" inputMode="decimal" spellCheck="false" autoComplete="off" placeholder="不用尾端取樣" value=""/>
+</div>
+<div class="controls">
+<label for="_R_0_-watch">列為慢的門檻（ms，預設是 p95）</label>
+<input id="_R_0_-watch" class="input" inputMode="numeric" spellCheck="false" autoComplete="off" value="176"/>
+</div>
+<div class="vizControls">
+<button type="button">
+<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-ccw" aria-hidden="true">
+<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8">
+</path>
+<path d="M3 3v5h5">
+</path>
+</svg>恢復預設（頭部 10%）</button>
+</div>
+<p class="facts" aria-live="polite">保留 20／204 個追蹤（9.8%），有錯誤的 0／1 個，慢於 176 ms 的 0／9 個；估計每天保留 2,352,941 個 span。</p>
+<div class="tableWrap">
+<table class="table">
+<caption>取樣的結果（課程的追蹤）</caption>
+<thead>
+<tr>
+<th scope="col">項目</th>
+<th scope="col">全部</th>
+<th scope="col">保留</th>
+<th scope="col">保留的比例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">追蹤</th>
+<td>204</td>
+<td>20</td>
+<td>9.8%</td>
+</tr>
+<tr>
+<th scope="row">有錯誤的追蹤</th>
+<td>1</td>
+<td data-bad="">0</td>
+<td>0%</td>
+</tr>
+<tr>
+<th scope="row">慢於 176 ms 的追蹤</th>
+<td>9</td>
+<td data-bad="">0</td>
+<td>0%</td>
+</tr>
+<tr>
+<th scope="row">span</th>
+<td>1,666</td>
+<td>160</td>
+<td>9.6%</td>
+</tr>
+<tr>
+<th scope="row">每天的 span（估計）</th>
+<td>24,500,000</td>
+<td>2,352,941</td>
+<td>9.6%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="facts">頭部取樣丟掉 184 個追蹤；沒有尾端取樣。</p>
+<p class="subhead">基數：一個指標會有幾條序列</p>
+<div class="tableWrap">
+<table class="table">
+<caption>span 的標籤與不同值的個數（勾選要放進指標的標籤）</caption>
+<thead>
+<tr>
+<th scope="col">計入</th>
+<th scope="col">標籤</th>
+<th scope="col">不同值的個數</th>
+</tr>
+</thead>
+<tbody>
+<tr data-current="">
+<td>
+<label class="pick">
+<input type="checkbox" aria-label="計入標籤 service" checked=""/>
+</label>
+</td>
+<th scope="row">service</th>
+<td>4</td>
+</tr>
+<tr data-current="">
+<td>
+<label class="pick">
+<input type="checkbox" aria-label="計入標籤 name" checked=""/>
+</label>
+</td>
+<th scope="row">name</th>
+<td>13</td>
+</tr>
+<tr data-current="">
+<td>
+<label class="pick">
+<input type="checkbox" aria-label="計入標籤 status" checked=""/>
+</label>
+</td>
+<th scope="row">status</th>
+<td>2</td>
+</tr>
+<tr>
+<td>
+<label class="pick">
+<input type="checkbox" aria-label="計入標籤 kind"/>
+</label>
+</td>
+<th scope="row">kind</th>
+<td>2</td>
+</tr>
+<tr>
+<td>
+<label class="pick">
+<input type="checkbox" aria-label="計入標籤 http.route"/>
+</label>
+</td>
+<th scope="row">http.route</th>
+<td>2</td>
+</tr>
+<tr>
+<td>
+<label class="pick">
+<input type="checkbox" aria-label="計入標籤 user_id"/>
+</label>
+</td>
+<th scope="row">user_id</th>
+<td>204</td>
+</tr>
+<tr>
+<td>
+<label class="pick">
+<input type="checkbox" aria-label="計入標籤 order_id"/>
+</label>
+</td>
+<th scope="row">order_id</th>
+<td>3</td>
+</tr>
+<tr>
+<td>
+<label class="pick">
+<input type="checkbox" aria-label="計入標籤 items"/>
+</label>
+</td>
+<th scope="row">items</th>
+<td>2</td>
+</tr>
+<tr>
+<td>
+<label class="pick">
+<input type="checkbox" aria-label="計入標籤 service.version"/>
+</label>
+</td>
+<th scope="row">service.version</th>
+<td>1</td>
+</tr>
+<tr>
+<td>
+<label class="pick">
+<input type="checkbox" aria-label="計入標籤 sku"/>
+</label>
+</td>
+<th scope="row">sku</th>
+<td>40</td>
+</tr>
+<tr>
+<td>
+<label class="pick">
+<input type="checkbox" aria-label="計入標籤 db.rows_examined"/>
+</label>
+</td>
+<th scope="row">db.rows_examined</th>
+<td>1</td>
+</tr>
+<tr>
+<td>
+<label class="pick">
+<input type="checkbox" aria-label="計入標籤 timeout_ms"/>
+</label>
+</td>
+<th scope="row">timeout_ms</th>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="controls">
+<label for="_R_0_-extra-name">假設再加一個標籤：名稱</label>
+<input id="_R_0_-extra-name" class="input" spellCheck="false" autoCapitalize="off" autoComplete="off" value="user_id"/>
+<label for="_R_0_-extra-count">不同值的個數（空白表示不加）</label>
+<input id="_R_0_-extra-count" class="input" inputMode="numeric" spellCheck="false" autoComplete="off" placeholder="例如 50000" value=""/>
+</div>
+<p class="facts" aria-live="polite">可能的序列數（service、name、status）：4 × 13 × 2 = 104 條。</p>
+</div>
+</fieldset>"
+`;
+
+exports[`kub15-traces: the same traces as before, but for the attributes of the chosen span 1`] = `
+"<fieldset class="loadingGate" role="none" disabled="" data-hydration-gate="">
+<div class="example" data-devops-explorer="traces">
+<h3>演練期間經過入口的請求</h3>
+<p class="muted">示意資料：三個經過 ingress-nginx 的 GET /api/items，分別是儀表板 p95 在第 1、2、3 分鐘的範例追蹤（斷電前、斷電的那一分鐘、只剩一個 Pod 的時候）。span 的屬性寫出處理請求的 Pod 在哪個節點。</p>
+<p class="illustrative">示意資料：由課程撰寫或以固定的種子產生的教學追蹤，不是任何真實服務、追蹤系統或 SDK 的資料；自身時間、關鍵路徑、取樣與基數的規則是本課程自己的模型。</p>
+<p class="facts">3 個追蹤、10 個 span；有錯誤的追蹤 1 個；追蹤時間 p50 612 ms、p95 1,031 ms、p99 1,031 ms（最近排名法）。</p>
+<p class="subhead">選一個追蹤</p>
+<div class="controls">
+<label for="_R_0_-trace">追蹤（trace id 的前 8 碼、入口與時間）</label>
+<select id="_R_0_-trace" class="select">
+<optgroup label="課程寫的追蹤">
+<option value="3f1c9a7e52b04d18a6e7c2d90b5f1e64" selected="">3f1c9a7e… ingress-nginx：GET /api/items，26 ms</option>
+<option value="b72e0d4c9a1f4e3b8c5d6a7f1e2b9c30">b72e0d4c… ingress-nginx：GET /api/items，1,031 ms，有錯誤</option>
+<option value="5a9d2c7e1b3f40a8b6c4e2d9f7a1c053">5a9d2c7e… ingress-nginx：GET /api/items，612 ms</option>
+</optgroup>
+</select>
+</div>
+<p class="facts">trace id：<code>3f1c9a7e52b04d18a6e7c2d90b5f1e64</code>
+</p>
+<p class="facts">這個追蹤有 3 個 span，從 0 ms 到 26 ms，共 26 ms，沒有錯誤。關鍵路徑依序經過 ingress-nginx → catalog；各服務在關鍵路徑上的時間：catalog 20 ms、ingress-nginx 6 ms；瓶頸是 catalog。</p>
+<p class="facts" aria-live="polite">第 1／3 個 span：ingress-nginx：GET /api/items（伺服器端，正常），從 0 ms 到 26 ms，持續 26 ms，自身時間 6 ms；在關鍵路徑上（其中 6 ms 是它自己的時間）。</p>
+<ul class="legend" aria-label="圖例">
+<li>
+<span class="swatch to">
+</span>span 的期間</li>
+<li>
+<span class="swatch dropped">
+</span>狀態是錯誤的 span</li>
+<li>
+<span class="swatch pathSwatch">
+</span>關鍵路徑上屬於它自己的時間</li>
+</ul>
+<ol class="waterfall" aria-label="瀑布圖（每列一個 span；用方向鍵或 Home、End 切換）">
+<li class="wfRow" data-selected="">
+<button type="button" class="wfLabel" aria-pressed="true" tabindex="0" style="padding-left:calc(0em + 6px)">ingress-nginx：GET /api/items<small>26 ms</small>
+</button>
+<span class="track" aria-hidden="true">
+<span class="bar" style="left:0.000%;width:100.000%">
+</span>
+<span class="pathSeg" style="left:88.462%;width:11.538%">
+</span>
+<span class="pathSeg" style="left:0.000%;width:11.538%">
+</span>
+</span>
+</li>
+<li class="wfRow">
+<button type="button" class="wfLabel" aria-pressed="false" tabindex="-1" style="padding-left:calc(0.8em + 6px)">catalog：GET /api/items<small>20 ms</small>
+</button>
+<span class="track" aria-hidden="true">
+<span class="bar" style="left:11.538%;width:76.923%">
+</span>
+<span class="pathSeg" style="left:69.231%;width:19.231%">
+</span>
+<span class="pathSeg" style="left:11.538%;width:11.538%">
+</span>
+</span>
+</li>
+<li class="wfRow">
+<button type="button" class="wfLabel" aria-pressed="false" tabindex="-1" style="padding-left:calc(1.6em + 6px)">catalog：SELECT items<small>12 ms</small>
+</button>
+<span class="track" aria-hidden="true">
+<span class="bar" style="left:23.077%;width:46.154%">
+</span>
+<span class="pathSeg" style="left:23.077%;width:46.154%">
+</span>
+</span>
+</li>
+</ol>
+<p class="wfAxis" aria-hidden="true">
+<span>0 ms</span>
+<span>13 ms</span>
+<span>26 ms</span>
+</p>
+<div class="tableWrap">
+<table class="table">
+<caption>每個 span 的時間（瀑布圖的文字版，時間是從追蹤開始算起的毫秒）</caption>
+<thead>
+<tr>
+<th scope="col">#</th>
+<th scope="col">span（服務：操作）</th>
+<th scope="col">種類</th>
+<th scope="col">狀態</th>
+<th scope="col">開始</th>
+<th scope="col">持續</th>
+<th scope="col">自身時間</th>
+<th scope="col">關鍵路徑</th>
+</tr>
+</thead>
+<tbody>
+<tr data-current="">
+<th scope="row">1</th>
+<td>ingress-nginx：GET /api/items</td>
+<td>伺服器端</td>
+<td>正常</td>
+<td>0</td>
+<td>26</td>
+<td>6</td>
+<td>在路徑上（自己 6 ms）</td>
+</tr>
+<tr>
+<th scope="row">2</th>
+<td>　catalog：GET /api/items</td>
+<td>伺服器端</td>
+<td>正常</td>
+<td>3</td>
+<td>20</td>
+<td>8</td>
+<td>在路徑上（自己 8 ms）</td>
+</tr>
+<tr>
+<th scope="row">3</th>
+<td>　　catalog：SELECT items</td>
+<td>用戶端</td>
+<td>正常</td>
+<td>6</td>
+<td>12</td>
+<td>12</td>
+<td>在路徑上（自己 12 ms）</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="subhead">儀表板的範例追蹤（exemplar）</p>
+<ul class="checkList">
+<li>第 1 分鐘「/api 請求的 p95 延遲」：<button type="button" class="linkButton" aria-pressed="true">開啟追蹤 3f1c9a7e…</button>
+</li>
+<li>第 2 分鐘「/api 請求的 p95 延遲」：<button type="button" class="linkButton" aria-pressed="false">開啟追蹤 b72e0d4c…</button>
+</li>
+<li>第 3 分鐘「/api 請求的 p95 延遲」：<button type="button" class="linkButton" aria-pressed="false">開啟追蹤 5a9d2c7e…</button>
+</li>
+</ul>
+<p class="subhead">取樣：要保留哪些追蹤</p>
+<div class="controls">
+<label for="_R_0_-head">頭部取樣：保留的比例（%）</label>
+<input id="_R_0_-head" class="input" inputMode="decimal" spellCheck="false" autoComplete="off" placeholder="例如 10 或 0.5" value="10"/>
+<label for="_R_0_-tail">尾端取樣</label>
+<select id="_R_0_-tail" class="select">
+<option value="off" selected="">不用（只有頭部取樣）</option>
+<option value="on">使用（在追蹤完成後再決定）</option>
+</select>
+<label for="_R_0_-errors">尾端：保留有錯誤的追蹤</label>
+<select id="_R_0_-errors" class="select" disabled="">
+<option value="no" selected="">不特別保留</option>
+<option value="yes">全部保留</option>
+</select>
+<label for="_R_0_-slower">尾端：保留慢於幾毫秒的追蹤（空白表示不用這條）</label>
+<input id="_R_0_-slower" class="input" disabled="" inputMode="decimal" spellCheck="false" autoComplete="off" placeholder="不用尾端取樣" value=""/>
+<label for="_R_0_-rest">尾端：其餘的追蹤保留的比例（%）</label>
+<input id="_R_0_-rest" class="input" disabled="" inputMode="decimal" spellCheck="false" autoComplete="off" placeholder="不用尾端取樣" value=""/>
+</div>
+<div class="controls">
+<label for="_R_0_-watch">列為慢的門檻（ms，預設是 p95）</label>
+<input id="_R_0_-watch" class="input" inputMode="numeric" spellCheck="false" autoComplete="off" value="1031"/>
+</div>
+<div class="vizControls">
+<button type="button">
+<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-ccw" aria-hidden="true">
+<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8">
+</path>
+<path d="M3 3v5h5">
+</path>
+</svg>恢復預設（頭部 10%）</button>
+</div>
+<p class="facts" aria-live="polite">保留 1／3 個追蹤（33.3%），有錯誤的 0／1 個，慢於 1,031 ms 的 0／0 個。</p>
+<div class="tableWrap">
+<table class="table">
+<caption>取樣的結果（課程的追蹤）</caption>
+<thead>
+<tr>
+<th scope="col">項目</th>
+<th scope="col">全部</th>
+<th scope="col">保留</th>
+<th scope="col">保留的比例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">追蹤</th>
+<td>3</td>
+<td>1</td>
+<td>33.3%</td>
+</tr>
+<tr>
+<th scope="row">有錯誤的追蹤</th>
+<td>1</td>
+<td data-bad="">0</td>
+<td>0%</td>
+</tr>
+<tr>
+<th scope="row">慢於 1,031 ms 的追蹤</th>
+<td>0</td>
+<td>0</td>
+<td>—</td>
+</tr>
+<tr>
+<th scope="row">span</th>
+<td>10</td>
+<td>3</td>
+<td>30%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="facts">頭部取樣丟掉 2 個追蹤；沒有尾端取樣。</p>
+<p class="subhead">基數：一個指標會有幾條序列</p>
+<div class="tableWrap">
+<table class="table">
+<caption>span 的標籤與不同值的個數（勾選要放進指標的標籤）</caption>
+<thead>
+<tr>
+<th scope="col">計入</th>
+<th scope="col">標籤</th>
+<th scope="col">不同值的個數</th>
+</tr>
+</thead>
+<tbody>
+<tr data-current="">
+<td>
+<label class="pick">
+<input type="checkbox" aria-label="計入標籤 service" checked=""/>
+</label>
+</td>
+<th scope="row">service</th>
+<td>2</td>
+</tr>
+<tr data-current="">
+<td>
+<label class="pick">
+<input type="checkbox" aria-label="計入標籤 name" checked=""/>
+</label>
+</td>
+<th scope="row">name</th>
+<td>3</td>
+</tr>
+<tr data-current="">
+<td>
+<label class="pick">
+<input type="checkbox" aria-label="計入標籤 status" checked=""/>
+</label>
+</td>
+<th scope="row">status</th>
+<td>2</td>
+</tr>
+<tr>
+<td>
+<label class="pick">
+<input type="checkbox" aria-label="計入標籤 kind"/>
+</label>
+</td>
+<th scope="row">kind</th>
+<td>2</td>
+</tr>
+<tr>
+<td>
+<label class="pick">
+<input type="checkbox" aria-label="計入標籤 http.host"/>
+</label>
+</td>
+<th scope="row">http.host</th>
+<td>1</td>
+</tr>
+<tr>
+<td>
+<label class="pick">
+<input type="checkbox" aria-label="計入標籤 k8s.node.name"/>
+</label>
+</td>
+<th scope="row">k8s.node.name</th>
+<td>2</td>
+</tr>
+<tr>
+<td>
+<label class="pick">
+<input type="checkbox" aria-label="計入標籤 error"/>
+</label>
+</td>
+<th scope="row">error</th>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="controls">
+<label for="_R_0_-extra-name">假設再加一個標籤：名稱</label>
+<input id="_R_0_-extra-name" class="input" spellCheck="false" autoCapitalize="off" autoComplete="off" value="user_id"/>
+<label for="_R_0_-extra-count">不同值的個數（空白表示不加）</label>
+<input id="_R_0_-extra-count" class="input" inputMode="numeric" spellCheck="false" autoComplete="off" placeholder="例如 50000" value=""/>
+</div>
+<p class="facts" aria-live="polite">可能的序列數（service、name、status）：2 × 3 × 2 = 12 條。</p>
+</div>
+</fieldset>"
+`;

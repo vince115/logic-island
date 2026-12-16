@@ -16,7 +16,7 @@ const fetchCut = (path: string, host = HOST) => `Fetch API cannot load http: /${
 const loadCut = (path: string, host = HOST) => `Cannot load http://${host}${path} due to access control checks.`;
 
 describe("WebKit's report of a request that leaving the page cut off, on the static site", () => {
-  it.each(['/curriculum/variables-and-types', '/curriculum/json-and-http-apis', '/regions/cs', '/learn/bubble-sort', '/?island=labs', '/curriculum/variables-and-types?_rsc=1f2a3'])('is let by for a link being fetched ahead: %s', path => {
+  it.each(['/curriculum/variables-and-types', '/curriculum/json-and-http-apis', '/regions/cs', '/learn/bubble-sort', '/?island=labs', '/curriculum/variables-and-types?_rsc=1f2a3', '/', '/curriculum', '/learn'])('is let by for a link being fetched ahead: %s', path => {
     expect(noise('pageerror', fetchCut(path))).toBe(true);
   });
   it('is let by for a script of the page', () => {
@@ -26,15 +26,18 @@ describe("WebKit's report of a request that leaving the page cut off, on the sta
   });
 
   it('fails when the page is not being left: then the request really failed', () => {
-    expect(noise('pageerror', fetchCut('/curriculum/variables-and-types'), { navigating: false })).toBe(false);
+    for (const path of ['/curriculum/variables-and-types', '/', '/curriculum', '/learn']) expect(noise('pageerror', fetchCut(path), { navigating: false }), path).toBe(false);
     expect(noise('console', loadCut('/_next/static/chunks/turbopack-03lx636onyjqj.js'), { navigating: false })).toBe(false);
   });
   it.each(['example.com', `${HOST}.example.com`, '127.0.0.1:3438', '127x0x0x1:3437'])('fails for another site: %s', host => {
     expect(noise('pageerror', fetchCut('/curriculum/variables-and-types', host))).toBe(false);
     expect(noise('console', loadCut('/_next/static/chunks/turbopack-03lx636onyjqj.js', host))).toBe(false);
   });
-  it.each(['/api/presence', '/version.json', '/curriculum/tour.zh.vtt', '/curriculum/a/b', '/regions/cs/extra', '/somewhere-else', '/?code=1', '/curriculum/x?next=https://example.com/'])('fails for an address that is no link fetched ahead: %s', path => {
+  it.each(['/api/presence', '/version.json', '/curriculum/tour.zh.vtt', '/curriculum/a/b', '/regions/cs/extra', '/somewhere-else', '/?code=1', '/curriculum/x?next=https://example.com/', '//', '/curriculum/', '/learn/', '/regions', '/learn?x=1', '/curriculum?island=labs', '/curriculum#island-labs', '/trials', '/learning'])('fails for an address that is no link fetched ahead: %s', path => {
     expect(noise('pageerror', fetchCut(path))).toBe(false);
+  });
+  it.each(['/', '/curriculum', '/learn'])('fails when the server answers %s with an error, also while the page is left', path => {
+    for (const from of [`http://${HOST}${path}`, '', undefined]) expect(noise('console', 'Failed to load resource: the server responded with a status of 500 (Internal Server Error)', { from })).toBe(false);
   });
   it('fails for a page that is missing, and for the errors of the site\'s own code', () => {
     expect(noise('console', 'Failed to load resource: the server responded with a status of 404 (Not Found)', { from: `http://${HOST}/curriculum/no-such-lesson` })).toBe(false);

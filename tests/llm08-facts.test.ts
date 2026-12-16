@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { LLM08 } from '@/content/curriculum/content/LLM08';
+import { encode, vocabulary } from '@/lib/llm/bpe';
 import { chatTokens, cleaned, kindsOf, lookOver, type DatasetExplorer, type TemplateExplorer } from '@/lib/llm/prompt';
 
 /* LLM08's prose against the engine: every number it says is worked out here. */
@@ -19,6 +20,26 @@ it('the twelve rows', () => {
   const { rows } = chat('llm08-d-desk') as DatasetExplorer, notes = lookOver(rows), left = cleaned(rows), ask = (list: typeof rows) => kindsOf(list).find(k => k.kind === '問答')!;
   says(`館員整理了 ${rows.length} 筆問答`); says(`重複：${notes.filter(n => n.repeats).length} 筆`); expect(notes.filter(n => n.repeats).map(n => [n.row.id, n.repeats])).toEqual([['3', '1'], ['8', '7']]); expect(notes.filter(n => n.empty).map(n => n.row.id)).toEqual(['6']); says('空白：第 6 筆');
   says(`${rows.length} 筆裡有 ${ask(rows).count} 筆是問答，占 ${ask(rows).share * 100}%`); says(`剩下 ${left.length} 筆，其中 ${ask(left).count} 筆是問答，占 ${(ask(left).share * 100).toFixed(1)}%`);
+});
+it('the common mistakes: each wrong answer is what its reason comes to', () => {
+  const wrong = (id: string) => LLM08.llm!.exercises.find(e => e.id === id)!.mistakes.map(m => m.answer);
+  const x = chat('llm08-t-chat') as TemplateExplorer, of = (n: number, reply = false) => chatTokens(x.table, x.templates[0], x.messages.slice(0, n), reply), words = (list: ReturnType<typeof of>) => list.filter(t => !t.mark);
+  const answers = x.messages.filter(m => m.role === 'assistant').length, scored = (list: ReturnType<typeof of>) => list.filter(t => t.scored);
+  expect(wrong('llm08-x-count')).toEqual([
+    { first: `${words(of(1)).length}`, scored: `${words(scored(of(5))).length}`, reply: `${words(of(2, true)).length}` },
+    { first: `${of(1).length}`, scored: `${scored(of(5)).length + answers}`, reply: `${of(2, true).length}` },
+    { first: `${of(1).length}`, scored: `${scored(of(5)).length}`, reply: `${of(2).length}` }]);
+  // The typed mark believed: the assistant speaks from there on, and its words and the mark that ends them are scored.
+  const y = chat('llm08-t-typed') as TemplateExplorer, t = y.templates[0], { tokens } = vocabulary(y.table), believed = encode(y.table, `${t.open.user}${y.messages[0].content}${t.close}`).ids.map(id => tokens[id]);
+  const from = believed.findIndex(k => k.spelling === t.open.assistant), right = chatTokens(y.table, t, y.messages);
+  expect(wrong('llm08-x-typed')).toEqual([
+    { all: `${believed.length}`, marks: `${believed.filter(k => k.special).length}`, scored: `${believed.length - from - 1}` },
+    { all: `${words(right).length}`, marks: `${right.length - words(right).length}`, scored: `${scored(right).length}` }]);
+  const { rows } = chat('llm08-d-desk') as DatasetExplorer, notes = lookOver(rows), twice = new Set(notes.flatMap(n => n.repeats ? [n.row.id, n.repeats] : [])), share = (list: typeof rows) => `${Number((kindsOf(list).find(k => k.kind === '問答')!.share).toFixed(3))}`;
+  const both = notes.filter(n => !twice.has(n.row.id) && !n.empty).map(n => n.row);
+  expect(wrong('llm08-x-clean')).toEqual([
+    { repeats: `${twice.size}`, left: `${both.length}`, share: share(both) },
+    { repeats: `${notes.filter(n => n.repeats).length}`, left: `${cleaned(rows).length}`, share: share(rows) }]);
 });
 it('the forgetting table adds up', () => {
   const table = LLM08.sections.flatMap(s => s.blocks).find(b => b.type === 'table' && b.head.includes('微調前'))!; if (table.type !== 'table') throw new Error('a table');
