@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import type { ServiceExplorer } from '@/lib/llm/call';
+import type { EvalExplorer } from '@/lib/llm/evals';
 import type { DecoderExplorer, EmbeddingExplorer, LlmExercise, SamplingExplorer, TokenizerExplorer } from '@/lib/llm/lesson';
 import type { ChatExplorer } from '@/lib/llm/prompt';
 import { EmbeddingSpaceView, LlmExerciseBox, SamplingExplorerView, TokenExplorerView } from './llm-explorer';
@@ -15,10 +16,12 @@ import type { OnItsWay } from './part-alone';
 const DecoderExplorerView = dynamic(() => import('./decoder-explorer').then(m => m.DecoderExplorerView));
 const ChatExplorerView = dynamic(() => import('./chat-explorer').then(m => m.ChatExplorerView));
 const CallExplorerView = dynamic(() => import('./call-explorer').then(m => m.CallExplorerView));
+const EvalsExplorerView = dynamic(() => import('./evals-explorer').then(m => m.EvalsExplorerView));
 
 export type LlmPartProps = { /** What stands in its place while its files are on their way. */ note: OnItsWay } & (
   | { kind: 'token'; explorer: TokenizerExplorer } | { kind: 'sampling'; explorer: SamplingExplorer } | { kind: 'embedding'; explorer: EmbeddingExplorer }
   | { kind: 'decoder'; explorer: DecoderExplorer } | { kind: 'chat'; explorer: ChatExplorer } | { kind: 'call'; explorer: ServiceExplorer }
+  | { kind: 'evals'; explorer: EvalExplorer }
   | { kind: 'exercise'; exercise: LlmExercise });
 
 export function LlmPart(props: LlmPartProps) {
@@ -29,6 +32,7 @@ export function LlmPart(props: LlmPartProps) {
     case 'decoder': return <DecoderExplorerView explorer={props.explorer}/>;
     case 'chat': return <ChatExplorerView explorer={props.explorer}/>;
     case 'call': return <CallExplorerView explorer={props.explorer}/>;
+    case 'evals': return <EvalsExplorerView explorer={props.explorer}/>;
     case 'exercise': return <LlmExerciseBox exercise={props.exercise}/>;
   }
 }
