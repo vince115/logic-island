@@ -436,6 +436,14 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - D7 的第二項修正（獨立的 commit）：核准不再沿用；以前核准過的模型要再上線，得重新比較、重新核准。已上線的課沒有用到核准階段，OPS09 也沒有；OPS12 會用到。
 - 下一步：OPS10（只用 `python-code`）、TERMINAL-PREFETCH。
 
+### OPS-7：OPS10 資料與特徵管線（批次 146，459 → 460）
+
+- 負責 Session：SA 線；由 coordinator 合併。課數 **＋1**：AI 工程與 MLOps 島 10／20。
+- 分支與 worktree：`ops/10-feature-pipelines`，worktree `press-kept`。PR 排在 TERMINAL-PREFETCH 之後。
+- 共用檔案：`lessons.ts`、`units.ts`、`index.ts`、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照。沒有動元件、引擎與樣式。
+- OPS12 會接著用這一課的說法：水位線、冪等的寫入、回填、新鮮度。
+- 下一步：OPS11（D7 加上觸發條件，規格先送 coordinator）。
+
 ### OPS-4：OPS07 GPU 推論與批次處理（批次 139，453 → 454）
 
 - 負責 Session：SA 線；由 coordinator 合併。
