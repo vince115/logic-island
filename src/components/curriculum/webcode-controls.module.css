@@ -23,7 +23,7 @@
 .css { grid-area: css; min-width: 0; font-size: var(--text-sm); }
 .css summary { cursor: pointer; font-weight: 650; min-height: 32px; }
 
-.controls { margin: 0; min-width: 0; padding: 8px 12px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); display: grid; gap: 12px; }
+.controls { margin: 0; min-width: 0; padding: 8px 12px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); display: flex; flex-direction: column; gap: 12px; }
 .controls legend { padding: 0 4px; font-size: var(--text-sm); font-weight: 650; }
 .controls:disabled { border-style: dashed; border-color: var(--border-strong); }
 .field { display: grid; gap: 4px; min-width: 0; font-size: var(--text-sm); }
