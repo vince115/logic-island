@@ -250,6 +250,12 @@ Python 基礎（Coding 必要單元） → AI-01 → AI-02 → AI-03
 - 跨島任務可引用 Coding 島課程，但只是單一任務的條件，不是整個 AI 群島的門檻。
 - 作品展示先限學習者自己可見；公開分享需要登入、儲存與內容審核，屬另案批准。
 
+## Course Explorer（構想，暫不實作）
+
+> 2026-12-16 使用者指示記錄在這裡。**沒有批准實作**，不列入 468 堂里程碑。
+
+`/curriculum` 先以收合清單處理頁面過長的問題（CURRICULUM-ACCORDION，#299）。完整的 Course Explorer（重新設計課綱頁、學科詳情頁與路由、導覽架構）留待之後另案規劃與批准。
+
 ## 不變的技術基礎
 
 - Next.js（App Router）＋ React Three Fiber ＋ Blender GLB 管線維持不變。

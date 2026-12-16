@@ -1853,6 +1853,17 @@
       "notes": "OPS-5：OPS08 自動擴展與負載管理（deployment-simulator，65 分，中級：使用率與待處理的請求數兩種規則、冷啟動、縮放到零、佇列上限與背壓、太早收走機器；4 個練習，8 題）。引擎：擴展模擬（D8）接上畫面、查詢與設計題，設計題用三種日子檢查；它的程式只有這一課下載。"
     },
     {
+      "id": 141,
+      "date": "2026-12-16",
+      "lessons": [
+        "LLM04",
+        "LLM05"
+      ],
+      "commit": "038e3c1d",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 LLM-2a 一節。",
+      "notes": "LLM-2a：LLM04 用 Transformer 做語言模型（python-code 用 NumPy 與 ml-explorer，60 分，中級：從 token 到 logits、因果遮罩、錯開一格的答案、逐 token 生成、GPT 類與 BERT 類）、LLM05 預訓練目標與資料（python-code 與 llm-explorer，60 分，中級：兩種出題方式、交叉熵與困惑度、去重、資料污染）；各 4 支範例、2 題程式練習、3 個練習、8 題。沒有新引擎；LLM04 的權重是手寫的示意值，不示範訓練。"
+    },
+    {
       "id": 144,
       "date": "2026-12-16",
       "lessons": [

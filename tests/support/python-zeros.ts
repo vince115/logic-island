@@ -28,6 +28,8 @@ export const PYTHON_ZEROS: Record<string, Record<string, string>> = {
   'ML22 ml22-p-pick': { 'values.std()': 'the standard deviation of equal scores, whose mean is exact; a standard deviation is never negative' },
   'GEN08 gen08-x-zero': { 'cosine[best]': 'a sum of products in each of which one factor is +0 and the other is not negative, divided by lengths above 0' },
   'GEN08 gen08-x-groups': { rate: 'the share of 0 right answers', '100 * (rates.max() - rates.min())': 'one group: a number less itself, which is +0 when rounding to nearest' },
+  'LLM04 llm04-e-forward': { w: 'an attention weight far from the word looked for: exp of a negative number over a sum, tiny but never negative' },
+  'LLM04 llm04-x-loss': { loss: 'a right answer 1000 above the rest: 1000 + log(1) - 1000, whole numbers every processor subtracts exactly, and that is +0', 'each.mean()': 'the mean of those +0' },
   'DL06 dl06-x-curve': { loss: 'a value read from the input: float("0") is +0, and the program prints it as it was read' },
   'ML10 ml10-x-choose': { "(test['kind'] == most).mean()": 'the share of 0 right answers' },
 };
