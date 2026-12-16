@@ -1,4 +1,5 @@
 import type { PatternData } from '@/lib/agent/patterns';
+import type { WiringData } from '@/lib/agent/wiring';
 import type { StoreExplorer } from '@/lib/agent/store';
 import type { TrimExplorer } from '@/lib/agent/trim';
 import type { LessonMeta } from '@/content/curriculum/schema';
@@ -179,6 +180,11 @@ export const SHOP: PatternData = {
     { id: 'two', label: '不能登入，包裹也還沒到', tokens: 50, kinds: ['account', 'order'], tasks: ['unlock', 'status', 'date'] }, { id: 'angry', label: '第三次問了，到底在哪裡', tokens: 50, kinds: ['order'], tasks: ['status', 'sorry'], slips: ['sorry'] },
   ],
   steps: [['status', 'date', 'may'], ['sum', 'back', 'sorry']], parts: [['status', 'date'], ['may', 'sorry'], ['sum', 'back']], model: { base: 100, decide: 10, seconds: 2 },
+};
+/** AG11: a flow to draw. */
+export const POSTS: WiringData = {
+  start: 'look', nodes: [{ id: 'look', label: '檢查貼文', kind: 'work' }, { id: 'ok', label: '通過了嗎？', kind: 'decide', asks: 'fine', needs: 'look' }, { id: 'show', label: '公開', kind: 'end' }, { id: 'ask', label: '交給人看', kind: 'end' }],
+  cases: [{ id: 'fine', label: '旅行的照片', facts: { fine: true }, end: 'show' }, { id: 'ad', label: '賣手錶的廣告', facts: { fine: false }, end: 'ask' }],
 };
 export function planned(lessonId: 'AG01' | 'AG02' | 'AG03' | 'AG04' | 'AG05' | 'AG06' | 'AG07' | 'AG08' | 'AG09' | 'AG11', activity: LessonMeta['activity'], python = false): LessonMeta {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId)!;

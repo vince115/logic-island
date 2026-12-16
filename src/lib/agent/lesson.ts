@@ -7,6 +7,7 @@ import { FAIL_WORDS, FAILS, PLAN_END_WORDS, planDataProblems, planProblems, plan
 import { chainOf, fewest, majority, repeatsProblems, VERDICT_WORDS, type ChainExplorer, type RepeatsExplorer, type VoteExplorer } from './repeats';
 import { FATE_WORDS, storeAt, storeDataProblems, storeProblems, storeRun, VERDICT_WORDS as FOUND_WORDS, type StoreData, type StoreSettings } from './store';
 import { sentInFull, SHOWS, TRIM_END_WORDS, trimDataProblems, trimProblems, trimRun, WHERE_WORDS, type MemoryExplorer, type TrimData, type TrimSettings } from './trim';
+import { exitsOf, wiringDataProblems, wiringRun, type WiringData } from './wiring';
 import { BY_WORDS, compareProblems, DONE_WORDS, doneCases, END_WORDS, runOf, totals } from './run';
 
 /*
@@ -77,10 +78,10 @@ export type AgentExercise = {
   | { kind: 'classify'; categories: string[]; items: { id: string; text: string; answer: number; why: string }[] }
   /** A design is tried out on its own data: any one that works passes. `answer` is one of them. */
   | { kind: 'design'; task: DesignTask; answer: Record<string, string> });
-/** Every request has to find its tool, in so many characters; every question its answer, in so many tokens; or the loop has to stop in time and not too soon: these cases are done, and all of them together take so many tokens. A schedule puts every job that is needed, and no other, into one of `batches`, in so many seconds. A long task has every fact there for the answer, no request longer than `peak`, and so many tokens in all. A memory finds the right thing for every question, with at most so many entries. Every need gets the simplest pattern that does all its cases within its limits. */
+/** Every request has to find its tool, in so many characters; every question its answer, in so many tokens; or the loop has to stop in time and not too soon: these cases are done, and all of them together take so many tokens. A schedule puts every job that is needed, and no other, into one of `batches`, in so many seconds. A long task has every fact there for the answer, no request longer than `peak`, and so many tokens in all. A memory finds the right thing for every question, with at most so many entries. Every need gets the simplest pattern that does all its cases within its limits. A flow that is drawn takes every case where it belongs. */
 export type DesignTask = { of: 'choice'; data: ChoiceData; set: string; long: number } | { of: 'output'; data: OutputData; tokens: number } | { of: 'loop'; data: LoopData; done: readonly string[]; tokens: number }
   | { of: 'schedule'; data: PlanData; batches: number; seconds: number } | { of: 'plan'; data: PlanData; done: readonly string[]; tokens: number; seconds: number } | { of: 'trim'; data: TrimData; tokens: number; peak: number } | { of: 'store'; data: StoreData; most: number }
-  | { of: 'patterns'; needs: readonly { id: string; label: string; data: PatternData; limits?: Limits }[] };
+  | { of: 'patterns'; needs: readonly { id: string; label: string; data: PatternData; limits?: Limits }[] } | { of: 'wiring'; data: WiringData };
 export interface AgentLessonContent { runs?: AnyRunExplorer[]; flows?: FlowExplorer[]; memories?: MemoryExplorer[]; repeats?: RepeatsExplorer[]; calls?: CallsExplorer[]; choices?: AnyChoiceExplorer[]; exercises: AgentExercise[] }
 export const agentExplorers = (c: AgentLessonContent) => [...c.runs ?? [], ...c.flows ?? [], ...c.memories ?? [], ...c.repeats ?? [], ...c.calls ?? [], ...c.choices ?? []];
 /** What the program does when the model says that it is done. */
@@ -102,6 +103,7 @@ export function designFields(t: DesignTask): { id: string; label: string; option
   if (t.of === 'loop') return [{ id: 'most', label: '最多問模型幾次', options: t.data.limits.map(n => ({ value: String(n), label: `${n} 次` })) }, { id: 'same', label: '重複偵測', options: SAMES.map(value => ({ value, label: SAME_WORDS[value] })) },
     // Only where the program has something to look at.
     ...t.data.cases.some(c => c.missing) ? [{ id: 'check', label: '說做完的時候', options: [{ value: 'yes', label: CHECK_WORDS.yes }, { value: 'no', label: CHECK_WORDS.no }] }] : []];
+  if (t.of === 'wiring') return exitsOf(t.data).map(e => ({ id: e.key, label: e.label, options: t.data.nodes.map(n => ({ value: n.id, label: n.label })) }));
   if (t.of === 'patterns') return t.needs.map(n => ({ id: n.id, label: n.label, options: PATTERNS.map(value => ({ value, label: PATTERN_WORDS[value] })) }));
   if (t.of === 'schedule') return t.data.jobs.map(j => ({ id: j.id, label: `${j.label}（${j.seconds} 秒）。需要：${j.needs.join('、') || '沒有'}；得到：${j.gives}`, options: [{ value: '0', label: '不做' }, ...Array.from({ length: t.batches }, (_, i) => ({ value: String(i + 1), label: `第 ${i + 1} 批` }))] }));
   if (t.of === 'store') return storeFields(t.data.days).map(f => ({ id: f.id, label: f.label, options: f.options.map(([value, label]) => ({ value, label })) }));
@@ -120,6 +122,14 @@ function designFaults(t: DesignTask, said: (key: string) => string): string[] {
     const missing = designFields(t).filter(f => !said(f.id)); if (missing.length) return missing.map(f => `還沒有選「${f.label}」。`);
     const set = { way: 'loop', most: Number(said('most')), same: said('same') as Same, check: said('check') === 'yes', fix: 0 } as const, runs = t.data.cases.map(c => ({ c, run: loopRun(t.data, c.id, set) })), tokens = runs.reduce((n, r) => n + r.run.tokens, 0);
     return [...runs.filter(r => t.done.includes(r.c.id) && !r.run.done).map(r => `「${r.c.label}」沒有做到。結束的原因：${LOOP_END_WORDS[r.run.end]}。`), ...tokens > t.tokens ? [`全部的情況共用 ${tokens.toLocaleString('en-US')} 個 token，超過 ${t.tokens.toLocaleString('en-US')} 個。`] : []];
+  }
+  if (t.of === 'wiring') {
+    const missing = exitsOf(t.data).filter(e => !said(e.key)); if (missing.length) return missing.map(e => `還沒有決定${e.label}去哪裡。`);
+    const label = (id: string) => `「${t.data.nodes.find(n => n.id === id)!.label}」`, wires = Object.fromEntries(exitsOf(t.data).map(e => [e.key, said(e.key)]));
+    return t.data.cases.flatMap(c => {
+      const { end, trouble } = wiringRun(t.data, wires, c.id); if (end === c.end) return []; if (end) return [`「${c.label}」最後到了${label(end)}，應該到${label(c.end)}。`];
+      return [trouble?.kind === 'early' ? `「${c.label}」走到${label(trouble.at)}的時候，還沒有做過${label(trouble.needs)}。` : `「${c.label}」一直在繞圈子，沒有到結束。`];
+    });
   }
   if (t.of === 'patterns') {
     const missing = t.needs.filter(n => !said(n.id)); if (missing.length) return missing.map(n => `還沒有選「${n.label}」的模式。`);
@@ -321,7 +331,7 @@ export function agentContentProblems(c: AgentLessonContent): string[] {
       }
       if (e.kind === 'design') {
         if (e.task.of === 'patterns') for (const n of e.task.needs) { const found = patternDataProblems(n.data); for (const p of found) fail(`${n.label}: ${p}`); if (!found.length && !PATTERNS.some(p => fits(n.data, p, n.limits))) fail(`${n.label}: no pattern does it`); }
-        for (const p of e.task.of === 'patterns' ? [] : e.task.of === 'choice' ? choiceDataProblems(e.task.data) : e.task.of === 'output' ? outputDataProblems(e.task.data) : e.task.of === 'loop' ? loopDataProblems(e.task.data) : e.task.of === 'trim' ? trimDataProblems(e.task.data) : e.task.of === 'store' ? storeDataProblems(e.task.data) : planDataProblems(e.task.data)) fail(p);
+        for (const p of e.task.of === 'patterns' ? [] : e.task.of === 'wiring' ? wiringDataProblems(e.task.data) : e.task.of === 'choice' ? choiceDataProblems(e.task.data) : e.task.of === 'output' ? outputDataProblems(e.task.data) : e.task.of === 'loop' ? loopDataProblems(e.task.data) : e.task.of === 'trim' ? trimDataProblems(e.task.data) : e.task.of === 'store' ? storeDataProblems(e.task.data) : planDataProblems(e.task.data)) fail(p);
         if (e.task.of === 'loop' || e.task.of === 'plan') { const { done, data } = e.task; if (!done.length) fail('asks for no case'); for (const id of done) if (!(data.cases as readonly { id: string }[]).some(k => k.id === id)) fail(`no case ${id}`); }
         const fields = new Map(designFields(e.task).map(f => [f.id, f.options.map(o => o.value)]));
         for (const a of [e.answer, ...e.mistakes.map(m => m.answer)]) for (const [k, v] of Object.entries(a)) if (fields.has(k) && !fields.get(k)!.includes(v)) fail(`${k} has no choice ${v}`);
