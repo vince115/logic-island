@@ -34,7 +34,11 @@ async function followHeld(page: Page, path: string) {
 }
 /** Holds the button down on `control`, `edge` of the window, while `meanwhile` happens; returns how far it was moved from under the pointer. */
 async function hold(page: Page, control: Locator, edge: 'center' | 'end', meanwhile: () => Promise<void>) {
-  await control.evaluate((x, block) => x.scrollIntoView({ block, behavior: 'instant' }), edge);
+  // Firefox goes back to a whole pixel of the screen one frame after it scrolled, with or without a press: the place is taken once it stays.
+  await control.evaluate(async (x, block) => {
+    x.scrollIntoView({ block, behavior: 'instant' });
+    for (let y = NaN; y !== scrollY;) { y = scrollY; for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame); }
+  }, edge);
   const before = (await control.boundingBox())!;
   await page.mouse.move(before.x + Math.min(20, before.width / 2), before.y + before.height / 2); await page.mouse.down();
   await meanwhile();
