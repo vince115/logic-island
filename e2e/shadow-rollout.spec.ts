@@ -35,11 +35,12 @@ test('影子階段：錯誤不會到達客人；複製太少就不能判定；�
 
 test('練習只用鍵盤：影子太小會說明原因，改好就通過', async ({ page }) => {
   const exercise = devops.exercises.at(-1)!, card = page.getByRole('article', { name: exercise.title, exact: true });
+  // The exercise is disabled until the page is ready. fill() and click() wait for that, focus() does not: the keys went nowhere (main bd618b83).
   const put = async (label: RegExp, value: string) => {
     const field = card.getByLabel(label);
-    await field.focus(); await page.keyboard.press('ControlOrMeta+a'); await page.keyboard.type(value); await expect(field).toHaveValue(value);
+    await expect(field).toBeEnabled(); await field.focus(); await page.keyboard.press('ControlOrMeta+a'); await page.keyboard.type(value); await expect(field).toHaveValue(value);
   };
-  const check = async () => { await card.getByRole('button', { name: '檢查答案' }).focus(); await page.keyboard.press('Enter'); };
+  const check = async () => { const button = card.getByRole('button', { name: '檢查答案' }); await expect(button).toBeEnabled(); await button.focus(); await page.keyboard.press('Enter'); };
   await expect(card).toContainText('如果新版本有影子看不到的問題，同樣的步驟要做到');
   await put(/影子：複製多少請求/, '10'); await put(/影子：觀察幾分鐘/, '2'); await put(/^各步驟/, '20/3, 50/3, 100/3'); await check();
   await expect(card).toContainText('影子階段只複製了 180 個請求，樣本不足');
