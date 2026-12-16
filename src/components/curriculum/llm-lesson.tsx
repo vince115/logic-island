@@ -20,7 +20,7 @@ export const LLM_NOTES: Readonly<Record<LlmPartProps['kind'], OnItsWay>> = {
   structured: { words: '結構化輸出正在載入…', height: 680 }, tool: { words: '工具呼叫正在載入…', height: 900 },
   passage: { words: '檢索探索器正在載入…', height: 1040 }, nearest: { words: '鄰近圖正在載入…', height: 1440 },
   chunk: { words: '切塊探索器正在載入…', height: 1210 }, hybrid: { words: '混合檢索正在載入…', height: 860 },
-  guard: { words: '護欄探索器正在載入…', height: 900 }, preference: { words: '偏好探索器正在載入…', height: 700 }, grade: { words: '評估探索器正在載入…', height: 900 }, adapter: { words: '微調探索器正在載入…', height: 900 },
+  guard: { words: '護欄探索器正在載入…', height: 1380 }, preference: { words: '偏好探索器正在載入…', height: 1200 }, grade: { words: '評估探索器正在載入…', height: 1730 }, adapter: { words: '微調探索器正在載入…', height: 900 },
   exercise: { words: '練習正在載入…', height: 180 },
 };
 
