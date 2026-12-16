@@ -60,6 +60,35 @@ export function slowestAnswer(content: WebLessonContent): number {
   return Math.max(0, ...[...content.examples, ...content.exercises].flatMap(p => p.setup?.api ?? []).flatMap(route => (route.responses ?? [route]).map(takes)));
 }
 
+/**
+ * How long the timers that a lesson's pages set themselves can take, one after another (ms): what a page prints when the
+ * last has run is part of its height. Counted are `setTimeout(…, 600)` and the calls of a page's own
+ * `wait = (ms) => new Promise(resolve => setTimeout(resolve, ms))`. `setInterval` goes round and has no last time.
+ */
+export function slowestTimer(content: WebLessonContent): number {
+  const ofCode = (code: string) => {
+    const calls: ts.CallExpression[] = [], waits = new Set<string>();
+    const walk = (node: ts.Node) => {
+      if (ts.isCallExpression(node)) calls.push(node);
+      if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer && ts.isArrowFunction(node.initializer)) {
+        const [first] = node.initializer.parameters, ms = first && ts.isIdentifier(first.name) ? first.name.text : '';
+        if (ms && new RegExp(`setTimeout\\([^;]*,\\s*${ms}\\s*\\)`).test(node.initializer.getText())) waits.add(node.name.text);
+      }
+      ts.forEachChild(node, walk);
+    };
+    walk(ts.createSourceFile('page.tsx', code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX));
+    const ms = (e: ts.Expression | undefined) => e && ts.isNumericLiteral(e) ? Number(e.text) : 0;
+    return calls.reduce((sum, c) => {
+      const name = ts.isIdentifier(c.expression) ? c.expression.text : ts.isPropertyAccessExpression(c.expression) ? c.expression.name.text : '';
+      return sum + (name === 'setTimeout' ? ms(c.arguments[1]) : waits.has(name) ? ms(c.arguments[0]) : 0);
+    }, 0);
+  };
+  return Math.max(0, ...[...content.examples, ...content.exercises].map(p => {
+    const files = 'files' in p ? p.files : mergeFiles(p.fixed, p.starter);
+    return [files.js, files.ts, ...Object.values(files.modules ?? {})].reduce((sum, code) => sum + (code ? ofCode(code) : 0), 0);
+  }));
+}
+
 /** What a test says when the heights are older than the preview (no lesson: than the code that draws them all). */
 export function staleMessage(lesson?: Pick<LessonMeta, 'lessonId' | 'title'> | 'widths'): string {
   const [what, which] = lesson === 'widths' ? ['量測的寬度改過，預留的高度要全部重新量', '--all']

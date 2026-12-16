@@ -4,7 +4,7 @@ import { curriculum, lessons } from '@/content/curriculum';
 import { WEB_TEST_NAME } from '@/lib/webcode/lesson';
 import { drawn } from './browser-input';
 import { settled } from './web-previews';
-import { HALF_A_BUTTON, heightAt, HEIGHTS_FILE, movedBy, type HeightsFile } from '../scripts/preview-heights/marks';
+import { HALF_A_BUTTON, heightAt, HEIGHTS_FILE, movedBy, slowestTimer, type HeightsFile } from '../scripts/preview-heights/marks';
 
 /*
  * CLICK-LOST-B (2026-12-15): a web-code preview began 122 px tall and grew to its page's height, with the test results,
@@ -32,6 +32,31 @@ const places = (page: Page) => page.evaluate(() => [...document.querySelectorAll
   const of = p.closest<HTMLElement>('[data-web-example], [data-web-exercise]')!, r = p.getBoundingClientRect();
   return { id: (of.dataset.webExample ?? of.dataset.webExercise)!, width: r.width, height: r.height };
 }));
+/**
+ * Where the page's last button is, in every frame since the lesson stood: how far it moves is how far the page moves. One
+ * button from the first frame on, as others come in with the previews. The lesson stands when its case boards, which the
+ * server sends after the page, are in their places (case-lazy.tsx): in WebKit 38 to 107 ms after the first paint, which is
+ * not measured here (KNOWN_ISSUES). Until 2026-12-16 only the kept heights were compared
+ * with the last ones, and what was taller while it loaded than when it was done went unseen: 「正在載入 TypeScript 編譯器並
+ * 檢查頁面的模組…」, two lines on a phone above an answer of one, moved FE14 by 123 px.
+ */
+const watchLastButton = (page: Page) => page.addInitScript(() => {
+  if (window.top !== window) return;
+  const seen: number[] = (window as unknown as { __last: number[] }).__last = [];
+  let button: HTMLElement | undefined;
+  const look = () => {
+    const stands = document.readyState !== 'loading' && ![...document.querySelectorAll('main p')].some(p => p.textContent === '練習正在載入…');
+    if (stands && !button?.isConnected) button = [...document.querySelectorAll<HTMLElement>('main button')].filter(b => b.offsetParent).at(-1);
+    if (button) { const top = Math.round(button.getBoundingClientRect().top + scrollY); if (top !== seen.at(-1)) seen.push(top); }
+    requestAnimationFrame(look);
+  };
+  look();
+});
+/** The furthest that button was from where it ended (px, down is positive). */
+const lastButtonMoved = (page: Page) => page.evaluate(() => {
+  const seen = (window as unknown as { __last: number[] }).__last, end = seen.at(-1)!;
+  return { places: seen.length, moved: seen.map(y => end - y).reduce((far, d) => Math.abs(d) > Math.abs(far) ? d : far, 0) };
+});
 /** What the previews' pages report waits until release(): the lesson is ready, and its previews are as if still loading. */
 async function holdReports(page: Page) {
   await page.addInitScript(() => {
@@ -352,6 +377,9 @@ test('測試結果的清單：每一課的 ✓、✗、○ 一樣寬，後面的
 
 test('Next.js 模型的「重新載入」看得出是按鈕：有邊框與底色，手機上至少 44 px 高', async ({ page }) => {
   await page.goto(at('FE15'));
+  // First the previews, then the button: asking for a role over and over works out the whole of this long page each time, and
+  // in Firefox that held the types' check up from 2 to 8 s.
+  await settled(page);
   const button = page.getByRole('button', { name: '重新載入', exact: true }).first();
   await expect(button).toBeVisible();
   await drawn(page);
@@ -372,16 +400,21 @@ const PARTS = 10;
 for (let part = 0; part < PARTS; part++) test(`每一課載入時，預覽推開下面的內容不超過半個按鈕（第 ${part + 1} 組）`, async ({ page, browserName }) => {
   test.setTimeout(180_000);
   const far: string[] = [];
+  // As most people have it: with reduced motion, text just laid out is for a frame or two of another size (globals.css).
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await watchLastButton(page);
   for (const l of web.filter((_, i) => i % PARTS === part)) {
     await page.goto(at(l.lessonId));
     await settled(page);
-    const now = await places(page), moved = movedBy(now, kept());
-    const line = JSON.stringify({ id: l.lessonId, width: page.viewportSize()!.width, page: moved.page, previews: Object.fromEntries(Object.entries(moved.previews).filter(([, d]) => d > 2)) });
+    const timer = slowestTimer(curriculum.contents[l.lessonId]!.webCode!);
+    if (timer) { await page.waitForFunction(ms => performance.now() > ms, timer + 500); await settled(page); }
+    const now = await places(page), moved = movedBy(now, kept()), button = await lastButtonMoved(page);
+    const line = JSON.stringify({ id: l.lessonId, width: page.viewportSize()!.width, page: moved.page, previews: Object.fromEntries(Object.entries(moved.previews).filter(([, d]) => d > 2)), button: button.moved, places: button.places });
     console.log(`preview-move ${line}`);
     expect(now.length, l.lessonId).toBeGreaterThan(0);
-    if (moved.page > HALF_A_BUTTON) far.push(line);
+    if (moved.page > HALF_A_BUTTON || Math.abs(button.moved) > HALF_A_BUTTON) far.push(line);
   }
-  if (browserName !== 'firefox') expect(far, '這幾課的預覽比預留的高度高：請執行 `pnpm preview-heights` 加上課程代號').toEqual([]);
+  if (browserName !== 'firefox') expect(far, '這幾課載入時，最後一個按鈕（button）移動太多，或預覽比預留的高（page）：page 請執行 `pnpm preview-heights` 加上課程代號；只有 button 時，請看載入中的文字或版面是不是和載入後不一樣高').toEqual([]);
 });
 
 test('記錄這台機器的字型：預覽頁面用的通用字型各是哪一套、一行多高、標點多寬', async ({ page, browserName }) => {
