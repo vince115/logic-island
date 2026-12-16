@@ -64,6 +64,7 @@ describe('設計題填影子的參數', () => {
  * against a version that fails real users. A canary is then more than a formality after the shadow.
  */
 describe('影子看不到的問題', () => {
+  it('時間超過上限或不是整數：訊息說出上下限', () => { for (const minutes of [0, 2.5, MAX_MINUTES + 1]) expect(shadowIssues({ percent: 40, minutes }).map(i => i.zh)).toEqual([`影子階段的時間要填 1 到 ${MAX_MINUTES} 的整數分鐘。`]); });
   it('影子最長和金絲雀的一步一樣長', () => { expect([shadowIssues({ percent: 100, minutes: MAX_MINUTES }), shadowIssues({ percent: 1, minutes: MAX_MINUTES + 1 }).length]).toEqual([[], 1]); });
   const p1: AppVersion = { ...a, startSeconds: 60 }, p2: AppVersion = { ...p1, id: 'b', label: '提示 v2', errorPermille: 5 }, rolling = { ...base, from: p1, gate, shadow: undefined };
   const both: DevopsLessonContent = { rollouts: [rollout('good', { ...rolling, to: p2 }), rollout('tools', { ...rolling, to: { ...p2, errorPermille: 40 } })], exercises: [] };
