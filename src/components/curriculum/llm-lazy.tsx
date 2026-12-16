@@ -12,7 +12,7 @@ import './llm-explorer.module.css';
  * come last, and win where the lesson's rules of the same weight had (KNOWN_ISSUES 「樣式表的先後」).
  * The heights are the least each kind has in any lesson, at any width.
  */
-export const TokenExplorerView = alone(dynamic(() => import('./llm-explorer').then(m => m.TokenExplorerView)), { words: '斷詞探索器正在載入…', height: 0 });
-export const SamplingExplorerView = alone(dynamic(() => import('./llm-explorer').then(m => m.SamplingExplorerView)), { words: '取樣探索器正在載入…', height: 0 });
-export const EmbeddingSpaceView = alone(dynamic(() => import('./llm-explorer').then(m => m.EmbeddingSpaceView)), { words: '向量空間正在載入…', height: 0 });
-export const LlmExerciseBox = alone(dynamic(() => import('./llm-explorer').then(m => m.LlmExerciseBox)), { words: '練習正在載入…', height: 0 });
+export const TokenExplorerView = alone(dynamic(() => import('./llm-explorer').then(m => m.TokenExplorerView)), { words: '斷詞探索器正在載入…', height: 860 });
+export const SamplingExplorerView = alone(dynamic(() => import('./llm-explorer').then(m => m.SamplingExplorerView)), { words: '取樣探索器正在載入…', height: 880 });
+export const EmbeddingSpaceView = alone(dynamic(() => import('./llm-explorer').then(m => m.EmbeddingSpaceView)), { words: '向量空間正在載入…', height: 1000 });
+export const LlmExerciseBox = alone(dynamic(() => import('./llm-explorer').then(m => m.LlmExerciseBox)), { words: '練習正在載入…', height: 180 });
