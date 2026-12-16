@@ -16,6 +16,11 @@
    box"). HTML elements keep the rule above: the 3D map's labels, moved every frame, move every other frame under it, and
    the candidate page's tests click a turning label (KNOWN_ISSUES). */
 @media(prefers-reduced-motion:reduce){svg,svg *{transition-duration:0s!important}}
+/* REDUCED-MOTION: nor anywhere on a lesson or a list page (`reading-page`, on its <main>). With 0.01 ms, WebKit starts a
+   transition of tab-size at <html> while the page loads and hands it on from layer to layer; meanwhile the quiz's options
+   are a line too tall. So the page's outer layers are included. The home page and the 3D maps do not have the class: their
+   labels need the 0.01 ms. */
+@media(prefers-reduced-motion:reduce){html:has(.reading-page),html:has(.reading-page) *,html:has(.reading-page)::before,html:has(.reading-page)::after,html:has(.reading-page) *::before,html:has(.reading-page) *::after{transition-duration:0s!important}}
 
 /* LEGEND-NARROW: a title is as wide as its text. Chromium and Firefox do so by themselves; WebKit stretches the legend of a
    flex fieldset over the whole line, which hides the border beside the title. */
