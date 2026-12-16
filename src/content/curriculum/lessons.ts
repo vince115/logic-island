@@ -425,7 +425,10 @@ export const LLM_ON_ML: Readonly<Record<string, { activity: 'attention-explorer'
   LLM06: { activity: 'scaling-budget', blueprint: 'cost-calculator' }, // LLM-2b
 };
 /** LLM-3e: an llm-explorer activity the blueprint calls by another name: pipeline-diagram is devops-explorer's, and LLM19 needs sums, not a drawing. */
-export const LLM_RENAMED: Readonly<Record<string, { activity: 'preference-lab'; blueprint: string }>> = { LLM19: { activity: 'preference-lab', blueprint: 'pipeline-diagram' } };
+export const LLM_RENAMED: Readonly<Record<string, { activity: 'preference-lab' | 'adapter-lab'; blueprint: string }>> = {
+  LLM19: { activity: 'preference-lab', blueprint: 'pipeline-diagram' },
+  LLM21: { activity: 'adapter-lab', blueprint: 'training-curves' }, // LLM-4a: training-curves is ml-explorer's
+};
 export const LLM_ISLANDS = ['large-language-models', 'generative-ai'] as const;
 export function llmFromBlueprint(lessonId: string, summary: string, minutes: number, python?: boolean): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
@@ -1726,6 +1729,8 @@ const largeLanguageModels: Outline[] = [
   llmFromBlueprint('LLM19', '比較兩個回答，比寫出最好的回答容易。看 RLHF 的三個階段與 DPO 少掉的那一步，用公式算出獎勵怎麼改變每個回答的機率：獎勵一直升，真正的品質卻先升後降。最後檢查兩位標註者的選擇。機率由頁面照公式計算，沒有訓練模型。', 50),
   // LLM-3f: how to tell which model is better, and whether the judge can be trusted.
   llmFromBlueprint('LLM20', '分數比較高，就比較好嗎？用二十題計算題比較兩個模型，看 95% 範圍與只有一個答對的題目；再拿掉公開過的題目，名次就反過來了。接著請模型當評審，對調兩個回答的順序，量它的翻轉率，以及和人工的一致率。題目是真的，回答與評審的選擇由課程撰寫。', 50),
+  // LLM-4a: tune a model by learning a small part of it.
+  llmFromBlueprint('LLM21', '70 億個參數全部微調，光是權重、梯度和最佳化器的狀態就要 84 GB。LoRA 把原本的權重凍結，只學兩個細長的矩陣，降到 14.2 GB，QLoRA 再降到 4.1 GB。在頁面上真的訓練一張小數字表，看秩太低和過擬合的樣子，再用 Python 合併 adapter、切分資料、決定何時停止。這一課沒有微調語言模型。', 60),
 ];
 
 /** GEN-1 (2026-11-23): the generative-ai island's first lessons, on the llm-explorer capability (GEN02 with python-code too). */

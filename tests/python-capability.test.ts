@@ -78,7 +78,7 @@ describe('the python-code capability', () => {
       const c = curriculum.contents[l.lessonId];
       if (c) expect(publishProblems(l, c), l.lessonId).toEqual([]);
     }
-    expect(lessons.filter(l => l.capabilities.includes('python-code') && l.islandId !== 'ai-foundations').map(l => l.lessonId)).toEqual(['ML02', 'ML03', 'ML04', 'ML05', 'ML07', 'ML08', 'ML09', 'ML10', 'ML12', 'ML13', 'ML14', 'ML15', 'ML16', 'ML17', 'ML18', 'ML20', 'ML21', 'ML22', 'ML23', 'ML25', 'DL06', 'DL08', 'DL09', 'DL10', 'DL12', 'DL13', 'DL15', 'DL17', 'DL18', 'DL19', 'DL20', 'DL21', 'DL22', 'DL23', 'DL24', 'DL25', 'LLM04', 'LLM05', 'LLM09', 'LLM11', 'LLM12', 'LLM13', 'LLM14', 'LLM15', 'LLM16', 'LLM17', 'GEN02', 'GEN08', 'OPS02', 'OPS03', 'OPS05', 'OPS07', 'OPS10', 'OPS12']);
+    expect(lessons.filter(l => l.capabilities.includes('python-code') && l.islandId !== 'ai-foundations').map(l => l.lessonId)).toEqual(['ML02', 'ML03', 'ML04', 'ML05', 'ML07', 'ML08', 'ML09', 'ML10', 'ML12', 'ML13', 'ML14', 'ML15', 'ML16', 'ML17', 'ML18', 'ML20', 'ML21', 'ML22', 'ML23', 'ML25', 'DL06', 'DL08', 'DL09', 'DL10', 'DL12', 'DL13', 'DL15', 'DL17', 'DL18', 'DL19', 'DL20', 'DL21', 'DL22', 'DL23', 'DL24', 'DL25', 'LLM04', 'LLM05', 'LLM09', 'LLM11', 'LLM12', 'LLM13', 'LLM14', 'LLM15', 'LLM16', 'LLM17', 'LLM21', 'GEN02', 'GEN08', 'OPS02', 'OPS03', 'OPS05', 'OPS07', 'OPS10', 'OPS12']);
   });
 });
 

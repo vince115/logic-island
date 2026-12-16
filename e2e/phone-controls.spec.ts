@@ -89,6 +89,7 @@ const LESSONS = [
   'LLM18', // guard explorer
   'LLM19', // preference explorers
   'LLM20', // scores and judge explorers
+  'LLM21', // adapter explorers
   'CICD11', // devops explorer (alert rules)
   'KUB13',
 ] as const;
