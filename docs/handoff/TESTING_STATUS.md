@@ -47,7 +47,7 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 
   每一種寬度都沒有整頁的左右捲動。390 px 的 OPS07、OPS02、A13 三張截圖，修改前後完全相同。
 - **大小**：每一頁的 JavaScript 沒有改變；CSS 多 8 bytes（gzip）。
-- **其他檢查**：TypeScript 0、ESLint 0；會讀樣式檔的 18 個單元測試檔 465 項通過。靜態輸出的 `large-text`、`narrow-page`、`text-tables`、`curriculum` 整份（Chromium，桌機與手機設定）1,123 項通過、1 項略過。沒有跑：完整 E2E、Firefox、真機。
+- **其他檢查**：TypeScript 0、ESLint 0；會讀樣式檔的 18 個單元測試檔 465 項通過。靜態輸出的 `large-text`、`narrow-page`、`text-tables`、`curriculum` 整份（Chromium，桌機與手機設定）1,123 項通過、1 項略過。同步 main `760761f1` 之後，`next start` 的 `sample-boxes`、`narrow-page`、`lesson-lists` 170 項通過。沒有跑：完整 E2E、Firefox、真機。
 - **沒有改**：「測資」表格裡的格子也會折行，不在這次範圍。
 
 ## 整份課綱只驗證一次（UNIT-ONCE，2026-12-16，`test/validate-once`，從 main `325b2ba0` 開始，+0）
