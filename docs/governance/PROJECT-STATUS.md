@@ -1,6 +1,6 @@
 # 專案狀態總入口（PROJECT-STATUS）
 
-> 更新日期：2026-12-16（Asia/Taipei）｜驗證基準：`origin/main` `9018916a`（456／520；下一個里程碑 468，見 [PLAN-90](PLAN-90.md)；[80% 里程碑驗收](MILESTONE-80.md)在 `97e6c246`；[75% 里程碑驗收](MILESTONE-75.md)在 `16c8c42f`，392 堂；[CS 區結案](CS-REGION-CLOSURE.md)）｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
+> 更新日期：2026-12-16（Asia/Taipei）｜驗證基準：`origin/main` `251fdfb8`（456／520；下一個里程碑 468，見 [PLAN-90](PLAN-90.md)；[80% 里程碑驗收](MILESTONE-80.md)在 `97e6c246`；[75% 里程碑驗收](MILESTONE-75.md)在 `16c8c42f`，392 堂；[CS 區結案](CS-REGION-CLOSURE.md)）｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
 >
 > 資訊來源：`git fetch --prune` 後的 `git for-each-ref`／`git cherry`／`git merge-base`、`git worktree list --porcelain`、`gh pr list --state all`、GitHub commit status、`scripts/curriculum-queue.ts --check` 與 `scripts/course-progress.ts --check`（PR 的測試都會檢查）、`src/content/curriculum` 與 `src/content/trials` 的登錄表、Production 路由探測、各開發 Session 的 Production 驗收回報。即時數字用 `scripts/status-report.ts`（在 main 上執行）。本檔是**索引**：數字以登錄表與 Git 為準，過期時重跑上述指令。
 
@@ -217,6 +217,7 @@
 | #292（含 #293） | OPS07（批次 139）；首頁地圖的等待文字 | 454 | `a4785842` | success | 停用 | 通過（8 輪，桌機與模擬手機，Chromium 與 WebKit）；E2E 被較新的 main 取代 |
 | #297 | OPS08（批次 140） | 455 | `c2d01d56` | success | 停用 | 部署後檢查通過；合併前在分支 `12bd36bf`（檔案內容相同）跑完整 E2E：3,280，0 失敗 |
 | #303（含 #294、#296、#298、#300、#302） | CLD15（批次 144）；整份課綱只驗證一次；語言模型探索器按需下載；手機的答案格 | 456 | `9018916a` | success | 停用 | 部署後檢查通過；E2E 3,324，0 失敗 |
+| #299 | CURRICULUM-ACCORDION：課綱頁的課程清單預設收合 | 456 | `251fdfb8` | 見 GitHub | 停用 | 合併前在分支跑完整 E2E：3,342，0 失敗；部署進行中 |
 
 #250 起的 E2E 欄只算真正通過的項目；每次另有 321 項略過，到 #267 為止每次還有 12 項預期失敗（#268 修正）；非預期失敗除了表中寫明的都是 0（[TEST-COVERAGE](TEST-COVERAGE.md) §3.1、§4）。
 
