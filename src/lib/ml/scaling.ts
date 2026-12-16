@@ -47,8 +47,8 @@ export function budgetProblems(law: Law, sizes: readonly number[], budget: numbe
     ...above(budget) ? [] : ['the budget is above 0'], ...answers >= 0 && Number.isFinite(answers) ? [] : ['the answers are 0 or more']];
   if (problems.length) return problems;
   const all = choices(law, sizes, budget, answers), at = best(all);
-  if (at < 0) return ['the budget reaches for no size'];
+  if (at < 0) return []; // none can be afforded, which the page says
   if (at === 0 || at === all.length - 1) return ['the best size is at the end of the list'];
-  const next = Math.min(...all.flatMap((c, i) => i === at || c.loss === undefined ? [] : [c.loss]));
+  const next = all.reduce((low, c, i) => i === at || c.loss === undefined ? low : Math.min(low, c.loss), Infinity);
   return next - all[at].loss! > CLEAR * (all[at].loss! - law.floor) ? [] : ['two sizes are as good as each other'];
 }

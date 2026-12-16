@@ -1,5 +1,6 @@
 import type { LessonContent } from '@/content/curriculum/schema';
 import { isDeep } from '@/lib/ml/deep';
+import { isScaling } from '@/lib/ml/budget';
 import { isServing } from '@/lib/ml/deploy';
 import { isGenerate } from '@/lib/ml/generate';
 import { isLearn } from '@/lib/ml/learn';
@@ -16,7 +17,7 @@ import styles from './curriculum.module.css';
  */
 export function mlExamples(content: LessonContent): [string, React.ReactNode][] {
   const ml = content.ml;
-  return ml ? ml.explorers.map(x => [x.id, isDeep(x) || isLearn(x) || isVision(x) || isSequential(x) || isGenerate(x) || isServing(x) ? <MlPart key={x.id} explorer={x} dataset={x.dataset === undefined ? undefined : datasetOf(ml, x.dataset)}/> : <MlPart key={x.id} explorer={x} dataset={datasetOf(ml, x.dataset)}/>]) : [];
+  return ml ? ml.explorers.map(x => [x.id, isDeep(x) || isLearn(x) || isVision(x) || isSequential(x) || isGenerate(x) || isServing(x) || isScaling(x) ? <MlPart key={x.id} explorer={x} dataset={x.dataset === undefined ? undefined : datasetOf(ml, x.dataset)}/> : <MlPart key={x.id} explorer={x} dataset={datasetOf(ml, x.dataset)}/>]) : [];
 }
 
 /** What the exercises check, said once above them. */

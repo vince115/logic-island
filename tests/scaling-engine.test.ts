@@ -39,6 +39,6 @@ describe('a budget', () => {
 it('refuses what does not teach', () => {
   expect(lawProblems({ ...law, a: 0 })).not.toEqual([]); expect(lawProblems({ ...law, q: 1.2 })).not.toEqual([]); expect(lawProblems({ ...law, floor: -1 })).not.toEqual([]); expect(lawProblems({ ...law, p: NaN })).not.toEqual([]);
   expect(budgetProblems(law, [1e7, 1e8, 1e9], 1e23)).toEqual(['the best size is at the end of the list']); expect(budgetProblems(law, [1e9, 1e8, 1e10], 1e23)).toEqual(['the sizes go up from above 0']);
-  expect(budgetProblems(law, [1e9, 1e11, 1e11 * (1 + 1e-9), 1e13], 1.2e23)).toEqual(['two sizes are as good as each other']); expect(budgetProblems(law, [1e10, 1e11, 1e12], 1e20, 1e12)).toEqual(['the budget reaches for no size']);
+  expect(budgetProblems(law, [1e9, 1e11, 1e11 * (1 + 1e-9), 1e13], 1.2e23)).toEqual(['two sizes are as good as each other']); expect(budgetProblems(law, [1e10, 1e11, 1e12], 1e20, 1e12), 'none can be afforded: the page says so').toEqual([]);
   expect(() => loss(law, 0, 1)).toThrow(); expect(() => tokensFor(1e20, 1e9, -1)).toThrow();
 });
