@@ -13,8 +13,8 @@ export const HYBRID_WAYS = ['bm25', 'vector', 'rrf', 'rerank'] as const;
 export type HybridWay = typeof HYBRID_WAYS[number];
 export const HYBRID_WORDS: Readonly<Record<HybridWay, string>> = { bm25: '關鍵字（BM25）', vector: '向量', rrf: '融合（RRF）', rerank: '重排序' };
 export interface HybridQuestion {
-  id: string; label: string; text: string; /** The same question put so that it can be looked up. */ rewritten?: string;
-  /** The passage that answers it. */ answer: string; /** What the reranker gives each passage, 0 to 1. */ scores: { [passage: string]: number };
+  id: string; label: string; text: string; /** The passage that answers it. */ answer: string; /** What the reranker gives each passage for this text, 0 to 1. */ scores: { [passage: string]: number };
+  /** The same question put so that it can be looked up, and what the reranker gives for that. */ rewritten?: { text: string; scores: { [passage: string]: number } };
 }
 export interface HybridExplorer {
   view: 'hybrid'; id: string; title: string; description: string; list: WordList; terms: string[]; passages: Passage[];
@@ -49,10 +49,10 @@ export interface HybridRun { text: string; rows: HybridRow[]; order: (way: Hybri
 export function hybridRun(x: HybridExplorer, questionId: string, rewritten: boolean): HybridRun {
   const q = x.questions.find(c => c.id === questionId); if (!q) throw new Error(`no question ${questionId}`);
   if (rewritten && !q.rewritten) throw new Error(`question ${questionId} is not rewritten`);
-  const text = rewritten ? q.rewritten! : q.text, body = (p: Passage) => p.title + p.text, asked = termsOf(x.list, x.terms, text), v = vectorOf(x.list, text);
+  const { text, scores } = rewritten ? q.rewritten! : q, body = (p: Passage) => p.title + p.text, asked = termsOf(x.list, x.terms, text), v = vectorOf(x.list, text);
   const docs = x.passages.map(p => termsOf(x.list, x.terms, body(p))), words = bm25(docs, asked), vectors = x.passages.map(p => { const d = vectorOf(x.list, body(p)); return v && d ? cosine(v, d) : 0; });
   const byWord = ranksOf(words), byVector = ranksOf(vectors), fused = rrf([byWord, byVector]), byBoth = ranksOf(fused);
-  const seen = x.passages.map((p, i) => byBoth[i] !== undefined && byBoth[i]! <= x.candidates ? q.scores[p.id] ?? 0 : 0), again = ranksOf(seen);
+  const seen = x.passages.map((p, i) => byBoth[i] !== undefined && byBoth[i]! <= x.candidates ? scores[p.id] ?? 0 : 0), again = ranksOf(seen);
   const rows = x.passages.map((passage, i): HybridRow => ({ passage, bm25: words[i], vector: vectors[i], rrf: fused[i], ...(byBoth[i] !== undefined && byBoth[i]! <= x.candidates ? { rerank: seen[i] } : {}),
     ranks: { bm25: byWord[i], vector: byVector[i], rrf: byBoth[i], rerank: again[i] }, words: [...new Set(docs[i].filter(w => asked.includes(w)))] }));
   return { text, rows, order: way => rows.filter(r => r.ranks[way] !== undefined).sort((a, b) => a.ranks[way]! - b.ranks[way]!) };
@@ -70,8 +70,8 @@ export function hybridProblems(x: HybridExplorer): string[] {
   if (!x.questions.some(q => q.id === x.question)) problems.push(`no question ${x.question}`);
   for (const q of x.questions) {
     if (!x.passages.some(p => p.id === q.answer)) problems.push(`question ${q.id}: no passage ${q.answer}`);
-    for (const [id, s] of Object.entries(q.scores)) { if (!x.passages.some(p => p.id === id)) problems.push(`question ${q.id} scores ${id}, which is no passage`); if (!(s > 0 && s <= 1)) problems.push(`question ${q.id}: a reranker's score is above 0 and at most 1`); }
-    for (const t of [q.text, ...(q.rewritten ? [q.rewritten] : [])]) if (!termsOf(x.list, x.terms, t).length) problems.push(`question ${q.id} has no word of the list: ${t}`);
+    for (const [id, s] of [...Object.entries(q.scores), ...Object.entries(q.rewritten?.scores ?? {})]) { if (!x.passages.some(p => p.id === id)) problems.push(`question ${q.id} scores ${id}, which is no passage`); if (!(s > 0 && s <= 1)) problems.push(`question ${q.id}: a reranker's score is above 0 and at most 1`); }
+    for (const t of [q.text, ...(q.rewritten ? [q.rewritten.text] : [])]) if (!termsOf(x.list, x.terms, t).length) problems.push(`question ${q.id} has no word of the list: ${t}`);
   }
   if (problems.length) return problems;
   for (const q of x.questions) for (const rewritten of q.rewritten ? [false, true] : [false]) {

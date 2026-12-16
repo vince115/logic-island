@@ -8,7 +8,7 @@ const x: HybridExplorer = {
   passages: [{ id: 'sun', title: '週日', text: '下午五點閉館。' }, { id: 'loan', title: '續借', text: '可以續借一次。' }, { id: 'e205', title: '印表機 E-205', text: '缺紙，請補紙。' }, { id: 'e502', title: '印表機 E-502', text: '卡紙，打開後蓋。' }],
   questions: [
     { id: 'code', label: '代碼', text: '印表機顯示 E-502', answer: 'e502', scores: { e502: 0.97, e205: 0.4, sun: 0.02, loan: 0.01 } },
-    { id: 'close', label: '關門', text: '幾點關門', rewritten: '週日幾點閉館', answer: 'sun', scores: { sun: 0.9, loan: 0.05, e205: 0.02, e502: 0.03 } }],
+    { id: 'close', label: '關門', text: '幾點關門', rewritten: { text: '週日幾點閉館', scores: { sun: 0.9, loan: 0.05, e205: 0.02, e502: 0.03 } }, answer: 'sun', scores: { sun: 0.8, loan: 0.05, e205: 0.02, e502: 0.03 } }],
 };
 describe('two ways of looking up, put together (ENG-LLM-H, LLM17)', () => {
   it('BM25, worked out by hand', () => {
