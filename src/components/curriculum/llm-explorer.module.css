@@ -256,6 +256,42 @@
     grid-template-columns: subgrid;
   }
 }
+/* A text as it is sent, a request or a response: it wraps, and its line breaks stay. */
+.plain {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* Two answers beside each other, below each other when there is no room. */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16em), 1fr));
+  gap: 0 16px;
+}
+.words td {
+  min-width: 6em;
+}
+.words th {
+  white-space: nowrap;
+}
+.called,
+.waited {
+  position: absolute;
+  inset: 0 auto 0 0;
+  min-width: 2px;
+  background: var(--accent);
+}
+.waited {
+  background: repeating-linear-gradient(135deg, var(--border-strong) 0 2px, transparent 2px 6px);
+}
 /* Room for the numbers of the last ranking. */
 .ranking {
   margin: 8px 0;

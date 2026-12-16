@@ -1,6 +1,6 @@
 import type { LessonContent } from '@/content/curriculum/schema';
 import { referenceAnswer, type LlmExercise } from '@/lib/llm/lesson';
-import { DecoderExplorerView, EmbeddingSpaceView, LlmExerciseBox, SamplingExplorerView, TokenExplorerView } from './llm-lazy';
+import { CallExplorerView, ChatExplorerView, DecoderExplorerView, EmbeddingSpaceView, LlmExerciseBox, SamplingExplorerView, TokenExplorerView } from './llm-lazy';
 import { Rich } from './rich';
 import styles from './curriculum.module.css';
 
@@ -17,11 +17,13 @@ export function llmExamples(content: LessonContent): [string, React.ReactNode][]
     ...(llm.samplers ?? []).map(x => [x.id, <SamplingExplorerView key={x.id} explorer={x}/>] as [string, React.ReactNode]),
     ...(llm.embeddings ?? []).map(x => [x.id, <EmbeddingSpaceView key={x.id} explorer={x}/>] as [string, React.ReactNode]),
     ...(llm.decoders ?? []).map(x => [x.id, <DecoderExplorerView key={x.id} explorer={x}/>] as [string, React.ReactNode]),
+    ...(llm.chats ?? []).map(x => [x.id, <ChatExplorerView key={x.id} explorer={x}/>] as [string, React.ReactNode]),
+    ...(llm.calls ?? []).map(x => [x.id, <CallExplorerView key={x.id} explorer={x}/>] as [string, React.ReactNode]),
   ];
 }
 
 /** What the exercise checks by value, said once above the exercises. */
-export const LLM_EXERCISE_NOTICE = '探索練習的答案由課內的示意資料算出（斷詞、機率、相似度），再和你的答案比對：數字容許題目說明的誤差，清單比對每一項。課程不呼叫任何真實模型或 API。';
+export const LLM_EXERCISE_NOTICE = '探索練習的答案由課內的示意資料算出（例如斷詞、機率、相似度、用量），再和你的答案比對：數字容許題目說明的誤差，清單比對每一項。課程不呼叫任何真實模型或 API。';
 
 export function LlmExerciseView({ exercise }: { exercise: LlmExercise }) {
   const reference = referenceAnswer(exercise);

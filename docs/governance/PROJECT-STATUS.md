@@ -1,6 +1,6 @@
 # 專案狀態總入口（PROJECT-STATUS）
 
-> 更新日期：2026-12-16（Asia/Taipei）｜驗證基準：`origin/main` `24568b6b` 加上 #311–#313（462／520；下一個里程碑 468，見 [PLAN-90](PLAN-90.md)；[80% 里程碑驗收](MILESTONE-80.md)在 `97e6c246`；[75% 里程碑驗收](MILESTONE-75.md)在 `16c8c42f`，392 堂；[CS 區結案](CS-REGION-CLOSURE.md)）｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
+> 更新日期：2026-12-16（Asia/Taipei）｜驗證基準：`origin/main` `24568b6b` 加上 #311–#314（464／520；下一個里程碑 468，見 [PLAN-90](PLAN-90.md)；[80% 里程碑驗收](MILESTONE-80.md)在 `97e6c246`；[75% 里程碑驗收](MILESTONE-75.md)在 `16c8c42f`，392 堂；[CS 區結案](CS-REGION-CLOSURE.md)）｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
 >
 > 資訊來源：`git fetch --prune` 後的 `git for-each-ref`／`git cherry`／`git merge-base`、`git worktree list --porcelain`、`gh pr list --state all`、GitHub commit status、`scripts/curriculum-queue.ts --check` 與 `scripts/course-progress.ts --check`（PR 的測試都會檢查）、`src/content/curriculum` 與 `src/content/trials` 的登錄表、Production 路由探測、各開發 Session 的 Production 驗收回報。即時數字用 `scripts/status-report.ts`（在 main 上執行）。本檔是**索引**：數字以登錄表與 Git 為準，過期時重跑上述指令。
 
@@ -19,11 +19,11 @@
 | 區域 | 規劃 | 已實作＝可互動＝已合併＝已部署 | 尚未完成 | 完成% | 缺的引擎與依賴 |
 |---|---|---|---|---|---|
 | 程式與資訊群島（CS） | 160 | 160 | 0 | 100% | —（2026-12-12 結案；限制見 [CS-REGION-CLOSURE](CS-REGION-CLOSURE.md) §4） |
-| AI 人工智慧群島（AI） | 160 | 102 | 58 | 63.7% | OPS09–OPS12 用到的管線能力由 OPS-ENGINES 擴充；LLM04 的先修 DL18 已合併；OPS15 需 LLM20（D-27）；GEN16 與 AG01 需 LLM10 |
+| AI 人工智慧群島（AI） | 160 | 104 | 56 | 65.0% | OPS09–OPS12 用到的管線能力由 OPS-ENGINES 擴充；LLM04 的先修 DL18 已合併；OPS15 需 LLM20（D-27）；GEN16 與 AG01 需 LLM10 |
 | 數位設計群島（Design） | 56 | 56 | 0 | 100% | —（2026-12-14 結案；限制見 §2.1） |
 | 網頁與應用開發群島（Web） | 55 | 55 | 0 | 100% | — |
 | 系統與雲端工程群島（SYS） | 89 | 89 | 0 | 100% | —（2026-12-16 結案；限制見 §2.1） |
-| **合計** | **520** | **462** | **58** | **88.8%** | 80%（416 堂）在 `06d35c77`（#234）達到 |
+| **合計** | **520** | **464** | **56** | **89.2%** | 80%（416 堂）在 `06d35c77`（#234）達到 |
 
 ### 島嶼數的計法
 
@@ -39,7 +39,7 @@
 | AI | AI 基礎（AIF） | 20／20 | 0 | 全島完成 |
 | AI | 機器學習（ML） | 25／25 | 0 | 全島完成，2026-12-14 結案（§2.1） |
 | AI | 深度學習（DL） | 25／25 | 0 | 全島完成（DL25 為 #289）；DL25 正式站驗收通過，5 種瀏覽器設定（Chromium、WebKit、Firefox，真機未測） |
-| AI | 大型語言模型（LLM） | 7／25 | 18 | LLM04、LLM05（#304）正式站驗收通過；LLM06、LLM07（#309）正式站驗收通過。LLM08、LLM09（批次 143）製作中，是 90% 六堂的最後兩堂（D-27） |
+| AI | 大型語言模型（LLM） | 9／25 | 16 | LLM04、LLM05（#304）正式站驗收通過；LLM06、LLM07（#309）正式站驗收通過。LLM08、LLM09（#314）已合併，90% 路線的六堂（D-27）到此完成；LLM10 之後要先審規格 |
 | AI | 生成式 AI（GEN） | 15／20 | GEN16–GEN20（5） | GEN13、GEN14（#248）、GEN15（#256）已發布；GEN16 需 LLM10 |
 | AI | AI 代理（AG） | 0／25 | 25 | 缺 agent trace；AG01 需 LLM10 |
 | AI | AI 工程與 MLOps（OPS） | 10／20 | 10 | OPS06（#286）、OPS07（#292）、OPS08（#297）、OPS09（#305）、OPS10（#313）已發布；OPS15 需 LLM20，移到 90% 之後（D-27） |
@@ -229,7 +229,7 @@
 | #309 | LLM06、LLM07（批次 142）；引擎：規模與預算、解碼 | 461 | `c0bcfb03` | success | 停用 | 部署後檢查通過；E2E 3,410，0 失敗；正式站驗收通過，找到一個舊問題（取樣探索器的「恢復預設設定」沒有還原「上文」），在批次 143 修正 |
 | #310 | REDUCED-MOTION：開啟「減少動態效果」時，課程與清單頁的內容不轉場 | 461 | `24568b6b` | success | 停用 | 部署後檢查通過；E2E 3,426，0 失敗；正式站驗收通過；實機未驗證 |
 | #311 | 會重複發出請求的預覽（MOB01、MOB10、MOB13），「網路請求」清單固定高度 | 461 | 見 GitHub | 見 GitHub | 停用 | 合併前在分支跑完整 E2E |
-| #312、#313 | TERMINAL-PREFETCH：終端機準備好之前，側欄先不預先下載其他課；OPS10（批次 146） | 462 | 見 GitHub | 見 GitHub | 停用 | 合在一個整合 PR，合併前跑一輪完整 E2E |
+| #315（含 #312–#314） | TERMINAL-PREFETCH：終端機準備好之前，側欄先不預先下載其他課；OPS10（批次 146）；LLM08、LLM09（批次 143），引擎 prompt-lab；學習路徑「AI 基礎設施」60／60 | 464 | 見 GitHub | 見 GitHub | 停用 | 合在一個整合 PR，合併前跑一輪完整 E2E |
 
 #250 起的 E2E 欄只算真正通過的項目；每次另有 321 項略過，到 #267 為止每次還有 12 項預期失敗（#268 修正）；非預期失敗除了表中寫明的都是 0（[TEST-COVERAGE](TEST-COVERAGE.md) §3.1、§4）。
 

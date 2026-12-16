@@ -1695,6 +1695,9 @@ const largeLanguageModels: Outline[] = [
   // LLM-2b (2026-12-16, batch 142): a made-up scaling law with one budget for training and answers, and ways to choose from the probabilities.
   llmFromBlueprint('LLM06', '用「6 × 參數量 × token 數」粗估訓練的運算量，在一般座標與對數座標上看損失怎麼隨規模下降；同一份預算分給參數和文字，找出最低點，再把之後回答問題的運算量算進去，看最好的大小為什麼變小。圖上的係數是課程自訂的，用來說明道理，不是任何真實模型的結果。', 50),
   llmFromBlueprint('LLM07', '替翻譯、客服與說故事三件工作選解碼設定：看 beam search 怎麼找到 greedy 錯過的句子、總分為什麼偏愛短句，比較 top-k 與 top-p 在有把握和沒把握時留下幾個候選，用重複懲罰打斷迴圈，也看它怎麼把房號寫錯，最後用停止序列與停止的原因收尾。', 55),
+  // LLM-2c (2026-12-16, batch 143): from a base model to one that answers, and a program that calls one.
+  llmFromBlueprint('LLM08', '看基礎模型為什麼把問題接下去、不回答，再用監督式微調的示範把它教成聊天模型。把對話排成帶角色標記的一串 token，數出哪些位置計分；檢查一份 12 筆的指令資料，找出重複、空白和偏在一類的問題，最後用前後兩次考試發現災難性遺忘，並判斷到底需不需要微調。', 50),
+  llmFromBlueprint('LLM09', '用 Python 組出一次語言模型的呼叫，解析回應的文字、停止的原因與用量，算出費用；讀串流的事件並發現中途斷線，依狀態碼決定該不該重試、要等幾秒，從環境變數讀金鑰並在日誌裡遮住。伺服器是程式裡的假物件，不連網路，也不需要金鑰。', 60),
 ];
 
 /** GEN-1 (2026-11-23): the generative-ai island's first lessons, on the llm-explorer capability (GEN02 with python-code too). */

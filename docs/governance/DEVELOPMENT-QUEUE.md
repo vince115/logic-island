@@ -1,6 +1,6 @@
 # 統一開發佇列（DEVELOPMENT-QUEUE）
 
-> 更新日期：2026-12-16（Asia/Taipei）｜驗證基準：`origin/main` `24568b6b` 加上 #311–#313（462／520）｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
+> 更新日期：2026-12-16（Asia/Taipei）｜驗證基準：`origin/main` `24568b6b` 加上 #311–#314（464／520）｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
 >
 > 規則：所有工作從這裡取；沒有 Task ID 的工作先向 Coordinator 登記。開發 Session 負責實作、測試、push、開 PR；**合併由 Coordinator 依本表順序進行**（[WORKSTREAM_CHECKPOINTS](../handoff/WORKSTREAM_CHECKPOINTS.md)〈並行工作流的整合協定〉第 3 點：晚合併的先同步 main、重跑 gates）。收斂已於 2026-12-11 驗收（使用者），開發依 §2、§3 進行。
 
@@ -64,7 +64,7 @@
 | DEVOPS-LAZY | Platform／效能 | P1 | DevOps 探索器只在用到的課下載，每一堂初始 JS 308 → 259 KB；同時修正 FE15 的請求測試 | TERMINAL-LAZY | md2-engine | #270 修正後**已合併**（`037c47c`）：`next start` 重跑 338 項全部通過。上線後補量一般課與 DevOps 課、終端機課首次操作的時間，寫進 TESTING_STATUS |
 | HOME-FIRST-FRAME | 3D 地圖 | P1 | 首頁地圖畫第一張時頁面停住，按下的連結要等（M6 Mac 第一次造訪 0.9–1.4 秒；Windows 與手機沒有量）。只改畫布外殼：先在背景編譯著色器。必須附該 SHA 的 Mac GPU 紀錄、畫面逐像素相同、消除 WebGL 錯誤而不是過濾；測試上限維持 5 秒 | DEVOPS-LAZY | md2-engine | **未達合併條件**（2026-12-16，軟體繪圖）：按下到開啟從 0.65–0.75 降到 0.05–0.08 秒，但最長停頓從 1.24–1.38 變成 1.65–2.02 秒，地圖晚 0.6–0.8 秒；四個瀏覽器同時跑時 40 次有 2 次超過 5 秒。OPS06 先走；之後補 main 的對照、查第一次畫圖的時間，只再做一輪 。**不合併**（2026-12-16）：最長停頓沒有改善，依 D-24 的條件停止，現況留在效能紀錄 |
 | OPS-ENGINES | AI／共用引擎 | P1 | 90% 路線的段落 E：OPS06–OPS14（OPS05 已發布，#254、#255），引擎 pipeline-diagram；之前先完成 DEVOPS-LAZY 與 HOME-FIRST-FRAME。只做用得到的能力。見 [PLAN-90](PLAN-90.md) | TERMINAL-LAZY | md2-engine | OPS06（#286）、OPS07（#292）、OPS08（#297）完成；OPS09（#305）完成，同時修正引擎兩處：晉升用同一份題目比較，核准不沿用舊結果。OPS10（#313，只用 python-code）完成；OPS11（批次 147）規格已核准。之後 OPS12–OPS14 |
-| LLM-2 | AI／LLM | P1 | 90% 路線的段落 F（D-27）：LLM04、LLM05（批次 141）、LLM06、LLM07（142）、LLM08、LLM09（143）。2026-12-16 由 SA 線移到 ML 線，不增加工作線。LLM04 用已核准的 NumPy 環境，不用 PyTorch；LLM09 用錄好的回應，不呼叫付費 API | DL18（完成） | v2 fork | 進行中；批次 141（#304）已合併；批次 142（#309）已合併；批次 143 製作中，prompt-lab 的精簡規格已核准 |
+| LLM-2 | AI／LLM | P1 | 90% 路線的段落 F（D-27）：LLM04、LLM05（批次 141）、LLM06、LLM07（142）、LLM08、LLM09（143）。2026-12-16 由 SA 線移到 ML 線，不增加工作線。LLM04 用已核准的 NumPy 環境，不用 PyTorch；LLM09 用錄好的回應，不呼叫付費 API | DL18（完成） | v2 fork | 進行中；批次 141（#304）已合併；批次 142（#309）已合併；批次 143（#314）已合併，六堂全部完成 |
 | CURRICULUM-ACCORDION | 課綱頁／UI | P2 | 使用者 2026-12-16 指定的短期修正：`/curriculum` 的課程清單預設收合，可展開單座或全部；卡片、側欄與網址錨點會打開對應的清單。不改課程、先修、進度與路由，+0 | — | 一次性（`local_143e9d7c`） | #299。第一次完整 E2E 發現錨點網址載入時位移 0.50（上限 0.1），已修正並加會重現的測試；第二次 0 失敗，已上線（`251fdfb8`）。正式站驗收發現：點卡片後立刻點課程，再按「上一頁」，網址回到課綱但畫面停在課程；main 的完整 E2E 也有 1 項失敗（展開後沒有預先下載）。兩項由 #308 修正。**完成**：正式站驗收全部通過，worktree 已移除；真機與瀏覽器的頁內搜尋未驗證 |
 | LOAD-COST | Platform／效能 | P1 | 整份課綱每次驗證都重算，`unit` 接近上限；語言模型探索器每一課都下載 | — | v2 fork | **完成**（#296、#298，經 #303）：`unit` 955 → 430 秒；453 個課程頁的初始 JS 各少約 33 KB（未壓縮） |
 | ISLAND-COVERS | 課綱頁／UI | P2 | `/curriculum` 有 24 座學科島沒有封面圖，卡片版面不一致（使用者 2026-12-16 提出）。先唯讀盤點並分成四類，再由 Coordinator 分派給既有工作線；只有映射、截圖與卡片版面可以直接修。沒有公開場景的島不放 3D 入口，不開旗標；需要大量建模時先提方案。+0，不中斷 MILESTONE-90 | — | 一次性，另一個 Session | 盤點完成：29 座都有場景，4 座正常、25 座只缺截圖，不需要新建模型。**完成**（#276），正式站驗收通過 |
@@ -79,7 +79,7 @@
 
 - **SA**：程式練習的「範例」方框在桌機加寬（+0）→ OPS11–OPS14。TERMINAL-PREFETCH 與慢速網路首次操作的紀錄已完成（#312，數字在 TESTING_STATUS）。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）。
 - **UX**：沙盒隔離測試加上手機 WebKit 與桌機 Firefox（+0，不列為 gates 的必要項目）。之後由 Coordinator 依 AI 剩餘課綱安排，不新增 UI/UX 課程。真機、WebKit 與測試環境的問題分開寫；Playwright WebKit 不等於 iPhone Safari。
-- **ML**：143（LLM08、LLM09）。深度學習島已完成。路線見 [PLAN-90](PLAN-90.md)。
+- **ML**：LLM08、LLM09 的正式站驗收；LLM10 之後先寫規格再實作。深度學習島已完成。路線見 [PLAN-90](PLAN-90.md)。
 - **完整檢查在 GitHub 上跑**：分支的完整 E2E 由 Coordinator 啟動，一次一輪；每個 PR 備妥後推送一次。2026-12-16 曾因同時啟動太多檢查，GitHub 排隊約 55 個工作，部署跟著延後。
 
 誰先備妥誰先合併，後到的再同步一次。批次編號由 Coordinator 分配，可以跳號。**新的互動元件必須用共用的 `hydration-gate.tsx`**；被 `schema.ts` 引用的模組不得在載入時計算或帶大型表格（會進每一堂課的初始 JS，`tests/ml-lazy.test.ts` 目前只擋 `src/lib/ml/`）。
