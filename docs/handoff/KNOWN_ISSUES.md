@@ -204,7 +204,7 @@ Firefox 要允許連到本機位址（`media.peerconnection.ice.loopback`）才�
       - **B：網頁課程的預覽載入後長高**（95 堂）。`fix/preview-heights` 已修正，等合併，見 TESTING_STATUS〈CLICK-LOST-B〉與 [CLICK_LOST_B_PLAN](../planning/CLICK_LOST_B_PLAN.md)。上面 MOB09、WEB03 與 FE09 的三筆紀錄都屬於 B。
         - 仍然存在的限制：學習者把頁面改得比預留的長時，預覽下面的內容（包括範例的「執行」「還原」）照樣往下移；只放大文字（200%）時，每個預覽都比預留的高，會移動差額；Firefox 沒有量，可能差幾個到幾十個 px。真機與 iOS Safari 沒有測。
   - 測試不改成等待水合，否則會蓋住這個缺口；練習修好之後，Playwright 的 `fill`、`click` 會等控制項可以用，這是產品的行為（學習者也要等）。WebKit 的 WEB15、FE01 這一步的結果見 TESTING_STATUS〈FIX-HYDRATION〉；A08–A10 已由 FIX-LOAD-GATES 處理。
-- （2026-12-16，CLD14 發現，**既有，未修正**，+0 的修正另外提案）**49 堂課的單選鈕或勾選框被拉寬**：`globals.css` 讓滑桿以外的每一個 `input` 寬度是 100%、高 35 px，沒有自己定大小的單選鈕與勾選框跟著變寬（手機上量到 225～738 px）。可以操作，但是框和它的文字離得很遠，在窄的地方會把文字擠成一個字一行。主要是個案分析的單選題（21 堂）、機器學習的探索器（9 堂）、語言模型與資料庫的選單。CLD14、CLD07 與 DB19 用的 `.row` 已經在 CLD14 的 PR 修好。
+- （2026-12-16，CLD14 發現，**已修正**，`fix/choice-width`，+0）**單選鈕或勾選框被拉寬**：`globals.css` 讓滑桿以外的每一個 `input` 寬 100%，沒有自己定寬度的單選鈕與勾選框跟著變寬。原本寫 49 堂，重新量是 **28 堂、147 個**（手機 37～235 px、桌機最多 703 px）；其他 19 堂只是高 35 px，寬度正常，另外 2 堂已在 CLD14 的 PR 修好。名單、修正前後的寬度與測試見 TESTING_STATUS〈WIDE-CHOICES〉。iOS、Windows 與 Android 未驗證。
 - （2026-12-12，#210 合併後 main 的 E2E 發現，`fix/check-turns`）（**2026-12-14 已解決**，coordinator 依 main 的完整 E2E〔run 49253604710，`afc47a72`〕與正式站驗收標記，見 TESTING_STATUS〈FIX-CHECK-TURNS〉）**FE15 第五關的「檢查」在 E2E 逾時，答案是正確的**（`preview-focus.spec.ts`，CPU 降速 6 倍，GitHub）。
   - 直接原因在測試：它用 `expect(…).toBeVisible()` 等結果，Playwright 1.64.1 在條件成立之前，每看一次就替整頁做一份無障礙快照，用的是檢查也需要的那條執行緒。GitHub 上改用 `waitFor` 的同一項測試，桌機與手機各 16 次全部通過，修正前的程式也是。證據在 TESTING_STATUS〈FIX-CHECK-TURNS〉。
   - 查的時候找到真的問題，都已修正：慢的裝置上，課程自己的測試用完真實時間（每個 2 秒、全部 4 秒）會被算成「失敗」，正確答案因此「還沒通過」，要求「測試抓到錯誤」的項目則被算成抓到；檢查時頁面上的其他預覽仍在載入，佔掉檢查的時間（本機降速 30 倍，5 次中 2 次逾時）；學習者自己的程式把工作用 `MessageChannel` 切成小段、做了約 1 秒以上時，會被誤判為「等不到」。

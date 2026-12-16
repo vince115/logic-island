@@ -18,7 +18,7 @@ const widthOf = (type: string) => styleOf(type).width;
 afterEach(() => { document.head.replaceChildren(); document.body.replaceChildren(); });
 
 describe('the width of an input', () => {
-  it.each(['radio', 'checkbox', 'range'])('globals.css does not stretch a %s', type => expect(widthOf(type)).toBe(type === 'range' ? 'auto' : '18px'));
+  it.each(['radio', 'checkbox', 'range'])('globals.css does not stretch a %s', type => expect(widthOf(type)).toBe('auto'));
   it.each(['radio', 'checkbox'])('a %s beside long words is not pressed narrower', type => expect(styleOf(type).flex).toBe('0 0 auto'));
   it.each(['text', 'number', 'search'])('a %s field fills its place', type => expect(widthOf(type)).toBe('100%'));
 });
