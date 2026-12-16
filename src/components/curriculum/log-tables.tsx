@@ -22,6 +22,8 @@ const Level = ({ r }: { r: LogRecord }) => <td data-level={r.level}>{LEVEL_LABEL
 export function LogResults({ records, page, setPage, total }: { records: readonly LogRecord[]; page: number; setPage: (p: number) => void; total: number }) {
   const pages = Math.max(1, Math.ceil(records.length / PAGE_SIZE)), at = Math.min(page, pages - 1);
   const rows = records.slice(at * PAGE_SIZE, at * PAGE_SIZE + PAGE_SIZE);
+  // Many fields in a narrow column make each row 290 px high on a phone (OPS13). 26em is what the column gets on a wide screen anyway.
+  const fields = rows.some(r => fieldsText(r).length > 120) ? `${styles.wrap} ${styles.long}` : styles.wrap;
   return <>
     <p className={styles.facts} aria-live="polite">符合的紀錄 {n0(records.length)} 筆（共 {n0(total)} 筆）；
       {records.length ? `第 ${at + 1}／${pages} 頁，第 ${n0(at * PAGE_SIZE + 1)}–${n0(at * PAGE_SIZE + rows.length)} 筆。` : '沒有符合的紀錄。'}</p>
@@ -30,7 +32,7 @@ export function LogResults({ records, page, setPage, total }: { records: readonl
       <thead><tr><th scope="col">#</th><th scope="col">時間</th><th scope="col">服務</th><th scope="col">主機</th><th scope="col">等級</th><th scope="col">訊息</th><th scope="col">欄位</th></tr></thead>
       <tbody>{rows.map(r => <tr key={r.n}>
         <th scope="row">{r.n}</th><td>{tsText(r.ts)}</td><td>{r.service}</td><td>{r.host}</td><Level r={r}/>
-        <td className={styles.wrap}>{r.message}</td><td className={styles.wrap}><code>{fieldsText(r)}</code></td>
+        <td className={styles.wrap}>{r.message}</td><td className={fields}><code>{fieldsText(r)}</code></td>
       </tr>)}</tbody>
     </table></div>}
     {pages > 1 && <div className={base.vizControls} role="group" aria-label="換頁">

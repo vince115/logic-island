@@ -306,6 +306,9 @@ g[data-selected] .deploy {
   white-space: normal;
   min-width: 12em;
 }
+.table td.long {
+  min-width: 26em;
+}
 /* An exercise's table: the names wrap, heading too, so a long one does not push the answer box beside it out of a phone's sight (e2e/answer-boxes.spec.ts). */
 .table:has(th label) th:first-child {
   width: 60%;

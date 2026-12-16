@@ -1941,7 +1941,7 @@
       "lessons": [
         "OPS13"
       ],
-      "commit": "COMMIT_HASH",
+      "commit": "1c7db68c",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 OPS-10 一節。",
       "notes": "OPS-10：OPS13 AI 系統可觀測性（monitoring-dashboard，60 分，中級：同一次問答的指標、日誌與追蹤；每次呼叫要記的欄位；沒有部署卻換了模型版本；失敗過半時中位數反而變短；告警太敏感與太遲鈍；預設不記內容；2 個儀表板、2 份日誌、4 個追蹤、5 個探索練習，8 題），新單元「觀測」。日誌的分組表可以加總欄位，追蹤畫面列出 span 的屬性。"
     }

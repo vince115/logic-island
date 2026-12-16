@@ -7,6 +7,7 @@ import { TracesExplorerView } from '@/components/curriculum/trace-view';
 import { CICD12 } from '@/content/curriculum/content/CICD12';
 import { KUB13 } from '@/content/curriculum/content/KUB13';
 import { KUB15 } from '@/content/curriculum/content/KUB15';
+import { OPS13 } from '@/content/curriculum/content/OPS13';
 import { groupCounts, groupSums } from '@/lib/devops/log-query';
 import { logRecords, type LogSet } from '@/lib/devops/logs';
 import { logsExplorerProblems } from '@/lib/devops/logs-check';
@@ -47,6 +48,14 @@ describe('totals beside the group counts', () => {
   it('is for a whole number that the records have, named once', () => {
     const problems = (sums: LogsExplorer['sums']) => logsExplorerProblems({ ...explorer, sums }); expect(problems(explorer.sums)).toEqual([]); expect(problems([{ field: 'cost', label: '費用' }])).toEqual(['sums: no record has the field cost']);
     expect(problems([{ field: 'version', label: '版本' }])).toEqual(['sums: version is not a whole number in every record that has it']); expect(problems([{ field: 'tokens', label: ' ' }])).toEqual(['sums: tokens needs a label']); expect(problems([...explorer.sums!, ...explorer.sums!])).toEqual(['sums: tokens is there twice']);
+  });
+});
+
+describe('a record with many fields', () => {
+  const widths = (x: LogsExplorer) => { const { unmount } = render(<LogViewer explorer={x}/>); const found = [...document.querySelectorAll('tbody td:last-child')].filter(c => c.querySelector('code')).map(c => /_long_/.test(c.className)); unmount(); return new Set(found); };
+  it('gets a wider column, so that a row is not 290 px high on a phone; OPS13 has such records, the lessons before do not', () => {
+    for (const x of OPS13.devops!.logs!) expect([...widths(x)], x.id).toEqual([true]);
+    for (const [id, x] of logs) expect([...widths(x)], id).toEqual([false]);
   });
 });
 
