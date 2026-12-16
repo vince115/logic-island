@@ -96,12 +96,21 @@ const lesson = (c: Curriculum, id: string) => {
 
 // UNIT-ONCE: the one place where the whole curriculum is validated: every lesson on its own, and then all of them together.
 validateEach(lessons);
+/** What each call of validateCurriculum in a source is given, up to the bracket that closes it. */
+const givenTo = (source: string) => source.split(/\bvalidateCurriculum\(/).slice(1).map(rest => { let open = 1, end = 0; while (end < rest.length && open) { if (rest[end] === '(') open++; if (rest[end] === ')') open--; end++; } return rest.slice(0, end - 1); });
+/** The published curriculum with all its contents: as it is, with other lessons only, or with its contents spread. A call that names the contents it needs, in whatever way, is fine. */
+const isWhole = (given: string) => given.trim() === 'curriculum' || given.includes('...curriculum.contents') || (/\.\.\.curriculum\b(?!\.)/.test(given) && !/\bcontents\b/.test(given.replaceAll('curriculum.contents', '')));
 describe('the whole curriculum is validated here only', () => {
-  it('no other test file checks every lesson\'s content again: it names the contents it needs (support/validate-lessons.ts)', () => {
-    const calls = readdirSync('tests').filter(f => /\.test\.tsx?$/.test(f) && f !== 'curriculum.test.ts')
-      .flatMap(f => readFileSync(`tests/${f}`, 'utf8').split(/\bvalidateCurriculum\(/).slice(1).map(call => [f, call.slice(0, 400)] as const));
+  it.each([
+    ['validateCurriculum(curriculum)', true], ['validateCurriculum({ ...curriculum, lessons: [...lessons, meta] })', true], ['validateCurriculum({ ...curriculum, lessons: lessons.map(l => ({ ...l })) }).filter(p => contents[p])', true],
+    ['validateCurriculum({ ...curriculum, contents: { ...curriculum.contents, F01: content } })', true],
+    ['validateCurriculum({ ...curriculum, contents: {} })', false], ['validateCurriculum({ ...curriculum, lessons: [...all], contents })', false], ['validateCurriculum({ ...curriculum, lessons: [f01], contents: { F01: curriculum.contents.F01 } })', false],
+    ['validateCurriculum({ ...curriculum, lessons: own, contents: contentsOf(own) })', false], ['validateCurriculum(small)', false],
+  ])('%s: %s', (source, whole) => { expect(givenTo(source).map(isWhole)).toEqual([whole]); });
+  it('no other test file does so (support/validate-lessons.ts says what to use)', () => {
+    const calls = readdirSync('tests').filter(f => /\.test\.tsx?$/.test(f) && f !== 'curriculum.test.ts').flatMap(f => givenTo(readFileSync(`tests/${f}`, 'utf8')).map(given => ({ f, given })));
     expect(calls.length).toBeGreaterThan(0); // the pattern still finds the calls there are
-    expect(calls.filter(([, call]) => !/\bcontents: \{/.test(call) || call.includes('...curriculum.contents')).map(([f]) => f)).toEqual([]);
+    expect(calls.filter(c => isWhole(c.given)).map(c => c.f)).toEqual([]);
   });
 });
 

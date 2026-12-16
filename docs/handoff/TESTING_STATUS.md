@@ -50,6 +50,42 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 - **`dl19-facts`**：16 個起點各要 6 次訓練，舊任務的那一段完全相同，卻重練 6 次；每一輪還算了沒人用的驗證損失。現在舊任務只練一次，不算那些損失。另有兩項確認快的算法與頁面的訓練逐位元相同；結論與次數的斷言都沒有改。原本每個起點分成 3 項，現在合成 1 項。
 - **沒有改**：時間上限、重試、略過的測試。`load-gates`（79 秒）只記錄。
 
+**項數與時間**（本機，同一台電腦、workers 2，main `325b2ba0` 對照這個分支）。少掉的項目都是別座島的課在這些檔裡的重複項目；`curriculum` 從 156 項變 485 項，因為 453 堂課每堂一項，另有 9 項檢查防護本身。
+
+| 測試檔 | 項數：之前 | 之後 | 本機秒數：之前 | 之後 |
+|---|---|---|---|---|
+| `curriculum` | 156 | 485 | 32.0 | 20.9 |
+| `devops-capability` | 242 | 123 | 18.5 | 2.5 |
+| `dl19-facts` | 55 | 25 | 61.1 | 9.3 |
+| `docker-capability` | 140 | 21 | 20.0 | 0.6 |
+| `dsy-capability` | 153 | 32 | 23.3 | 0.0 |
+| `ixd-capability` | 158 | 39 | 18.7 | 0.1 |
+| `kube-capability` | 142 | 23 | 24.0 | 5.2 |
+| `llm-capability` | 182 | 65 | 25.3 | 0.7 |
+| `mis-capability` | 154 | 41 | 17.6 | 0.1 |
+| `model-capability` | 143 | 28 | 28.4 | 0.1 |
+| `network-capability` | 145 | 52 | 18.0 | 0.1 |
+| `sa-capability` | 146 | 33 | 24.5 | 0.1 |
+| `server-capability` | 142 | 22 | 22.3 | 1.2 |
+| `terminal-capability` | 145 | 27 | 28.3 | 0.2 |
+| `ui-capability` | 153 | 35 | 20.0 | 0.1 |
+| `ux-capability` | 158 | 40 | 18.6 | 0.1 |
+| `webcode-capability` | 166 | 88 | 24.7 | 0.1 |
+| 合計（17 檔） | 2580 | 1179 | 425 | 41 |
+| `python-capability`（CI 的另一個工作） | 6 | 6 | 未量 | 未量 |
+
+**故意改壞三種東西**（在暫存副本，改回後與分支相同）：
+
+| 故意改壞 | 失敗的項目 | 失敗的原因（測試的輸出） |
+|---|---|---|
+| 終端機課：LNX02 的 `whoami` 輸出改成 `ann` | `curriculum`：LNX02、`passes every rule`、`accepts a recommended lesson…`；`terminal-capability`：LNX02、`its own lessons are valid…` | `LNX02: example lnx02-prompt: step 1 (whoami) prints "mei", not "ann"` |
+| ML 課：ML05 練習的答案 4 改成 5 | `curriculum`：ML05、`passes every rule`、`accepts a recommended lesson…` | `ML05: exercise ml05-m-line: blank flat: the answer 5 does not follow from the data (4; …)` |
+| 先修：F02 的先修改成 F03 | `curriculum`：F02、`passes every rule`、`every lesson can be reached…`、`accepts a recommended lesson…` | `F02: prerequisite F03 does not come earlier` |
+
+**「其他測試檔不可再驗證整份課綱」的檢查**：只擋三種寫法，即直接傳入 `curriculum`、只換課而沒有指定 `contents`、展開 `...curriculum.contents`。自己指定內容的寫法都放行，包括 `contents: {}`、變數與函式。9 個正反例寫在同一檔；把 `kube-capability` 換回 main 的舊版，這一項會指出它。
+
+**本機的逾時**：機器負載 15–20 時（其他工作階段正在跑瀏覽器測試），`curriculum` 有過 KUB11、KUB12 與 DL25 各一次超過 5 秒；換一次執行就換一堂課，main 的舊版在對照時也有 DL25 一次。負載低時 485 項全部通過，最慢 1.5 秒。時間上限沒有改，以 CI 為準。
+
 ## 島嶼封面與課綱卡片（2026-12-16，`feat/island-covers`）
 
 - **根因**：`/curriculum` 只替首頁地圖上的島顯示封面（`site-nav.ts`，2026-11-20 的決定），所以 28 座已開放的島只有 4 座有圖。沒有圖檔遺失，也沒有路徑錯誤。

@@ -22,7 +22,7 @@ const run = (data: MlDataset, { seed = four.spec.seed, size = 20, tuneRate = 0.1
 type Nets = Record<Way, NetSpec>;
 const rowsOf = (data: MlDataset) => transferRows(four, old, data, four.held, 20);
 const quickly = (seed: number) => {
-  const { spec } = four, first = rowsOf(fresh), t = transfer(['a', 'b'], { ...spec, seed }, { ...first, held: [] }); t.go(spec.before.epochs);
+  const { spec } = four, first = rowsOf(fresh), t = transfer(['a', 'b'], { ...spec, seed, tuneRate: 0.1 }, { ...first, held: [] }); t.go(spec.before.epochs);
   const backbone = t.backbone.net, { scratch, frozen } = t.ways!, starts = { scratch: scratch.net, joined: frozen.net };
   const learn = (start: NetSpec, { learned }: TransferRows, rate: number, kept = 0) => train(start, learned, 'entropy', { rate, batch: learned.length, epochs: spec.epochs, seed, frozen: kept }).net;
   const tune = (rows: TransferRows, rate = 0.1) => learn(starts.joined, rows, rate);
