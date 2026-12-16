@@ -470,6 +470,15 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - D7 的第二項修正（獨立的 commit）：核准不再沿用；以前核准過的模型要再上線，得重新比較、重新核准。已上線的課沒有用到核准階段，OPS09 也沒有；OPS12 會用到。
 - 下一步：OPS10（只用 `python-code`）、TERMINAL-PREFETCH。
 
+### OPS-9：OPS12 持續訓練與再訓練（批次 148，＋1）
+
+- 負責 Session：SA 線；由 coordinator 合併。課數 **＋1**：AI 工程與 MLOps 島 12／20；全站課數以同步時的 main 為準。
+- 分支與 worktree：`ops/12-retraining`，worktree `press-kept`，從 main `b84be2cd` 開始。
+- 共用檔案：`lessons.ts`、`units.ts`、`index.ts`、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照；`schema.ts`（`python-code` 可以配 `devops-explorer`）與 `lesson-page.tsx`（程式課顯示 DevOps 探索器與「探索練習」）；`src/lib/devops/types.ts`、`check.ts`、`pipeline-check.ts`，以及 `devops-exercise.tsx`、`devops-lazy.tsx`、`devops-lesson.tsx`。
+- 新檔案：`retrain-check.ts`、`retraining-timeline.tsx`、`retrain-form.tsx`、`retrain-exercise.tsx`；瀏覽器測試 `e2e/retraining.spec.ts`。`pipeline.ts` 只改了一句訊息的單位（列→筆），模擬沒有改。
+- 之後要在程式課放 DevOps 探索器的課，直接用同一個做法，不用再改 `lesson-page.tsx`。
+- 下一步：OPS13（D3＋D4＋D5 與兩個小擴充，規格在 OPS5_ENGINES §7a）。
+
 ### OPS-8：OPS11 AI 系統的 CI／CD（批次 147，464 → 465）
 
 - 負責 Session：SA 線；由 coordinator 合併。課數 **＋1**：AI 工程與 MLOps 島 11／20。

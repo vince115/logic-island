@@ -29,7 +29,7 @@
 | OPS09 模型註冊與版本管理 | pipeline-diagram／config | `devops-explorer`：**D7** | 版本、階段、核准與血緣都要從執行紀錄算出來 |
 | OPS10 資料與特徵管線 | pipeline-diagram／code-python | `python-code` | 資料驗證、依時間點合併特徵、重跑結果相同，都是可以執行的程式。排程與重跑的全貌在 OPS12 用 D7 看 |
 | OPS11 AI 系統的 CI／CD | pipeline-diagram／config | `devops-explorer`＋`terminal`：**D7**＋E25–E30 | 練習在終端機改 workflow：課程宣告的評估工具低於門檻時結束碼 1，部署 job 就不執行。D7 說明整條管線。這兩個能力已允許並用 |
-| OPS12 持續訓練與再訓練 | pipeline-diagram／design | `devops-explorer`：**D7** | 觸發條件、冠軍與挑戰者、自動晉升與人工核准都用同一個模擬 |
+| OPS12 持續訓練與再訓練 | pipeline-diagram／design | `devops-explorer`＋`python-code`：**D7** | 觸發條件、冠軍與挑戰者、自動晉升與人工核准都用同一個模擬；挑訓練資料與標籤晚到用可以執行的程式 |
 | OPS13 AI 系統可觀測性 | monitoring-dashboard／config | `devops-explorer`：D3＋D4＋D5，加 §7a 的兩個小擴充 | 指標、日誌、追蹤與告警都有，和 KUB13 的組合相同；已用 AI 呼叫的範例資料實際跑過 |
 | OPS14 資料漂移與品質監控 | monitoring-dashboard／analysis | `devops-explorer`：**D9**（告警規則沿用 D3 的 `alerts.ts`） | 缺分布距離。ml-explorer 有直方圖，但沒有分布距離，也沒有告警 |
 
@@ -159,7 +159,10 @@ type PipelineEvent = { day: number } & (
 
 - 已有：`content.devops.pipelines` 與三種畫面（執行、血緣、比較，`pipeline-runs.tsx`）；第 5 點的查詢裡，重跑的階段數、總分鐘數、模型的輸入版本、受影響的模型數，另加「哪一組用同一份題目評估過」；設計題 `promotion-rule`（`pipeline-check.ts`、`pipeline-exercise.tsx`），欄位在 `promotion-form.tsx`，OPS12 共用。
 - OPS11 加上的（2026-12-16）：查詢 `stopped-at`（停在哪個階段，答案是階段的名稱，走完就是「部署完成」）；探索器可填 `product`（最多 6 個字，只能配執行的畫面），說一次執行產生的是什麼，例如「映像」。不填時 OPS09 的畫面與 DOM 不變，由 `tests/ops09-screen.test.tsx` 的快照固定，快照在修改之前就先提交。
-- 留給 OPS12：時間軸、觸發條件、正式版本與再訓練次數的查詢，以及 `retrain-plan`。
+- OPS12 加上的（2026-12-16）：`content.devops.retrainings`，畫面在 `retraining-timeline.tsx`（換觸發條件、換誰決定，列出有事情發生的日子，圖的文字版是表格）；查詢 `retrain`（`retrains`、`days-below`、`live-at-end`）；設計題 `retrain-plan`（`retrain-check.ts`、`retrain-exercise.tsx`）。模擬本身（`pipeline.ts`）沒有改。
+  - 觸發條件的三個欄位留空白就是不用，沒有另外的核取方塊。一個數字填到一半時，畫面留著上一次的結果並說明，頁面不會跳動。
+  - 設計題至少兩個學期，而且內容檢查會逐一試過「只用一種條件」：有任何一種單獨通過，這題就不能發布。過關但沒有一種條件在看分數的計畫，算通過，畫面提醒它只是剛好對上日子。
+  - `retrain-check.ts` 與兩個畫面檔只給 OPS12 下載；OPS09、OPS11 不會因此變大（`tests/devops-lazy.test.ts`、`e2e/terminal-files.spec.ts`）。
 - 和第 3 點的差別：一個探索器多了 `title`、`description`、`runs`（依序執行的輸入版本）、`views` 與 `champion`；管線本身不變。
 - 不畫分層的圖：階段是有順序的清單，寬螢幕並排，手機由上到下。
 
