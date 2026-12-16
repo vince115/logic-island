@@ -94,12 +94,6 @@ export interface HexSceneOptions {
    */
   pins?: boolean;
   /**
-   * P8.4 (regional world): the map is its own stacking context, so what the scene hangs over the canvas (pins, place
-   * names) stays below anything the explorer lays over the map (the subjects sheet, the island list). Without it a pin
-   * of another island was drawn on top of the focused island's sheet.
-   */
-  ownLayer?: boolean;
-  /**
    * P9.1 visual prototype: more of the map, drawn inside the map's own group (map coordinates, after the terrain and
    * routes), e.g. the landscapes of a region's planned islands. Nothing the explorer knows about: no label, no target.
    */
@@ -290,7 +284,7 @@ export function HexWorldContent({world,islands,selectedId,onSelect,onNavigate,re
 export function HexCanvasShell({options={},label,onUnavailable,pointer,handover,children}:{options?:HexSceneOptions;label:string;onUnavailable:()=>void;pointer:boolean;
   /** P9.8b: whether a camera handover was asked for and applied (`data-camera-handover`, for tests and review). */
   handover?:'pending'|'applied';children:ReactNode}) {
-  return <div className={styles.canvasWrap} style={pointer||options.ownLayer?{cursor:pointer?'pointer':undefined,isolation:options.ownLayer?'isolate':undefined}:undefined} data-camera={options.camera==='free'?'free':undefined}
+  return <div className={styles.canvasWrap} style={pointer?{cursor:'pointer'}:undefined} data-camera={options.camera==='free'?'free':undefined}
     data-camera-handover={handover}>
     <Canvas orthographic frameloop="demand" dpr={[1,1.5]} shadows={options.shadows==='static'?STATIC_SHADOW_MAP:'soft'}
       camera={{position:[20,19,24],zoom:27,near:.1,far:400}}
@@ -333,7 +327,7 @@ function SharedHexScene({sharedCanvas,...props}:HexSceneProps&{sharedCanvas:{fra
   },[onUnavailable]);
   // The content reports ready itself (ContentReady), as in a canvas of its own.
   const options=props.options??{};
-  return <div ref={stage} className={styles.canvasWrap} style={pointer||options.ownLayer?{cursor:pointer?'pointer':undefined,isolation:options.ownLayer?'isolate':undefined}:undefined}
+  return <div ref={stage} className={styles.canvasWrap} style={pointer?{cursor:'pointer'}:undefined}
     data-camera={options.camera==='free'?'free':undefined} data-camera-handover={handedOver?'applied':props.cameraHandover?'pending':undefined} data-shared-stage="hex-map"/>;
 }
 
