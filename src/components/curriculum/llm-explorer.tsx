@@ -4,7 +4,7 @@ import { useId, useMemo, useState } from 'react';
 import { Check, RotateCcw, X } from 'lucide-react';
 import { crossEntropy, decode, encode, logLoss, perplexity, tokenCost, trainBpe, utf8, vocabulary } from '@/lib/llm/bpe';
 import { labelOf, nearest, project, type Metric } from '@/lib/llm/embedding';
-import { blanksOf, checkLlmAnswer, shapeOf, type EmbeddingExplorer, type LlmExercise, type SamplingExplorer, type TokenizerExplorer } from '@/lib/llm/lesson';
+import { blanksOf, checkLlmAnswer, shapeOf, TOKEN_LISTS, type EmbeddingExplorer, type LlmExercise, type SamplingExplorer, type TokenizerExplorer } from '@/lib/llm/lesson';
 import { isSeed, MAX_SEED } from '@/lib/llm/prng';
 import { distribution, generate, TEMPERATURE_MAX, type DecodeSettings } from '@/lib/llm/sampling';
 import { HydrationGate, LoadingGate } from './hydration-gate';
@@ -292,6 +292,11 @@ export function EmbeddingSpaceView({ explorer }: { explorer: EmbeddingExplorer }
 }
 
 // ---- exercises ----------------------------------------------------------------------------------------------------
+/** How the items of a list that is not of tokens are kept apart. */
+const listHint = (e: LlmExercise) => {
+  const by = new Set(blanksOf(e).flatMap(b => { const s = shapeOf(b.query); return s.type === 'list' ? [s.separator] : []; }));
+  return by.size > 1 ? '清單用 | 或空白分開，看每一格的說明。' : by.has('bar') ? '清單的每一項用 | 分開。' : by.has('space') ? '清單的每一項用空白分開。' : '';
+};
 export function LlmExerciseBox({ exercise }: { exercise: LlmExercise }) {
   const id = useId();
   const [values, setValues] = useState<Record<string, string>>({});
@@ -311,7 +316,7 @@ export function LlmExerciseBox({ exercise }: { exercise: LlmExercise }) {
       </table></div>
       : <div className={activities.row}><label htmlFor={`${id}-value`}><Rich text={exercise.blank.label}/></label>{input('value', exercise.kind === 'number')}</div>}
     <p className={base.muted}>{exercise.kind === 'number' || (exercise.kind === 'table' && exercise.blanks.some(b => typeof b.answer === 'number'))
-      ? '數值答案容許小小的誤差（題目會說四捨五入到哪一位）；也可以寫百分比，例如 25%。' : ''}{blanksOf(exercise).some(b => shapeOf(b.query).type === 'list') ? '清單的每一項用 | 分開（token ID 也可以用空白分開），token 裡的空白要寫成 ␣（例如 ␣low；low 與 ␣low 是不同的 token），換行寫成 ↵。' : ''}</p>
+      ? '數值答案容許小小的誤差（題目會說四捨五入到哪一位）；也可以寫百分比，例如 25%。' : ''}{blanksOf(exercise).some(b => TOKEN_LISTS.includes(b.query.of)) ? '清單的每一項用 | 分開（token ID 也可以用空白分開），token 裡的空白要寫成 ␣（例如 ␣low；low 與 ␣low 是不同的 token），換行寫成 ↵。' : listHint(exercise)}</p>
     <div className={base.vizControls}>
       <button type="button" className={base.primaryButton} onClick={() => setResult(checkLlmAnswer(exercise, values))}><Check size={14} aria-hidden/>檢查答案</button>
       <button type="button" onClick={() => { setValues({}); setResult(undefined); }}><RotateCcw size={14} aria-hidden/>清除</button>

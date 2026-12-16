@@ -855,6 +855,20 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **合併與正式站**（2026-12-16）：#284 → main `91129344`。main 的完整 E2E 3,172 passed、322 skipped、0 failed，`terminal-files.spec.ts:186` 桌機與手機都通過（coordinator 提供）。正式站 `/version.json` 為 `91129344` 時（colo LAX），SA01、LNX02、CICD11 與終端機實驗頁，Chromium 桌機、Chromium 手機與 WebKit 手機尺寸，「緊接在下面」與「頁面最底」各 3 次，共 72 次都有作用，按鈕移動 ≤ 1 px。
   - 第一次跑時有許多次沒有按到：量測腳本太早擋住檔案，連那一頁自己的檔案也擋住了。按到的每一次都有作用；腳本改成等那一頁的檔案到齊再擋，重跑後是上面的 72 次。
 
+### LLM-3a：LLM10 提示工程、LLM11 上下文與對話管理（2026-12-17，批次 151，同步 main `40ce9904`，468 → 470）
+
+- **LLM10**（`prompt-lab`；45 分，初級，沒有 Python）：1 個兩份回答的比較、2 個提示版本的探索器，3 個練習、8 題。**LLM11**（`token-explorer` 與 `python-code`；55 分，中級）：1 個對話裁切、1 個提示快取的探索器，3 支範例、2 題程式練習、3 個練習、8 題。
+- **引擎的測試**：版本比較的「變好」與「變差」有方向，同一版和自己比沒有任何改變；四種裁切的做法在各種大小下都不會超過上限；快取只讀開頭完全相同的部分，並和逐字比對的另一種寫法一致。
+- **數字由引擎重算**：`tests/llm10-facts.test.ts` 與 `tests/llm11-facts.test.ts` 核對課文、表格與「常見的錯」；LLM11 的程式在本機真的執行過。提示與回答都由課程撰寫，頁面沒有送出任何請求。
+- **看畫面改的地方**：並排的長條在手機上從同一個位置開始，這也改變已上線的 LLM07；清單型的練習寫明答案的格式，這也改變 LLM03 與 GEN08。這三課在五種畫面重新檢查過。
+- **清單答案的比對**：每一種查詢都寫明答案怎麼比（數字、文字、有順序或沒有順序的清單），少寫一種 TypeScript 就不會通過。
+- **ML22 `ml22-e-nested`、ML13 `ml13-e-bias` 縮短**：見 [ML1C](../curriculum/ML1C_PYTHON_CI_TIME.md) 最後一節。
+- **檢查**：TypeScript 0 錯誤、ESLint 0 錯誤（12 個既有警告）、建置成功、preflight（含建置檔）通過、洩漏掃描乾淨，受影響的單元測試通過。完整 Vitest 在同步這個 main 之前跑過一次，內容包含這一批與批次 152（`6be668a4`，2 個 worker，約 20 分鐘）：10,768 項通過、699 項略過、0 項失敗；同步後的完整一次由 CI 執行。
+- **兩個新頁面**（正式建置；桌機淺色、深色、Playwright WebKit 的模擬 iPhone 13、375 px、320 px）：555 項檢查全部通過，包含每個設定與恢復、每個練習的錯誤與正確答案、測驗全錯與全對、溢出與主控台。
+- **E2E**（同步後的正式建置，Chromium 桌機與手機，2 個 worker，負載 7～17）：705 項通過、11 項略過、0 項失敗：`terminal-files`、`phone-controls`、`part-failure`、`load-gates`、`press-kept`、`select-height`、`choice-width` 裡語言模型的項目，`lesson-lists`、`narrow-page`、`explorer-hydration`、`navigation`、`curriculum`、`drift-quality`、`text-tables`、`case-analysis`、`regional-world`、`reduced-motion`，以及 LLM03、LLM07、LLM10、LLM11、ML13、ML22 的大字體。沒有新的自訂編號清單。
+- **初始 JS**（和 main `40ce9904` 比較 505 頁，未壓縮）：既有的頁面大小都沒有改變，只多兩頁。兩個新探索器在語言模型的入口檔裡，有探索器的課才會下載。
+- 沒有驗證：真機、真正的 Safari、Firefox、螢幕閱讀器、慢速網路。
+
 ### LLM-2c：LLM08 指令微調與聊天模型、LLM09 使用 LLM API（2026-12-16，批次 143，從 main `24568b6b` 開始，461 → 463）
 
 - **LLM08**（`llm-explorer` 的新活動 `prompt-lab`；50 分，進階）：1 個兩份回應、2 個聊天模板、1 個指令資料集的探索器，3 個練習、8 題，沒有 Python。**LLM09**（`prompt-lab` 與 `python-code`；60 分，初級）：1 個呼叫與費用、1 個重試時間軸的探索器，4 支範例、2 題程式練習、2 個練習、8 題。

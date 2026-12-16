@@ -116,7 +116,7 @@ export const ML22: LessonContent = {
         { type: 'p', text: '在「分數可信嗎」裡看抽獎資料：巢狀的平均是 0.457，老實地告訴你「和亂猜差不多」。再看下面的表，外層五折選中的 k 分別是 21、1、3、3、9。換一批資料，冠軍就換人，也是沒有東西可學的徵兆。' },
         { type: 'p', text: '代價是訓練次數。16 組、外層 5 折、內層 3 折：每個外折要 16 × 3 ＋ 1 ＝ 49 次，一共 245 次；單層只要 81 次。' },
         { type: 'example', id: 'ml22-e-nested' },
-        { type: 'p', text: '程式裡的關鍵是把整個 `GridSearchCV` 當成一個模型交給 `cross_val_score`：外層每一折都會重新搜尋一次。10 份資料各只有 100 列，另外造了 500 列新的來核對：搜尋時最好的分數平均 0.548，巢狀 0.492，新資料 0.504。巢狀不會剛好等於新資料的分數，但不會一直偏高。' },
+        { type: 'p', text: '程式裡的關鍵是把整個 `GridSearchCV` 當成一個模型交給 `cross_val_score`：外層每一折都會重新搜尋一次。為了跑得快，這裡只試 6 個 k，外層 4 折：每份資料單層訓練 25 次，巢狀 76 次。10 份資料各只有 100 列，另外造了 500 列新的來核對：搜尋時最好的分數平均 0.550，巢狀 0.491，新資料 0.509。巢狀不會剛好等於新資料的分數，但不會一直偏高。' },
         { type: 'callout', tone: 'warning', title: '巢狀不會給你一組設定', text: '五個外折可能選出五組不同的設定，不要從裡面挑分數最高的。巢狀評的是「用這套方法去搜尋，做出來的模型大約多好」。真正要用的設定，還是拿全部可用的資料再搜尋一次得到的那一組。' },
       ],
     },
@@ -205,15 +205,14 @@ for name, s in [("grid", grid), ("random", draws)]:
           f"{len(alphas)} values of alpha,",
           f"best {-s.best_score_:.2f} +/- {spread:.2f}")
     print("      ", " ".join(f"{a:.4g}" for a in alphas))` }, output: 'grid   9 settings, 3 values of alpha, best 5.39 +/- 0.44\n       0.001 1 1000\nrandom 9 settings, 9 values of alpha, best 5.34 +/- 0.49\n       0.001 0.003162 0.007943 0.01 0.1 0.1995 3.981 5.012 199.5' },
-    { id: 'ml22-e-nested', title: '在純粹的運氣上搜尋', description: '10 份標籤與特徵無關的資料，每份 100 列：比較搜尋時最好的分數、巢狀交叉驗證，以及 500 列新資料上的準確率。', code: { Python: code`import numpy as np
+    { id: 'ml22-e-nested', title: '在純粹的運氣上搜尋', description: '10 份標籤與特徵無關的資料，每份 100 列；試 6 個 k，外層 4 折、內層 3 折。比較搜尋時最好的分數、巢狀交叉驗證，以及 500 列新資料上的準確率。', code: { Python: code`import numpy as np
 from sklearn.model_selection import (
     GridSearchCV, StratifiedKFold, cross_val_score)
 from sklearn.neighbors import KNeighborsClassifier
 
-grid = {"n_neighbors": [1, 3, 5, 7, 9, 11, 15, 21],
-        "metric": ["euclidean", "manhattan"]}
+grid = {"n_neighbors": [1, 3, 5, 9, 15, 21]}
 inner = StratifiedKFold(3, shuffle=True, random_state=1)
-outer = StratifiedKFold(5, shuffle=True, random_state=1)
+outer = StratifiedKFold(4, shuffle=True, random_state=1)
 
 rows = []
 for seed in range(10):
@@ -231,7 +230,7 @@ for seed in range(10):
     print(seed, " ".join(f"{v:.3f}" for v in rows[-1]))
 
 print("mean", " ".join(f"{v:.3f}" for v in np.mean(rows, axis=0)))
-print("     best  nested  500 new rows")` }, output: '0 0.480 0.450 0.526\n1 0.640 0.610 0.534\n2 0.500 0.450 0.528\n3 0.530 0.460 0.490\n4 0.510 0.520 0.516\n5 0.570 0.450 0.488\n6 0.610 0.510 0.470\n7 0.480 0.460 0.490\n8 0.610 0.550 0.516\n9 0.550 0.460 0.484\nmean 0.548 0.492 0.504\n     best  nested  500 new rows' },
+print("     best  nested  500 new rows")` }, output: '0 0.490 0.460 0.500\n1 0.620 0.610 0.520\n2 0.490 0.450 0.540\n3 0.540 0.470 0.532\n4 0.520 0.400 0.488\n5 0.580 0.550 0.488\n6 0.580 0.510 0.512\n7 0.480 0.430 0.504\n8 0.600 0.540 0.514\n9 0.600 0.490 0.490\nmean 0.550 0.491 0.509\n     best  nested  500 new rows' },
   ],
   ml: {
     datasets: [dough, raffle],
