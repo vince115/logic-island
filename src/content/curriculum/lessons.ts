@@ -1719,6 +1719,9 @@ const largeLanguageModels: Outline[] = [
   // LLM-3d: cut the documents so that an answer stays whole, and look by words and by vectors together.
   llmFromBlueprint('LLM16', '同一份公告，切法不同，找到的也不同。比較固定長度、遞迴與依標題三種切法，調整大小與重疊，看高分的段落為什麼可能沒有答案。再用 Python 從 HTML 抽出文字與標題，用雜湊值找出要重新算向量的段落。PDF 只說明難處，不實作。', 55),
   llmFromBlueprint('LLM17', '問錯誤代碼要靠關鍵字，換句話說要靠向量。寫出 BM25，用倒數排名融合（RRF）合併兩份排名，再看重排序和改寫問題各補上什麼，每加一步都用 MRR 量一次。向量來自課程的小詞典，重排序的分數由課程撰寫，都不是模型的輸出。', 60),
+  // LLM-3e: what can go wrong and what guards against it, and how comparisons of answers shape a model.
+  llmFromBlueprint('LLM18', '流暢的回答不一定是真的。分辨事實錯誤、捏造引用與不忠於來源，再替圖書館的小幫手加上四道檢查，看每一道誤擋了誰、漏掉了誰。最後認識提示注入：擋不住的時候，怎麼讓傷害變小。訊息與分數都由課程撰寫，危險的要求只寫大意。', 50),
+  llmFromBlueprint('LLM19', '比較兩個回答，比寫出最好的回答容易。看 RLHF 的三個階段與 DPO 少掉的那一步，用公式算出獎勵怎麼改變每個回答的機率：獎勵一直升，真正的品質卻先升後降。最後檢查兩位標註者的選擇。機率由頁面照公式計算，沒有訓練模型。', 50),
 ];
 
 /** GEN-1 (2026-11-23): the generative-ai island's first lessons, on the llm-explorer capability (GEN02 with python-code too). */
