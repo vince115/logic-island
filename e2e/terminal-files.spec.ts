@@ -25,16 +25,17 @@ const filesIn = (dir: string): string[] => readdirSync(dir, { withFileTypes: tru
 
 const inTerminal = (file: string) => file.startsWith('src/lib/terminal/') || SOURCE.includes(file);
 /** The explorers of the devops-explorer, by the list of a lesson's devops content that has them, and what else is the devops-explorer's. */
-const EXPLORERS = { histories: 'deployment-history', rollouts: 'rollout-simulator', dashboards: 'dashboard-view', logs: 'log-viewer', traces: 'trace-view', slos: 'slo-view', scalings: 'scaling-simulator', pipelines: 'pipeline-runs' } as const;
+const EXPLORERS = { histories: 'deployment-history', rollouts: 'rollout-simulator', dashboards: 'dashboard-view', logs: 'log-viewer', traces: 'trace-view', slos: 'slo-view', scalings: 'scaling-simulator', pipelines: 'pipeline-runs', retrainings: 'retraining-timeline' } as const;
 const explorer = (list: keyof typeof EXPLORERS) => `src/components/curriculum/${EXPLORERS[list]}.tsx`, LISTS = Object.keys(EXPLORERS) as (keyof typeof EXPLORERS)[];
-/** What comes with one explorer only: its exercise and fields, its calculation and its check (OPS08 scaling, OPS09 pipelines). */
+/** What does not come with every explorer: its exercise and fields, its calculation and its check (OPS08 scaling, OPS09 pipelines, OPS12 the same pipelines over the days). */
 const WITH: Partial<Record<keyof typeof EXPLORERS, string[]>> = {
   scalings: ['src/components/curriculum/scaling-exercise.tsx', 'src/components/curriculum/scaling-form.tsx', 'src/lib/devops/scaling-check.ts', 'src/lib/devops/scaling.ts'],
-  pipelines: ['src/components/curriculum/pipeline-exercise.tsx', 'src/components/curriculum/promotion-form.tsx', 'src/lib/devops/pipeline-check.ts', 'src/lib/devops/pipeline.ts'] };
+  pipelines: ['src/components/curriculum/pipeline-exercise.tsx', 'src/components/curriculum/promotion-form.tsx', 'src/lib/devops/pipeline-check.ts', 'src/lib/devops/pipeline.ts'],
+  retrainings: ['src/components/curriculum/retrain-exercise.tsx', 'src/components/curriculum/retrain-form.tsx', 'src/components/curriculum/promotion-form.tsx', 'src/lib/devops/retrain-check.ts', 'src/lib/devops/pipeline-check.ts', 'src/lib/devops/pipeline.ts'] };
 const comesWith = (list: keyof typeof EXPLORERS, file: string) => explorer(list) === file || !!WITH[list]?.includes(file);
 const BOX = 'src/components/curriculum/devops-exercise.tsx', inDevops = (file: string) => file.startsWith('src/lib/devops/') || file === BOX || LISTS.some(l => comesWith(l, file));
-/** The devops explorers a lesson does not show, with what comes with them, and all of the devops-explorer for a lesson without one. */
-const notItsDevops = (l: LessonMeta) => { const d = curriculum.contents[l.lessonId]?.devops; return d ? (file: string) => LISTS.some(k => !d[k]?.length && comesWith(k, file)) : inDevops; };
+/** The devops explorers a lesson does not show, with what comes with them and with none that it shows, and all of the devops-explorer for a lesson without one. */
+const notItsDevops = (l: LessonMeta) => { const d = curriculum.contents[l.lessonId]?.devops; return d ? (file: string) => LISTS.some(k => comesWith(k, file)) && !LISTS.some(k => d[k]?.length && comesWith(k, file)) : inDevops; };
 
 /** The language explorers, and those in files of their own (LLM-2b: the decoder explorer, LLM-2c: the chat and the call explorer): only a lesson that shows one asks for its file. */
 const LLM = 'src/components/curriculum/llm-explorer.tsx', LLM_OWN = { decoders: 'src/components/curriculum/decoder-explorer.tsx', chats: 'src/components/curriculum/chat-explorer.tsx', calls: 'src/components/curriculum/call-explorer.tsx' } as const, inLlm = (file: string) => file === LLM || Object.values<string>(LLM_OWN).includes(file) || file.startsWith('src/lib/llm/') && file !== 'src/lib/llm/prng.ts', hasLlm = (l: LessonMeta) => !!curriculum.contents[l.lessonId]?.llm;

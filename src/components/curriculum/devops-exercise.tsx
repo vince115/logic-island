@@ -31,11 +31,12 @@ const TRACE_TASKS: readonly string[] = ['trace', 'sampling', 'cardinality'];
 const SLO_TASKS: readonly string[] = ['slo', 'burn'];
 
 /**
- * What a stage with a file of its own adds to the box (D7, pipeline-exercise.tsx; D8, scaling-exercise.tsx): its checks and, for
- * the exercise in which the learner sets something, the fields, what the check does (`note`) and what the setting did.
+ * What a stage with a file of its own adds to the box (D7, pipeline-exercise.tsx and retrain-exercise.tsx; D8, scaling-exercise.tsx): its checks and, for
+ * the exercise in which the learner sets something, the fields, what the check does (`note`) and what the setting did. Both
+ * parts are nothing for any other exercise.
  */
 export interface StagePart { exercise: DevopsExercise; content: DevopsLessonContent; values: Record<string, string> }
-export interface ExerciseStage { checks: StageChecks; Fields: ComponentType<StagePart & { id: string; set: (key: string, value: string) => void }>; Results: ComponentType<StagePart>; note: string }
+export interface ExerciseStage { checks: StageChecks; Fields: ComponentType<StagePart & { id: string; set: (key: string, value: string) => void }>; Results: ComponentType<StagePart>; note: string; /** Instead of the usual words about numbers and times, for its questions. */ blanksNote?: string }
 
 export function DevopsExerciseBox({ exercise, content, stage }: { exercise: DevopsExercise; content: DevopsLessonContent; stage?: ExerciseStage }) {
   const id = useId();
@@ -90,21 +91,20 @@ export function DevopsExerciseBox({ exercise, content, stage }: { exercise: Devo
         <p className={styles.facts}>條件：{alertConstraintTexts(exercise.burn.constraints).join('；')}。</p>
         <BurnFields id={id} values={values} set={set}/>
       </>
-      : exercise.kind === 'scaling-plan' || exercise.kind === 'promotion-rule' ? stage && <stage.Fields id={id} exercise={exercise} content={content} values={values} set={set}/>
-      : <div className={activities.row}><label htmlFor={`${id}-value`}><Rich text={exercise.blank.label}/></label>{input('value', exercise.kind === 'number')}</div>}
+      : exercise.kind === 'number' || exercise.kind === 'field' ? <div className={activities.row}><label htmlFor={`${id}-value`}><Rich text={exercise.blank.label}/></label>{input('value', exercise.kind === 'number')}</div>
+      : stage && <stage.Fields id={id} exercise={exercise} content={content} values={values} set={set}/>}
     <p className={base.muted}>{exercise.kind === 'rollout-plan' ? `按「檢查」時，用你的參數把這次部署${exercise.plan.missed ? '模擬兩次（新版本正常、有影子看不到的問題），兩次的條件都要符合' : '重新模擬一次，再檢查每個條件'}；符合條件的設定都會通過。`
       : exercise.kind === 'alert-rule' ? '按「檢查」時，用你的規則把儀表板的每一分鐘重新評估一次，再檢查每個條件；符合條件的規則都會通過。'
       : exercise.kind === 'redact' ? '按「檢查」時，把你的規則套用到課程的日誌，檢查必須隱藏的值都看不到、必須保留的值一個都沒有被遮掉；符合的規則都會通過。'
       : exercise.kind === 'sampling-plan' ? '按「檢查」時，用你的設定把課程的每個追蹤重新取樣一次，再檢查每個條件；符合條件的設定都會通過。比例填百分比（最多一位小數），時間填毫秒。'
       : exercise.kind === 'burn-alert' ? '按「檢查」時，用你的告警把每個時段重新評估一次（兩個視窗的消耗率都達到門檻才觸發），再檢查每個條件；符合條件的設定都會通過。視窗填分鐘（也可以寫成 1 小時），門檻填倍數。'
-      : exercise.kind === 'scaling-plan' || exercise.kind === 'promotion-rule' ? stage?.note
-      : exercise.kind === 'choice' ? '' : blanksOf(exercise).some(b => SLO_TASKS.includes(b.query.task))
+      : exercise.kind === 'choice' ? '' : !blanksOf(exercise).length ? stage?.note : blanksOf(exercise).some(b => SLO_TASKS.includes(b.query.task))
         ? '數字照題目要的單位與小數位數填（可以加上單位，例如 99.905%、14.4 倍、500 個）；時間一律以分鐘計（時段的開始）。'
       : blanksOf(exercise).some(b => TRACE_TASKS.includes(b.query.task))
         ? '數字照題目要的單位填（可以加上單位，例如 120 ms、24 條）；追蹤的時間一律以毫秒計，trace id 可以只填前 8 碼，服務的順序用逗號或 → 分開。'
       : blanksOf(exercise).some(b => LOG_TASKS.includes(b.query.task))
         ? '數字照題目要的單位填（可以加上單位，例如 5 秒、13.5 GB）；日誌的時間寫成「分:秒」或秒數，服務的順序用逗號或 → 分開。'
-        : '數字照題目要的單位填（可以加上單位，例如 120 分鐘、40%）；時間一律換算成分鐘。'}</p>
+        : stage?.blanksNote ?? '數字照題目要的單位填（可以加上單位，例如 120 分鐘、40%）；時間一律換算成分鐘。'}</p>
     <div className={base.vizControls}>
       <button type="button" className={base.primaryButton} onClick={check}><Check size={14} aria-hidden/>檢查答案</button>
       <button type="button" onClick={() => { setValues({}); setResult(undefined); }}><RotateCcw size={14} aria-hidden/>清除</button>
@@ -115,7 +115,7 @@ export function DevopsExerciseBox({ exercise, content, stage }: { exercise: Devo
       {!result.ok && <ul className={activities.results}>{result.messages.map(m => <li key={m}>{m}</li>)}</ul>}
       {result.alert && <p className={styles.facts}>{exercise.kind === 'burn-alert' ? '你的告警' : '你的規則'}評估的結果：通知 {result.alert.notifications} 次、誤報 {result.alert.falseAlerts} 次、漏掉 {result.alert.missed} 個事故；偵測延遲 {result.alert.incidents.map(i => `${i.label} ${i.delay === undefined ? '漏掉' : `${i.delay} 分鐘`}`).join('、') || '—'}。</p>}
       {result.sampled && <SamplingResults result={result.sampled} caption="你的設定取樣的結果" tail={values.tail === 'on'}/>}
-      {(exercise.kind === 'scaling-plan' || exercise.kind === 'promotion-rule') && stage && <stage.Results exercise={exercise} content={content} values={values}/>}
+      {stage && <stage.Results exercise={exercise} content={content} values={values}/>}
       {result.masked !== undefined && <p className={styles.facts}>你的規則改動了 {result.masked} 個值（訊息、欄位或原始行）。</p>}
       {result.plan && <p className={styles.facts}>你的設定模擬的結果：{outcomeText(result.plan.outcome)}{result.plan.completedAt !== undefined ? `（第 ${result.plan.completedAt} 分鐘）` : ''}；錯誤 {result.plan.totals.errors}、丟棄 {result.plan.totals.dropped}、尖峰 {result.plan.totals.peakInstances} 個、額外的執行個體分鐘 {result.plan.totals.extraInstanceMinutes}{result.plan.shadow && `、影子複製 ${result.plan.shadow.requests} 個請求`}。{result.missed && `影子看不到的問題：${outcomeText(result.missed.outcome)}，錯誤 ${result.missed.totals.errors}。`}</p>}
     </>}</div>
