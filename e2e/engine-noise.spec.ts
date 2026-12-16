@@ -10,8 +10,10 @@ import { isSiteConsoleError, trackNavigation } from './browser-input';
  */
 const ABORTED = /^\[JavaScript Error: "NS_BINDING_ABORTED: " \{file: "chrome:\/\/juggler\/content\/content\/WorkerMain\.js" line: \d+\}\]$/;
 const AS_ABORTED = '[JavaScript Error: "NS_BINDING_ABORTED: " {file: "chrome://juggler/content/content/WorkerMain.js" line: 6}]';
-/** Leaving cuts a starting worker off in about a quarter of the tries: sixty without one would be no accident. */
+/** For the workers that the page stops itself: how often it tries. */
 const TRIES = 60;
+/** How often the page is left while workers start. Every one of them has to bring the message. */
+const LEAVES = 5;
 let server: Server, at = '';
 /** The answer of `/late`, which waits until the test gives it: until then its page is on the way. */
 let late: ServerResponse | undefined;
@@ -27,6 +29,20 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => new Promise<void>(done => { server.close(() => done()); server.closeAllConnections(); }));
 const START = () => { const w = window as unknown as { workers: Worker[] }; w.workers = []; for (let i = 0; i < 4; i++) w.workers.push(new Worker(`/worker.js?${Math.random()}`)); };
+/**
+ * Workers that are still starting whenever the page is left, on a fast computer and on a slow one: the message comes from
+ * a file that Playwright has each new worker load, and that load needs the page's main thread. A timer comes every 4 ms at
+ * the most, so a page that is busy for 20 ms each time never has a free moment: the loads move on one step at a time,
+ * while the next worker starts. Left to chance instead it was 1 try in 4 on a Mac, and 2 in 60 on GitHub.
+ */
+const KEEP_STARTING = () => new Promise<void>(started => {
+  const w = window as unknown as { workers: Worker[] }; w.workers = [];
+  setInterval(() => {
+    if (w.workers.length < 200) w.workers.push(new Worker(`/worker.js?${Math.random()}`));
+    for (const until = performance.now() + 20; performance.now() < until;);
+    if (w.workers.length > 10) started();
+  }, 0);
+});
 /** The page's errors as the guard of every other spec sorts them. */
 function sorted(page: Page) {
   const site: string[] = [], let_by: string[] = [];
@@ -37,10 +53,12 @@ function sorted(page: Page) {
 test('leaving a page whose workers are just starting: Firefox says so, the guard knows it, and no other browser says anything', async ({ page, browserName }) => {
   trackNavigation(page);
   const { site, let_by } = sorted(page);
-  for (let i = 0; i < TRIES && !(browserName === 'firefox' && let_by.length >= 3); i++) {
+  for (let i = 0; i < LEAVES; i++) {
+    const before = let_by.length;
     await page.goto(`${at}/starts`);
-    await page.evaluate(START);
+    await page.evaluate(KEEP_STARTING);
     await page.goto(`${at}/quiet`);
+    if (browserName === 'firefox') await expect.poll(() => let_by.length, { message: `the message came when the page was left for time ${i + 1}` }).toBeGreaterThan(before);
   }
   expect(site).toEqual([]);
   expect(let_by.filter(text => !ABORTED.test(text))).toEqual([]);
