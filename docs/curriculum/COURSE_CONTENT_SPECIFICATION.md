@@ -82,6 +82,7 @@
 | LLM-2a（見 [LLM0 §15](LLM0_LANGUAGE_MODEL_CAPABILITY.md)） | LLM04–05 | 用 Transformer 做語言模型、預訓練目標與資料；沒有新引擎（LLM04 用既有的注意力與區塊探索器，`LLM_ON_ML`） |
 | LLM-2b（見 LLM0 §15.12） | LLM06–07 | 規模法則與運算預算、解碼策略與取樣；兩個新引擎：規模與預算探索器（`scaling-budget`，屬於 `ml-explorer`）、解碼探索器（beam search、重複懲罰與停止，屬於 `llm-explorer`） |
 | LLM-2c（見 LLM0 §15.13） | LLM08–09 | 指令微調與聊天模型、使用 LLM API；活動 `prompt-lab`（屬於 `llm-explorer`），兩個新探索器：對話（模板、兩份回應、指令資料集）與呼叫（用量與費用、串流、重試） |
+| LLM-3a（見 [LLM10 §8](LLM10_APPLICATION_ENGINES.md)） | LLM10–11 | 提示工程、上下文與對話管理；兩個新探索器：同一組情境上的提示版本（`prompt-lab`）、對話的取捨與快取（`token-explorer`） |
 | GEN-1 | GEN01–02 | llm-explorer（GEN02 加上 python-code）＋兩課 |
 | DKR-1 | DKR01–04 | 引擎階段 E20（`containers`）＋四課 |
 | DKR-2 | DKR05–06 | 引擎階段 E21（`images`：Dockerfile 建置、分層與建置快取）＋兩課 |
