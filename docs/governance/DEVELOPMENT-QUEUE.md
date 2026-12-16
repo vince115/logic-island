@@ -1,6 +1,6 @@
 # 統一開發佇列（DEVELOPMENT-QUEUE）
 
-> 更新日期：2026-12-16（Asia/Taipei）｜驗證基準：`origin/main` `87e266e0`（466／520）｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
+> 更新日期：2026-12-16（Asia/Taipei）｜驗證基準：`origin/main` `87e266e0` 加上 #328、#329（467／520）｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
 >
 > 規則：所有工作從這裡取；沒有 Task ID 的工作先向 Coordinator 登記。開發 Session 負責實作、測試、push、開 PR；**合併由 Coordinator 依本表順序進行**（[WORKSTREAM_CHECKPOINTS](../handoff/WORKSTREAM_CHECKPOINTS.md)〈並行工作流的整合協定〉第 3 點：晚合併的先同步 main、重跑 gates）。收斂已於 2026-12-11 驗收（使用者），開發依 §2、§3 進行。
 
@@ -63,9 +63,9 @@
 | FRAME-EGRESS | Web／安全 | **P1** | P1-44，使用者 2026-12-16 提前到 CLD12 之前。CSP 放在第一個其他內容之前；有預覽的課程頁加 `frame-src data:`。必要驗收：開頭的指令稿、框架自行導航、自製頁面與衍生文件都不能向外要求；既有隔離契約不變；Chromium、Firefox、WebKit 實測；1,035 份既有預覽的內容與功能相容。WebRTC 沒有瀏覽器支援的擋法，另外評估風險並留在已知限制，不寫成「已禁止所有對外連線」。確認學生程式拿得到本站資料就立即回報並提出暫停方案 | WEBKIT-PREVIEW | v2 | **完成**（#279）。合併前在 Chromium、Firefox、WebKit 各自實測；開頭的指令稿、自行導航與衍生文件都送不出去。**WebRTC 仍送得出學生程式自己的文字**（三種瀏覽器都是），讀不到本站資料；是否加提醒由使用者決定 |
 | DEVOPS-LAZY | Platform／效能 | P1 | DevOps 探索器只在用到的課下載，每一堂初始 JS 308 → 259 KB；同時修正 FE15 的請求測試 | TERMINAL-LAZY | md2-engine | #270 修正後**已合併**（`037c47c`）：`next start` 重跑 338 項全部通過。上線後補量一般課與 DevOps 課、終端機課首次操作的時間，寫進 TESTING_STATUS |
 | HOME-FIRST-FRAME | 3D 地圖 | P1 | 首頁地圖畫第一張時頁面停住，按下的連結要等（M6 Mac 第一次造訪 0.9–1.4 秒；Windows 與手機沒有量）。只改畫布外殼：先在背景編譯著色器。必須附該 SHA 的 Mac GPU 紀錄、畫面逐像素相同、消除 WebGL 錯誤而不是過濾；測試上限維持 5 秒 | DEVOPS-LAZY | md2-engine | **未達合併條件**（2026-12-16，軟體繪圖）：按下到開啟從 0.65–0.75 降到 0.05–0.08 秒，但最長停頓從 1.24–1.38 變成 1.65–2.02 秒，地圖晚 0.6–0.8 秒；四個瀏覽器同時跑時 40 次有 2 次超過 5 秒。OPS06 先走；之後補 main 的對照、查第一次畫圖的時間，只再做一輪 。**不合併**（2026-12-16）：最長停頓沒有改善，依 D-24 的條件停止，現況留在效能紀錄 |
-| OPS-ENGINES | AI／共用引擎 | P1 | 90% 路線的段落 E：OPS06–OPS14（OPS05 已發布，#254、#255），引擎 pipeline-diagram；之前先完成 DEVOPS-LAZY 與 HOME-FIRST-FRAME。只做用得到的能力。見 [PLAN-90](PLAN-90.md) | TERMINAL-LAZY | md2-engine | OPS06（#286）、OPS07（#292）、OPS08（#297）完成；OPS09（#305）完成，同時修正引擎兩處：晉升用同一份題目比較，核准不沿用舊結果。OPS10（#313，只用 python-code）完成；OPS11（#318）、OPS12（#325）完成；OPS13（批次 149）測試中，OPS14（批次 150，第 468 堂）規格已核准。之後 OPS15–OPS20 |
+| OPS-ENGINES | AI／共用引擎 | P1 | 90% 路線的段落 E：OPS06–OPS14（OPS05 已發布，#254、#255），引擎 pipeline-diagram；之前先完成 DEVOPS-LAZY 與 HOME-FIRST-FRAME。只做用得到的能力。見 [PLAN-90](PLAN-90.md) | TERMINAL-LAZY | md2-engine | OPS06（#286）、OPS07（#292）、OPS08（#297）完成；OPS09（#305）完成，同時修正引擎兩處：晉升用同一份題目比較，核准不沿用舊結果。OPS10（#313，只用 python-code）完成；OPS11（#318）、OPS12（#325）、OPS13（#328）完成；OPS14（批次 150，第 468 堂）撰寫中。之後 OPS15–OPS20 |
 | LLM-2 | AI／LLM | P1 | 90% 路線的段落 F（D-27）：LLM04、LLM05（批次 141）、LLM06、LLM07（142）、LLM08、LLM09（143）。2026-12-16 由 SA 線移到 ML 線，不增加工作線。LLM04 用已核准的 NumPy 環境，不用 PyTorch；LLM09 用錄好的回應，不呼叫付費 API | DL18（完成） | v2 fork | **完成**（#304、#309、#314） |
-| LLM-3 | AI／LLM | P1 | LLM10–LLM25（16 堂） | 468 | v2 fork | LLM10–LLM20 規格已核准；LLM10、LLM11 在本機寫好，468 之後開 PR；LLM21–LLM25 規格待寫 |
+| LLM-3 | AI／LLM | P1 | LLM10–LLM25（16 堂） | 468 | v2 fork | LLM10–LLM25 規格全部核准；LLM10、LLM11 在本機寫好，468 之後開 PR |
 | LLM-ENTRY | Platform／效能 | P2 | 語言模型課第一次開啟時少等一次下載，+0 | LLM-2 | v2 fork | 第一版未達條件，第二版量測通過，準備開 PR |
 | AG-0、GEN-7 | AI／AG、GEN | P1 | GEN16–GEN20、AG01–AG25（30 堂）；規格 [AG0](../curriculum/AG0_AGENT_CAPABILITY.md) | LLM10 | v2 | 規格已核准；AG01–AG04、GEN16 在本機撰寫 |
 | WEBRTC-GUARD | Web／安全 | P1 | 預覽不能用 WebRTC 送出文字（D-29） | FRAME-EGRESS | v2 | #323，隨 #327 合併；33 種做法在三種瀏覽器都送不出去 |
@@ -84,9 +84,9 @@
 
 各線之後的順序：
 
-- **SA**：OPS13、OPS14，之後 OPS15–OPS20（OPS15 需 LLM20）（「範例」方框已在桌機加寬，#316）。TERMINAL-PREFETCH 與慢速網路首次操作的紀錄已完成（#312，數字在 TESTING_STATUS）。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）。
+- **SA**：OPS14，之後 OPS15–OPS20（OPS15 需 LLM20）（「範例」方框已在桌機加寬，#316）。TERMINAL-PREFETCH 與慢速網路首次操作的紀錄已完成（#312，數字在 TESTING_STATUS）。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）。
 - **UX**：iOS 模擬器驗收；GEN16–GEN20 與 AG01–AG25，依 LLM 的先修推進。不新增 UI/UX 課程。Playwright WebKit、iOS 模擬器與實體 iPhone 分開寫。
-- **ML**：LLM-ENTRY；468 之後發布 LLM10、LLM11，再做 LLM12–LLM20；同時寫 LLM21–LLM25 的規格。
+- **ML**：LLM-ENTRY；468 之後發布 LLM10、LLM11，再做 LLM12–LLM25。
 - **完整檢查在 GitHub 上跑**：分支的完整 E2E 由 Coordinator 啟動，一次一輪；每個 PR 備妥後推送一次。2026-12-16 曾因同時啟動太多檢查，GitHub 排隊約 55 個工作，部署跟著延後。
 
 誰先備妥誰先合併，後到的再同步一次。批次編號由 Coordinator 分配，可以跳號。**新的互動元件必須用共用的 `hydration-gate.tsx`**；被 `schema.ts` 引用的模組不得在載入時計算或帶大型表格（會進每一堂課的初始 JS，`tests/ml-lazy.test.ts` 目前只擋 `src/lib/ml/`）。
