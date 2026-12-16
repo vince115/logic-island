@@ -1,6 +1,6 @@
 import type { LessonContent } from '@/content/curriculum/schema';
 import { referenceAnswer, type LlmExercise } from '@/lib/llm/lesson';
-import { EmbeddingSpaceView, LlmExerciseBox, SamplingExplorerView, TokenExplorerView } from './llm-lazy';
+import { DecoderExplorerView, EmbeddingSpaceView, LlmExerciseBox, SamplingExplorerView, TokenExplorerView } from './llm-lazy';
 import { Rich } from './rich';
 import styles from './curriculum.module.css';
 
@@ -16,6 +16,7 @@ export function llmExamples(content: LessonContent): [string, React.ReactNode][]
     ...(llm.tokenizers ?? []).map(x => [x.id, <TokenExplorerView key={x.id} explorer={x}/>] as [string, React.ReactNode]),
     ...(llm.samplers ?? []).map(x => [x.id, <SamplingExplorerView key={x.id} explorer={x}/>] as [string, React.ReactNode]),
     ...(llm.embeddings ?? []).map(x => [x.id, <EmbeddingSpaceView key={x.id} explorer={x}/>] as [string, React.ReactNode]),
+    ...(llm.decoders ?? []).map(x => [x.id, <DecoderExplorerView key={x.id} explorer={x}/>] as [string, React.ReactNode]),
   ];
 }
 

@@ -27,7 +27,7 @@ function ToolCard({ lab }: { lab: LabEntry }) {
 
 export function Catalog(){
   const open = openLabCounts().total;
-  return <main id="main" className="container catalog"><Breadcrumbs items={[{label:'探索群島',href:'/'},{label:'互動實驗島'}]}/>
+  return <main id="main" className="container reading-page catalog"><Breadcrumbs items={[{label:'探索群島',href:'/'},{label:'互動實驗島'}]}/>
     <span className="eyebrow">INTERACTIVE LAB ISLAND · 跨群島共用</span><h1>互動實驗島</h1>
     <p className="intro">所有群島共用的實驗場：程式類實驗依 Think → Visualize → Code，自己輸入資料、逐步播放並對照四種語言；設計類實驗依 Understand → Experiment → Build，即時調整並寫成程式碼。</p>
     <div className="catalog-summary"><span>{String(open).padStart(2,'0')} 個互動實驗開放中</span><span>C++ / Java / Python / JavaScript</span><span>依學習領域分類</span></div>

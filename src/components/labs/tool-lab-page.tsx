@@ -82,7 +82,7 @@ export const hasToolLabComponent = (id: string) => id in LABS;
 
 export function ToolLabPage({ lab }: { lab: LabEntry }) {
   const steps = APPROACH_STEPS[lab.approach], used = lessonsUsingLab(lab);
-  return <main id="main" className={`container ${styles.page}`}>
+  return <main id="main" className={`container reading-page ${styles.page}`}>
     <Breadcrumbs items={[{ label: '探索群島', href: '/' }, { label: '互動實驗島', href: '/learn' }, { label: LAB_DOMAIN_LABELS[lab.domain] }, { label: lab.title }]}/>
     <span className="eyebrow">{LAB_DOMAIN_LABELS[lab.domain]} · 跨群島共用實驗</span>
     <h1>{lab.title}</h1>

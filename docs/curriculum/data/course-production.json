@@ -1864,6 +1864,17 @@
       "notes": "LLM-2a：LLM04 用 Transformer 做語言模型（python-code 用 NumPy 與 ml-explorer，60 分，中級：從 token 到 logits、因果遮罩、錯開一格的答案、逐 token 生成、GPT 類與 BERT 類）、LLM05 預訓練目標與資料（python-code 與 llm-explorer，60 分，中級：兩種出題方式、交叉熵與困惑度、去重、資料污染）；各 4 支範例、2 題程式練習、3 個練習、8 題。沒有新引擎；LLM04 的權重是手寫的示意值，不示範訓練。"
     },
     {
+      "id": 142,
+      "date": "2026-12-16",
+      "lessons": [
+        "LLM06",
+        "LLM07"
+      ],
+      "commit": "99d3ac9e",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 LLM-2b 一節。",
+      "notes": "LLM-2b：LLM06 規模法則與運算預算（ml-explorer 的新活動 scaling-budget，50 分，進階：6 × 參數量 × token 的粗估、冪律與對數座標、一份預算怎麼分、把回答的運算量算進去；4 個探索器、4 個練習、7 題）、LLM07 解碼策略與取樣（llm-explorer 加解碼探索器，55 分，中級：beam search、長度與平均分數、temperature／top-k／top-p、重複懲罰、停止的原因；7 個探索器、5 個練習、7 題）。兩個新引擎：scaling.ts／budget.ts 與 decoder.ts。LLM06 的係數與 LLM07 的機率都是課程自訂的示意值。"
+    },
+    {
       "id": 144,
       "date": "2026-12-16",
       "lessons": [

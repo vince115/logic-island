@@ -420,17 +420,20 @@ export function dockerFromBlueprint(lessonId: string, summary: string, minutes: 
  * the science environment (LLM04: DL16–DL18's attention and block explorers, and NumPy programs). Other blueprint activities
  * (prompt-lab, rag-explorer…) are not built: their lessons cannot be written with this builder yet.
  */
-export const LLM_ON_ML: Readonly<Record<string, 'attention-explorer'>> = { LLM04: 'attention-explorer' };
+export const LLM_ON_ML: Readonly<Record<string, { activity: 'attention-explorer' | 'scaling-budget'; /** The blueprint's name for it, when it is another: cost-calculator is also what OPS16, AG23 and LLM23 call a different sum. */ blueprint?: string }>> = {
+  LLM04: { activity: 'attention-explorer' },
+  LLM06: { activity: 'scaling-budget', blueprint: 'cost-calculator' }, // LLM-2b
+};
 export const LLM_ISLANDS = ['large-language-models', 'generative-ai'] as const;
 export function llmFromBlueprint(lessonId: string, summary: string, minutes: number, python?: boolean): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
   if (!b || !(LLM_ISLANDS as readonly string[]).includes(b.islandId)) throw new Error(`${lessonId} is not a large-language-models or generative-ai lesson of the blueprint`);
   const onMl = LLM_ON_ML[lessonId];
-  if (onMl ? b.activity !== onMl : !(LLM_ACTIVITIES as readonly string[]).includes(b.activity)) throw new Error(`${lessonId}: no llm-explorer lesson shape for the blueprint activity ${b.activity}`);
+  if (onMl ? b.activity !== (onMl.blueprint ?? onMl.activity) : !(LLM_ACTIVITIES as readonly string[]).includes(b.activity)) throw new Error(`${lessonId}: no llm-explorer lesson shape for the blueprint activity ${b.activity}`);
   const withPython = python ?? b.exerciseType === 'code-python';
   return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
     minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: 'none',
-    status: 'complete', version: '1.0.0', activity: b.activity as LessonActivity,
+    status: 'complete', version: '1.0.0', activity: onMl?.activity ?? b.activity as LessonActivity,
     capabilities: [...withPython ? ['python-code' as const] : [], onMl ? 'ml-explorer' : 'llm-explorer'], ...(onMl && withPython ? { pythonEnvironment: 'science' as const } : {}), blueprintId: lessonId };
 }
 /**
@@ -1689,6 +1692,9 @@ const largeLanguageModels: Outline[] = [
   // LLM-2a (2026-12-16, batch 141): a whole small decoder-only model on DL18's block explorer, and what it is trained on.
   llmFromBlueprint('LLM04', '用一個只有 6 個詞的小模型，從 token ID、詞嵌入、Transformer 區塊一路走到 logits 與 softmax；切換因果遮罩，看「偷看答案」怎麼改變結果；把一句話錯開一格變成好幾題並算出損失，再逐 token 生成一句話。最後比較 GPT 類與 BERT 類的題目、遮罩與用途。', 60),
   llmFromBlueprint('LLM05', '從同一句話做出兩種預訓練的題目：猜下一個 token，或猜被蓋住的 token；用交叉熵與困惑度計分，並知道哪些分數不能直接比較。再用 Python 整理、過濾、去掉完全相同與幾乎相同的文件，最後檢查考題有沒有出現在訓練資料裡，比較去掉之前與之後的分數。', 60, true),
+  // LLM-2b (2026-12-16, batch 142): a made-up scaling law with one budget for training and answers, and ways to choose from the probabilities.
+  llmFromBlueprint('LLM06', '用「6 × 參數量 × token 數」粗估訓練的運算量，在一般座標與對數座標上看損失怎麼隨規模下降；同一份預算分給參數和文字，找出最低點，再把之後回答問題的運算量算進去，看最好的大小為什麼變小。圖上的係數是課程自訂的，用來說明道理，不是任何真實模型的結果。', 50),
+  llmFromBlueprint('LLM07', '替翻譯、客服與說故事三件工作選解碼設定：看 beam search 怎麼找到 greedy 錯過的句子、總分為什麼偏愛短句，比較 top-k 與 top-p 在有把握和沒把握時留下幾個候選，用重複懲罰打斷迴圈，也看它怎麼把房號寫錯，最後用停止序列與停止的原因收尾。', 55),
 ];
 
 /** GEN-1 (2026-11-23): the generative-ai island's first lessons, on the llm-explorer capability (GEN02 with python-code too). */
