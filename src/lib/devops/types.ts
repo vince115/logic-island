@@ -51,11 +51,12 @@ export interface SloExplorer { id: string; title: string; description: string; s
  * D7 (pipeline-diagram, docs/curriculum/OPS5_ENGINES.md §5): a machine-learning pipeline run several times, each with the
  * versions that change from the run before (the first: from the first versions), and the models that those runs registered.
  * `views` (default all): the runs and their stages, where a model comes from and what a version reached, two models side by
- * side. `champion`: the model in production, which the others are compared with. 示意資料.
+ * side. `champion`: the model in production, which the others are compared with. `product` (OPS11): what a run makes when that is
+ * not a model, such as an image; it names the runs' last column, and its versions count from 1. 示意資料.
  */
 export const PIPELINE_VIEWS = ['runs', 'lineage', 'compare'] as const;
 export type PipelineView = typeof PIPELINE_VIEWS[number];
-export interface PipelineExplorer { id: string; title: string; description: string; pipeline: Pipeline; runs: { label: string; change: Versions }[]; views?: PipelineView[]; champion?: string }
+export interface PipelineExplorer { id: string; title: string; description: string; pipeline: Pipeline; runs: { label: string; change: Versions }[]; views?: PipelineView[]; champion?: string; product?: string }
 
 /**
  * D8 (deployment-simulator, docs/curriculum/OPS5_ENGINES.md §6): load, a queue and automatic scaling, minute by minute.
@@ -91,12 +92,12 @@ export const SLO_METRICS = ['sli', 'slo-met', 'total-events', 'bad-events', 'bud
 export type SloMetric = typeof SLO_METRICS[number];
 export const BURN_METRICS = ['first-firing', 'first-resolved', 'notifications', 'false-alerts', 'missed', 'detected', 'detection-delay', 'firing-minutes', 'state-at'] as const;
 export type BurnMetric = typeof BURN_METRICS[number];
-export const PIPELINE_QUERY_METRICS = ['stages-run', 'minutes', 'model-version', 'affected', 'same-questions'] as const;
+export const PIPELINE_QUERY_METRICS = ['stages-run', 'minutes', 'stopped-at', 'model-version', 'affected', 'same-questions'] as const;
 export type PipelineQueryMetric = typeof PIPELINE_QUERY_METRICS[number];
 /** A result as somebody quotes it: this model, on these questions. */
 export interface QuotedResult { model: string; on: Versions }
 /**
- * D7: a question about a pipeline explorer. `stages-run` and `minutes`: of the last run, after the first `after` runs of the
+ * D7: a question about a pipeline explorer. `stages-run`, `minutes` and `stopped-at` (the stage that failed or waits, by its label, or that nothing did): of the last run, after the first `after` runs of the
  * explorer (default all) and one more with `change`, if there is one. `model-version`: the version of `source` that `model` was
  * made from. `affected`: how many models `version` of `source` reached. `same-questions`: which of the pairs (1, 2…) can be compared.
  */
