@@ -51,13 +51,16 @@ function tries(N, ON, where) {
   var told = function (of, good) { return new Promise(function (ok, no) { of['on' + good] = function () { ok(good); }; of.onerror = function () { no(new Error('error')); }; }); };
   var blank = document.createElement('iframe');
   (document.body || document.documentElement).appendChild(blank);
-  // A form or a link whose answer goes into a frame beside it, so the page that asks stays.
-  var beside = function (tag, set) {
+  var submit = function (e) { HTMLFormElement.prototype.submit.call(e); }, click = function (e) { e.click(); };
+  // A form or a link whose answer goes into a frame beside it, so the page that asks stays. It goes twice: at once, and
+  // when that frame has its own empty page. Firefox now and then drops what comes before that (6 in 100 on a busy computer).
+  var beside = function (tag, set, go) {
     var f = document.createElement('iframe'), e = document.createElement(tag);
     f.name = e.target = where + ' ' + (set.action || set.ping || set.href);
     Object.keys(set).forEach(function (k) { e.setAttribute(k, set[k]); });
+    f.addEventListener('load', function () { go(e); }, { once: true });
     document.body.append(f, e);
-    return e;
+    go(e);
   };
 
   var read = {
@@ -98,10 +101,10 @@ function tries(N, ON, where) {
     'prefetch': function () { return put('link', { rel: 'prefetch', href: at('prefetch') }); },
     'preload': function () { return put('link', { rel: 'preload', as: 'image', href: at('preload') }); },
     'worker': function () { var w = new Worker(URL.createObjectURL(new Blob(['importScripts("' + at('worker.js') + '"); postMessage(1);']))); return told(w, 'message'); },
-    'form': function () { HTMLFormElement.prototype.submit.call(beside('form', { action: at('form') })); return wait(500); },
-    'form-post': function () { HTMLFormElement.prototype.submit.call(beside('form', { action: at('form-post'), method: 'post' })); return wait(500); },
-    'link': function () { beside('a', { href: at('link'), 'data-own': '' }).click(); return wait(500); },
-    'link-ping': function () { beside('a', { href: 'about:blank', ping: at('link-ping'), 'data-own': '' }).click(); return wait(500); },
+    'form': function () { beside('form', { action: at('form') }, submit); return wait(500); },
+    'form-post': function () { beside('form', { action: at('form-post'), method: 'post' }, submit); return wait(500); },
+    'link': function () { beside('a', { href: at('link'), 'data-own': '' }, click); return wait(500); },
+    'link-ping': function () { beside('a', { href: 'about:blank', ping: at('link-ping'), 'data-own': '' }, click); return wait(500); },
     'modulepreload': function () { return put('link', { rel: 'modulepreload', href: at('modulepreload.js') }); },
     'svg-image': function () { var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), i = document.createElementNS(s.namespaceURI, 'image'); i.setAttribute('href', at('svg-image')); s.append(i); document.body.append(s); return wait(300); },
     'fetch-later': function () { fetchLater(at('fetch-later'), { activateAfter: 0 }); return wait(300); },
