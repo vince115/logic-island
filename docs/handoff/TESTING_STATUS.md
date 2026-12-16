@@ -944,6 +944,11 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **首頁等待文字**（`fix/home-map-waiting-text`，一起合併，+0）：「清單導航隨時可用」改成「也可以用清單導航」，只改兩個元件的這一句。扣住 3D 場景的檔案讓這一行停在畫面上，在同一個位置比較新舊文字：Chromium 與 WebKit，首頁與 `/islands`，寬 320、390、1280 px，文字 100% 與 200%，共 24 種，行數、位置與高度都相同，沒有截斷。過程中發現 `/islands` 的標題區在文字 200% 時太寬，是既有問題，寫在 `KNOWN_ISSUES`。
 - **大小**（靜態輸出，和 main `14c2cc94` 逐頁比）：沒有任何一頁多載入檔案，樣式沒有變；440 堂課的未壓縮大小相同，用到 DevOps 探索器的 12 頁多 2–4 個位元組（影子時間的訊息）。新的一頁和一般 Python 課載入相同的 15 個程式檔。
 - **檢查**：型別、ESLint、完整 Vitest、preflight 與建置以 PR 的 CI 為準；完整 E2E 在分支上手動執行（`e2e.yml`，`next start`，Chromium 桌機與手機尺寸）；本機只補 GitHub 沒有的 WebKit。結果寫在 PR。大小是同步 #290（只改樣式與一個元件）之前量的。
+- **WebKit**（Playwright，靜態站，`dc3d44bc`，桌機與手機，同步 #289 之前）：課程頁在 1280、390、320 px 與 320 px／200% 文字都沒有水平捲動和主控台錯誤，八題全對。十個相關的 E2E 檔沒有發現這一堂造成的失敗。
+  - `curriculum` 與 `navigation` 在 main `14c2cc94` 也跑一次對照。真正的失敗兩邊相同，共 4 項：D05 與 A11／A12 的方向鍵，手機與桌機各一次，是已記錄的 macOS 鍵盤慣例（`CROSS_BROWSER_ACCEPTANCE.md` §4.2）。
+  - 其餘失敗（main 50 項、OPS07 55 項）只有主控台守門：WebKit 把換頁時中止的請求報成「due to access control checks」，測試內容都有通過。`e2e/browser-input.ts` 的規則是照舊正式站的網址寫的，認不得靜態站的網址；修正放在 OPS08 的 PR。
+  - 專案名稱要用 `desktop`／`mobile` 開頭，測試靠它分辨手機；用別的名稱，側欄的 4 項會假失敗。
+- **環境現象，不是程式錯誤**：`world-review.test.tsx` 與 `route-contract.test.ts` 在全新的副本第一次執行、本機負載約 18 時，載入頁面的 `beforeAll` 會超過 10 秒。原樣重跑都通過（兩次），時限不加長。CI 上若出現一次就要查。
 - **尚未量測**：終端機課與 DevOps 課在慢速網路的紀錄。量完補進 TERMINAL-LAZY 與 P0 兩段，補齊之前這個 PR 不合併。
 - **沒有涵蓋**：Firefox（本機打不開）、真機、安裝版 Safari（Playwright 的 WebKit 不是 Safari）、螢幕報讀器、正式站（合併後再測）；沒有在真的 GPU 上量過。
 
