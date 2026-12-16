@@ -95,6 +95,9 @@ Firefox 要允許連到本機位址（`media.peerconnection.ice.loopback`）才�
   - 部分本身的程式出錯時，也會顯示同一句「沒有載入成功」，錯誤內容在主控台。以前這種錯誤同樣會讓整頁消失。
   - 沒有測真機與安裝版的 Safari。
 - （2026-12-15，PART-FAILURE 測試時發現，**已由 LEGEND-WRAP 修正**，`fix/legend-wrap`）SA06 與 SA20 在 320 px 寬、文字 200% 時，頁面比畫面寬 76 px。使用案例圖的符號說明有一段不能斷行的字「頭：«include»、«extend»（箭」，比畫面寬，建模編輯器與頁面跟著變寬。符號說明的每一行現在可以在自己的行內斷開（`ul.erLegend li { overflow-wrap: anywhere }`；課程頁本身的 `.lesson li` 也設了斷行方式，`ul` 讓這條規則不受樣式檔先後影響）。
+- （2026-12-16，改首頁等待文字時發現，**既有，未修正**）`/islands` 在文字 200% 時頁面會水平捲動：寬 320 px 多 65 px（Chromium）與 74 px（WebKit），寬 390 px 的 WebKit 多 4 px；390 px 的 Chromium 與 100% 的文字都不會。
+  - 原因是頁首的標題區（「邏輯群島」那一塊）比畫面寬。首頁沒有這個問題。`large-text.spec.ts` 只測課程頁，所以沒有發現。
+  - 修正與測試放在 OPS08 的 PR，範圍只限這個標題區。
 - （2026-12-15，LEGEND-WRAP 測試時發現）422 堂在 320 px 寬、文字 200% 時，另有 13 堂頁面比畫面寬。
   - **已由 NARROW-200 修正**（`fix/narrow-200`）7 堂，原因各自不同：CN01 50、CN06 6 px，封包面板的 grid 欄寬取自封包最窄能多窄，七層各加 22 px 的內距與框線；SRV11 15、PL18 46、KUB15 32 px，提醒框的標題在段落外，`.lesson p` 的斷行方式管不到，`proxy_ignore_headers`、`@Retention(RUNTIME)：` 這類長字不能斷（KUB15 的終端機紀錄在自己的框裡捲動，不是原因）；A18 14 px，數字欄位旁的標籤不能換行、欄位也不能移到下一行，被擠到 20 px 寬並推出畫面；DSY10 27 px，排序卡片的文字是 flex 列，每段文字與行內程式碼各自成一欄。
   - **已由 FE-NARROW 修正**（`fix/fe-narrow`，PR 待合併）網頁課程 6 堂：FE09 8、FE10 144、FE11 135、FE12 5、FE13 7、FE15 168 px。程式上方與編輯框上方的檔名（`components/Recommendations.tsx`）沒有可以斷行的地方，Next.js 模型的網址列也撐寬了面板。`e2e/large-text.spec.ts` 不再有預期失敗的課（TESTING_STATUS〈FE-NARROW〉）。
@@ -237,7 +240,7 @@ Firefox 要允許連到本機位址（`media.peerconnection.ice.loopback`）才�
   - **影響**：
     - 有顯示卡（M6 Mac，Chromium）：第一次造訪停頓合計 0.9–1.4 秒，之後再來幾乎不停。「第一次」多半是模擬的，另外在已安裝的 Chrome 自然發生過一次（1.18 秒）。
     - 沒有顯示卡、由處理器繪圖（例如測試用的 Chromium）：每次造訪都停。電腦空閒時最長一次約 1.0 秒、合計約 1.6 秒，負載高時更久，所以 5 秒上限的 E2E 偶爾會失敗。
-    - 停頓時畫面寫著「準備 3D 場景中 · 清單導航隨時可用」，這句話在停頓的那 1–2 秒不成立。改成「也可以用清單導航」，另開只改文字的小 PR（`fix/home-map-waiting-text`）。
+    - 停頓時畫面原本寫著「準備 3D 場景中 · 清單導航隨時可用」，這句話在停頓的那 1–2 秒不成立。已改成「也可以用清單導航」（`fix/home-map-waiting-text`，和 OPS07 一起合併）。停頓本身沒有變。
     - Windows、Linux、手機真機、Safari 與 Firefox 都沒有量過。
   - **試過、不採用的做法**（2026-12-16，`a66186e6`）：先在背景編譯，再讓每一種著色器各畫一個像素、一次一種，最後才畫整張。和起點 `7f70e31c` 用同一種靜態站交錯比較，軟體繪圖，每格 10 次，旗標開與關 × 桌機與手機，中位數：
 
