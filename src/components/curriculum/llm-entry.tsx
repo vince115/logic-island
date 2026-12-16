@@ -1,17 +1,29 @@
 'use client';
 
 import type { ServiceExplorer } from '@/lib/llm/call';
+import type { ChunkExplorer } from '@/lib/llm/chunking';
 import type { ContextExplorer } from '@/lib/llm/context';
 import type { EvalExplorer } from '@/lib/llm/evals';
 import type { DecoderExplorer, EmbeddingExplorer, LlmExercise, SamplingExplorer, TokenizerExplorer } from '@/lib/llm/lesson';
+import type { HybridExplorer } from '@/lib/llm/hybrid';
 import type { ChatExplorer } from '@/lib/llm/prompt';
+import type { StructuredExplorer } from '@/lib/llm/structured';
+import type { NearestExplorer } from '@/lib/llm/graph-search';
+import type { RagExplorer } from '@/lib/llm/retrieval';
+import type { ToolExplorer } from '@/lib/llm/tool';
 import { CallExplorerView } from './call-explorer';
 import { ChatExplorerView } from './chat-explorer';
+import { ChunkExplorerView } from './chunk-explorer';
 import { ContextExplorerView } from './context-explorer';
 import { DecoderExplorerView } from './decoder-explorer';
 import { EvalsExplorerView } from './evals-explorer';
+import { HybridExplorerView } from './hybrid-explorer';
 import { EmbeddingSpaceView, LlmExerciseBox, SamplingExplorerView, TokenExplorerView } from './llm-explorer';
 import type { OnItsWay } from './part-alone';
+import { StructuredExplorerView } from './structured-explorer';
+import { NearestExplorerView } from './nearest-explorer';
+import { PassageExplorerView } from './passage-explorer';
+import { ToolExplorerView } from './tool-explorer';
 
 /*
  * LLM-ENTRY: what llm-lazy.tsx loads. Only the lessons with a language explorer get here, and they get all of the explorers: no dynamic()
@@ -23,7 +35,9 @@ export type LlmPartProps = { /** What stands in its place while its files are on
   | { kind: 'token'; explorer: TokenizerExplorer } | { kind: 'sampling'; explorer: SamplingExplorer } | { kind: 'embedding'; explorer: EmbeddingExplorer }
   | { kind: 'decoder'; explorer: DecoderExplorer } | { kind: 'chat'; explorer: ChatExplorer } | { kind: 'call'; explorer: ServiceExplorer }
   | { kind: 'evals'; explorer: EvalExplorer }
-  | { kind: 'context'; explorer: ContextExplorer }
+  | { kind: 'context'; explorer: ContextExplorer } | { kind: 'structured'; explorer: StructuredExplorer } | { kind: 'tool'; explorer: ToolExplorer }
+  | { kind: 'passage'; explorer: RagExplorer } | { kind: 'nearest'; explorer: NearestExplorer }
+  | { kind: 'chunk'; explorer: ChunkExplorer } | { kind: 'hybrid'; explorer: HybridExplorer }
   | { kind: 'exercise'; exercise: LlmExercise });
 
 export function LlmPart(props: LlmPartProps) {
@@ -36,6 +50,12 @@ export function LlmPart(props: LlmPartProps) {
     case 'call': return <CallExplorerView explorer={props.explorer}/>;
     case 'evals': return <EvalsExplorerView explorer={props.explorer}/>;
     case 'context': return <ContextExplorerView explorer={props.explorer}/>;
+    case 'structured': return <StructuredExplorerView explorer={props.explorer}/>;
+    case 'tool': return <ToolExplorerView explorer={props.explorer}/>;
+    case 'passage': return <PassageExplorerView explorer={props.explorer}/>;
+    case 'nearest': return <NearestExplorerView explorer={props.explorer}/>;
+    case 'chunk': return <ChunkExplorerView explorer={props.explorer}/>;
+    case 'hybrid': return <HybridExplorerView explorer={props.explorer}/>;
     case 'exercise': return <LlmExerciseBox exercise={props.exercise}/>;
   }
 }
