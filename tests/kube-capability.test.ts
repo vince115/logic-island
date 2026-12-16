@@ -84,7 +84,7 @@ describe('the kubernetes-reliability island: prepared in KUB-0, published from K
     // KUB-1 moved it to ISLAND_IDS; SA-0a prepared systems-analysis and SA-1 published it; MIS-0 prepared
     // information-systems and MIS-1 published it; UI-0c prepared ui-design and UI-1 published it; IXD-0 prepared
     // interaction-design and IXD-1a published it: nothing is prepared.
-    expect(PREPARED_ISLAND_IDS).toEqual(['ai-agents']); // AG-1, waiting for its first lesson
+    expect(PREPARED_ISLAND_IDS).toEqual([]);
     expect(ISLAND_IDS).toContain('kubernetes-reliability');
     // The world's order in the systems region: LNX, DKR, SRV, CLD (still planned), CICD, KUB.
     expect(ISLAND_IDS.indexOf('kubernetes-reliability')).toBe(ISLAND_IDS.indexOf('devops-cicd') + 1);

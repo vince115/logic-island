@@ -34,7 +34,7 @@ const IDS = ['UX01', 'UX02', 'UX03', 'UX04', 'UX05', 'UX06', 'UX07', 'UX08', 'UX
 
 describe('registration: the ux-research island (UX-1)', () => {
   it('is a curriculum island between ui-design and interaction-design with the UX prefix and its units; nothing is prepared; its world island is complete', () => {
-    expect(PREPARED_ISLAND_IDS).toEqual(['ai-agents']); // AG-1, waiting for its first lesson
+    expect(PREPARED_ISLAND_IDS).toEqual([]);
     expect(ISLAND_IDS.slice(ISLAND_IDS.indexOf('ui-design'), ISLAND_IDS.indexOf('web-foundations'))).toEqual(['ui-design', 'ux-research', 'interaction-design', 'design-systems']);
     expect(ISLAND_PREFIX['ux-research']).toBe('UX');
     expect(UNITS['ux-research'].map(u => [u.title, u.lessonIds])).toEqual([['體驗、流程與研究計畫', ['UX01', 'UX02', 'UX03']], ['質性與量化研究', ['UX04', 'UX05', 'UX06']],

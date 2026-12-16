@@ -160,7 +160,7 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
     // SA-1 moved it to ISLAND_IDS; MIS-0 prepared information-systems and MIS-1 published it (tests/mis-capability.test.ts);
     // UI-0c prepared ui-design and UI-1 published it (tests/ui-capability.test.ts); IXD-0 prepared interaction-design
     // and IXD-1a published it (tests/ixd-capability.test.ts): nothing is prepared.
-    expect(PREPARED_ISLAND_IDS).toEqual(['ai-agents']); // AG-1, waiting for its first lesson
+    expect(PREPARED_ISLAND_IDS).toEqual([]);
     expect(ISLAND_IDS).toContain('systems-analysis');
     // The world's order in the cs region: PL, DB, CN, SA, MIS (open since MIS-1, right after SA).
     expect(ISLAND_IDS.indexOf('systems-analysis')).toBe(ISLAND_IDS.indexOf('networks') + 1);

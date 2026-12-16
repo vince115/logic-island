@@ -89,7 +89,9 @@ export const PYTHON_LANGUAGES = ['Python'] as const satisfies readonly Language[
 // registers and publishes in one step, as OPS and DSY did. Every island of the design region is open.
 // DL-1 (2026-12-14): the deep-learning island joins with DL01–DL03 (ml-explorer, its network and loss-surface explorers,
 // ENG-DL1) between machine-learning and large-language-models (the AI region's order), docs/curriculum/DEEP_LEARNING_ISLAND.md.
-export const ISLAND_IDS = ['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'machine-learning', 'deep-learning', 'large-language-models', 'generative-ai', 'ai-engineering', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'cloud-infrastructure', 'devops-cicd', 'kubernetes-reliability'] as const;
+// AG-1 (2026-12-17): the ai-agents island (AI 代理島) joins with AG01 and AG02 (agent-explorer) between generative-ai and ai-engineering (the AI region's
+// order), docs/curriculum/AG0_AGENT_CAPABILITY.md. It was the last one without a lesson: every island of the plan is open.
+export const ISLAND_IDS = ['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'machine-learning', 'deep-learning', 'large-language-models', 'generative-ai', 'ai-agents', 'ai-engineering', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'cloud-infrastructure', 'devops-cicd', 'kubernetes-reliability'] as const;
 /**
  * CN-0 (2026-11-21): islands registered for authoring before their first lesson is written. Their prefix and lesson
  * capability are known (so their lessons can be written and validated), but they are not curriculum islands yet: no
@@ -142,9 +144,7 @@ export const ISLAND_IDS = ['foundations', 'structures', 'algorithms', 'programmi
 // decision: no IXD lesson is written before it is decided. IXD06 on have no row yet. IXD-1 moves the island to ISLAND_IDS with IXD01.
 // IXD-1a (2026-12-07): the interaction-design island joins ISLAND_IDS with IXD01–IXD03 (they hold under either option of
 // D1); nothing is prepared.
-// AG-1 (2026-12-16): the ai-agents island (AI 代理島) is prepared for authoring, written with the agent-explorer capability
-// (docs/curriculum/AG0_AGENT_CAPABILITY.md). AG01 and AG02 are written; they wait for LLM10, which comes before AG01.
-export const PREPARED_ISLAND_IDS = ['ai-agents'] as const;
+export const PREPARED_ISLAND_IDS = [] as const;
 export type IslandId = typeof ISLAND_IDS[number] | typeof PREPARED_ISLAND_IDS[number];
 /**
  * F = 基礎程式島, D = 資料結構島, A = 演算法島, then a two-digit position (F01..F20). Phase F.0: the number is two digits in

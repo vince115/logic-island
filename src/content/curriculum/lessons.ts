@@ -2,7 +2,7 @@ import type { AlgorithmId } from '@/lib/engine';
 import planning from '@/content/world/planning-data.json';
 import type { AnyLessonId } from '@/content/world/lesson-id';
 import type { WebDesignMode } from '@/lib/webcode/lesson';
-import { DATABASE_VISUALIZATIONS, LANGUAGES, LESSON_ACTIVITIES, LLM_ACTIVITIES, OPTIONAL_LANGUAGES, ISLAND_PREFIX, ISLAND_IDS, PYTHON_LANGUAGES, type ApcsRelevance, type Difficulty, type LessonActivity, type LessonCapability, type LessonId, type LessonMeta, type LessonStatus, type VisualizationType } from './schema';
+import { type AGENT_ACTIVITIES, DATABASE_VISUALIZATIONS, LANGUAGES, LESSON_ACTIVITIES, LLM_ACTIVITIES, OPTIONAL_LANGUAGES, ISLAND_PREFIX, ISLAND_IDS, PYTHON_LANGUAGES, type ApcsRelevance, type Difficulty, type LessonActivity, type LessonCapability, type LessonId, type LessonMeta, type LessonStatus, type VisualizationType } from './schema';
 import type { PythonEnvironmentId } from './python-environments';
 
 /*
@@ -569,7 +569,7 @@ export function dlFromBlueprint(lessonId: string, summary: string, minutes: numb
  * GEN-2 (batch 117): a generative-ai lesson on the ml-explorer capability's generative engines, from its blueprint
  * outline (docs/curriculum/GEN2_GENERATIVE_ENGINES.md). Lessons on the llm-explorer capability stay with llmFromBlueprint.
  */
-export const GEN_SHAPES: Readonly<Record<string, { activity: 'latent-space' | 'training-curves' | 'diffusion-steps' | 'multimodal-pipeline' | 'sequence-model' }>> = {
+export const GEN_SHAPES: Readonly<Record<string, { activity: 'latent-space' | 'training-curves' | 'diffusion-steps' | 'multimodal-pipeline' | 'sequence-model'; /** With Python examples and exercises, in the standard library (GEN16). */ python?: true }>> = {
   GEN03: { activity: 'latent-space' },
   GEN04: { activity: 'training-curves' },
   GEN05: { activity: 'diffusion-steps' },
@@ -586,6 +586,8 @@ export const GEN_SHAPES: Readonly<Record<string, { activity: 'latent-space' | 't
   GEN14: { activity: 'multimodal-pipeline' },
   // GEN-5b (batch 120b): the sequence-model activity.
   GEN15: { activity: 'sequence-model' },
+  // GEN-7 (batch 157): a picture as tokens, beside the programs that send one.
+  GEN16: { activity: 'multimodal-pipeline', python: true },
 };
 export function genFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = GEN_SHAPES[lessonId];
@@ -594,7 +596,24 @@ export function genFromBlueprint(lessonId: string, summary: string, minutes: num
   if (b.activity !== shape.activity) throw new Error(`${lessonId}: the blueprint's activity is ${b.activity}, not ${shape.activity}`);
   return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
     minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: 'none',
-    status: 'complete', version: '1.0.0', activity: shape.activity, capabilities: ['ml-explorer'], blueprintId: lessonId };
+    status: 'complete', version: '1.0.0', activity: shape.activity, capabilities: [...shape.python ? ['python-code' as const] : [], 'ml-explorer'], blueprintId: lessonId };
+}
+/**
+ * AG-1 (batch 157): a lesson of the ai-agents island from its blueprint outline, on the agent-explorer capability (docs/curriculum/AG0_AGENT_CAPABILITY.md §3).
+ * A lesson without a row waits for its engine, or stands on another capability.
+ */
+export const AG_SHAPES: Readonly<Record<string, { activity: typeof AGENT_ACTIVITIES[number]; python?: true }>> = {
+  AG01: { activity: 'agent-workflow' },
+  AG02: { activity: 'prompt-lab' },
+};
+export function agentFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
+  const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = AG_SHAPES[lessonId];
+  if (!b || b.islandId !== 'ai-agents') throw new Error(`${lessonId} is not an ai-agents lesson of the blueprint`);
+  if (!shape) throw new Error(`${lessonId}: no agent lesson shape yet`);
+  if (b.activity !== shape.activity) throw new Error(`${lessonId}: the blueprint's activity is ${b.activity}, not ${shape.activity}`);
+  return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
+    minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: 'none',
+    status: 'complete', version: '1.0.0', activity: shape.activity, capabilities: [...shape.python ? ['python-code' as const] : [], 'agent-explorer'], blueprintId: lessonId };
 }
 /**
  * CICD-0 (2026-11-23): a lesson of the devops-cicd island written from its blueprint outline (slug, title, objectives,
@@ -1732,6 +1751,13 @@ const generativeAi: Outline[] = [
   genFromBlueprint('GEN13', '影片為什麼不能一格一格各自生成：比較各格分開、只看前面幾格與整段一起生成，看閃爍、跳格與中途轉彎從哪裡來；認識時空潛在表示與 Diffusion Transformer，比較文字生成影片、圖像生成影片與影片編輯，估算長度與解析度讓注意力變貴多少，並學會檢查一段生成影片的時間一致性。', 50),
   genFromBlueprint('GEN14', '跟著一句話走過文字前處理、聲學模型與聲碼器，看梅爾頻譜為什麼比波形少得多；把數字、日期與多音字念對；用神經音訊編解碼器把聲音變成 token，算出位元率與語言模型要猜幾次；比較串流合成開口前要算多少與語調的取捨，並判斷語音複製何時需要本人同意。', 50),
   genFromBlueprint('GEN15', '用數次數的示意模型一次接一個音，看上下文長短如何決定長度與結構、又如何變成照抄範例；用條件、開頭與溫度改變下一個音的機率；比較音訊 token 自回歸與一次畫出整張頻譜的擴散，聽出長程結構與音質的常見問題，並在使用生成音樂之前確認授權與相似度。', 55),
+  genFromBlueprint('GEN16', '看一張圖怎麼切成小塊、變成圖像 token，再和你的問題一起交給語言模型；算出它用掉多少上下文，比較縮小圖片和切成幾段送出各換到什麼；用 Python 組出帶圖的請求，再用算式檢查從收據擷取的金額，找出計數與小字常見的錯誤。', 55),
+];
+
+/** AG-1 (batch 157, 2026-12-17): the ai-agents island's first lessons, on the agent-explorer capability (AG0_AGENT_CAPABILITY.md); they need no tool calling, which is LLM12's. */
+const aiAgents: Outline[] = [
+  agentFromBlueprint('AG01', '同樣五個借書的要求，讓固定流程和 Agent 各做一次，看誰決定下一步、哪裡卡住、哪裡做錯；認識模型、工具、記憶與環境，把應用分成四個自主等級，為停止和先問人訂規則，最後判斷一件事需不需要 Agent 並畫出架構圖。', 45),
+  agentFromBlueprint('AG02', '逐步檢查五份寫了步驟的回答，找出第一個錯在哪裡：編出來的數字、算錯，還是用錯規定；算出多問幾次取最多的答案能準多少、多花多少，什麼時候沒有用；把計算交給工具，再寫一份可以檢查的推理提示。', 45),
 ];
 
 /** OPS-1 (2026-12-09): the ai-engineering island's first lessons (OPS0_AI_ENGINEERING_CAPABILITY.md, AI_ENGINEERING_ISLAND.md), none of which needs the ML or DL islands: the overview on a network-protocol scene, the serving API and the model gateway in standard-library Python, containers on the terminal's simulated Docker. */
@@ -2031,7 +2057,7 @@ function idAt(islandId: (typeof ISLAND_IDS)[number], index: number, blueprintId?
 /** F, D and A are taught in the program languages: every lesson there declares program-code. */
 const program = (list: Omit<Outline, 'capabilities'>[]): Outline[] => list.map(o => ({ ...o, capabilities: ['program-code'] }));
 const outlines: Record<(typeof ISLAND_IDS)[number], Outline[]> = {
-  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'systems-analysis': systemsAnalysis, 'information-systems': informationSystems, 'ai-foundations': aiFoundations, 'machine-learning': machineLearning, 'deep-learning': deepLearning, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'ai-engineering': aiEngineering, 'ui-design': uiDesign, 'ux-research': uxResearch, 'interaction-design': interactionDesign, 'design-systems': designSystems, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'cloud-infrastructure': cloudInfrastructure, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
+  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'systems-analysis': systemsAnalysis, 'information-systems': informationSystems, 'ai-foundations': aiFoundations, 'machine-learning': machineLearning, 'deep-learning': deepLearning, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'ai-agents': aiAgents, 'ai-engineering': aiEngineering, 'ui-design': uiDesign, 'ux-research': uxResearch, 'interaction-design': interactionDesign, 'design-systems': designSystems, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'cloud-infrastructure': cloudInfrastructure, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
 
 /** Every lesson the blueprint outlines, written or not (validateCurriculum's recommended-lesson check). */
 export const outlinedLessonIds: readonly string[] = planning.plannedLessons.map(l => l.lessonId);
