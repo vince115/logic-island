@@ -1,0 +1,331 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ops09-compare: the same markup as before \`product\` 1`] = `
+"<fieldset class="loadingGate" role="none" disabled="" data-hydration-gate="">
+<div class="example" data-devops-explorer="pipeline">
+<h3>兩個模型，同一份題目</h3>
+<p class="muted">選兩個模型與一份評估題目。其中一個沒有用這份題目評估過時，不會有比較的結果；可以先替它評估。</p>
+<p class="illustrative">示意資料：分數、分鐘與版本都是課程設定的，哪些階段重跑由固定的規則算出，不是任何產品的紀錄。</p>
+<div>
+<div class="controls">
+<label for="_R_0_-a">挑戰者</label>
+<select id="_R_0_-a" class="select">
+<option value="m1">m1（正式環境）</option>
+<option value="m2">m2</option>
+<option value="m3">m3</option>
+<option value="m4">m4</option>
+<option value="m5" selected="">m5</option>
+</select>
+<label for="_R_0_-b">和誰比</label>
+<select id="_R_0_-b" class="select">
+<option value="m1" selected="">m1（正式環境）</option>
+<option value="m2">m2</option>
+<option value="m3">m3</option>
+<option value="m4">m4</option>
+<option value="m5">m5</option>
+</select>
+<label for="_R_0_-on-exam">評估題目</label>
+<select id="_R_0_-on-exam" class="select">
+<option value="e1" selected="">e1</option>
+<option value="e2">e2</option>
+</select>
+</div>
+<div tabindex="-1" aria-live="polite" class="note">
+<div class="tableWrap">
+<table class="table records">
+<caption>用 e1 比較 m5 和 m1（差距是百分點）</caption>
+<thead>
+<tr>
+<th scope="col">指標</th>
+<th scope="col">m5</th>
+<th scope="col">m1</th>
+<th scope="col">差距</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">準確率</th>
+<td>90.6%</td>
+<td>88.0%</td>
+<td>多 2.6</td>
+</tr>
+<tr>
+<th scope="row">緊急來訊的召回率</th>
+<td>94.6%</td>
+<td>94.0%</td>
+<td>多 0.6</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="vizControls">
+<button type="button">
+<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-ccw" aria-hidden="true">
+<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8">
+</path>
+<path d="M3 3v5h5">
+</path>
+</svg>恢復課程的紀錄</button>
+</div>
+</div>
+</div>
+</fieldset>"
+`;
+
+exports[`ops09-lineage: the same markup as before \`product\` 1`] = `
+"<fieldset class="loadingGate" role="none" disabled="" data-hydration-gate="">
+<div class="example" data-devops-explorer="pipeline">
+<h3>登錄的模型，從哪裡來</h3>
+<p class="muted">表格列出每個模型的每一筆評估；m5 用兩份題目評估過，所以有兩列。可以選一個模型看它的來源，或選一版資料、程式，看有哪些模型用過它。</p>
+<p class="illustrative">示意資料：分數、分鐘與版本都是課程設定的，哪些階段重跑由固定的規則算出，不是任何產品的紀錄。</p>
+<div>
+<div class="tableWrap">
+<table class="table records">
+<caption>登錄的模型與評估紀錄</caption>
+<thead>
+<tr>
+<th scope="col">模型</th>
+<th scope="col">訓練資料</th>
+<th scope="col">訓練程式</th>
+<th scope="col">評估題目</th>
+<th scope="col">準確率</th>
+<th scope="col">緊急來訊的召回率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">m1（正式環境）</th>
+<td>d1</td>
+<td>c1</td>
+<td>e1</td>
+<td>88.0%</td>
+<td>94.0%</td>
+</tr>
+<tr>
+<th scope="row">m2</th>
+<td>d1</td>
+<td>c2</td>
+<td>e1</td>
+<td>88.6%</td>
+<td>94.7%</td>
+</tr>
+<tr>
+<th scope="row">m3</th>
+<td>d2</td>
+<td>c1</td>
+<td>e1</td>
+<td>90.4%</td>
+<td>90.5%</td>
+</tr>
+<tr>
+<th scope="row">m4</th>
+<td>d2</td>
+<td>c2</td>
+<td>e1</td>
+<td>91.2%</td>
+<td>89.5%</td>
+</tr>
+<tr>
+<th scope="row">m5</th>
+<td>d3</td>
+<td>c2</td>
+<td>e1</td>
+<td>90.6%</td>
+<td>94.6%</td>
+</tr>
+<tr>
+<th scope="row">m5</th>
+<td>d3</td>
+<td>c2</td>
+<td>e2</td>
+<td>86.3%</td>
+<td>93.2%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="controls">
+<label for="_R_0_-model">看哪一個模型</label>
+<select id="_R_0_-model" class="select">
+<option value="m1">m1（正式環境）</option>
+<option value="m2">m2</option>
+<option value="m3">m3</option>
+<option value="m4">m4</option>
+<option value="m5" selected="">m5</option>
+</select>
+</div>
+<div class="note" aria-live="polite">
+<p>m5 來自第 5 次執行「修正資料」：訓練資料 d3、訓練程式 c2。評估過的題目：e1、e2。</p>
+</div>
+<div class="controls">
+<label for="_R_0_-bad">哪一版有問題</label>
+<select id="_R_0_-bad" class="select">
+<option value="data d1" selected="">訓練資料 d1</option>
+<option value="data d2">訓練資料 d2</option>
+<option value="data d3">訓練資料 d3</option>
+<option value="code c1">訓練程式 c1</option>
+<option value="code c2">訓練程式 c2</option>
+</select>
+</div>
+<div class="note" aria-live="polite">
+<p>訓練資料 d1 影響 2 個模型：m1、m2。正式環境的 m1 也在裡面。</p>
+</div>
+</div>
+</div>
+</fieldset>"
+`;
+
+exports[`ops09-runs: the same markup as before \`product\` 1`] = `
+"<fieldset class="loadingGate" role="none" disabled="" data-hydration-gate="">
+<div class="example" data-devops-explorer="pipeline">
+<h3>六次執行：哪些階段重跑了</h3>
+<p class="muted">選一次執行，看每個階段是真的執行，還是用之前的結果。也可以換一版資料、程式或題目，自己再執行一次。</p>
+<p class="illustrative">示意資料：分數、分鐘與版本都是課程設定的，哪些階段重跑由固定的規則算出，不是任何產品的紀錄。</p>
+<div>
+<div class="controls">
+<label for="_R_0_-run">看哪一次執行</label>
+<select id="_R_0_-run" class="select">
+<option value="0">第 1 次：第一版（d1、c1、e1）</option>
+<option value="1">第 2 次：改程式（d1、c2、e1）</option>
+<option value="2">第 3 次：換成新資料（d2、c1、e1）</option>
+<option value="3">第 4 次：新資料加新程式（d2、c2、e1）</option>
+<option value="4">第 5 次：修正資料（d3、c2、e1）</option>
+<option value="5" selected="">第 6 次：換新題目（d3、c2、e2）</option>
+</select>
+</div>
+<div aria-live="polite">
+<p class="facts">
+<strong>第 6 次「換新題目」重跑 2 個階段，共 11 分鐘</strong>。6 次加起來 387 分鐘。</p>
+</div>
+<ol class="stages" aria-label="第 6 次執行的階段">
+<li data-state="cached">
+<strong>1. 取資料</strong>
+<span>用之前的結果，0 分鐘</span>
+<small>同樣的輸入執行過</small>
+</li>
+<li data-state="cached">
+<strong>2. 驗證資料</strong>
+<span>用之前的結果，0 分鐘</span>
+<small>同樣的輸入執行過</small>
+</li>
+<li data-state="cached">
+<strong>3. 訓練</strong>
+<span>用之前的結果，0 分鐘</span>
+<small>同樣的輸入執行過</small>
+</li>
+<li data-state="ran">
+<strong>4. 評估</strong>
+<span>執行 10 分鐘</span>
+<small>評估題目換成 e2</small>
+</li>
+<li data-state="ran">
+<strong>5. 登錄</strong>
+<span>執行 1 分鐘</span>
+<small>評估題目換成 e2</small>
+</li>
+</ol>
+<h4 class="subhead">換一版輸入，再執行一次</h4>
+<div class="controls">
+<label for="_R_0_-data">訓練資料</label>
+<select id="_R_0_-data" class="select">
+<option value="d1">d1</option>
+<option value="d2">d2</option>
+<option value="d3" selected="">d3</option>
+</select>
+<label for="_R_0_-code">訓練程式</label>
+<select id="_R_0_-code" class="select">
+<option value="c1">c1</option>
+<option value="c2" selected="">c2</option>
+</select>
+<label for="_R_0_-exam">評估題目</label>
+<select id="_R_0_-exam" class="select">
+<option value="e1">e1</option>
+<option value="e2" selected="">e2</option>
+</select>
+</div>
+<div class="vizControls">
+<button type="button" class="primaryButton">
+<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-play" aria-hidden="true">
+<path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z">
+</path>
+</svg>執行</button>
+<button type="button">
+<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-ccw" aria-hidden="true">
+<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8">
+</path>
+<path d="M3 3v5h5">
+</path>
+</svg>恢復課程的紀錄</button>
+</div>
+<div aria-live="polite">
+</div>
+<div class="tableWrap">
+<table class="table records">
+<caption>每一次執行用的版本、分鐘與模型</caption>
+<thead>
+<tr>
+<th scope="col">執行</th>
+<th scope="col">訓練資料</th>
+<th scope="col">訓練程式</th>
+<th scope="col">評估題目</th>
+<th scope="col">分鐘</th>
+<th scope="col">模型</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">1 第一版</th>
+<td>d1</td>
+<td>c1</td>
+<td>e1</td>
+<td>78</td>
+<td>m1</td>
+</tr>
+<tr>
+<th scope="row">2 改程式</th>
+<td>d1</td>
+<td>c2</td>
+<td>e1</td>
+<td>71</td>
+<td>m2</td>
+</tr>
+<tr>
+<th scope="row">3 換成新資料</th>
+<td>d2</td>
+<td>c1</td>
+<td>e1</td>
+<td>78</td>
+<td>m3</td>
+</tr>
+<tr>
+<th scope="row">4 新資料加新程式</th>
+<td>d2</td>
+<td>c2</td>
+<td>e1</td>
+<td>71</td>
+<td>m4</td>
+</tr>
+<tr>
+<th scope="row">5 修正資料</th>
+<td>d3</td>
+<td>c2</td>
+<td>e1</td>
+<td>78</td>
+<td>m5</td>
+</tr>
+<tr data-current="">
+<th scope="row">6 換新題目</th>
+<td>d3</td>
+<td>c2</td>
+<td>e2</td>
+<td>11</td>
+<td>m5</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</fieldset>"
+`;
