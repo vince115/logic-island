@@ -10,7 +10,7 @@ import { doraMetrics, historyProblems, type DoraMetrics } from './history';
 import { rolloutProblems, simulateRollout, strategyIssues, strategyProblems, strategyText, type RolloutResult, type RolloutScenario, type Shadow, type Strategy } from './rollout';
 import { shadowIssues } from './shadow';
 import { parsePlan, parsePlanShadow, planAnswer, planFields, scenarioFor } from './rollout-check';
-import { DORA_METRICS, DORA_RANKED, devopsExplorers, ROLLOUT_METRICS, ROLLOUT_RANKED, type DevopsBlank, type DevopsExercise, type DevopsLessonContent, type DevopsQuery, type DoraMetric, type PlanConstraints, type RolloutPlanTask, type ScalingExplorer, type ScalingPlan, type ScalingPlanTask, type ScalingQuery } from './types';
+import { DORA_METRICS, DORA_RANKED, devopsExplorers, ROLLOUT_METRICS, ROLLOUT_RANKED, type DevopsBlank, type DevopsExercise, type DevopsLessonContent, type DevopsQuery, type DoraMetric, type PlanConstraints, type PipelineExplorer, type PipelineQuery, type PromotionTask, type RolloutPlanTask, type ScalingExplorer, type ScalingPlanTask, type ScalingQuery } from './types';
 
 /*
  * CICD-0 devops-explorer exercises (docs/curriculum/CICD0_DEVOPS_CAPABILITY.md §7). An exercise names a query on the
@@ -23,21 +23,24 @@ import { DORA_METRICS, DORA_RANKED, devopsExplorers, ROLLOUT_METRICS, ROLLOUT_RA
  * devopsContentProblems is what validateContent runs on `content.devops`.
  */
 
-/**
- * The checks of a stage that only the lessons that have it download (D8, scaling-check.ts). This file is in the exercise
- * box of every devops lesson, so it names what it needs of the stage and never imports it: schema.ts, the lesson's page
- * and the stage's own exercise box (scaling-exercise.tsx) pass it in. tests/devops-lazy.test.ts keeps them apart.
- */
-export interface StageChecks {
-  value(q: ScalingQuery, c: DevopsLessonContent): DevopsValue;
-  /** The fields of a plan, and a plan as the learner would type it. */
+/** What a stage with files of its own answers for: its queries, the exercise in which the learner sets something, its explorers. */
+export interface ChecksOf<Query, Task, Explorer> {
+  value(q: Query, c: DevopsLessonContent): DevopsValue;
+  /** The fields of the task, and its reference as the learner would type it. */
   keys: string[];
-  answer(plan: ScalingPlan): Record<string, string>;
-  check(task: ScalingPlanTask, c: DevopsLessonContent, answer: Record<string, string>): { ok: boolean; messages: string[] };
-  planProblems(task: ScalingPlanTask, c: DevopsLessonContent): string[];
-  explorerProblems(x: ScalingExplorer): string[];
+  answer(task: Task): Record<string, string>;
+  check(task: Task, c: DevopsLessonContent, answer: Record<string, string>): { ok: boolean; messages: string[] };
+  planProblems(task: Task, c: DevopsLessonContent): string[];
+  explorerProblems(x: Explorer, c: DevopsLessonContent): string[];
 }
-const need = (stage?: StageChecks): StageChecks => { if (!stage) throw new Error('a lesson with a scaling needs the scaling checks (scaling-check.ts)'); return stage; };
+/**
+ * The checks of the stages that only the lessons that have them download (D7, pipeline-check.ts; D8, scaling-check.ts). This
+ * file is in the exercise box of every devops lesson, so it names what it needs of a stage and never imports it: schema.ts, the
+ * lesson's page and the stage's own exercise box pass it in. tests/devops-lazy.test.ts keeps them apart.
+ */
+export interface StageChecks { scaling?: ChecksOf<ScalingQuery, ScalingPlanTask, ScalingExplorer>; pipeline?: ChecksOf<PipelineQuery, PromotionTask, PipelineExplorer> }
+const missing = (name: keyof StageChecks) => `a lesson with a ${name} needs the ${name} checks (${name}-check.ts)`;
+const need = <K extends keyof StageChecks>(stage: StageChecks | undefined, name: K): NonNullable<StageChecks[K]> => { const own = stage?.[name]; if (!own) throw new Error(missing(name)); return own; };
 
 /** P0: D2's scenarios and plans moved to rollout-check.ts, unchanged. */
 export { parsePlan, parsePlanShadow, PLAN_FIELDS, planAnswer, planFields, scenarioFor } from './rollout-check';
@@ -158,7 +161,8 @@ export function devopsQueryValue(q: DevopsQuery, c: DevopsLessonContent, stage?:
     case 'logs': case 'correlate': case 'retention': case 'log-format': return logsQueryValue(q, c);
     case 'trace': case 'sampling': case 'cardinality': return tracesQueryValue(q, c);
     case 'slo': case 'burn': return sloQueryValue(q, c);
-    case 'scaling': return need(stage).value(q, c);
+    case 'scaling': return need(stage, 'scaling').value(q, c);
+    case 'pipeline': return need(stage, 'pipeline').value(q, c);
   }
 }
 
@@ -172,7 +176,7 @@ export const formatDevopsValue = formatAnswer;
 
 export const blanksOf = (e: DevopsExercise): DevopsBlank[] => e.kind === 'table' ? e.blanks : e.kind === 'number' || e.kind === 'field' ? [e.blank] : [];
 /** The keys of a learner's answer: `value` (number, field), `choice` (an option's index), each blank's id, or the plan's fields. */
-export const answerKeys = (e: DevopsExercise, stage?: StageChecks): string[] => e.kind === 'scaling-plan' ? need(stage).keys : e.kind === 'table' ? e.blanks.map(b => b.id) : e.kind === 'choice' ? ['choice']
+export const answerKeys = (e: DevopsExercise, stage?: StageChecks): string[] => e.kind === 'scaling-plan' ? need(stage, 'scaling').keys : e.kind === 'promotion-rule' ? need(stage, 'pipeline').keys : e.kind === 'table' ? e.blanks.map(b => b.id) : e.kind === 'choice' ? ['choice']
   : e.kind === 'rollout-plan' ? Object.keys(planFields(e.plan)) : e.kind === 'alert-rule' ? Object.keys(ALERT_FIELDS)
   : e.kind === 'redact' ? Object.keys(REDACT_FIELD) : e.kind === 'sampling-plan' ? Object.keys(SAMPLING_FIELDS) : e.kind === 'burn-alert' ? Object.keys(BURN_FIELDS) : ['value'];
 
@@ -239,7 +243,8 @@ function checkPlan(task: RolloutPlanTask, c: DevopsLessonContent, answer: Record
 
 /** Checks a learner's answer against the values computed from the lesson's explorers. */
 export function checkDevopsAnswer(e: DevopsExercise, c: DevopsLessonContent, answer: Record<string, string>, stage?: StageChecks): { ok: boolean; messages: string[] } {
-  if (e.kind === 'scaling-plan') return need(stage).check(e.scaling, c, answer);
+  if (e.kind === 'scaling-plan') return need(stage, 'scaling').check(e.scaling, c, answer);
+  if (e.kind === 'promotion-rule') return need(stage, 'pipeline').check(e.promotion, c, answer);
   if (e.kind === 'rollout-plan') return checkPlan(e.plan, c, answer);
   if (e.kind === 'alert-rule') return checkAlertPlan(e.plan, c, answer);
   if (e.kind === 'redact') return checkRedact(e.redact, c, answer);
@@ -268,7 +273,8 @@ export function correctOption(e: DevopsExercise & { kind: 'choice' }, c: DevopsL
 }
 /** The reference answer as the learner would type it (computed; for a plan, its reference parameters). */
 export function referenceAnswer(e: DevopsExercise, c: DevopsLessonContent, stage?: StageChecks): Record<string, string> {
-  if (e.kind === 'scaling-plan') return need(stage).answer(e.scaling.reference);
+  if (e.kind === 'scaling-plan') return need(stage, 'scaling').answer(e.scaling);
+  if (e.kind === 'promotion-rule') return need(stage, 'pipeline').answer(e.promotion);
   if (e.kind === 'choice') return { choice: String(correctOption(e, c, stage)) };
   if (e.kind === 'rollout-plan') return { ...planAnswer(e.plan.reference), ...e.plan.shadow && { shadowPercent: String(e.plan.shadow.percent), shadowMinutes: String(e.plan.shadow.minutes) } };
   if (e.kind === 'alert-rule') return alertPlanAnswer(e.plan.reference);
@@ -287,11 +293,12 @@ export const planText = (st: Strategy) => strategyText(st);
  */
 export function devopsContentProblems(c: DevopsLessonContent, stage?: StageChecks): string[] {
   const problems: string[] = [];
-  if (c.scalings?.length && !stage) return ['a lesson with a scaling needs the scaling checks (scaling-check.ts)'];
+  const absent = ([['scaling', c.scalings], ['pipeline', c.pipelines]] as const).filter(([name, own]) => own?.length && !stage?.[name]);
+  if (absent.length) return absent.map(([name]) => missing(name));
   const ids = new Set<string>();
   const unique = (id: string) => { if (ids.has(id)) problems.push(`duplicate id ${id}`); ids.add(id); };
   const explorers = devopsExplorers(c);
-  if (!explorers.length) problems.push('a devops-explorer lesson needs at least one explorer (a history, a rollout, a dashboard, logs, traces, an SLO or a scaling)');
+  if (!explorers.length) problems.push('a devops-explorer lesson needs at least one explorer (a history, a rollout, a dashboard, logs, traces, an SLO, a scaling or a pipeline)');
   for (const x of explorers) {
     unique(x.id);
     if (!x.title?.trim() || !x.description?.trim()) problems.push(`explorer ${x.id} needs a title and a description`);
@@ -302,7 +309,8 @@ export function devopsContentProblems(c: DevopsLessonContent, stage?: StageCheck
   for (const l of c.logs ?? []) problems.push(...logsExplorerProblems(l).map(p => `logs ${l.id}: ${p}`));
   for (const t of c.traces ?? []) problems.push(...tracesExplorerProblems(t, c).map(p => `traces ${t.id}: ${p}`));
   for (const x of c.slos ?? []) problems.push(...sloProblems(x.slo).map(p => `slo ${x.id}: ${p}`));
-  for (const x of c.scalings ?? []) problems.push(...need(stage).explorerProblems(x));
+  for (const x of c.scalings ?? []) problems.push(...need(stage, 'scaling').explorerProblems(x, c));
+  for (const x of c.pipelines ?? []) problems.push(...need(stage, 'pipeline').explorerProblems(x, c));
   if (problems.length) return problems;
 
   for (const e of c.exercises) {
@@ -384,9 +392,9 @@ export function devopsContentProblems(c: DevopsLessonContent, stage?: StageCheck
         if (bad.length) { for (const b of bad) fail(b); sound = false; }
       } catch (err) { fail((err as Error).message); sound = false; }
     }
-    if (e.kind === 'scaling-plan') {
+    if (e.kind === 'scaling-plan' || e.kind === 'promotion-rule') {
       try {
-        const bad = need(stage).planProblems(e.scaling, c);
+        const bad = e.kind === 'scaling-plan' ? need(stage, 'scaling').planProblems(e.scaling, c) : need(stage, 'pipeline').planProblems(e.promotion, c);
         if (bad.length) { for (const b of bad) fail(b); sound = false; }
       } catch (err) { fail((err as Error).message); sound = false; }
     }

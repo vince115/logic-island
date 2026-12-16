@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { affectedModels, daysBelow, firstVersions, inputsOf, pipelineProblems, promotionIssues, runPipelines, simulatePipeline, triggerIssues, type Pipeline, type PipelineEvent, type PipelineTrigger } from '@/lib/devops/pipeline';
+import { affectedModels, daysBelow, evaluateModel, firstVersions, inputsOf, judgePromotion, modelInputs, pipelineProblems, promotionIssues, questionInputs, registryOf, runPipelines, simulatePipeline, triggerIssues, type Pipeline, type PipelineEvent, type PipelineTrigger, type PromotionRule } from '@/lib/devops/pipeline';
 
 /* OPS-ENGINES D7 (docs/curriculum/OPS5_ENGINES.md §5). Every number below was worked out by hand before the engine was written. */
 const ROWS: [string, number, number][] = [['v1', 900, 990], ['v2', 905, 990], ['v3', 930, 985], ['v4', 925, 960]];
@@ -112,6 +112,116 @@ describe('D7: thirty days', () => {
   });
   it('the same data gives the same result, and the data is left as it was', () => {
     const p = pipeline({ triggers: [every7] }), copy = structuredClone(p); expect(simulatePipeline(p)).toEqual(simulatePipeline(copy)); expect(p).toEqual(copy);
+  });
+});
+
+/*
+ * An approval is for the model that is to go live now. m1 (v1, 80.0%) goes live on day 0 and m2 (v2, 90.0%) on day 2, both
+ * approved; on day 3 the data is v1 again, so the run makes m1 again: everything up to the registration is there already.
+ */
+describe('D7: an approval is for one going live', () => {
+  const back = (over: Partial<Pipeline> = {}, ...more: PipelineEvent[]): Pipeline => { const p = withApproval();
+    return { ...p, results: p.results.map(r => ({ ...r, metrics: { accuracy: r.when.data === 'v1' ? 800 : 900, safety: 990 } })), triggers: [{ kind: 'schedule', everyDays: 1 }], days: 6,
+      events: [{ day: 1, kind: 'version', source: 'data', version: 'v2' }, { day: 2, kind: 'approve' }, { day: 3, kind: 'version', source: 'data', version: 'v1' }, ...more], ...over }; };
+  const run = (p: Pipeline) => { expect(pipelineProblems(p)).toEqual([]); return simulatePipeline(p); };
+  it('an old model that is worse does not come back with its old approval: it is compared, and refused', () => {
+    const r = run(back());
+    expect(r.runs.map(x => [x.day, x.versions.data, x.outcome])).toEqual([[0, 'v1', 'done'], [1, 'v2', 'done'], [3, 'v1', 'failed']]);
+    expect(r.runs[2]).toMatchObject({ stoppedAt: 'approve', minutes: 0, verdict: { pass: false, champion: 900, challenger: 800 } }); expect(states(r.runs[2])).toBe('cached cached cached cached cached failed skipped');
+    expect(r.promotions).toEqual([{ day: 2, from: 'm1', to: 'm2', before: 800, after: 900 }]); expect(r.days.at(-1)).toMatchObject({ live: 'm2', metrics: { accuracy: 900 } });
+  });
+  it('without a rule a person decides every time: it waits, and goes out when somebody approves it again', () => {
+    const waits = run(back({ promotion: undefined }));
+    expect(waits.runs[2]).toMatchObject({ outcome: 'waiting', stoppedAt: 'approve', minutes: 0 }); expect(waits.days.at(-1)!.live).toBe('m2');
+    const again = run(back({ promotion: undefined }, { day: 5, kind: 'approve' })); expect(again.runs[2]).toMatchObject({ outcome: 'done', minutes: 3 });
+    expect(again.promotions.map(x => [x.day, x.from, x.to])).toEqual([[2, 'm1', 'm2'], [5, 'm2', 'm1']]);
+    const no = run(back({ promotion: undefined }, { day: 5, kind: 'reject' })); expect(no.runs[2].outcome).toBe('failed'); expect(no.days.at(-1)!.live).toBe('m2');
+  });
+  it('an old model that has become the better one wins the comparison, and waits for a new approval', () => {
+    // On day 3 the world changes: m2 (v2, from day 1) falls to 75.0%, and the v1 that comes that day has learned from it.
+    const change: PipelineEvent = { day: 3, kind: 'drift', source: 'data', metric: 'accuracy', drop: 150 }, r = run(back({}, change));
+    expect(r.runs[2]).toMatchObject({ outcome: 'waiting', stoppedAt: 'approve', verdict: { pass: true, champion: 750, challenger: 800, floors: [] } }); expect(r.days.at(-1)!.live).toBe('m2');
+    expect(run(back({}, change, { day: 5, kind: 'approve' })).promotions[1]).toEqual({ day: 5, from: 'm2', to: 'm1', before: 750, after: 800 });
+  });
+  it('the automatic rule at an approve stage compares every time as well', () => {
+    const p = back(), r = run({ ...p, promotion: { ...p.promotion!, mode: 'auto' } });
+    expect(r.runs[2]).toMatchObject({ outcome: 'failed', stoppedAt: 'approve', verdict: { pass: false, champion: 900, challenger: 800 } }); expect(r.promotions.map(x => x.to)).toEqual(['m2']);
+  });
+  it('for the model in production there is nothing to approve', () => {
+    const p = back({ promotion: undefined }), r = run({ ...p, events: [{ day: 1, kind: 'version', source: 'exam', version: 'e2' }] });
+    expect(states(r.runs[1])).toBe('cached cached cached ran ran cached cached'); expect(r.runs[1].outcome).toBe('done');
+  });
+});
+
+/*
+ * Two sets of questions. A model is what it was trained from; new questions only add an evaluation to it, and two models are
+ * compared on the same ones. On e2 everybody has less: m1 83.8 instead of 88.0, d3 with c2 86.3 instead of 90.6.
+ */
+describe('D7: models are compared on the same questions', () => {
+  const SCORES: [string, string, number, number, number, number][] = [['d1', 'c1', 880, 940, 838, 925], ['d1', 'c2', 886, 935, 845, 920], ['d2', 'c1', 904, 905, 860, 880], ['d2', 'c2', 912, 895, 866, 870], ['d3', 'c1', 899, 944, 856, 930], ['d3', 'c2', 906, 946, 863, 932]];
+  const rule: PromotionRule = { metric: 'accuracy', by: 10, floors: { urgent: 930 }, mode: 'auto' }, newer = (day: number, ...to: [string, string][]) => to.map(([source, version]): PipelineEvent => ({ day, kind: 'version', source, version }));
+  const library = (over: Partial<Pipeline> = {}): Pipeline => { const p = pipeline(); return { ...p,
+    sources: p.sources.map(s => s.id === 'data' ? { ...s, versions: ['d1', 'd2', 'd3'] } : s), metrics: [{ id: 'accuracy', label: '正確率' }, { id: 'urgent', label: '緊急問題的召回率' }],
+    results: SCORES.flatMap(([data, code, a1, u1, a2, u2]) => [{ when: { data, code, exam: 'e1' }, metrics: { accuracy: a1, urgent: u1 } }, { when: { data, code, exam: 'e2' }, metrics: { accuracy: a2, urgent: u2 } }]),
+    triggers: [{ kind: 'schedule', everyDays: 1 }], promotion: rule, events: [], days: 3, ...over }; };
+  const asked = (over: Partial<Pipeline> = {}) => { const a = withApproval().stages; return library({ stages: a, promotion: { ...rule, mode: 'approval' }, ...over }); };
+  const run = (p: Pipeline) => { expect(pipelineProblems(p)).toEqual([]); return simulatePipeline(p); };
+
+  it('what a model is made from, and what it is asked', () => {
+    expect(modelInputs(library())).toEqual(['data', 'code']); expect(questionInputs(library())).toEqual(['exam']);
+    // An input of the training that the evaluation uses as well is part of the model.
+    const p = stage(library(), 'evaluate', { uses: ['exam', 'code'] }); expect(modelInputs(p)).toEqual(['data', 'code']); expect(questionInputs(p)).toEqual(['exam']);
+  });
+  it('new questions for the model in production: the same model, which does not lose against itself', () => {
+    for (const p of [library({ events: newer(1, ['exam', 'e2']) }), asked({ events: newer(1, ['exam', 'e2']) })]) {
+      const r = run(p); expect(r.models.map(m => m.id)).toEqual(['m1']);
+      expect(r.runs[1]).toMatchObject({ outcome: 'done', minutes: 11 }); expect(r.runs[1].verdict).toBeUndefined(); expect(r.runs[1].again).toBeUndefined();
+      expect(states(r.runs[1])).toBe(`cached cached cached ran ran${' cached'.repeat(p.stages.length - 5)}`); expect(r.promotions).toEqual([]);
+    }
+  });
+  it('a challenger on those questions afterwards: 86.3 against 83.8, not against the old 88.0', () => {
+    const r = run(library({ events: [...newer(1, ['exam', 'e2']), ...newer(2, ['data', 'd3'], ['code', 'c2'])] }));
+    expect(r.runs[2].verdict).toEqual({ pass: true, challenger: 863, champion: 838, floors: [] }); expect(r.promotions).toEqual([{ day: 2, from: 'm1', to: 'm2', before: 838, after: 863 }]);
+    // m1 was evaluated on them the day before, so there is nothing to make up for.
+    expect(r.runs[2].again).toBeUndefined(); expect(r.runs[2].minutes).toBe(81);
+    // Production is measured by the questions of the last comparison.
+    expect(r.days.map(d => [d.live, d.metrics.accuracy])).toEqual([['m1', 880], ['m1', 838], ['m2', 863]]);
+  });
+  it('a challenger that comes with the new questions: the model in production is evaluated again first, and that takes its time', () => {
+    const r = run(library({ events: newer(1, ['data', 'd3'], ['code', 'c2'], ['exam', 'e2']) })), [, won] = r.runs;
+    expect(won.again).toEqual({ model: 'm1', on: { exam: 'e2' }, minutes: 10 }); expect(won.verdict).toEqual({ pass: true, challenger: 863, champion: 838, floors: [] });
+    // 5 + 2 + 60 + 10 + 1 for the challenger, 10 for m1, 3 for the deployment, which waits for the comparison.
+    expect(won).toMatchObject({ minutes: 91, finish: 91, outcome: 'done' }); expect(won.stages[5]).toMatchObject({ start: 88, finish: 91 }); expect(r.totals.minutes).toBe(81 + 91);
+  });
+  it('once is enough: the next challenger finds that evaluation there', () => {
+    const r = run(library({ promotion: { ...rule, by: 30 }, events: [...newer(1, ['data', 'd3'], ['code', 'c2'], ['exam', 'e2']), ...newer(2, ['data', 'd2'])] }));
+    expect(r.runs[1]).toMatchObject({ outcome: 'failed', stoppedAt: 'deploy', minutes: 88, finish: 88, again: { model: 'm1' } });
+    expect(r.runs[2].verdict).toEqual({ pass: false, challenger: 866, champion: 838, floors: ['urgent'] }); expect(r.runs[2].again).toBeUndefined(); expect(r.runs[2].minutes).toBe(78);
+  });
+  it('with an approval: the extra minutes stay when somebody has approved', () => {
+    const r = run(asked({ events: [...newer(1, ['data', 'd3'], ['code', 'c2'], ['exam', 'e2']), { day: 2, kind: 'approve' }] }));
+    expect(r.runs[1]).toMatchObject({ outcome: 'done', minutes: 91, finish: 91, again: { model: 'm1', minutes: 10 } }); expect(r.promotions).toEqual([{ day: 2, from: 'm1', to: 'm2', before: 838, after: 863 }]);
+    expect(run(asked({ events: newer(1, ['data', 'd3'], ['code', 'c2'], ['exam', 'e2']) })).runs[1]).toMatchObject({ outcome: 'waiting', minutes: 88 });
+  });
+
+  const steps: Record<string, string>[] = [{}, { code: 'c2' }, { data: 'd2', code: 'c1' }, { code: 'c2' }, { data: 'd3' }, { exam: 'e2' }];
+  const shelf = noDeploy({ ...library(), stages: noDeploy().stages, triggers: undefined, promotion: undefined }), registered = () => registryOf(shelf, steps);
+  it('the registry: five models from six runs, the last of them evaluated twice', () => {
+    const r = registered(); expect(r.runs).toEqual(runPipelines(shelf, steps)); expect(r.runs.map(x => x.minutes)).toEqual([78, 71, 78, 71, 78, 11]);
+    expect(r.models.map(m => `${m.id} ${m.versions.data} ${m.versions.code}`)).toEqual(['m1 d1 c1', 'm2 d1 c2', 'm3 d2 c1', 'm4 d2 c2', 'm5 d3 c2']);
+    expect(r.evaluations).toEqual([...['m1', 'm2', 'm3', 'm4', 'm5'].map(model => ({ model, on: { exam: 'e1' } })), { model: 'm5', on: { exam: 'e2' } }]);
+  });
+  it('without an evaluation on the same questions: they cannot be compared, with no old result and no promotion', () => {
+    const r = registered(), m = (id: string) => r.models.find(x => x.id === id)!, judge = (e: string, by = 0, a = 'm5', b?: string) => judgePromotion(shelf, { metric: 'accuracy', by, mode: 'auto' }, m(a), b === undefined ? undefined : m(b), { exam: e }, r.evaluations);
+    expect(judge('e2', 0, 'm5', 'm1')).toEqual({ pass: false, missing: ['m1'] }); expect(judge('e2', 0, 'm1', 'm5')).toEqual({ pass: false, missing: ['m1'] }); expect(judge('e2', 0, 'm1', 'm2')).toEqual({ pass: false, missing: ['m1', 'm2'] });
+    expect(judge('e2', 0, 'm1')).toEqual({ pass: false, missing: ['m1'] });
+    expect(judge('e1', 10, 'm5', 'm1')).toEqual({ pass: true, challenger: 906, champion: 880, floors: [] }); expect(judge('e1', 10, 'm2', 'm1')).toMatchObject({ pass: false, challenger: 886 }); expect(judge('e2')).toEqual({ pass: true, challenger: 863, floors: [] });
+  });
+  it('evaluating the other one as well makes them comparable: ten more minutes, once', () => {
+    const r = registered(), more = evaluateModel(shelf, r, 'm1', { exam: 'e2' });
+    expect(more.minutes).toBe(10); expect(more.evaluations).toEqual([...r.evaluations, { model: 'm1', on: { exam: 'e2' } }]); expect(r.evaluations).toHaveLength(6);
+    expect(judgePromotion(shelf, rule, r.models[4], r.models[0], { exam: 'e2' }, more.evaluations)).toEqual({ pass: true, challenger: 863, champion: 838, floors: [] });
+    expect(evaluateModel(shelf, more, 'm1', { exam: 'e2' })).toEqual({ minutes: 0, evaluations: more.evaluations });
   });
 });
 
