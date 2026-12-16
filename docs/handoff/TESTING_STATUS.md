@@ -10,6 +10,34 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 
 第一份暫存副本直接呼叫 pnpm 時，pnpm 12 的依賴驗證自動嘗試 install，因 snapshot store／網路限制失敗，甚至暫存 node_modules 被重整；**那不是 lint／unit 的產品測試結果**。後續建立第二份完整副本，直接呼叫 node CLI，避免自動 install。原專案的依賴與 lockfile 不變。未下載新工具或安裝 JDK；本輪不將 wrapper 網路失敗冒充應用錯誤。
 
+## 地圖上的標示不再蓋住選單與清單（2026-12-16，`fix/scene-overlay-layering`，從 main `0bea53ae` 開始，+0）
+
+規範與根因在 [UI_LAYERS](UI_LAYERS.md)。這裡只記測試怎麼跑、跑出什麼。
+
+- **現象**：首頁 `/?island=foundations` 展開科目選單時，地點標示「碼頭」畫在選單上面（Staging 與正式站都重現）。手機上「互動實驗島」的名牌是按鈕，也在底部選單上面，會攔走選單的點擊。
+- **修正**：`.canvasWrap`（`islands.module.css`、`world.module.css`）加 `isolation: isolate`，移除只有區域地圖打開的 `ownLayer` 選項。沒有改任何 `z-index`。
+- **`e2e/scene-layers.spec.ts`**（不讀 `z-index`）：先用幾何找出標示與面板重疊的地方，再用 `document.elementFromPoint` 問瀏覽器三次：地圖不接收指標時那一點是不是面板的；地圖裡的東西全部接收指標時誰畫在上面；照頁面原樣時點擊落在誰身上。最後真的按下去（手機用 tap）。
+  - 首頁六種尺寸（1440×900、1280×800、1024×768、390×844、375×812、320×568）：選單展開、縮放與旋轉鏡頭、關閉選單後標示回到最上層且不擋 3D 場景、「返回全景」、改選其他島。桌機另外要求鏡頭轉動時有標示經過右側島嶼清單底下。
+  - 首頁五座島各聚焦一次；`/islands`、`/islands/candidate`、`/islands/hex`、`/islands/hex/scale/37`、`/islands/legacy`。
+  - `/world`、`/world/cs`、`/world/cs?island=foundations`、`/world/sys?island=devops-cicd`、`/world/ai?island=ai-agents`（建置要有 `LOGIC_ISLAND_REGIONAL_WORLD=1`）；`/p9`、`/p9/cs`、`/p9/cs?island=foundations`、`/p9/design`（`LOGIC_ISLAND_P9_PROTOTYPE=1`）。沒有對應旗標時這些項目略過。
+- **這份測試抓得到原本的問題**：對未修正的正式站（`0bea53ae`）跑，首頁六種尺寸與「每一座島」共 7 項全部失敗（例：`Anchor_Entry 畫在 menu 上面`；1024 px 另有 `Anchor_Workshop`；手機另有「聚焦互動實驗島」），`/islands` 系列通過（那些頁面沒有浮在地圖上的面板）。
+- **`tests/scene-layers.test.ts`**（在 `gates` 的 unit 裡）：有 `.canvasWrap` 規則的樣式表只有那兩份，而且都有 `isolation: isolate`；每個 `<Canvas>` 都在 `styles.canvasWrap` 裡（P9 的共用畫布除外，它被送進頁面的 `.canvasWrap`）；`zIndexRange` 上限不超過 16。
+- **結果**（隔離副本，候選版的 Production build，`next start`；瀏覽器是 Playwright 內建的，手機是模擬）：
+
+  | 建置 | 瀏覽器 | `scene-layers` |
+  |---|---|---|
+  | 無旗標 | Chromium 桌機 | 9 通過／3 略過 |
+  | 無旗標 | Chromium 手機（iPhone 13 模擬）、WebKit 桌機、WebKit 手機（模擬，不是 iPhone 實機） | 27 通過／9 略過 |
+  | 無旗標 | Firefox 桌機 | 9 通過／3 略過 |
+  | `TRIALS=1 REGIONAL_WORLD=1` | Chromium 桌機、手機 | 28 通過／14 略過 |
+  | `REGIONAL_WORLD=1 P9_PROTOTYPE=1 P9_SHARED_CANVAS=1` | Chromium 桌機、手機 | 28 通過／14 略過 |
+
+  無旗標的三列是在加入區域地圖與 P9 的項目之前跑的（每個設定 12 項）；後兩列是完整的檔案（每個設定 21 項），首頁與 `/islands` 的項目在那兩種建置上又各跑了一次。WebKit 與 Firefox 沒有跑區域地圖與 P9 的項目。
+  略過的是另一個設定的尺寸，或沒有對應旗標的頁面。0 項失敗。TypeScript 通過；ESLint 0 錯誤（12 個既有警告）；三種建置都成功。帶旗標的既有測試（`regional-world`、`world-topology`、`p9-*`）與該 commit 的 Mac GPU 紀錄寫在 PR 說明；完整 Vitest 由 PR 的 `gates` 跑，完整 E2E 由 Coordinator 啟動。
+- **對照圖**：`docs/handoff/evidence/ui-layers/`（五張，合計 346 KB）。修正前後用同一段指令稿、同一個 viewport 與同一組鏡頭操作，三個地點標示的畫面座標逐點相同。
+- **寫測試時**：drei 的 `z-index` 要等畫了下一格才寫上去（`frameloop="demand"`，標示出現後約 0.5–3 秒）。在那之前標示都是 `auto`，重疊的結果不代表什麼；`mapReady()` 會等到每個標示都有值。不要用 `networkidle` 當作畫好了。
+- **沒有驗證**：真機；深色模式沒有另外跑（層級與樣式是同一份）；被面板蓋住的名牌在鍵盤焦點下看不到焦點框（UI_LAYERS 規則 6，這次沒有處理）。
+
 ## 課綱頁的課程清單預設收合（2026-12-16，`feat/curriculum-accordion`）
 
 - **做法**：`/curriculum` 每座已開放的島的課程清單放進原生的 `<details>`，預設收合；島名（`h2`）、堂數、分級與學習進度在 `<summary>` 裡，收合時仍看得到。沒有 JavaScript 也能展開。規劃中的島維持原本的大綱。既有的 id（`#island-<id>`、`#island-<id>-<級別>`、`#region-<id>`）都沒有改。
