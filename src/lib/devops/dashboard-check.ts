@@ -1,4 +1,4 @@
-import { conditionIssues, ruleValueNumber, STATE_LABEL, type AlertCondition, type AlertResult, type AlertRun } from './alerts';
+import { calmFiring, conditionIssues, ringsWhenCalm, ruleValueNumber, STATE_LABEL, type AlertCondition, type AlertResult, type AlertRun } from './alerts';
 import type { DevopsValue } from './check';
 import { dashboardProblems, evaluateOn, seriesOf, type Dashboard } from './dashboard';
 import { incidentTimes, INCIDENT_METRICS, severityOf } from './incident';
@@ -160,7 +160,8 @@ export function checkAlertPlan(task: AlertPlanTask, c: DevopsLessonContent, answ
   const d = dashboardById(c, task.dashboard);
   const issues = conditionIssues(rule, d.series, d.minutes).map(i => i.zh);
   if (issues.length) return { ok: false, messages: issues };
-  const v = alertViolations(task.constraints, evaluateOn(d, rule));
+  const r = evaluateOn(d, rule), v = alertViolations(task.constraints, r), quiet = calmFiring(r.states, d.incidents ?? []);
+  if (ringsWhenCalm(quiet)) v.push(`沒有事故的 ${quiet.calm} 分鐘裡，有 ${quiet.firing} 分鐘都在觸發，超過四分之一。平常就在響的告警，收到的人會習慣忽略它，真的出事時反而沒有人看。`);
   return { ok: !v.length, messages: v };
 }
 /** What the validator checks in an alert-rule task (beyond the reference passing and the mistakes failing). */

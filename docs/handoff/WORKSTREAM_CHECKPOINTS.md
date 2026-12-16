@@ -378,7 +378,19 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 其他工作線要注意：
   - 有網頁預覽的課程頁有 `frame-src data:`。**瀏覽器不會在站內換頁時收回 `<meta>` 的規則**：開過網頁課之後，同一個分頁的其他頁面也不能用 `<iframe src>` 載入 `data:` 以外的網址，直到重新載入。現有的框架都用 `srcdoc`，不受影響；要新增有網址的框架時先提出。
   - 不要把預覽寫成「不能連線」或「完全隔離」。可以寫「讀不到本站的資料」。
-  - 網站開始儲存、分享或顯示別人寫的程式之前，先重新評估 WebRTC（KNOWN_ISSUES 的〈P1-44 的 WebRTC 評估〉）。
+  - 網站開始儲存、分享或顯示別人寫的程式之前，先重新評估對外連線（KNOWN_ISSUES 的〈P1-44 的 WebRTC 評估〉與〈P1-44 的預先連線〉）。
+
+### WEBRTC-ISOLATION：預覽頁不能再用 WebRTC
+
+- 負責 Session：課程主 Session（e6aa096c），UX 線；由 coordinator 合併。使用者 2026-12-16 指示另開安全分支。
+- 分支與 worktree：`security/webrtc-isolation`，接在 `ci/isolation-browsers`（#317）之後，worktree `dsy`。課數 **＋0**。課程只改一處：WEB08 加一則說明（程式加進頁面的 `<script>` 不會執行），版本 1.0.1。
+- 共用檔案：`src/lib/webcode/lesson.ts`（CSP 改成雜湊清單）、`harness.ts`（主控台說明哪些程式沒有執行）、新檔 `script-policy.ts`。測試：`tests/support/webcode-isolation.ts`、`webcode-frame-page.ts`、新檔 `webcode-plain.ts` 與 `tests/webcode-script-policy.test.ts`。
+- 其他工作線要注意：
+  - **預覽文件組好之後不能再加 `<script>` 或改裡面的程式**：雜湊對不上就不會執行。要加的東西放進 `webDocument`，由它最後計算清單。
+  - 測試要在預覽頁裡多放一段程式時，放在 CSP 的 `<meta>` 之前。
+  - 比對整份文件的文字時，用 `tests/support/webcode-plain.ts` 的 `plainDocument`。
+  - 新課不要用程式建立 `<script>`，也不要分段拼出 `onclick` 這類屬性。
+  - 仍然不能寫成「不能連線」或「完全隔離」：預先連線沒有擋住（KNOWN_ISSUES〈P1-44 的預先連線〉）。
 
 ### FE-NARROW：窄螢幕、大字時不再比畫面寬的 14 堂課
 
@@ -476,6 +488,31 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 兩課共用：`promotion-form.tsx` 與 `pipeline-check.ts` 的晉升規則，OPS12 直接用。
 - D7 的第二項修正（獨立的 commit）：核准不再沿用；以前核准過的模型要再上線，得重新比較、重新核准。已上線的課沒有用到核准階段，OPS09 也沒有；OPS12 會用到。
 - 下一步：OPS10（只用 `python-code`）、TERMINAL-PREFETCH。
+
+### ALERT-ALWAYS-ON：告警規則練習不再接受一直在觸發的規則（2026-12-16，+0）
+
+- 負責 Session：SA 線；由 coordinator 合併。排在 OPS12 之後、OPS13 之前；OPS13 以它為底。
+- 分支與 worktree：`fix/alert-always-on`，worktree `part-failure`，從 main `597c1074` 開始。
+- 共用檔案：`alerts.ts`（新增 `calmFiring`、`ringsWhenCalm`，原本的函式不變）、`dashboard-check.ts`（`checkAlertPlan`）、`devops-exercise.tsx`（一句說明）、CICD11 的一段說明。
+- 之後新增「寫一條告警規則」的題目，不論用哪一種資料，檢查都要包含 `ringsWhenCalm`；`tests/alert-always-on.test.ts` 會把它列進去。
+- 下一步：OPS13。
+
+### PIPE-EXIT：推送映像失敗時，課程的 workflow 會停下來（2026-12-16，465 堂，+0）
+
+- 負責 Session：SA 線；由 coordinator 合併。排在 OPS12 之前。
+- 分支與 worktree：`fix/pipe-exit`，worktree `part-failure`，從 main `b84be2cd` 開始。
+- 只動 CICD09、CICD13、CICD15 的課文（workflow 的一行與重新產生的指令紀錄）和新的 `tests/workflow-pipes.test.ts`。引擎、練習的檢查條件、元件都沒有動。
+- 之後的課程在 workflow 裡寫管線時，這個測試會失敗：先改成寫進檔案再顯示；確定無害的，才加進測試的清單並寫出理由。
+- 下一步：OPS12。
+
+### OPS-9：OPS12 持續訓練與再訓練（批次 148，＋1）
+
+- 負責 Session：SA 線；由 coordinator 合併。課數 **＋1**：AI 工程與 MLOps 島 12／20；全站課數以同步時的 main 為準。
+- 分支與 worktree：`ops/12-retraining`，worktree `press-kept`，從 main `b84be2cd` 開始。
+- 共用檔案：`lessons.ts`、`units.ts`、`index.ts`、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照；`schema.ts`（`python-code` 可以配 `devops-explorer`）與 `lesson-page.tsx`（程式課顯示 DevOps 探索器與「探索練習」）；`src/lib/devops/types.ts`、`check.ts`、`pipeline-check.ts`，以及 `devops-exercise.tsx`、`devops-lazy.tsx`、`devops-lesson.tsx`。
+- 新檔案：`retrain-check.ts`、`retraining-timeline.tsx`、`retrain-form.tsx`、`retrain-exercise.tsx`；瀏覽器測試 `e2e/retraining.spec.ts`。`pipeline.ts` 改了兩件事：兩句給學生看的訊息（「執行」改成「訓練」、「列」改成「筆」），以及第 0 天就在線上的模型一律算已核准。
+- 之後要在程式課放 DevOps 探索器的課，直接用同一個做法，不用再改 `lesson-page.tsx`。
+- 下一步：OPS13（D3＋D4＋D5 與兩個小擴充，規格在 OPS5_ENGINES §7a）。
 
 ### OPS-8：OPS11 AI 系統的 CI／CD（批次 147，464 → 465）
 

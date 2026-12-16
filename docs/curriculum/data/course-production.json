@@ -1924,6 +1924,16 @@
       "commit": "c50b6cc9",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 OPS-8 一節。",
       "notes": "OPS-8：OPS11 AI 系統的 CI／CD（pipeline-diagram，75 分，中級：提示改了而 CI 沒有反應；單元測試、提示回歸測試與評估，便宜的先做；評估沒有達標就不建映像、不部署；pull request 只檢查、main 才部署；外部的 pull request 拿不到金鑰；管線蓋掉結束碼；掃描、摘要與固定模型版本；4 個終端機範例、3 個 workflow 練習、1 個管線探索器與 1 個表格練習，8 題），新單元「檢查與交付」。終端機沒有新引擎；管線探索器多了 product 與「停在哪個階段」的問題。"
+    },
+    {
+      "id": 148,
+      "date": "2026-12-16",
+      "lessons": [
+        "OPS12"
+      ],
+      "commit": "7e84fe4e",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 OPS-9 一節。",
+      "notes": "OPS-9：OPS12 持續訓練與再訓練（pipeline-diagram，70 分，高級：模型停在訓練完的那一天；排程、資料量與效能下降三種觸發條件各漏掉什麼；同一個計畫換一個學期還有沒有用；冠軍與挑戰者、由人核准；標籤晚到；再訓練時混進答案；2 個再訓練時間軸、3 個 Python 範例、1 個程式練習、2 個探索練習，8 題），新單元「持續訓練」。管線引擎多了逐日的再訓練模擬；第一堂同時有 Python 與探索器的課。"
     }
   ]
 }

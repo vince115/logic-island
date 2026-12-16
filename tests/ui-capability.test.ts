@@ -184,14 +184,14 @@ describe('the pairing: web-code with case-analysis (owner decision 1, UI0 §6.2a
     expect(pairing('DB01', { capabilities: ['llm-explorer', 'case-analysis'], queryLanguage: undefined, activity: 'case-analysis' }))
       .toEqual(['DB01: an llm-explorer lesson names one of token-explorer, sampling-explorer, embedding-space, prompt-lab as its activity', `DB01: ${combined}`]);
     expect(pairing('DB01', { capabilities: ['devops-explorer', 'case-analysis'], queryLanguage: undefined, activity: 'case-analysis' })).toEqual([
-      'DB01: devops-explorer is combined with terminal and visualization only', 'DB01: a devops-explorer lesson without the terminal names deployment-simulator or monitoring-dashboard or pipeline-diagram as its activity', `DB01: ${combined}`]);
+      'DB01: devops-explorer is combined with terminal and visualization and python-code only', 'DB01: a devops-explorer lesson without the terminal names deployment-simulator or monitoring-dashboard or pipeline-diagram as its activity', `DB01: ${combined}`]);
     expect(pairing('F01', { capabilities: ['program-code', 'case-analysis'] })).toEqual([]);
     expect(pairing('F01', { capabilities: ['program-code', 'sql'], queryLanguage: 'SQL' })).toContain(`F01: ${alone}`);
     expect(pairing('F01', { capabilities: ['program-code', 'web-code'] })).toContain(`F01: ${alone}`);
     // A program lesson with both a page and cases is still no pair: web-code is not program-code's companion.
     expect(pairing('F01', { capabilities: ['program-code', 'case-analysis', 'web-code'] })).toContain(`F01: ${alone}`);
     expect(pairing('A14', { capabilities: ['python-code', 'case-analysis'], supportedLanguages: ['Python'] }))
-      .toEqual(expect.arrayContaining(['A14: python-code stands alone (llm-explorer or ml-explorer is its only companion)', `A14: ${combined}`]));
+      .toEqual(expect.arrayContaining(['A14: python-code stands alone (llm-explorer or ml-explorer or devops-explorer is its only companion)', `A14: ${combined}`]));
   });
   it('validates a paired lesson built with uiFromBlueprint (a W18 panel with W15 and W16 checks, and case exercises); it passes the publish gate and the curriculum accepts it on the open island', () => {
     const meta = uiMeta('UI01', true), content = pairedLesson();
