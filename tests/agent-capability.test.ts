@@ -23,7 +23,7 @@ describe('the content of an agent-explorer lesson', () => {
     expect(validateContent(lessons.find(l => l.lessonId === 'CN01')!, { ...curriculum.contents.CN01!, agents }, curriculum.visualizations)).toContain('CN01: has agent-explorer content without the agent-explorer capability');
   });
   it('has the explorer its activity names, shows each one, and answers that follow from the data', () => {
-    expect(validate(lesson({ ...agents, runs: [], exercises: [] }, ['v', 'chain']))).toContain('ML04: the agent-workflow activity needs at least one of content.agents.runs'); expect(validate(lesson({ ...agents, repeats: [] }, ['c']), meta({ activity: 'prompt-lab' }))).toContain('ML04: the prompt-lab activity needs at least one of content.agents.repeats');
+    expect(validate(lesson({ ...agents, runs: [], exercises: [] }, ['v', 'chain']))).toContain('ML04: the agent-workflow activity needs at least one of content.agents.runs or flows'); expect(validate(lesson({ ...agents, repeats: [] }, ['c']), meta({ activity: 'prompt-lab' }))).toContain('ML04: the prompt-lab activity needs at least one of content.agents.repeats');
     expect(validate(lesson(agents, ['c', 'v']))).toContain('ML04: example chain is never shown'); expect(validate(lesson({ ...agents, exercises: [{ ...agents.exercises[0], answer: 0 } as typeof agents.exercises[0]] })).join()).toContain('ML04: exercise ag-x: the data makes "沒有做到" right');
   });
 });

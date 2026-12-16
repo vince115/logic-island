@@ -24,7 +24,7 @@ export function PlanExplorerView({ explorer }: { explorer: PlanExplorer }) {
     <h3>{explorer.title}</h3>
     <p className={base.muted}><Rich text={explorer.description}/></p>
     <p className={styles.illustrative}>{OWN}</p>
-    <Choice name="狀況" all={explorer.cases.map(k => ({ value: k.id, label: k.label }))} value={id} set={v => { setId(v); setAt(undefined); }}/>
+    {explorer.cases.length > 1 && <Choice name="狀況" all={explorer.cases.map(k => ({ value: k.id, label: k.label }))} value={id} set={v => { setId(v); setAt(undefined); }}/>}
     {has('way') && <Choice name="怎麼決定下一步" all={(['plan', 'steps'] as const).map(value => ({ value, label: WAY_WORDS[value] }))} value={settings.way} set={way => set({ way })}/>}
     {has('fail') && <Choice name="有一步失敗時" all={FAILS.map(value => ({ value, label: FAIL_WORDS[value] }))} value={settings.fail} set={fail => set({ fail })}/>}
     {has('together') && <Choice name="互不相關的步驟" all={[{ value: 'yes', label: '同時做' }, { value: 'no', label: '一件一件做' }]} value={settings.together ? 'yes' : 'no'} set={v => set({ together: v === 'yes' })}/>}
