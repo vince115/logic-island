@@ -9,7 +9,7 @@ import planning from '@/content/world/planning-data.json';
 import { publishProblems } from '@/lib/curriculum/publish-gate';
 import { bpeTableProblems, bytesToText, countTokens, crossEntropy, decode, encode, logLoss, perplexity, pretokenize, spellingBytes, tokenCost, trainBpe, utf8, vocabulary, type BpeTable } from '@/lib/llm/bpe';
 import { cosine, dot, embeddingSpaceProblems, nearest, norm, project, projectionProblems, type EmbeddingSpace } from '@/lib/llm/embedding';
-import { checkLlmAnswer, llmContentProblems, type LlmExercise, type LlmLessonContent, llmQueryValue, matchesValue, parseNumber } from '@/lib/llm/lesson';
+import { blanksOf, checkLlmAnswer, llmContentProblems, type LlmExercise, type LlmLessonContent, llmQueryValue, matchesValue, parseNumber, referenceAnswer, shapeOf } from '@/lib/llm/lesson';
 import { draws, mulberry32 } from '@/lib/llm/prng';
 import { contextFor, distribution, generate, pick, softmax, toyModelProblems, type ToyModel } from '@/lib/llm/sampling';
 import { exercises, llmContent, llmLesson, sampler, TRAINING_CORPUS, tokenizer, tokenSpace } from './support/llm-fixture';
@@ -454,6 +454,19 @@ describe('token answers keep their spaces', () => {
   });
 });
 
+describe('a list is compared as a list in every lesson', () => {
+  const all = Object.entries(curriculum.contents).flatMap(([id, c]) => (c?.llm?.exercises ?? []).flatMap(e => blanksOf(e).map(b => ({ id, e, b, value: llmQueryValue(b.query, c!.llm!) }))));
+  it('what a query gives and how its answer is compared are of one kind', () => {
+    expect(all.length).toBeGreaterThan(40);
+    for (const { id, e, b, value } of all) { const shape = shapeOf(b.query); expect(value.type === 'list' ? { ...shape } : shape.type === 'list', `${id} ${e.id} ${b.id}`).toEqual(value.type === 'list' ? { type: 'list', ordered: value.ordered, separator: value.separator } : false); }
+  });
+  it('spaces beside a separator do not matter, and neither does the order of a set', () => {
+    for (const { id, e, b, value } of all) { if (value.type !== 'list') continue;
+      const key = e.kind === 'table' ? b.id : 'value', items = value.separator === 'bar' ? String(b.answer).split('|') : String(b.answer).split(/\s+/), apart = value.separator === 'bar' ? ' | ' : '  ';
+      const passes = (typed: string[]) => checkLlmAnswer(e, { ...referenceAnswer(e), [key]: typed.join(apart) }).ok;
+      expect(passes(items), `${id} ${e.id} ${b.id}`).toBe(true); if (new Set(items).size > 1 && items.join() !== [...items].reverse().join()) expect(passes([...items].reverse()), `${id} ${e.id} ${b.id}: the other way round`).toBe(!value.ordered); }
+  });
+});
 describe('a token answer with a leading space, in the validator too', () => {
   const content = (ex: LlmExercise): LlmLessonContent => ({ tokenizers: [tokenizer()], exercises: [ex] });
   const field = (answer: string, why: string): LlmExercise => ({ id: 'x-space', kind: 'field', title: '切 low low', statement: '把 `low low` 切成 token。',
