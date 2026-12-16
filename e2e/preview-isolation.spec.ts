@@ -4,6 +4,7 @@ import { WEB_FILE_LABELS } from '../src/lib/webcode/lesson';
 import { isolationTests, openIsolation, SECRETS } from '../tests/support/webcode-isolation';
 import { drawn } from './browser-input';
 import { settled } from './web-previews';
+import { openLists } from './support/catalog';
 
 /*
  * WEBKIT-PREVIEW: a learner's page stays in its frame, in every browser and both ways a page gets there (`srcdoc`, and
@@ -122,6 +123,7 @@ async function allGone(page: Page) {
 async function bySiteLink(page: Page) {
   await page.goto('/curriculum');
   await page.evaluate(() => { (window as unknown as { __same: boolean }).__same = true; });
+  await openLists(page, 'web-foundations');
   await page.locator(`a[href="${WEB08}"]`).first().evaluate(a => (a as HTMLElement).click());
   await page.waitForURL(`**${WEB08}`);
   expect(await page.evaluate(() => (window as unknown as { __same?: boolean }).__same), '沒有重新載入整頁').toBe(true);
