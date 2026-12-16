@@ -15,7 +15,7 @@ const output = (id: string) => LLM04.examples.find(e => e.id === id)!.output!;
 
 describe('LLM04 says what the page computes', () => {
   it('the next word: nine steps, and the same 喝 followed by another drink after another time of day', () => {
-    const run = steps(NEXT, '早上 喝 咖啡', 'causal'); expect(run.map(s => s.kind)).toEqual(['norm', 'attention', 'add', 'norm', 'feed', 'add', 'norm', 'logits', 'shares']); says('從第 1 步按到第 9 步'); says('第 8 步是語言模型頭，第 9 步是 softmax');
+    const run = steps(NEXT, '早上 喝 咖啡', 'causal'); expect(run.map(s => s.kind)).toEqual(['norm', 'attention', 'add', 'norm', 'feed', 'add', 'norm', 'logits', 'shares']); says('從第 1 步按到第 9 步'); says('第 8 步「輸出層」就是語言模型頭，第 9 步是 softmax');
     expect([run[7].output.length, run[7].output[0].length, WORDS.length]).toEqual([4, 6, 6]); says('輸入 4 個 token，輸出就有 4 列'); says('d 是 4，V 是 6');
     const row = shares(NEXT, '早上 喝 咖啡', 'causal', '喝'); expect([p3(of(run[7].output[2], '咖啡')), p3(of(row, '咖啡')), p3(of(row, '茶'))]).toEqual(['3.025', '0.733', '0.144']); says('「咖啡」的分數是 3.025，機率是 0.733；「茶」只有 0.144');
     expect(p3(of(shares(NEXT, '晚上 喝 茶', 'causal', '喝'), '茶'))).toBe('0.733');
@@ -23,7 +23,7 @@ describe('LLM04 says what the page computes', () => {
   });
   it('the mask: without it 喝 looks at the answer, with it nothing before a changed word changes', () => {
     const x = LLM04.ml!.explorers.find(e => e.id === 'llm04-m-mask') as SelfAttentionExplorer, tea = x.sentences[0], look = (mask: Mask) => attended(tea.tokens.map(t => t.vector), x.heads[0], mask).looks[2].weights;
-    expect(tea.label).toBe('早上 喝 茶'); expect(look('causal').map(v => v.toFixed(2))).toEqual(['0.00', '1.00', '0.00', '0.00']); expect(look('none').map(v => v.toFixed(2))).toEqual(['0.00', '0.00', '0.00', '1.00']); says('顯示 1.00');
+    expect(tea.label).toBe('早上 喝 茶'); expect(look('causal').map(v => v.toFixed(2))).toEqual(['0.00', '1.00', '0.00', '0.00']); expect(look('none').map(v => v.toFixed(2))).toEqual(['0.00', '0.00', '0.00', '1.00']); says('「喝」的注意力全部在「早上」，權重是 1');
     const [honest, peeked] = (['causal', 'none'] as const).map(m => shares(NEXT, '早上 喝 茶', m, '喝')); expect([p3(of(honest, '茶')), p3(of(peeked, '茶'))]).toEqual(['0.144', '0.647']); expect(of(peeked, '茶')).toBeGreaterThan(of(peeked, '咖啡')); says('「茶」從 0.144 變成 0.647');
     const same = (mask: Mask) => steps(NEXT, '早上 喝 咖啡', mask)[7].output.map((row, i) => row.every((v, j) => v === steps(NEXT, '早上 喝 茶', mask)[7].output[i][j]));
     expect(same('causal')).toEqual([true, true, true, false]); expect(same('none')).toEqual([false, false, false, false]);
