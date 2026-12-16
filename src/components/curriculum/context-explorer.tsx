@@ -73,7 +73,7 @@ function CacheView({ explorer }: { explorer: CacheExplorer }) {
     <Stepper at={turn - 1} count={last} set={at => setTurn(at + 1)} unit="次" label={(at, count) => `第 ${at + 1}／${count} 次呼叫`}/>
     <Reset reset={() => { setOrder(explorer.order); setTurn(2); }}/>
     <div className={styles.note} aria-live="polite">
-      <p>第 {turn} 次送出 {n(r.input)} 個 token，命中 {n(r.hit)} 個。{turn === 1 ? '第一次還沒有東西可以重用。' : r.hit ? '' : '第一個部分就不同，後面一樣也沒有用。'}</p>
+      <p>第 {turn} 次送出 {n(r.input)} 個 token，命中 {n(r.hit)} 個。{turn === 1 ? '第一次還沒有東西可以重用。' : r.hit ? '' : '第一個部分就不同，後面的內容即使相同也不能重用。'}</p>
       <p>{last} 次合計：送出 {n(sent)} 個，費用等於不用快取時的 {n(Math.round(cost))} 個。</p>
     </div>
     <Parts name="這一次的提示" whole={r.input} parts={r.parts.map(p => ({ key: p.key, label: label(p), tokens: p.tokens, hatched: !p.hit, note: p.hit ? '命中' : '重新計算' }))}/>
