@@ -4,7 +4,8 @@ import { evaluate, type Scope, type Value } from './hcl-eval';
 import { within, type Config } from './tf-config';
 import { ancestorsOf, dependenciesOf, graphOf, inOrder, placedResources } from './tf-graph';
 import { countsOf, type Plan } from './tf-plan';
-import { changedArguments, RESOURCES, type Attrs } from './tf-provider';
+import { resourcesIn } from './tf-network';
+import { changedArguments, type Attrs } from './tf-provider';
 import { argumentsOf, scopesOf } from './tf-scope';
 import { storeState, type Store } from './tf-backend';
 import type { StateResource, TfState } from './tf-state';
@@ -35,19 +36,19 @@ export function applyPlan(s0: FsState, store: Store, c: Config, vars: ReadonlyMa
     if (what !== 'delete' && what !== 'replace') continue;
     if (plan.prior.some(x => x.dependencies.includes(address) && failed.has(x.address))) { failed.add(address); continue; }
     out(`${address}: Destroying... ${idOf(r.attrs)}`);
-    const done = RESOURCES[r.type].destroy(s, r.attrs);
+    const done = resourcesIn(s)[r.type].destroy(s, r.attrs);
     if ('error' in done) { fail(address, `destroying ${address}: ${done.error}`); continue; }
     s = done.state;
     have.delete(address);
     out(`${address}: Destruction complete after 0s`);
   }
   for (const address of plan.destroy ? [] : graphOf(c).order) {
-    const x = action.get(address), { config, resource: r } = placed.get(address)!, spec = RESOURCES[r.type], dependencies = ancestors.get(address)!;
+    const x = action.get(address), { config, resource: r } = placed.get(address)!, spec = resourcesIn(s)[r.type], dependencies = ancestors.get(address)!;
     if (dependencies.some(d => failed.has(d))) { failed.add(address); continue; }
     if (failed.has(address)) continue;
     const before = have.get(address);
     if (!x || x.action === 'noop') { if (before) have.set(address, { ...before, dependencies }); continue; }
-    const got = argumentsOf(r, scopes(config)), marks = 'attrs' in got && got.sensitive.length ? { sensitive: got.sensitive } : {};
+    const got = argumentsOf(spec, r, scopes(config)), marks = 'attrs' in got && got.sensitive.length ? { sensitive: got.sensitive } : {};
     if ('error' in got) { failed.add(address); errors.push({ ...got.error, address }); continue; }
     if (x.action === 'update' && before) {
       out(`${address}: Modifying... ${idOf(before.attrs)}`);

@@ -37,6 +37,7 @@ import { settleKube } from './kube-settle';
 import { base64Command } from './base64';
 import { helm } from './helm';
 import { egret } from './egret';
+import { noTraffic } from './egret-reach';
 import { terraform } from './terraform';
 import { portForwardJob } from './kubectl-forward';
 
@@ -190,7 +191,7 @@ export const ALL_COMMANDS: readonly CommandName[] = [...COMMANDS, ...E1_COMMANDS
  * (terraform-state.ts, tf-module.ts, tf-scope.ts).
  */
 export type ShellFeature = 'glob' | 'help-option' | 'multi-source' | 'ls-extra' | 'pipes' | 'accounts' | 'processes' | 'packages' | 'services' | 'remote' | 'scripting' | 'scheduling'
-  | 'sockets' | 'dns' | 'http' | 'tls' | 'nginx' | 'proxy' | 'firewall' | 'tunnels' | 'edge' | 'diagnostics' | 'containers' | 'images' | 'storage-net' | 'compose' | 'runtime' | 'git' | 'forge' | 'workflows' | 'actions' | 'artifacts' | 'environments' | 'deploy-hosts' | 'cluster' | 'probes' | 'workloads' | 'kube-net' | 'kube-config' | 'ingress' | 'kube-storage' | 'helm' | 'autoscaling' | 'cloud' | 'terraform' | 'tf-state';
+  | 'sockets' | 'dns' | 'http' | 'tls' | 'nginx' | 'proxy' | 'firewall' | 'tunnels' | 'edge' | 'diagnostics' | 'containers' | 'images' | 'storage-net' | 'compose' | 'runtime' | 'git' | 'forge' | 'workflows' | 'actions' | 'artifacts' | 'environments' | 'deploy-hosts' | 'cluster' | 'probes' | 'workloads' | 'kube-net' | 'kube-config' | 'ingress' | 'kube-storage' | 'helm' | 'autoscaling' | 'cloud' | 'terraform' | 'tf-state' | 'tf-network';
 
 /** LNX-0: the commands a session may run (E1: and the features it switches on; none by default). */
 export interface ShellProfile { readonly id: string; readonly commands: readonly CommandName[]; readonly features?: readonly ShellFeature[] }
@@ -304,6 +305,8 @@ export const CLOUD_PROFILE: ShellProfile = { id: 'cloud', commands: above(AUTOSC
 export const TERRAFORM_PROFILE: ShellProfile = { id: 'terraform', commands: above(CLOUD_PROFILE, E42_COMMANDS), features: [...CLOUD_PROFILE.features!, 'terraform'] };
 /** E43 (docs/curriculum/CLD0_E43_STATE.md): the same commands; terraform also has state, import, local modules and sensitive. */
 export const TF_STATE_PROFILE: ShellProfile = { id: 'tf-state', commands: TERRAFORM_PROFILE.commands, features: [...TERRAFORM_PROFILE.features!, 'tf-state'] };
+/** E44 (docs/curriculum/CLD0_E44_NETWORK.md): the same commands; the account has networks, security groups, load balancers and databases, which terraform creates and egret shows. */
+export const TF_NETWORK_PROFILE: ShellProfile = { id: 'tf-network', commands: TF_STATE_PROFILE.commands, features: [...TF_STATE_PROFILE.features!, 'tf-network'] };
 export const RUNNER_DEPLOY_PROFILE: ShellProfile = { id: 'runner', commands: FORGE_PROFILE.commands, features: [...GIT_PROFILE.features!, 'deploy-hosts'] };
 /** The profiles a lesson machine may name (TerminalMachine.profile), from the narrowest. */
 export const PROFILES = {
@@ -311,7 +314,7 @@ export const PROFILES = {
   remote: REMOTE_PROFILE, scripting: SCRIPTING_PROFILE, scheduling: SCHEDULING_PROFILE, sockets: SOCKETS_PROFILE, dns: DNS_PROFILE, http: HTTP_PROFILE,
   tls: TLS_PROFILE, nginx: NGINX_PROFILE, proxy: PROXY_PROFILE, firewall: FIREWALL_PROFILE, tunnels: TUNNELS_PROFILE, edge: EDGE_PROFILE, diagnostics: DIAGNOSTICS_PROFILE,
   containers: CONTAINERS_PROFILE, images: IMAGES_PROFILE, 'storage-net': STORAGE_NET_PROFILE, compose: COMPOSE_PROFILE, runtime: RUNTIME_PROFILE, git: GIT_PROFILE, forge: FORGE_PROFILE, workflows: WORKFLOWS_PROFILE, actions: ACTIONS_PROFILE, artifacts: ARTIFACTS_PROFILE,
-  environments: ENVIRONMENTS_PROFILE, 'deploy-hosts': DEPLOY_HOSTS_PROFILE, cluster: CLUSTER_PROFILE, probes: PROBES_PROFILE, workloads: WORKLOADS_PROFILE, 'kube-net': KUBE_NET_PROFILE, 'kube-config': KUBE_CONFIG_PROFILE, ingress: INGRESS_PROFILE, 'kube-storage': KUBE_STORAGE_PROFILE, helm: HELM_PROFILE, autoscaling: AUTOSCALING_PROFILE, cloud: CLOUD_PROFILE, terraform: TERRAFORM_PROFILE, 'tf-state': TF_STATE_PROFILE,
+  environments: ENVIRONMENTS_PROFILE, 'deploy-hosts': DEPLOY_HOSTS_PROFILE, cluster: CLUSTER_PROFILE, probes: PROBES_PROFILE, workloads: WORKLOADS_PROFILE, 'kube-net': KUBE_NET_PROFILE, 'kube-config': KUBE_CONFIG_PROFILE, ingress: INGRESS_PROFILE, 'kube-storage': KUBE_STORAGE_PROFILE, helm: HELM_PROFILE, autoscaling: AUTOSCALING_PROFILE, cloud: CLOUD_PROFILE, terraform: TERRAFORM_PROFILE, 'tf-state': TF_STATE_PROFILE, 'tf-network': TF_NETWORK_PROFILE,
 } as const;
 export type ProfileId = keyof typeof PROFILES;
 
@@ -1740,6 +1743,9 @@ function exec(state: FsState, words: readonly string[], ctx: Ctx): Exec {
       // E10–E14 (sockets.ts, dns.ts, http.ts, openssl.ts, certbot.ts, nginx.ts): names are looked up through /etc/hosts and, from the dns profile up, DNS.
       // E18: edge (curl -w's timers); E19: the diagnostics of diag.ts.
       // E35: a pod's commands look names up in cluster DNS; a new connection to a Service address takes kube-proxy's next endpoint.
+      // E44: a load balancer or a database of the cloud account passes no traffic on; the command says so.
+      const idle = features.has('tf-network') ? noTraffic(cur(), args) : undefined;
+      if (idle) { fail(`${cmd}: ${idle}`); code = 1; return done(); }
       const kubeNet = !!cur().kubeNet || features.has('kube-net');
       const io: NetIo = { out: write, err: fail, user: state.user, tty: ctx.tty, resolve: cur().kubeNet?.dns ? kubeResolver : features.has('dns') ? dnsResolver : basicResolver, stdin: ctx.stdin, ...features.has('tls') ? { tls: true } : {}, ...features.has('edge') ? { edge: true } : {},
         ...kubeNet ? { connect: (s: FsState, a: string, p: number) => kubeConnect(s, a, p, fail) } : {} };

@@ -1,10 +1,11 @@
 import type { FsState } from './fs';
 import { isoText } from './clock';
 import type { ShellProfile } from './shell';
-import { EGRET_HELP } from './egret-help';
+import { EGRET_HELP, NETWORK_HELP } from './egret-help';
 import {
   allocateIp, attachIp, createVm, deleteDisk, deleteKey, detachIp, importKey, releaseIp, resizeVm, startVm, stopVm, terminateVm, type Op,
 } from './egret-account';
+import { isPrivate, membersOf, subnetOf } from './egret-network';
 import { addressOf, billOf, findVm, HOURS, label, priceText, typeOf, type CloudState, type CloudVm } from './egret-model';
 
 /*
@@ -64,24 +65,30 @@ const OPERANDS: Readonly<Record<string, number>> = {
   'egret keypair delete': 1, 'egret disk delete': 1, 'egret ip attach': 1, 'egret ip detach': 1, 'egret ip release': 1,
 };
 const GROUPS = ['vm', 'keypair', 'disk', 'ip'];
+/** E44: what an account with networks has besides (only to read: terraform creates them), and the names people try. */
+const NETWORK_COMMANDS: typeof COMMANDS = { ...COMMANDS, 'egret sg list': [], 'egret db list': [] }, NETWORK_GROUPS = [...GROUPS, 'sg', 'db'], ONLY_TERRAFORM = ['network', 'subnet', 'lb', 'rule'];
 
 export function egret(state: FsState, args: readonly string[], io: EgretIo): EgretResult {
-  const words = ['egret'];
+  const words = ['egret'], networks = !!state.cloud?.networks, commands = networks ? NETWORK_COMMANDS : COMMANDS, pages = networks ? NETWORK_HELP : EGRET_HELP;
   let i = 0;
-  if (args[0] === 'help') { const topic = ['egret', ...args.slice(1)].join(' '); (EGRET_HELP[topic] ?? EGRET_HELP.egret).forEach(io.out); return { state, status: 0 }; }
-  while (i < args.length && !args[i].startsWith('-') && (words.length === 1 || (words.length === 2 && GROUPS.includes(words[1])))) {
+  if (args[0] === 'help') { const topic = ['egret', ...args.slice(1)].join(' '); (pages[topic] ?? pages.egret).forEach(io.out); return { state, status: 0 }; }
+  while (i < args.length && !args[i].startsWith('-') && (words.length === 1 || (words.length === 2 && (networks ? NETWORK_GROUPS : GROUPS).includes(words[1])))) {
     const next = [...words, args[i]].join(' ');
-    if (!COMMANDS[next] && !EGRET_HELP[next]) break;
+    if (!commands[next] && !pages[next]) break;
     words.push(args[i++]);
   }
   const name = words.join(' '), rest = args.slice(i);
   const usage = (line: string): EgretResult => { io.err(`egret: error: ${line}`); io.err(`Run '${name} --help' for usage.`); return { state, status: 1 }; };
-  const help = () => { EGRET_HELP[name].forEach(io.out); return { state, status: 0 }; };
-  if (!COMMANDS[name]) {
+  const help = () => { pages[name].forEach(io.out); return { state, status: 0 }; };
+  if (!commands[name]) {
     if (rest.some(a => a === '--help' || a === '-h') || !rest.length) return help();
+    if (networks && (name === 'egret sg' || name === 'egret db' || (name === 'egret' && ONLY_TERRAFORM.includes(rest[0])))) {
+      io.err(`egret: error: 模擬環境不支援 ${name} ${rest[0]}：網路、安全群組、負載平衡器與資料庫在這裡只能用 terraform 建立、修改與刪除；egret 只能看（egret sg list、egret db list）`);
+      return { state, status: 1 };
+    }
     return usage(`unknown command "${rest[0]}" for "${name}"`);
   }
-  const p = parse(rest, COMMANDS[name]);
+  const p = parse(rest, commands[name]);
   if ('error' in p) return usage(p.error);
   if (p.on.has('--help')) return help();
   if (p.on.has('--keep-disk') && name !== 'egret vm create') return usage('unknown flag: --keep-disk');
@@ -145,9 +152,9 @@ export function egret(state: FsState, args: readonly string[], io: EgretIo): Egr
     }
     case 'egret vm stop': return done(stopVm(state, p.pos[0]), x => {
       io.out(`Stopped ${label(x.vm)}`);
-      io.out(x.released ? `Released public IP ${x.released}` : `Static IP ${x.vm.staticIp} stays attached`);
+      if (x.released || x.vm.staticIp) io.out(x.released ? `Released public IP ${x.released}` : `Static IP ${x.vm.staticIp} stays attached`);
     });
-    case 'egret vm start': return done(startVm(state, p.pos[0]), x => { io.out(`Started ${label(x.vm)}`); io.out(`Public IP: ${addressOf(x.vm)}${x.vm.staticIp ? ' (static)' : ''}`); });
+    case 'egret vm start': return done(startVm(state, p.pos[0]), x => { io.out(`Started ${label(x.vm)}`); io.out(`Public IP: ${addressOf(x.vm) ?? `none (private subnet ${subnetOf(c, x.vm)?.name})`}${x.vm.staticIp ? ' (static)' : ''}`); });
     case 'egret vm terminate': return done(terminateVm(state, p.pos[0]), x => {
       io.out(`Terminated ${label(x.vm)}`);
       const d = c.disks.find(k => k.id === x.vm.disk);
@@ -191,6 +198,8 @@ export function egret(state: FsState, args: readonly string[], io: EgretIo): Egr
     }
     case 'egret ip detach': return done(detachIp(state, p.pos[0]), x => { io.out(`Detached ${p.pos[0]}${x.vm ? ` from ${label(x.vm)}` : ''}`); if (x.ip) io.out(`New public IP: ${x.ip}`); });
     case 'egret ip release': return done(releaseIp(state, p.pos[0]), () => io.out(`Released static IP ${p.pos[0]}`));
+    case 'egret sg list': groupList(c).forEach(io.out); return { state, status: 0 };
+    case 'egret db list': databaseList(c).forEach(io.out); return { state, status: 0 };
     case 'egret billing': {
       const bill = billOf(c), hour = (m: number) => (m / HOURS).toFixed(2), total = bill.reduce((n, b) => n + b.month, 0);
       table([['RESOURCE', 'STATUS', 'PER HOUR', 'PER MONTH'], ...bill.map(b => [b.resource, b.status, hour(b.month), String(b.month)]), ['TOTAL', '', hour(total), String(total)]]).forEach(io.out);
@@ -209,15 +218,33 @@ export function userDataProblem(text: string): string | null {
   return null;
 }
 
+/** E44: the security groups and what has them, then every rule (which group's members or which addresses it lets in). */
+function groupList(c: CloudState): string[] {
+  const n = c.networks!, net = (id: string) => n.networks.find(x => x.id === id)?.name ?? id, group = (id: string) => n.groups.find(x => x.id === id)!;
+  if (!n.groups.length) return ['No security groups.'];
+  return [...table([['ID', 'NAME', 'NETWORK', 'ATTACHED TO'], ...n.groups.map(g => [g.id, g.name, net(g.network), membersOf(c, g.id).map(x => x.name).join(', ') || '-'])]), '',
+    ...n.rules.length ? table([['RULE', 'GROUP', 'NETWORK', 'PORT', 'FROM'], ...n.rules.map(r => [r.id, group(r.group).name, net(group(r.group).network), String(r.port), r.cidr ?? group(r.source!).name])]) : ['No rules: nothing can connect to these groups.']];
+}
+/** E44: the databases; one without multi_zone is in the zone of its first subnet. */
+function databaseList(c: CloudState): string[] {
+  const n = c.networks!;
+  if (!n.databases.length) return ['No databases.'];
+  return table([['ID', 'NAME', 'TYPE', 'ZONES', 'ENCRYPTED', 'BACKUPS', 'CREATED'], ...n.databases.map(d => {
+    const zones = [...new Set(d.subnets.map(id => n.subnets.find(x => x.id === id)!.zone))].slice(0, d.multiZone ? 2 : 1);
+    return [d.id, d.name, d.type, zones.join(', '), d.encrypted ? 'yes' : 'no', d.backupDays ? `${d.backupDays} day${d.backupDays > 1 ? 's' : ''}` : 'none', isoText(d.created)];
+  })]);
+}
+
 function showVm(c: CloudState, v: CloudVm): string[] {
+  const at = subnetOf(c, v), groups = (v.groups ?? []).map(id => c.networks!.groups.find(g => g.id === id)?.name ?? id);
   const t = typeOf(c, v.type), img = c.images.find(m => m.name === v.image), d = c.disks.find(x => x.id === v.disk);
-  const ip = v.status !== 'running' ? v.staticIp ? `${v.staticIp} (static, attached)` : '- (a stopped VM has none; it gets a new one when it starts)'
+  const ip = isPrivate(c, v) ? '- (a private subnet has none)' : v.status !== 'running' ? v.staticIp ? `${v.staticIp} (static, attached)` : '- (a stopped VM has none; it gets a new one when it starts)'
     : v.staticIp ? `${v.staticIp} (static)` : `${v.publicIp} (ephemeral: it changes when the VM is stopped and started)`;
   const disk = d ? `${d.id}, ${d.size} GB, ${d.keep ? 'kept' : 'deleted'} on termination` : `${v.disk} (deleted)`;
   return kv([
     ['ID', v.id], ['Name', v.name], ['Status', v.status], ['Type', t ? `${t.name} (${t.vcpus} vCPU, ${t.memory} GiB, ${priceText(t.price)}/hr)` : v.type],
-    ['Image', img ? `${img.name} (${img.os})` : v.image], ['Zone', c.zone], ['Key pair', v.key ?? '-'], ['Public IP', v.status === 'terminated' ? '-' : ip],
-    ['Private IP', v.status === 'terminated' ? '-' : v.privateIp], ['Root disk', disk],
+    ['Image', img ? `${img.name} (${img.os})` : v.image], ['Zone', at?.zone ?? c.zone], ['Key pair', v.key ?? '-'], ['Public IP', v.status === 'terminated' ? '-' : ip],
+    ['Private IP', v.status === 'terminated' ? '-' : v.privateIp], ...at ? [['Subnet', `${at.name} (${at.cidr}, ${at.public ? 'public' : 'private'})`], ['Security groups', groups.join(', ') || '-']] as const : [], ['Root disk', disk],
     ['User data', v.userData ? `${v.userData.status === 0 ? 'succeeded' : 'failed'} at the first boot (exit status ${v.userData.status})` : 'none'],
     ['Launched', isoText(v.launched)], ['Tags', v.tags.length ? v.tags.map(([k, x]) => `${k}=${x}`).join(', ') : '-'],
   ]);

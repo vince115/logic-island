@@ -37,6 +37,8 @@ export interface CloudVm {
   /** The seed of its SSH host key (it keeps the key through stop and start). */
   hostSeed: string;
   events: readonly CloudEvent[];
+  /** E44: the subnet it is in and the security groups attached to it (ids). None: the account's own 10.0.1.0/24, as before E44. */
+  subnet?: string; groups?: readonly string[];
   /** A stopped VM's machine (its disk and configuration; nothing runs). */
   saved?: FsState;
 }
@@ -54,6 +56,22 @@ export interface CloudState {
   template: FsState;
   /** E43: the states and locks on https://state.shirasagi.example. */
   states?: StateServer;
+  /** E44 (docs/curriculum/CLD0_E44_NETWORK.md): networks and what is in them; only an account of the tf-network profile has the slot. */
+  networks?: CloudNetworks;
+}
+
+/** E44: a private network, its subnets (used: the last address handed out), security groups and the rules that let connections in. */
+export interface CloudNetwork { id: string; name: string; cidr: string }
+export interface CloudSubnet { id: string; network: string; name: string; cidr: string; zone: string; public: boolean; used: number }
+export interface CloudGroup { id: string; network: string; name: string }
+/** Who may open a connection to one TCP port of everything the group is attached to: a range or the members of a group. */
+export interface CloudRule { id: string; group: string; port: number; cidr?: string; source?: string }
+export interface CloudBalancer { id: string; name: string; address: string; subnets: readonly string[]; groups: readonly string[]; targets: readonly string[]; port: number }
+export interface CloudDatabase { id: string; name: string; endpoint: string; type: string; subnets: readonly string[]; groups: readonly string[]; multiZone: boolean; encrypted: boolean; backupDays: number; created: Seconds }
+export interface CloudNetworks {
+  networks: readonly CloudNetwork[]; subnets: readonly CloudSubnet[]; groups: readonly CloudGroup[]; rules: readonly CloudRule[]; balancers: readonly CloudBalancer[]; databases: readonly CloudDatabase[];
+  /** The last number of each kind of id; never reused. */
+  last: Readonly<Record<string, number>>;
 }
 
 export const DEFAULT_REGION = 'egret-north-1';
@@ -73,6 +91,8 @@ export const DEFAULT_IMAGES: readonly CloudImage[] = [
 ];
 /** 元 per GB of disk a month, 元 per hour of an idle static IP (attached to a stopped VM or to none); a month is 730 hours. */
 export const DISK_PRICE = 3, IDLE_IP_PRICE = 0.5, HOURS = 730;
+/** E44: 元 per hour of a load balancer and of one copy of a database (CLD13's prices: 2 and 15). */
+export const BALANCER_PRICE = 2, DATABASE_TYPES: Readonly<Record<string, number>> = { 'db-micro-1': 4, 'db-std-2': 15, 'db-std-4': 30 };
 export const DEFAULT_DISK = 20, MIN_DISK = 8, MAX_DISK = 1000;
 export const SUBNET = '10.0.1.0/24', GATEWAY = '10.0.1.1';
 /** At most this many VMs an account ever creates (private IPs 10.0.1.11 … 10.0.1.250). */
@@ -103,7 +123,7 @@ export const priceText = (n: number) => n.toFixed(1);
 
 /** One line of the bill: what it is, its status and its cost a month (whole 元; an hour is the month ÷ 730). */
 export interface BillLine { resource: string; status: string; month: number }
-/** The account's cost as it stands: running VMs by type, every disk by size, idle static IPs. */
+/** The account's cost as it stands: running VMs by type, every disk by size, idle static IPs, load balancers and the copies of databases. */
 export function billOf(c: CloudState): BillLine[] {
   const out: BillLine[] = [];
   for (const v of c.vms.filter(x => x.status !== 'terminated')) {
@@ -115,5 +135,7 @@ export function billOf(c: CloudState): BillLine[] {
     const v = a.vm ? c.vms.find(x => x.id === a.vm) : undefined;
     out.push({ resource: a.address, status: v ? `${v.name} (${v.status})` : 'idle', month: v?.status === 'running' ? 0 : Math.round(IDLE_IP_PRICE * HOURS) });
   }
+  for (const b of c.networks?.balancers ?? []) out.push({ resource: `${b.id} ${b.name}`, status: 'running', month: BALANCER_PRICE * HOURS });
+  for (const d of c.networks?.databases ?? []) out.push({ resource: `${d.id} ${d.name} (${d.type})`, status: d.multiZone ? 'two zones' : 'one zone', month: DATABASE_TYPES[d.type] * HOURS * (d.multiZone ? 2 : 1) });
   return out;
 }

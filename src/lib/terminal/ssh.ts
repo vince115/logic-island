@@ -6,8 +6,9 @@ import { getopt } from './text';
 import { ERRNO, maskOf, readPath, runInput, walk, type Line, type RunResult, type ShellProfile } from './shell';
 import { MAX_JOURNAL } from './services';
 import { dnsResolver } from './dns';
-import { basicResolver, fromView, indexByName, inSubnet, interfacesOf, listenersOf, nameOf, reach, sourceAddress, viewFrom, type Listen } from './sockets';
+import { basicResolver, fromView, hostWith, indexByName, interfacesOf, listenersOf, nameOf, reach, sourceAddress, viewFrom, type Listen } from './sockets';
 import { decideIn } from './firewall';
+import { noTraffic } from './egret-reach';
 import { collectRegistries, shareRegistries } from './deploy-hosts';
 import { mergeRegistries } from './artifacts-run';
 
@@ -404,6 +405,8 @@ export interface RemoteHost {
   host: string; address: string; aliases: readonly string[]; passwords: readonly string[]; state: FsState;
   /** E41 (a cloud VM): its interface addresses (private) answer only machines with an interface on their subnet; address is its public IP. */
   subnetOnly?: true;
+  /** E44: the id of a cloud VM that is in a subnet of a network: the account's security groups decide who reaches it (egret-reach.ts); without a public IP its address is ''. */
+  vm?: string;
 }
 /** The local machine's address, its key seed (ssh-keygen) and the other machines. connections numbers the source ports. */
 export interface Network { address: string; seed: string; hosts: readonly RemoteHost[]; connections: number }
@@ -423,9 +426,7 @@ function lookupHost(state: FsState, name: string, io: Pick<RemoteIo, 'profile'>)
   if (!io.profile.features?.includes('dns')) { const at = net ? findHost(net, name) : -1; return at < 0 ? { state, error: 'Name or service not known' } : { state, at, address: net!.hosts[at].address }; }
   const r = dnsResolver(state, name, 4);
   if ('error' in r) return { state: r.state, error: r.error === 'notfound' ? 'Name or service not known' : 'Temporary failure in name resolution' };
-  const addr = r.found.address, near = () => interfacesOf(state).some(o => o.name !== 'lo' && inSubnet(addr, o.address, o.prefix));
-  const at = net ? net.hosts.findIndex(h => h.address === addr || ((h.state.sockets?.interfaces ?? []).some(i => i.address === addr) && (!h.subnetOnly || near()))) : -1;
-  return { state: r.state, at, address: r.found.address };
+  return { state: r.state, at: hostWith(state, r.found.address), address: r.found.address };
 }
 const withHost = (state: FsState, at: number, remote: FsState): FsState => ({ ...state, net: { ...state.net!, hosts: state.net!.hosts.map((h, i) => i === at ? { ...h, state: remote } : h) } });
 
@@ -604,6 +605,9 @@ function connect(given: FsState, dest: string, c: Client, io: RemoteIo, only?: A
   const userAt = dest.lastIndexOf('@'), name = userAt >= 0 ? dest.slice(userAt + 1) : dest, user = userAt >= 0 ? dest.slice(0, userAt) : c.user ?? io.user;
   const port = c.port ?? 22, firewall = !!io.profile.features?.includes('firewall');
   let state = given, at: number, source = net?.address ?? '10.0.0.10';
+  // E44: a load balancer or a database of the cloud account passes no traffic on; say so.
+  const idle = io.profile.features?.includes('tf-network') ? noTraffic(given, [name]) : undefined;
+  if (idle) { io.err(`ssh: ${idle}`); return { state, status: 255, failedAt: 'host' }; }
   if (via !== undefined) {
     // E17: through a jump host (ProxyJump): it looks the name up and opens the connection (its stdio forwarding).
     const origin = viewFrom(given, via);
@@ -1212,7 +1216,7 @@ function keyscan(state: FsState, args: readonly string[], io: RemoteIo): { state
     if ('error' in found) { io.err(`getaddrinfo ${name}: ${found.error}`); status = 1; continue; }
     const host = found.at >= 0 ? state.net!.hosts[found.at] : undefined;
     if (!host) { status = 1; continue; }
-    if (!host.state.sshd || !sshdRunning(host.state) || host.state.sshd.applied.port !== port) { status = 1; continue; }
+    if (!host.state.sshd || !sshdRunning(host.state) || host.state.sshd.applied.port !== port || (host.vm !== undefined && reach(state, found.address!, port).result !== 'ok')) { status = 1; continue; }
     io.err(`# ${name}:${port} ${SSH_VERSION}`);
     if (type && !type.split(',').includes('ed25519')) continue;
     io.out(`${hostField(name, port)} ${host.state.sshd.publicLine.split(' ').slice(0, 2).join(' ')}\n`);
