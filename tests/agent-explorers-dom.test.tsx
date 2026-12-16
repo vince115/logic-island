@@ -7,12 +7,13 @@ import { CallsExplorerView } from '@/components/curriculum/calls-explorer';
 import { ChoicesExplorerView } from '@/components/curriculum/choice-explorer';
 import { StoreExplorerView } from '@/components/curriculum/store-explorer';
 import { TrimExplorerView } from '@/components/curriculum/trim-explorer';
+import { PatternExplorerView } from '@/components/curriculum/pattern-explorer';
 import { PlanExplorerView } from '@/components/curriculum/plan-explorer';
 import { LoopExplorerView } from '@/components/curriculum/loop-explorer';
 import { RepeatsExplorerView } from '@/components/curriculum/repeats-explorer';
 import { RunExplorerView } from '@/components/curriculum/run-explorer';
 import type { AgentExercise } from '@/lib/agent/lesson';
-import { CENTRE, CHAIN, LIBRARY, LOOPS, OUTPUT, PLAN, STORE, TOOLBOX, TRIM, VOTE } from './support/agent-fixture';
+import { CENTRE, CHAIN, LIBRARY, LOOPS, OUTPUT, PLAN, SHOP, STORE, TOOLBOX, TRIM, VOTE } from './support/agent-fixture';
 
 /* AG-1: what a learner can do with the agent explorers and their exercise box, and what they are told. */
 afterEach(cleanup);
@@ -230,4 +231,19 @@ describe('what an assistant remembers', () => {
     fireEvent.click(button('檢查答案')); expect(c.textContent).toContain('「how to pay?」查到「pays in cash」：外來的內容。'); fireEvent.change(screen.getByLabelText('外來的內容'), { target: { value: 'yes' } }); fireEvent.click(button('檢查答案')); expect(c.textContent).not.toContain('外來的內容。');
   });
   it('goes back to the start', () => { resets(render(<StoreExplorerView explorer={STORE}/>).container); });
+});
+
+describe('AE2 patterns: the same letters, six ways', () => {
+  const explorer = { ...SHOP, view: 'patterns', id: 'x', title: 'T', description: 'D', case: 'return', pattern: 'single', offered: ['single', 'chain', 'route', 'parallel', 'workers', 'review'] } as const, open = () => render(<PatternExplorerView explorer={explorer}/>).container;
+  it('what one call leaves out, and what the next way does about it', () => {
+    const c = open(); expect(c.textContent).toContain('4 件事裡，有 1 件不對'); expect(c.textContent).toContain('漏掉了：道歉'); expect(c.querySelectorAll('tbody tr')).toHaveLength(1); press('模式', '提示串接'); expect(c.textContent).toContain('4 件事都做對了'); expect(c.querySelectorAll('tbody tr')).toHaveLength(2); expect(c.textContent).toContain('要寫 2 份指示');
+    press('模式', '平行化'); expect(c.textContent).toContain('還沒有需要的結果：算出退多少錢'); press('模式', '協調者與工作者'); expect(c.textContent).toContain('分給 2 個工作者');
+  });
+  it('a letter of two kinds, one that has to be looked over, and back to the start', () => {
+    const c = open(); press('例子', '不能登入，包裹也還沒到'); press('模式', '路由'); expect(c.textContent).toContain('這一封是「帳號」'); expect(c.textContent).toContain('沒有這一類的規則：說明包裹到哪裡了'); press('例子', '第三次問了，到底在哪裡'); press('模式', '評估者與優化者'); expect(c.textContent).toContain('還不對：「道歉」'); expect(c.textContent).toContain('全部通過'); expect(c.textContent).toContain('4 個完全做對');
+    fireEvent.click(within(c).getByRole('button', { name: '恢復預設設定' })); expect(c.textContent).toContain('漏掉了：道歉'); expect(within(c).getByRole('region', { name: '經過' }).getAttribute('tabindex')).toBe('0');
+  });
+  it('an exercise says what each need asks for', () => {
+    const c = render(<AgentExerciseBox exercise={{ id: 'd', title: 't', statement: 's', hints: ['h'], explanation: 'e', kind: 'design', task: { of: 'patterns', needs: [{ id: 'a', label: '店裡的信', data: SHOP, limits: { seconds: 9, tokens: 20000 } }] }, answer: {}, mistakes: [] }}/>).container; expect(c.textContent).toContain('店裡的信：4 個例子都要對，最慢的一件不超過 9 秒，全部合起來不超過 20,000 個 token'); expect(within(c).getByRole('combobox', { name: '店裡的信' }).querySelectorAll('option')).toHaveLength(7);
+  });
 });

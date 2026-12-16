@@ -16,6 +16,7 @@ function asked(t: DesignTask): { what: string; list: string[] } {
   if (t.of === 'schedule') return { what: `要得到「${t.data.goal}」，一共最多 ${t.seconds} 秒。同一批的工作同時做，全部做完才開始下一批：`, list: ['每一件工作開始時，需要的東西都已經有了', '沒有人用到的工作不要做'] };
   if (t.of === 'trim') return { what: `最長的一次請求最多 ${t.peak.toLocaleString('en-US')} 個 token，全部合起來最多 ${t.tokens.toLocaleString('en-US')} 個。寫答案的時候，這些事都還在：`, list: t.data.facts.map(f => f.label) };
   if (t.of === 'store') return { what: `${t.data.questions.length} 個問題都要找到對的記憶，而且記憶最多 ${t.most} 筆：`, list: t.data.questions.map(q => `第 ${q.day} 天：${q.text}`) };
+  if (t.of === 'patterns') return { what: '每個需求都要處理對全部的例子，也不能超過限制。做得到的模式不只一種時，選要寫的指示最少的；一樣多就選 token 最少的：', list: t.needs.map(n => `${n.label}：${[`${n.data.cases.length} 個例子都要對`, ...n.limits?.seconds ? [`最慢的一件不超過 ${n.limits.seconds} 秒`] : [], ...n.limits?.tokens ? [`全部合起來不超過 ${n.limits.tokens.toLocaleString('en-US')} 個 token`] : []].join('，')}`) };
   if (t.of === 'plan') return { what: `下面 ${t.data.cases.length} 種情況合起來，最多用 ${t.tokens.toLocaleString('en-US')} 個 token、${t.seconds.toLocaleString('en-US')} 秒：`, list: t.data.cases.map(c => `${c.label}：${t.done.includes(c.id) ? '一定要做到' : '做不到沒關係'}`) };
   return { what: `下面 ${t.data.cases.length} 種情況合起來，最多用 ${t.tokens.toLocaleString('en-US')} 個 token：`, list: t.data.cases.map(c => `${c.label}：${t.done.includes(c.id) ? '一定要做到' : '做不到沒關係，但是要停下來'}`) };
 }

@@ -2,6 +2,7 @@ import { parseNumber } from '@/lib/number-answer';
 import { CALLS_END_WORDS, callsProblems, callsRun, GOT_WORDS, type CallsExplorer, type Settings } from './calls';
 import { choiceDataProblems, choicesProblems, longOf, outputDataProblems, outputOf, picked, rightOnes, wordingOf, type AnyChoiceExplorer, type ChoiceData, type OutputData, type Wordings } from './choice';
 import { fixedBy, LOOP_END_WORDS, loopDataProblems, loopProblems, loopRun, messagesOf, SAME_WORDS, SAMES, type AnyRunExplorer, type LoopData, type LoopSettings, type Same } from './loop';
+import { fits, PATTERN_WORDS, PATTERNS, patternDataProblems, patternProblems, patternRun, patternTotals, promptsOf, simplest, TASK_WORDS, type Limits, type Pattern, type PatternData } from './patterns';
 import { FAIL_WORDS, FAILS, PLAN_END_WORDS, planDataProblems, planProblems, planRun, scheduleOf, TODO_WORDS, todoAt, WAY_WORDS, type FlowExplorer, type PlanData, type PlanSettings } from './plan';
 import { chainOf, fewest, majority, repeatsProblems, VERDICT_WORDS, type ChainExplorer, type RepeatsExplorer, type VoteExplorer } from './repeats';
 import { FATE_WORDS, storeAt, storeDataProblems, storeProblems, storeRun, VERDICT_WORDS as FOUND_WORDS, type StoreData, type StoreSettings } from './store';
@@ -19,6 +20,7 @@ interface OfLoop { explorer: string; case: string; settings?: Partial<LoopSettin
 interface OfTrim { explorer: string; settings?: Partial<TrimSettings> }
 interface OfStore { explorer: string; settings?: Partial<StoreSettings> }
 interface OfPlan { explorer: string; case: string; settings?: Partial<PlanSettings> }
+interface OfPattern { explorer: string; case: string; pattern: Pattern }
 export type AgentQuery =
   | ({ of: 'run-models' | 'run-tools' | 'run-tokens' | 'run-seconds' | 'run-done' | 'run-end' } & OfRun)
   /** Who does a step (counted from 1), and which tool it calls. */
@@ -51,6 +53,10 @@ export type AgentQuery =
   /** How a job stands in the list after so many events, and how many jobs the plan of an event has. */
   | ({ of: 'plan-state'; job: string; after: number } & OfPlan) | ({ of: 'plan-length'; event: number } & OfPlan)
   | { of: 'plan-cases'; explorer: string; settings?: Partial<PlanSettings> }
+  // AG-6: the same request through one of six patterns, and what has become of a task.
+  | ({ of: 'pattern-done' | 'pattern-calls' | 'pattern-tokens' | 'pattern-seconds' } & OfPattern) | ({ of: 'pattern-fate'; task: string } & OfPattern)
+  /** How many cases it gets right, and how many prompts it takes to write. */
+  | { of: 'pattern-cases' | 'pattern-prompts'; explorer: string; pattern: Pattern }
   // AG-4: the requests of a long task, counted from 1.
   | ({ of: 'trim-models' | 'trim-tokens' | 'trim-peak' | 'trim-end' } & OfTrim) | ({ of: 'trim-input'; request: number } & OfTrim)
   /** Where a fact is when the answer is written, and in how many requests a step's result is sent in full. */
@@ -71,9 +77,10 @@ export type AgentExercise = {
   | { kind: 'classify'; categories: string[]; items: { id: string; text: string; answer: number; why: string }[] }
   /** A design is tried out on its own data: any one that works passes. `answer` is one of them. */
   | { kind: 'design'; task: DesignTask; answer: Record<string, string> });
-/** Every request has to find its tool, in so many characters; every question its answer, in so many tokens; or the loop has to stop in time and not too soon: these cases are done, and all of them together take so many tokens. A schedule puts every job that is needed, and no other, into one of `batches`, in so many seconds. A long task has every fact there for the answer, no request longer than `peak`, and so many tokens in all. A memory finds the right thing for every question, with at most so many entries. */
+/** Every request has to find its tool, in so many characters; every question its answer, in so many tokens; or the loop has to stop in time and not too soon: these cases are done, and all of them together take so many tokens. A schedule puts every job that is needed, and no other, into one of `batches`, in so many seconds. A long task has every fact there for the answer, no request longer than `peak`, and so many tokens in all. A memory finds the right thing for every question, with at most so many entries. Every need gets the simplest pattern that does all its cases within its limits. */
 export type DesignTask = { of: 'choice'; data: ChoiceData; set: string; long: number } | { of: 'output'; data: OutputData; tokens: number } | { of: 'loop'; data: LoopData; done: readonly string[]; tokens: number }
-  | { of: 'schedule'; data: PlanData; batches: number; seconds: number } | { of: 'plan'; data: PlanData; done: readonly string[]; tokens: number; seconds: number } | { of: 'trim'; data: TrimData; tokens: number; peak: number } | { of: 'store'; data: StoreData; most: number };
+  | { of: 'schedule'; data: PlanData; batches: number; seconds: number } | { of: 'plan'; data: PlanData; done: readonly string[]; tokens: number; seconds: number } | { of: 'trim'; data: TrimData; tokens: number; peak: number } | { of: 'store'; data: StoreData; most: number }
+  | { of: 'patterns'; needs: readonly { id: string; label: string; data: PatternData; limits?: Limits }[] };
 export interface AgentLessonContent { runs?: AnyRunExplorer[]; flows?: FlowExplorer[]; memories?: MemoryExplorer[]; repeats?: RepeatsExplorer[]; calls?: CallsExplorer[]; choices?: AnyChoiceExplorer[]; exercises: AgentExercise[] }
 export const agentExplorers = (c: AgentLessonContent) => [...c.runs ?? [], ...c.flows ?? [], ...c.memories ?? [], ...c.repeats ?? [], ...c.calls ?? [], ...c.choices ?? []];
 /** What the program does when the model says that it is done. */
@@ -95,6 +102,7 @@ export function designFields(t: DesignTask): { id: string; label: string; option
   if (t.of === 'loop') return [{ id: 'most', label: '最多問模型幾次', options: t.data.limits.map(n => ({ value: String(n), label: `${n} 次` })) }, { id: 'same', label: '重複偵測', options: SAMES.map(value => ({ value, label: SAME_WORDS[value] })) },
     // Only where the program has something to look at.
     ...t.data.cases.some(c => c.missing) ? [{ id: 'check', label: '說做完的時候', options: [{ value: 'yes', label: CHECK_WORDS.yes }, { value: 'no', label: CHECK_WORDS.no }] }] : []];
+  if (t.of === 'patterns') return t.needs.map(n => ({ id: n.id, label: n.label, options: PATTERNS.map(value => ({ value, label: PATTERN_WORDS[value] })) }));
   if (t.of === 'schedule') return t.data.jobs.map(j => ({ id: j.id, label: `${j.label}（${j.seconds} 秒）。需要：${j.needs.join('、') || '沒有'}；得到：${j.gives}`, options: [{ value: '0', label: '不做' }, ...Array.from({ length: t.batches }, (_, i) => ({ value: String(i + 1), label: `第 ${i + 1} 批` }))] }));
   if (t.of === 'store') return storeFields(t.data.days).map(f => ({ id: f.id, label: f.label, options: f.options.map(([value, label]) => ({ value, label })) }));
   if (t.of === 'trim') return TRIM_FIELDS.map(f => ({ id: f.id, label: f.label, options: f.options.map(([value, label]) => ({ value, label })) }));
@@ -112,6 +120,16 @@ function designFaults(t: DesignTask, said: (key: string) => string): string[] {
     const missing = designFields(t).filter(f => !said(f.id)); if (missing.length) return missing.map(f => `還沒有選「${f.label}」。`);
     const set = { way: 'loop', most: Number(said('most')), same: said('same') as Same, check: said('check') === 'yes', fix: 0 } as const, runs = t.data.cases.map(c => ({ c, run: loopRun(t.data, c.id, set) })), tokens = runs.reduce((n, r) => n + r.run.tokens, 0);
     return [...runs.filter(r => t.done.includes(r.c.id) && !r.run.done).map(r => `「${r.c.label}」沒有做到。結束的原因：${LOOP_END_WORDS[r.run.end]}。`), ...tokens > t.tokens ? [`全部的情況共用 ${tokens.toLocaleString('en-US')} 個 token，超過 ${t.tokens.toLocaleString('en-US')} 個。`] : []];
+  }
+  if (t.of === 'patterns') {
+    const missing = t.needs.filter(n => !said(n.id)); if (missing.length) return missing.map(n => `還沒有選「${n.label}」的模式。`);
+    return t.needs.flatMap(({ id, label, data, limits }) => {
+      const pattern = said(id) as Pattern, by = `「${label}」用${PATTERN_WORDS[pattern]}`, { tokens, slowest } = patternTotals(data, pattern), n = (v: number) => v.toLocaleString('en-US');
+      // One fault for a case is enough: a learner sees what is wrong with the choice, not a list of everything.
+      const wrong = data.cases.flatMap(c => { const f = patternRun(data, pattern, c.id).fates.find(k => k.fate !== 'done'); return f ? [`${by}：「${c.label}」的「${data.tasks.find(k => k.id === f.task)!.label}」，${TASK_WORDS[f.fate]}。`] : []; });
+      if (wrong.length) return wrong; if (slowest > (limits?.seconds ?? Infinity)) return [`${by}：最慢的一件要 ${slowest} 秒，超過 ${limits!.seconds} 秒。`]; if (tokens > (limits?.tokens ?? Infinity)) return [`${by}：全部共用 ${n(tokens)} 個 token，超過 ${n(limits!.tokens!)} 個。`];
+      return pattern === simplest(data, limits) ? [] : [`${by}做得到，但是還有更簡單的模式，${promptsOf(data, simplest(data, limits)!) < promptsOf(data, pattern) ? '要寫的指示比較少' : '用的 token 比較少'}。`];
+    });
   }
   if (t.of === 'schedule') {
     const missing = t.data.jobs.filter(j => !said(j.id)); if (missing.length) return missing.map(j => `還沒有決定「${j.label}」要排在哪裡。`);
@@ -182,6 +200,15 @@ export function agentValue(q: AgentQuery, c: AgentLessonContent): string | numbe
     const state = storeAt(x, day, of.settings); if (of.of === 'store-count') return answer.kept; if (of.of === 'store-old') return state.kept.filter(e => e.old).length; if (of.of === 'store-verdict') return FOUND_WORDS[answer.verdict];
     if (of.of === 'store-fate') { const fate = state.fate[of.event]; if (!fate) throw new Error(`no event ${of.event}`); return FATE_WORDS[fate]; }
     return x.events.find(e => e.id === answer.found)?.text ?? '沒有找到';
+  }
+  if (q.of.startsWith('pattern-')) {
+    const of = q as Extract<AgentQuery, { of: `pattern-${string}` }>, x = c.flows?.find(r => r.id === q.explorer); if (x?.view !== 'patterns') throw new Error(`no patterns ${q.explorer}`);
+    if (of.of === 'pattern-cases') return patternTotals(x, of.pattern).right;
+    if (of.of === 'pattern-prompts') return promptsOf(x, of.pattern);
+    const run = patternRun(x, of.pattern, of.case);
+    if (of.of === 'pattern-done') return DONE_WORDS[run.right ? 1 : 0];
+    if (of.of === 'pattern-fate') { const f = run.fates.find(k => k.task === of.task); if (!f) throw new Error(`${of.case} has no task ${of.task}`); return TASK_WORDS[f.fate]; }
+    return of.of === 'pattern-calls' ? run.events.length : of.of === 'pattern-tokens' ? run.tokens : run.seconds;
   }
   if (q.of.startsWith('plan-')) {
     const of = q as Extract<AgentQuery, { of: `plan-${string}` }>, x = c.flows?.find(r => r.id === q.explorer); if (x?.view !== 'plan') throw new Error(`no plan ${q.explorer}`);
@@ -263,7 +290,7 @@ export function agentContentProblems(c: AgentLessonContent): string[] {
   for (const x of agentExplorers(c)) { unique(x.id); if (!x.title.trim() || !x.description.trim()) problems.push(`explorer ${x.id} needs a title and a description`); }
   for (const x of c.runs ?? []) problems.push(...x.view === 'loop' ? loopProblems(x).map(p => `loop ${x.id}: ${p}`) : compareProblems(x).map(p => `run ${x.id}: ${p}`));
   for (const x of c.memories ?? []) problems.push(...x.view === 'store' ? storeProblems(x).map(p => `memory ${x.id}: ${p}`) : trimProblems(x).map(p => `long task ${x.id}: ${p}`));
-  for (const x of c.flows ?? []) problems.push(...planProblems(x).map(p => `plan ${x.id}: ${p}`));
+  for (const x of c.flows ?? []) problems.push(...x.view === 'patterns' ? patternProblems(x).map(p => `patterns ${x.id}: ${p}`) : planProblems(x).map(p => `plan ${x.id}: ${p}`));
   for (const x of c.repeats ?? []) problems.push(...repeatsProblems(x).map(p => `${x.view} ${x.id}: ${p}`));
   for (const x of c.calls ?? []) problems.push(...callsProblems(x).map(p => `calls ${x.id}: ${p}`));
   for (const x of c.choices ?? []) problems.push(...choicesProblems(x).map(p => `${x.view} ${x.id}: ${p}`));
@@ -293,7 +320,8 @@ export function agentContentProblems(c: AgentLessonContent): string[] {
         for (const [k, category] of e.categories.entries()) if (!e.items.some(i => i.answer === k)) fail(`nothing belongs to ${category}`);
       }
       if (e.kind === 'design') {
-        for (const p of e.task.of === 'choice' ? choiceDataProblems(e.task.data) : e.task.of === 'output' ? outputDataProblems(e.task.data) : e.task.of === 'loop' ? loopDataProblems(e.task.data) : e.task.of === 'trim' ? trimDataProblems(e.task.data) : e.task.of === 'store' ? storeDataProblems(e.task.data) : planDataProblems(e.task.data)) fail(p);
+        if (e.task.of === 'patterns') for (const n of e.task.needs) { const found = patternDataProblems(n.data); for (const p of found) fail(`${n.label}: ${p}`); if (!found.length && !PATTERNS.some(p => fits(n.data, p, n.limits))) fail(`${n.label}: no pattern does it`); }
+        for (const p of e.task.of === 'patterns' ? [] : e.task.of === 'choice' ? choiceDataProblems(e.task.data) : e.task.of === 'output' ? outputDataProblems(e.task.data) : e.task.of === 'loop' ? loopDataProblems(e.task.data) : e.task.of === 'trim' ? trimDataProblems(e.task.data) : e.task.of === 'store' ? storeDataProblems(e.task.data) : planDataProblems(e.task.data)) fail(p);
         if (e.task.of === 'loop' || e.task.of === 'plan') { const { done, data } = e.task; if (!done.length) fail('asks for no case'); for (const id of done) if (!(data.cases as readonly { id: string }[]).some(k => k.id === id)) fail(`no case ${id}`); }
         const fields = new Map(designFields(e.task).map(f => [f.id, f.options.map(o => o.value)]));
         for (const a of [e.answer, ...e.mistakes.map(m => m.answer)]) for (const [k, v] of Object.entries(a)) if (fields.has(k) && !fields.get(k)!.includes(v)) fail(`${k} has no choice ${v}`);

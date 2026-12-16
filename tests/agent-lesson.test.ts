@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { agentContentProblems, agentExplorers, agentValue, answerKeys, checkAgentAnswer, designFields, referenceAnswer, type AgentExercise, type AgentLessonContent, type AgentQuery } from '@/lib/agent/lesson';
-import { CENTRE, LOOPS, OUTPUT, PLAN, STORE, TOOLBOX, TRIM } from './support/agent-fixture';
+import { PATTERNS, type PatternExplorer } from '@/lib/agent/patterns';
+import { CENTRE, LOOPS, OUTPUT, PLAN, SHOP, STORE, TOOLBOX, TRIM } from './support/agent-fixture';
 
 /* AG-1: content.agents: what an exercise may ask of the explorers, how an answer is checked, and what is refused. */
 const look = { tool: 'find', args: { name: { from: 'request', field: 'name' } } };
@@ -182,4 +183,22 @@ describe('what an assistant remembers', () => {
     expect(say({ keep: '' })).toEqual(['還沒有選「保留多久」。']); expect(designFields((own as { task: Parameters<typeof designFields>[0] }).task).find(f => f.id === 'keep')!.options.map(o => o.label)).toEqual(['一直留著', '全部只留 30 天', '發生過的事只留 30 天']);
     expect(agentContentProblems({ ...c, exercises: [{ ...own, task: { of: 'store', data: { ...STORE, questions: [] }, most: 3 } } as AgentExercise] }).join()).toContain('there is no question');
   });
+});
+
+describe('AG-6: the same request through six patterns', () => {
+  const shop: PatternExplorer = { ...SHOP, view: 'patterns', id: 'shop', title: 't', description: 'd', case: 'where', pattern: 'single', offered: PATTERNS }, c: AgentLessonContent = { ...base, flows: [shop] }, at = { explorer: 'shop', case: 'return' } as const;
+  it.each<[AgentQuery, string | number]>([
+    [{ of: 'pattern-done', ...at, pattern: 'single' }, '沒有做到'], [{ of: 'pattern-done', ...at, pattern: 'chain' }, '有做到'], [{ of: 'pattern-fate', ...at, pattern: 'parallel', task: 'sum' }, '還沒有需要的結果'], [{ of: 'pattern-fate', ...at, pattern: 'single', task: 'sorry' }, '漏掉了'],
+    [{ of: 'pattern-calls', ...at, pattern: 'workers' }, 4], [{ of: 'pattern-tokens', ...at, pattern: 'single' }, 1440], [{ of: 'pattern-seconds', ...at, pattern: 'single' }, 6], [{ of: 'pattern-cases', explorer: 'shop', pattern: 'review' }, 4], [{ of: 'pattern-prompts', explorer: 'shop', pattern: 'route' }, 4],
+  ])('%j', (q, value) => expect(agentValue(q, c)).toBe(value));
+  it('says what it does not know', () => { expect(() => agentValue({ of: 'pattern-done', explorer: 'z', case: 'return', pattern: 'single' }, c)).toThrow('no patterns z'); expect(() => agentValue({ of: 'pattern-fate', ...at, pattern: 'single', task: 'unlock' }, c)).toThrow('return has no task unlock'); });
+  it('is checked with the rest', () => { expect(agentContentProblems(c)).toEqual([]); expect(agentContentProblems({ ...c, flows: [{ ...shop, case: 'z' }] }).join()).toContain('patterns shop: no case z'); });
+  const only = (...ids: string[]) => ({ ...SHOP, cases: SHOP.cases.filter(k => ids.includes(k.id)), tasks: SHOP.tasks.filter(t => SHOP.cases.some(k => ids.includes(k.id) && k.tasks.includes(t.id))), steps: [['status'], ['date']], parts: [['status'], ['date']] });
+  const choose: AgentExercise = { ...words, id: 'x12', kind: 'design', task: { of: 'patterns', needs: [{ id: 'all', label: '全部的信', data: SHOP }, { id: 'one', label: '只問包裹', data: only('where'), limits: { seconds: 5 } }] }, answer: { all: 'review', one: 'single' }, mistakes: [{ answer: { all: 'chain', one: 'single' }, why: 'w' }] };
+  it('wants the simplest pattern for each need', () => {
+    expect(agentContentProblems({ ...c, exercises: [choose] })).toEqual([]); const say = (v: Record<string, string>) => checkAgentAnswer(choose, { all: 'review', one: 'single', ...v }).messages; expect(say({})).toEqual([]);
+    expect(say({ all: '' })).toEqual(['還沒有選「全部的信」的模式。']); expect(say({ all: 'chain' })).toEqual(['「全部的信」用提示串接：「不能登入，包裹也還沒到」的「說明怎麼重設密碼」，流程裡沒有這一項。', '「全部的信」用提示串接：「第三次問了，到底在哪裡」的「道歉」，寫錯了，沒有人檢查。']);
+    expect(say({ one: 'review' }).join()).toMatch(/^「只問包裹」用評估者與優化者：最慢的一件要 \d+ 秒，超過 5 秒。$/); expect(say({ one: 'parallel' })).toEqual(['「只問包裹」用平行化做得到，但是還有更簡單的模式，要寫的指示比較少。']);
+  });
+  it('a need that no pattern meets is not an exercise', () => expect(agentContentProblems({ ...c, exercises: [{ ...choose, task: { of: 'patterns', needs: [{ id: 'all', label: '全部的信', data: SHOP, limits: { seconds: 3 } }] }, answer: { all: 'review' }, mistakes: [{ answer: { all: 'chain' }, why: 'w' }] } as AgentExercise] }).join()).toContain('全部的信: no pattern does it'));
 });

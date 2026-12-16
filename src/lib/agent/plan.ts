@@ -1,3 +1,5 @@
+import type { PatternExplorer } from './patterns';
+
 /*
  * AE2 `plan` (docs/curriculum/AG0_AGENT_CAPABILITY.md §5), AG07: a request that takes several jobs. Each job needs some things and gives one, so a
  * plan is worked out, never written down: the least work that gets to the goal with what is known so far. A job may fail, for the moment, for good
@@ -20,7 +22,7 @@ export interface PlanData {
 }
 export interface PlanExplorer extends PlanData { view: 'plan'; id: string; title: string; description: string; case: string; switches: readonly PlanSwitch[] }
 /** What content.agents.flows holds. */
-export type FlowExplorer = PlanExplorer;
+export type FlowExplorer = PlanExplorer | PatternExplorer;
 
 export const FAIL_WORDS: Readonly<Record<PlanSettings['fail'], string>> = { stop: '停下來', retry: '同一步再試，最多 3 次', replan: '重新規劃' };
 export const WAY_WORDS: Readonly<Record<PlanSettings['way'], string>> = { plan: '先寫好整份計畫', steps: '一步一步決定' };
