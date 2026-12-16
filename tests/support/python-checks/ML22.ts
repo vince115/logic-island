@@ -29,6 +29,9 @@ assert table.shape == (10, 3)
 # The best of the search is the highest of the three on average, and above the nested score nearly every time.
 assert (table[:, 0] > table[:, 1]).sum() >= 8 and table[:, 0].mean() > table[:, 2].mean() + 0.03
 assert abs(table[:, 1].mean() - table[:, 2].mean()) < 0.03 and abs(table[:, 2].mean() - 0.5) < 0.02
+# The trainings the lesson counts for one data set: 25 for one search, 76 for the nested one.
+tried = len(search.cv_results_["params"])
+assert tried * outer.get_n_splits() + 1 == 25 and outer.get_n_splits() * (tried * inner.get_n_splits() + 1) == 76
 # The last data set again, the outer folds written out: a whole search inside each.
 own = []
 for a, b in outer.split(X[small], y[small]):

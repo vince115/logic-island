@@ -16,6 +16,12 @@
 .line { white-space: pre-wrap; overflow-wrap: anywhere; }
 .line[data-kind='err'] { color: #fca5a5; }
 .line[data-kind='cmd'] { color: #f8fafc; }
+/* Touch screens: the first lines stand just above the input row, as in the lessons' terminal (terminal-lesson.module.css). */
+@media (hover: none) and (pointer: coarse) {
+  .screen { display: flex; flex-direction: column; overflow-anchor: none; }
+  .line { flex: none; }
+  .line:first-child { margin-top: auto; }
+}
 .prompt { color: #86efac; font: inherit; font-weight: 600; }
 .inputRow { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-top: 1px solid #1e293b; font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; }
 .inputRow label { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

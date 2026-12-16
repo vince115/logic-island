@@ -157,12 +157,20 @@ a.leaf:hover { background: var(--soft); color: var(--text); }
   .closeButton { display: inline-grid; }
   .backdrop { display: block; position: fixed; inset: 0; background: #0b142280; z-index: 55; }
   .mobileBar {
-    display: flex; align-items: center; gap: 12px; padding: 10px 22px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px; min-height: var(--bar-h); padding: 10px 22px; border-bottom: 1px solid var(--border);
     background: color-mix(in srgb, var(--panel) 88%, transparent); position: sticky; top: 0; z-index: 20;
     -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   }
 }
 @media (max-width: 430px) { .mobileBar { padding-inline: 14px; } }
+/* PAGE-BARS: the bar stays over the top of the window, so what a link, the keyboard's focus or a script scrolls to stops
+   below it. Its height: 10 px above and below 「選單」, which is 36 px or as high as its text, and the line under it. */
+@media (max-width: 1023px) {
+  :root:has(.mobileBar) {
+    --bar-h: calc(21px + max(36px, 1.65 * var(--text-sm) + 2px));
+    scroll-padding-top: var(--bar-h);
+  }
+}
 
 /* Focus mode: while a timed mock exam is in progress the sidebar and its bar step aside (the header: header-focus.module.css). */
 :global(html[data-focus='exam']) .sidebar,

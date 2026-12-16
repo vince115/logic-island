@@ -48,7 +48,7 @@ assert mse(y_test, final.predict(X_test)) < 0.4 * mse(y_test, np.full(80, y_trai
   'ML13 ml13-e-bias': `b, v = {}, {}
 for name, rows in said.items():
     rows = np.array(rows)
-    assert rows.shape == (20, 50)
+    assert rows.shape == (10, 50)
     b[name], v[name] = ((rows.mean(axis=0) - curve(new[:, 0])) ** 2).mean(), rows.var(axis=0).mean()
 # Boosting removes the stump's bias; bagging halves the deep tree's variance and leaves its bias small.
 assert b["one stump"] > 50 and b["100 stumps, boosted"] < 1

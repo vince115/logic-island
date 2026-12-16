@@ -2,6 +2,8 @@ import { bpeTableProblems, crossEntropy, decode, encode, perplexity, spelling, t
 import { cosine, dot, embeddingSpaceProblems, findVector, nearest, norm, project, type EmbeddingSpace, type Metric } from './embedding';
 import { beam, beamProblems, MAX_WIDTH, probability, ranked, repeat, repeatProblems, type Repeat } from './decoder';
 import { callResult, retryRun, serviceProblems, type RetryPolicy, type ServiceExplorer } from './call';
+import { cachedRuns, contextProblems, factsIn, firstOver, requestAt, sentUpTo, type CacheExplorer, type CacheOrder, type ContextExplorer, type HistoryExplorer, type Strategy } from './context';
+import { changes, checkVersion, evalProblems, passedCount, ruleNames, type EvalExplorer } from './evals';
 import { chatProblems, chatTokens, cleaned, kindsOf, lookOver, type ChatExplorer } from './prompt';
 import { parseNumber } from '@/lib/number-answer';
 import { isSeed } from './prng';
@@ -91,6 +93,16 @@ export type LlmQuery =
   | { of: 'call-cost'; explorer: string; limit: number; model: string; calls?: number }
   /** With this server and the explorer's own rule: how often it is called, and the seconds it waits or takes. */
   | { of: 'retry-attempts' | 'retry-waited' | 'retry-total'; explorer: string; server: string; attempts?: number; wait?: RetryPolicy['wait'] }
+  /** Of versions of a prompt: how many cases pass in one (by every rule, or the rules of one name), how many got better or worse `against` another, and which got worse (a set of case ids). */
+  | { of: 'version-passed'; explorer: string; version: string; rule?: string }
+  | { of: 'version-better' | 'version-worse' | 'version-lost'; explorer: string; version: string; against: string }
+  /** Of a chat that is sent again at every turn: the input tokens of this turn's request or of all up to it, the turns in it word for word, the facts (Fact.text) in it. Without `limit`, the explorer's own. */
+  | { of: 'context-input' | 'context-total' | 'context-kept' | 'context-facts'; explorer: string; turn: number; strategy: Strategy; limit?: number }
+  /** The first turn at which the whole conversation is too long (0: none). */
+  | { of: 'context-over'; explorer: string; limit?: number }
+  /** Of a prompt cache: the tokens read from it by one request, or the cost of all of them in tokens read without a cache. */
+  | { of: 'cache-hit'; explorer: string; order: CacheOrder; turn: number }
+  | { of: 'cache-cost'; explorer: string; order: CacheOrder }
   | { of: 'cosine' | 'dot'; explorer: string; a: string; b: string }
   | { of: 'norm'; explorer: string; item: string }
   /** The label of the item most similar to `item` (k = 1), or the k most similar in order. */
@@ -123,9 +135,11 @@ export interface LlmLessonContent {
   decoders?: DecoderExplorer[];
   chats?: ChatExplorer[];
   calls?: ServiceExplorer[];
+  evals?: EvalExplorer[];
+  contexts?: ContextExplorer[];
   exercises: LlmExercise[];
 }
-export const llmExplorers = (c: LlmLessonContent) => [...c.tokenizers ?? [], ...c.samplers ?? [], ...c.embeddings ?? [], ...c.decoders ?? [], ...c.chats ?? [], ...c.calls ?? []];
+export const llmExplorers = (c: LlmLessonContent) => [...c.tokenizers ?? [], ...c.samplers ?? [], ...c.embeddings ?? [], ...c.decoders ?? [], ...c.chats ?? [], ...c.calls ?? [], ...c.evals ?? [], ...c.contexts ?? []];
 /** The keys of a learner's answer: `value` (field, number), `choice` (an option's index), or each blank's id (table). */
 export const answerKeys = (e: LlmExercise): string[] => e.kind === 'table' ? e.blanks.map(b => b.id) : e.kind === 'choice' ? ['choice'] : ['value'];
 export const blanksOf = (e: LlmExercise): LlmBlank[] => e.kind === 'table' ? e.blanks : e.kind === 'choice' ? [] : [e.blank];
@@ -226,6 +240,30 @@ export function llmQueryValue(q: LlmQuery, c: LlmLessonContent): LlmValue {
       const r = retryRun(byId(x.servers, q.server, 'server').replies, { ...x.policy, attempts, wait }, x.seed);
       return num(q.of === 'retry-attempts' ? r.attempts.length : (q.of === 'retry-waited' ? r.waited : r.total) / 1000);
     }
+    case 'version-passed': case 'version-better': case 'version-worse': case 'version-lost': {
+      const x = byId(c.evals, q.explorer, 'set of versions');
+      if (q.of === 'version-passed') {
+        if (q.rule !== undefined && !ruleNames(x).includes(q.rule)) throw new Error(`no rule ${q.rule}`);
+        return num(passedCount(checkVersion(x, q.version), q.rule));
+      }
+      const found = changes(x, q.against, q.version).filter(r => r.change === (q.of === 'version-better' ? 'better' : 'worse'));
+      return q.of === 'version-lost' ? { type: 'list', items: found.map(r => r.case.id), ordered: false, separator: 'space' } : num(found.length);
+    }
+    case 'context-input': case 'context-total': case 'context-kept': case 'context-facts': case 'context-over': {
+      const x = byId(c.contexts?.filter((e): e is HistoryExplorer => e.view === 'history'), q.explorer, 'conversation');
+      if (q.limit !== undefined && !x.limits.includes(q.limit)) throw new Error(`the limit ${q.limit} is not offered`);
+      if (q.of === 'context-over') return num(firstOver(x, q.limit));
+      const r = requestAt(x, q.turn, q.strategy, q.limit);
+      if (q.of === 'context-total') return num(sentUpTo(x, q.turn, q.strategy, q.limit));
+      if (!r.fits && q.of !== 'context-input') throw new Error(`turn ${q.turn} does not fit, so nothing is sent`);
+      return q.of === 'context-input' ? num(r.input) : { type: 'list', items: q.of === 'context-kept' ? r.kept.map(String) : factsIn(x, r).map(f => f.text), ordered: false, separator: 'space' };
+    }
+    case 'cache-hit': case 'cache-cost': {
+      const runs = cachedRuns(byId(c.contexts?.filter((e): e is CacheExplorer => e.view === 'cache'), q.explorer, 'prompt cache'), q.order);
+      if (q.of === 'cache-cost') return num(runs.reduce((s, r) => s + r.cost, 0));
+      const r = runs[q.turn - 1]; if (!r) throw new Error(`no request ${q.turn}`);
+      return num(r.hit);
+    }
     case 'cosine': case 'dot': case 'norm': case 'nearest': case 'projection': {
       const space = byId(c.embeddings, q.explorer, 'embedding space').space;
       if (q.of === 'norm') return num(norm(findVector(space, q.item).vector));
@@ -262,19 +300,28 @@ export function matchesValue(value: LlmValue, text: string, tolerance = 0): bool
   return got.length === want.length && got.every((g, i) => g === want[i]);
 }
 
-/** The shape of a query's value, known without the data: what the learner types and how it is compared. */
+/** The shape of a query's value, known without the data: what the learner types and how it is compared. Every query is named: one left out does not compile, rather than being taken for a number. */
 export type LlmShape = { type: 'number' } | { type: 'text'; token?: boolean } | { type: 'list'; ordered: boolean; separator: 'space' | 'bar' };
 export function shapeOf(q: LlmQuery): LlmShape {
   switch (q.of) {
     case 'tokens': case 'generate': return { type: 'list', ordered: true, separator: 'bar' };
     case 'kept': return { type: 'list', ordered: false, separator: 'bar' };
     case 'token-ids': return { type: 'list', ordered: true, separator: 'space' };
+    case 'version-lost': case 'context-kept': case 'context-facts': return { type: 'list', ordered: false, separator: 'space' };
     case 'nearest': return (q.k ?? 1) > 1 ? { type: 'list', ordered: true, separator: 'bar' } : { type: 'text' };
     case 'trained-merge': case 'greedy': return { type: 'text', token: true };
     case 'decode': case 'beam-best': case 'repeat-text': case 'repeat-stop': case 'call-stop': return { type: 'text' };
-    default: return { type: 'number' };
+    case 'token-count': case 'byte-count': case 'merge-steps': case 'cost': case 'cross-entropy': case 'perplexity': case 'probability':
+    case 'beam-probability': case 'beam-asked': case 'repeat-probability': case 'chat-tokens': case 'chat-marks': case 'chat-scored':
+    case 'rows-repeated': case 'rows-empty': case 'rows-left': case 'kind-share': case 'call-input': case 'call-output': case 'call-cost':
+    case 'retry-attempts': case 'retry-waited': case 'retry-total': case 'version-passed': case 'version-better': case 'version-worse':
+    case 'context-input': case 'context-total': case 'context-over': case 'cache-hit': case 'cache-cost':
+    case 'cosine': case 'dot': case 'norm': case 'projection': return { type: 'number' };
   }
 }
+
+/** The lists whose items are tokens, with the ways a token is written (␣, ↵). */
+export const TOKEN_LISTS: readonly LlmQuery['of'][] = ['tokens', 'token-ids', 'generate', 'kept'];
 
 /** A blank's written answer as a value (a list parsed the way the learner's is). */
 function writtenValue(blank: LlmBlank): LlmValue {
@@ -382,6 +429,8 @@ export function llmContentProblems(c: LlmLessonContent): string[] {
   for (const d of c.decoders ?? []) problems.push(...decoderProblems(d).map(p => `decoder ${d.id}: ${p}`));
   for (const x of c.chats ?? []) problems.push(...chatProblems(x).map(p => `chat ${x.id}: ${p}`));
   for (const x of c.calls ?? []) problems.push(...serviceProblems(x).map(p => `call ${x.id}: ${p}`));
+  for (const x of c.evals ?? []) problems.push(...evalProblems(x).map(p => `versions ${x.id}: ${p}`));
+  for (const x of c.contexts ?? []) problems.push(...contextProblems(x).map(p => `context ${x.id}: ${p}`));
   if (problems.length) return problems;
 
   for (const e of c.exercises) {

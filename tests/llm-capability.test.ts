@@ -9,7 +9,7 @@ import planning from '@/content/world/planning-data.json';
 import { publishProblems } from '@/lib/curriculum/publish-gate';
 import { bpeTableProblems, bytesToText, countTokens, crossEntropy, decode, encode, logLoss, perplexity, pretokenize, spellingBytes, tokenCost, trainBpe, utf8, vocabulary, type BpeTable } from '@/lib/llm/bpe';
 import { cosine, dot, embeddingSpaceProblems, nearest, norm, project, projectionProblems, type EmbeddingSpace } from '@/lib/llm/embedding';
-import { checkLlmAnswer, llmContentProblems, type LlmExercise, type LlmLessonContent, llmQueryValue, matchesValue, parseNumber } from '@/lib/llm/lesson';
+import { blanksOf, checkLlmAnswer, llmContentProblems, type LlmExercise, type LlmLessonContent, llmQueryValue, matchesValue, parseNumber, referenceAnswer, shapeOf } from '@/lib/llm/lesson';
 import { draws, mulberry32 } from '@/lib/llm/prng';
 import { contextFor, distribution, generate, pick, softmax, toyModelProblems, type ToyModel } from '@/lib/llm/sampling';
 import { exercises, llmContent, llmLesson, sampler, TRAINING_CORPUS, tokenizer, tokenSpace } from './support/llm-fixture';
@@ -311,6 +311,8 @@ describe('the llm-explorer capability in the curriculum schema', () => {
     expect(llmFromBlueprint('LLM07', 's', 50)).toMatchObject({ activity: 'sampling-explorer', capabilities: ['llm-explorer'] });
     expect(llmFromBlueprint('LLM08', 's', 50)).toMatchObject({ activity: 'prompt-lab', capabilities: ['llm-explorer'] }); // LLM-2c
     expect(llmFromBlueprint('LLM09', 's', 60)).toMatchObject({ activity: 'prompt-lab', capabilities: ['python-code', 'llm-explorer'] });
+    expect(llmFromBlueprint('LLM10', 's', 45)).toMatchObject({ activity: 'prompt-lab', capabilities: ['llm-explorer'] }); // LLM-3a
+    expect(llmFromBlueprint('LLM11', 's', 55)).toMatchObject({ activity: 'token-explorer', capabilities: ['python-code', 'llm-explorer'] });
     expect(() => llmFromBlueprint('CN01', 's', 50)).toThrow(/not a large-language-models or generative-ai lesson/);
   });
   it('validates the complete fixture lesson and passes the publish gate', () => {
@@ -324,7 +326,7 @@ describe('the llm-explorer capability in the curriculum schema', () => {
     expect(validateContent(meta, without, curriculum.visualizations)).toContain('LLM02: the llm-explorer capability needs its content');
     const tokensless = llmLesson(); tokensless.llm!.tokenizers = []; tokensless.llm!.exercises = tokensless.llm!.exercises.filter(e => !JSON.stringify(e).includes('toy-bpe'));
     tokensless.sections[0].blocks = tokensless.sections[0].blocks.filter(b => b.type !== 'example');
-    expect(validateContent(meta, tokensless, curriculum.visualizations)).toContain('LLM02: the token-explorer activity needs at least one of content.llm.tokenizers');
+    expect(validateContent(meta, tokensless, curriculum.visualizations)).toContain('LLM02: the token-explorer activity needs at least one of content.llm.tokenizers or contexts');
     const hidden = llmLesson(); hidden.sections[2].blocks.pop();
     expect(validateContent(meta, hidden, curriculum.visualizations)).toContain('LLM02: example sentence-vectors is never shown');
     const wrong = llmLesson(); (wrong.llm!.exercises[1] as Extract<LlmExercise, { kind: 'number' }>).blank.answer = 9;
@@ -369,12 +371,13 @@ describe('the large-language-models island: prepared in LLM-0, written in batche
     expect(ISLAND_PREFIX['large-language-models']).toBe('LLM');
     const written = lessons.filter(l => l.islandId === 'large-language-models');
     expect(written.map(l => l.lessonId)).toEqual(written.map((_, i) => `LLM${String(i + 1).padStart(2, '0')}`));
-    expect(written.length).toBeGreaterThanOrEqual(9);
-    // LLM-1: one unit, LLM01–LLM03; LLM-2a: a second one, LLM04–LLM05; LLM-2b: a third, LLM06–LLM07; LLM-2c: a fourth, LLM08–LLM09.
+    expect(written.length).toBeGreaterThanOrEqual(11);
+    // LLM-1: one unit, LLM01–LLM03; LLM-2a: a second one, LLM04–LLM05; LLM-2b: a third, LLM06–LLM07; LLM-2c: a fourth, LLM08–LLM09; LLM-3a: a fifth, LLM10–LLM11.
     expect(UNITS['large-language-models'][0]).toMatchObject({ title: '語言模型如何讀寫文字', lessonIds: ['LLM01', 'LLM02', 'LLM03'] });
     expect(UNITS['large-language-models'][1]).toMatchObject({ title: '語言模型的結構與預訓練', lessonIds: ['LLM04', 'LLM05'] });
     expect(UNITS['large-language-models'][2]).toMatchObject({ title: '規模、預算與解碼', lessonIds: ['LLM06', 'LLM07'] });
     expect(UNITS['large-language-models'][3]).toMatchObject({ title: '聊天模型與呼叫', lessonIds: ['LLM08', 'LLM09'] });
+    expect(UNITS['large-language-models'][4]).toMatchObject({ title: '提示與上下文', lessonIds: ['LLM10', 'LLM11'] });
     expect(UNITS['large-language-models'].flatMap(u => u.lessonIds)).toEqual(written.map(l => l.lessonId));
     // Every written lesson has its content and its page; only LLM and (from GEN-1) GEN lessons declare llm-explorer.
     for (const l of written) {
@@ -450,6 +453,19 @@ describe('token answers keep their spaces', () => {
   });
 });
 
+describe('a list is compared as a list in every lesson', () => {
+  const all = Object.entries(curriculum.contents).flatMap(([id, c]) => (c?.llm?.exercises ?? []).flatMap(e => blanksOf(e).map(b => ({ id, e, b, value: llmQueryValue(b.query, c!.llm!) }))));
+  it('what a query gives and how its answer is compared are of one kind', () => {
+    expect(all.length).toBeGreaterThan(40);
+    for (const { id, e, b, value } of all) { const shape = shapeOf(b.query); expect(value.type === 'list' ? { ...shape } : shape.type === 'list', `${id} ${e.id} ${b.id}`).toEqual(value.type === 'list' ? { type: 'list', ordered: value.ordered, separator: value.separator } : false); }
+  });
+  it('spaces beside a separator do not matter, and neither does the order of a set', () => {
+    for (const { id, e, b, value } of all) { if (value.type !== 'list') continue;
+      const key = e.kind === 'table' ? b.id : 'value', items = value.separator === 'bar' ? String(b.answer).split('|') : String(b.answer).split(/\s+/), apart = value.separator === 'bar' ? ' | ' : '  ';
+      const passes = (typed: string[]) => checkLlmAnswer(e, { ...referenceAnswer(e), [key]: typed.join(apart) }).ok;
+      expect(passes(items), `${id} ${e.id} ${b.id}`).toBe(true); if (new Set(items).size > 1 && items.join() !== [...items].reverse().join()) expect(passes([...items].reverse()), `${id} ${e.id} ${b.id}: the other way round`).toBe(!value.ordered); }
+  });
+});
 describe('a token answer with a leading space, in the validator too', () => {
   const content = (ex: LlmExercise): LlmLessonContent => ({ tokenizers: [tokenizer()], exercises: [ex] });
   const field = (answer: string, why: string): LlmExercise => ({ id: 'x-space', kind: 'field', title: '切 low low', statement: '把 `low low` 切成 token。',

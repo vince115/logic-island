@@ -14,3 +14,12 @@ export async function enlargeText(page: Page) {
   await addStyle(page, LARGE_TEXT);
   expect(await size(), '文字已經是兩倍大').toBe(before * 2);
 }
+
+/** All of the site's text sizes, twice as large: a page's headings and the site's header too. */
+export async function enlargeEveryText(page: Page) {
+  const name = () => page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.site-header .brand')!).fontSize));
+  const before = await name();
+  const sizes = await page.evaluate(() => { const root = getComputedStyle(document.documentElement); return ['xs', 'sm', 'base', 'md', 'lg', 'xl', '2xl', '3xl', '4xl'].map(size => [size, parseFloat(root.getPropertyValue(`--text-${size}`))] as const); });
+  await addStyle(page, `:root{${sizes.map(([size, px]) => `--text-${size}:${px * 2}px!important`).join(';')}}`);
+  expect(await name(), '文字已經是兩倍大').toBe(before * 2);
+}

@@ -10,6 +10,53 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 
 第一份暫存副本直接呼叫 pnpm 時，pnpm 12 的依賴驗證自動嘗試 install，因 snapshot store／網路限制失敗，甚至暫存 node_modules 被重整；**那不是 lint／unit 的產品測試結果**。後續建立第二份完整副本，直接呼叫 node CLI，避免自動 install。原專案的依賴與 lockfile 不變。未下載新工具或安裝 JDK；本輪不將 wrapper 網路失敗冒充應用錯誤。
 
+## 標題與鍵盤焦點不再被選單列蓋住，頁首跟著文字長高（PAGE-BARS，2026-12-17，`fix/anchors-and-header`，從 main `26de88bb` 開始，+0）
+
+來源是 iOS 模擬器的發現 A、B、F、I（[IOS_SIMULATOR_RUNBOOK](IOS_SIMULATOR_RUNBOOK.md) §6）。
+
+- **A 標題被蓋住**：1024 px 以下，「選單」那一列固定在畫面上方，但頁面沒有告訴瀏覽器。現在用 `scroll-padding-top` 說明它的高度（`--bar-h`，跟著文字大小算，不寫死）。連結與鍵盤焦點都停在它下面，MOB09 在手機 WebKit 的失敗也一起修好（P1-43）。
+- **B 頁首被切掉**：頁首的高度改成最小高度。實際影響比發現時寫的大：文字 200% 時所有手機寬度都被切掉，首頁在 320 px 與 800 px 附近連一般大小的文字都會切掉，因為首頁多一個「清單」按鈕。放不下一行時，版本標籤「v0.1」先不顯示（352 px 以下，以及 781–840 px）。
+- **I 測驗的提醒**：補答最後一題後，「還有題目沒有作答。」立刻消失。
+- **F 地圖標籤的箭頭**：加上 U+FE0E，iOS 不再畫成表情符號。
+- **大小**（gzip，與 main 比較）：每一頁的 CSS 多 128 bytes（`/learn` 多 102），課程頁的 JS 多 9 bytes，HTML 不變。
+
+**瀏覽器測試** `e2e/page-bars.spec.ts`，每種瀏覽器 29 項：
+
+| | 修正前（main） | 修正後 |
+|---|---|---|
+| 桌機 Chromium 與 WebKit，共 58 項 | 52 項失敗；通過的 6 項是「位置不能改變」 | 全部通過 |
+| 桌機 Firefox，29 項 | 沒有跑 | 全部通過。途中失敗過一次：標題停在 85.5 px，正好在四捨五入的邊界（main 也是 85.5），所以位置的測試改成容許 1 px；故意拿掉選單列的高度時，三種瀏覽器都差約 57 px，仍然會失敗 |
+| 手機 Chromium、手機 WebKit，各 29 項 | 沒有跑 | 全部通過 |
+
+- 內容：五堂課（F04、DB01、WEB08、LNX07、CLD12）的每一個「本課內容」連結，一般文字與 200%；課綱頁的島嶼連結位置不變；往回按 Tab 時，焦點不會完全在選單列後面；頁首在 268–1280 px 共 7 種寬度包得住自己的內容。
+- 修正前，被選單列完全蓋住的焦點：課綱頁 Chromium 9 個、WebKit 9 個、Firefox 6 個；CLD12 為 4、4、1 個。修正後都是 0。
+- MOB09 的 Service Worker 測試（手機 WebKit，測試沒有改）：修正前 3 次都失敗，修正後 3 次都通過。
+- 測驗的 DOM 測試 2 項，修正前 1 項失敗。
+
+**畫面比對**（main 與修正版，CLD12、WEB08、課綱頁、`/learn`、首頁）：一般文字在 390 與 1280 px 五頁都是 0 個像素不同；320 與 820 px 只有頁首不同，頁面高度不變。文字 200% 時頁首變高：手機 88 → 248 px，1280 px 維持 64 px。頁首的前後對照在 `docs/planning/evidence/page-bars/`，每張由左到右是 268、320、390 px，各有一般與 200%。
+
+**回歸**（修正版的正式建置）：28 份測試，手機 Chromium 671 項、桌機 Chromium 673 項全部通過（其餘依尺寸略過）。手機 WebKit 11 份測試，387 項通過、7 項失敗，正好是 P1-43 原本列出的 7 項，MOB09 不在其中。
+
+**其他檢查**：TypeScript 與 ESLint 0 錯誤（12 個原有的警告）。合併 main `40ce9904` 之後，`page-bars.spec.ts` 在五種瀏覽器設定共 145 項全部通過，其中位置的測試在 Firefox 與手機 WebKit 各重複 8 次，48 項全部通過；相關單元測試 32 個檔案、386 項全部通過；發布前檢查（preflight）的建置與執行兩步都通過。`route-contract.test.ts` 與 `world-review.test.tsx` 在電腦忙碌時，第一次載入頁面會超過 10 秒的上限；沒有改動的 main 也一樣，時間上限沒有改。完整 Vitest 與完整 E2E 由 GitHub 跑。
+
+**不能證明**：iPhone 17 模擬器用本機建置複查了 A、B、F，不是 iPhone 實機。沒有處理的發現在 KNOWN_ISSUES P1-45 到 P1-49。
+
+## 手機打字時，終端機的輸出留在鍵盤上方（TERMINAL-KEYBOARD，2026-12-17，`fix/terminal-keyboard`，從 main `26de88bb` 開始，同步 `40ce9904`，468 堂，+0）
+
+- **問題**：在 iOS 模擬器（iPhone 17、iOS 27.2，不是真機）開著螢幕鍵盤執行指令，看得到輸入列，看不到剛印出來的字，要自己捲。終端機課與終端機實驗頁 `/learn/linux-terminal` 都一樣。
+- **原因**：終端機的畫面固定高 240 px（實驗頁 320 px），最前面幾行排在最上面，輸入列在最下面。鍵盤把看得見的高度從 714 px 縮成 411 px，瀏覽器只把輸入列捲進來，所以文字落在畫面上緣以外。實際量到的位置：最後一段輸出 −16 到 46 px，輸入列 150 到 236 px。
+- **修正**：
+  - 觸控裝置上，文字不滿一個畫面時，緊貼在輸入列上方，不再從最上面開始。只改兩個樣式檔，桌機不變。
+  - 執行指令之後，如果鍵盤開著，就把頁面捲**最短的距離**，讓「這次的指令、輸出與輸入列」落在上方選單列與鍵盤之間；放不下時以輸入列為準。鍵盤是否開著、看得見的範圍在哪裡，都由 `window.visualViewport` 判斷（`src/lib/keyboard-view.ts`）。
+  - 不會捲動的情況：沒有執行新的指令、鍵盤沒有開、焦點不在終端機裡、已經都看得到。所以往上看舊的內容時，位置不會被搶走。捲動沒有動畫，不受「減少動態效果」的設定影響。
+  - 終端機的畫面關掉瀏覽器的捲動錨定（`overflow-anchor`）：Chromium 會為了固定舊的那一行，自己把頁面移動約 25 px。
+- **測試先寫**：`e2e/terminal-keyboard.spec.ts`（兩種頁面各 5 項，用替身的 `visualViewport` 模擬只看得見 300 px）在 main 的網站上失敗：指令那一行在 −58 px（實驗頁 −156 px），輸入列的底在 360 px，超過看得見的 300 px。「不搶走閱讀的位置」「沒有鍵盤時不捲動」「桌機不變」原本就通過，用來防止改壞。`tests/keyboard-view.test.ts`（8 項）包含模擬器上量到的數字。
+- **瀏覽器**（靜態輸出；桌機與手機設定的 Chromium、WebKit，以及桌機 Firefox）：新的測試 3 輪共 78 項通過、0 失敗。既有的 `terminal-files`、`links-wait`、`delivery-gate`、`phone-controls`、`exercise-hydration` 共 901 項通過、24 項略過、0 失敗。同步 `40ce9904` 之後重新建置，再跑新的測試與 `press-kept`、`drift-quality`、`narrow-page`：137 項通過、28 項略過（螢幕鍵盤的測試不在桌機執行）、0 失敗。
+- **iOS 模擬器**（同一台，修正後，不是真機）：LNX01 依序執行 `uname -a`、`cat /etc/os-release`，實驗頁執行 `cat README.txt`、`help`，指令、輸出與輸入列都在鍵盤上方；在終端機裡往上捲，位置不會跳回；收起鍵盤後頁面停在原處。
+- **單元測試**：終端機與練習相關的 7 個檔案 79 項通過；型別與 ESLint 0 錯誤。整套由 PR 的 CI 執行。
+- **大小**（和 main 各建置一次，抽 6 頁）：有終端機的課 JavaScript 多 381 bytes（gzip），沒有終端機的課差 1 到 3 bytes。
+- **沒有執行**：真機（iPhone、iPad、Android）、`next start` 的完整 E2E。替身只模擬看得見的範圍，真正的鍵盤只在 iOS 模擬器看過；Android 的鍵盤沒有看過。
+
 ## 語言模型的探索器合成一個入口檔（LLM-ENTRY，2026-12-16，`perf/llm-entry`，從 main `0bea53ae` 開始，+0）
 
 - **為什麼**：共用的課程播放器記著每一種語言模型探索器各自的檔案，每多一種，所有課程頁都變大一點。現在播放器只記一個入口 `src/components/curriculum/llm-entry.tsx`，入口直接 import 全部的探索器。
@@ -808,6 +855,20 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **合併與正式站**（2026-12-16）：#284 → main `91129344`。main 的完整 E2E 3,172 passed、322 skipped、0 failed，`terminal-files.spec.ts:186` 桌機與手機都通過（coordinator 提供）。正式站 `/version.json` 為 `91129344` 時（colo LAX），SA01、LNX02、CICD11 與終端機實驗頁，Chromium 桌機、Chromium 手機與 WebKit 手機尺寸，「緊接在下面」與「頁面最底」各 3 次，共 72 次都有作用，按鈕移動 ≤ 1 px。
   - 第一次跑時有許多次沒有按到：量測腳本太早擋住檔案，連那一頁自己的檔案也擋住了。按到的每一次都有作用；腳本改成等那一頁的檔案到齊再擋，重跑後是上面的 72 次。
 
+### LLM-3a：LLM10 提示工程、LLM11 上下文與對話管理（2026-12-17，批次 151，同步 main `40ce9904`，468 → 470）
+
+- **LLM10**（`prompt-lab`；45 分，初級，沒有 Python）：1 個兩份回答的比較、2 個提示版本的探索器，3 個練習、8 題。**LLM11**（`token-explorer` 與 `python-code`；55 分，中級）：1 個對話裁切、1 個提示快取的探索器，3 支範例、2 題程式練習、3 個練習、8 題。
+- **引擎的測試**：版本比較的「變好」與「變差」有方向，同一版和自己比沒有任何改變；四種裁切的做法在各種大小下都不會超過上限；快取只讀開頭完全相同的部分，並和逐字比對的另一種寫法一致。
+- **數字由引擎重算**：`tests/llm10-facts.test.ts` 與 `tests/llm11-facts.test.ts` 核對課文、表格與「常見的錯」；LLM11 的程式在本機真的執行過。提示與回答都由課程撰寫，頁面沒有送出任何請求。
+- **看畫面改的地方**：並排的長條在手機上從同一個位置開始，這也改變已上線的 LLM07；清單型的練習寫明答案的格式，這也改變 LLM03 與 GEN08。這三課在五種畫面重新檢查過。
+- **清單答案的比對**：每一種查詢都寫明答案怎麼比（數字、文字、有順序或沒有順序的清單），少寫一種 TypeScript 就不會通過。
+- **ML22 `ml22-e-nested`、ML13 `ml13-e-bias` 縮短**：見 [ML1C](../curriculum/ML1C_PYTHON_CI_TIME.md) 最後一節。
+- **檢查**：TypeScript 0 錯誤、ESLint 0 錯誤（12 個既有警告）、建置成功、preflight（含建置檔）通過、洩漏掃描乾淨，受影響的單元測試通過。完整 Vitest 在同步這個 main 之前跑過一次，內容包含這一批與批次 152（`6be668a4`，2 個 worker，約 20 分鐘）：10,768 項通過、699 項略過、0 項失敗；同步後的完整一次由 CI 執行。
+- **兩個新頁面**（正式建置；桌機淺色、深色、Playwright WebKit 的模擬 iPhone 13、375 px、320 px）：555 項檢查全部通過，包含每個設定與恢復、每個練習的錯誤與正確答案、測驗全錯與全對、溢出與主控台。
+- **E2E**（同步後的正式建置，Chromium 桌機與手機，2 個 worker，負載 7～17）：705 項通過、11 項略過、0 項失敗：`terminal-files`、`phone-controls`、`part-failure`、`load-gates`、`press-kept`、`select-height`、`choice-width` 裡語言模型的項目，`lesson-lists`、`narrow-page`、`explorer-hydration`、`navigation`、`curriculum`、`drift-quality`、`text-tables`、`case-analysis`、`regional-world`、`reduced-motion`，以及 LLM03、LLM07、LLM10、LLM11、ML13、ML22 的大字體。沒有新的自訂編號清單。
+- **初始 JS**（和 main `40ce9904` 比較 505 頁，未壓縮）：既有的頁面大小都沒有改變，只多兩頁。兩個新探索器在語言模型的入口檔裡，有探索器的課才會下載。
+- 沒有驗證：真機、真正的 Safari、Firefox、螢幕閱讀器、慢速網路。
+
 ### LLM-2c：LLM08 指令微調與聊天模型、LLM09 使用 LLM API（2026-12-16，批次 143，從 main `24568b6b` 開始，461 → 463）
 
 - **LLM08**（`llm-explorer` 的新活動 `prompt-lab`；50 分，進階）：1 個兩份回應、2 個聊天模板、1 個指令資料集的探索器，3 個練習、8 題，沒有 Python。**LLM09**（`prompt-lab` 與 `python-code`；60 分，初級）：1 個呼叫與費用、1 個重試時間軸的探索器，4 支範例、2 題程式練習、2 個練習、8 題。
@@ -1538,7 +1599,13 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **Firefox 的一個對照組有已知例外**：空白框裡的頁面偶爾不送出表單、POST 表單與連結，原因未查明，試過的等待都沒有用（KNOWN_ISSUES〈P1-44 的測試〉）。例外只有這三種、只在 Firefox，次數寫在報告的 `isolation` 註記；同樣三種做法從其他 12 種文件送出時，在 Firefox 也必須每次成功。名單由 `tests/e2e-workflow.test.ts` 固定。封閉的框沒有例外。
 - **整批課程檢查（`curriculum.spec.ts`）**：WebKit 8 組通過。Firefox 的字幕檔訊息已解決；`NS_BINDING_ABORTED` 改成等要求完成再換頁之後仍偶爾出現（38 組中 3 組），再加一條窄規則，見 KNOWN_ISSUES。加上之後 Firefox 4 輪（單一 worker，4 分 42 秒）32 組全部通過、沒有逾時：字幕檔的規則每輪用到 1 次，換頁的規則 0 次（訊息沒有出現；瀏覽器裡的驗證見 WEBRTC-ISOLATION）。Chromium 的執行方式不變。單元測試 `tests/engine-noise.test.ts` 與 `tests/e2e-workflow.test.ts` 共 60 項通過。
 
-### WEBRTC-ISOLATION：預覽頁不能再用 WebRTC（2026-12-16，`security/webrtc-isolation`，接在 ISOLATION-BROWSERS 之後，+0，PR 待合併）
+### IOS-SIMULATOR-1：正式站在 iOS 模擬器的 Safari 上跑一次（2026-12-16，`87e266e0`，+0，只有文件）
+
+- **範圍**：iPhone 17、iOS 27.3。iPad mini 沒有測（使用者當時沒有允許使用模擬器）。步驟、逐項結果與九項發現在 [IOS_SIMULATOR_RUNBOOK](IOS_SIMULATOR_RUNBOOK.md) §2、§5、§6。
+- **結果**：22 項中 21 項通過；文字放大到 150% 時頁首被切掉，算失敗。發現 A、B、F、I 已由 PAGE-BARS 修正。
+- **不能證明**：iPhone 實機、Android、Windows 都還沒有測。
+
+### WEBRTC-ISOLATION：預覽頁不能再用 WebRTC（2026-12-16，`security/webrtc-isolation`，接在 ISOLATION-BROWSERS 之後，+0，#323，已上線；正式站的驗收在 [RELEASE_READINESS](RELEASE_READINESS.md) §5）
 
 **可以說的是「試過的 33 種 WebRTC 做法都沒有送出」，不能說「完全不能連線」**：預先連線（`preconnect`）仍擋不住，範圍在 KNOWN_ISSUES〈P1-44 的預先連線〉。
 
