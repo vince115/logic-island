@@ -51,7 +51,7 @@ describe('learning paths (F.0)', () => {
     expect(h.completion).toMatchObject({ lessonCount: 56, completeLessons: 56, plannedLessons: 0, learnable: true });
   });
 
-  it('keeps path A to the 60 complete lessons; CN-5 makes path C (network and systems) learnable too, FE-5 path G (前端工程), CLD-2 path K (全端部署), SA-6 path B (軟體工程), MIS-5 path D (企業資訊系統), UX-4 path H (產品設計), CLD-4 path M (雲端與 DevOps 基礎), the others not yet', () => {
+  it('keeps path A to the 60 complete lessons; CN-5 makes path C (network and systems) learnable too, FE-5 path G (前端工程), CLD-2 path K (全端部署), SA-6 path B (軟體工程), MIS-5 path D (企業資訊系統), UX-4 path H (產品設計), CLD-4 path M (雲端與 DevOps 基礎), LLM-2c path L (AI 基礎設施), the others not yet', () => {
     expect(path('A-apcs-cs-foundations').completion).toEqual({ lessonCount: 60, completeLessons: 60, plannedLessons: 0, learnable: true, rule: 'all-lessons' });
     // CN20 completes the networks island, the last planned lesson on path C.
     expect(path('C-network-and-systems').completion).toMatchObject({ plannedLessons: 0, learnable: true });
@@ -63,7 +63,9 @@ describe('learning paths (F.0)', () => {
     expect(path('D-enterprise-information-systems').completion).toMatchObject({ lessonCount: 84, completeLessons: 84, plannedLessons: 0, learnable: true });
     // CLD-4: CLD09 and CLD10 were path M's (雲端與 DevOps 基礎) last planned lessons (48/48).
     expect(path('M-cloud-devops-foundations').completion).toMatchObject({ lessonCount: 48, completeLessons: 48, plannedLessons: 0, learnable: true });
-    expect(learningPaths.filter(p => p.completion.learnable).map(p => p.id)).toEqual(['A-apcs-cs-foundations', 'B-software-engineering', 'C-network-and-systems', 'D-enterprise-information-systems', 'G-frontend-engineering', 'H-product-design', 'K-fullstack-deployment', 'M-cloud-devops-foundations']);
+    // LLM-2c: LLM09 was path L's (AI 基礎設施) last planned lesson (60/60).
+    expect(path('L-ai-infrastructure').completion).toMatchObject({ lessonCount: 60, completeLessons: 60, plannedLessons: 0, learnable: true });
+    expect(learningPaths.filter(p => p.completion.learnable).map(p => p.id)).toEqual(['A-apcs-cs-foundations', 'B-software-engineering', 'C-network-and-systems', 'D-enterprise-information-systems', 'G-frontend-engineering', 'H-product-design', 'K-fullstack-deployment', 'L-ai-infrastructure', 'M-cloud-devops-foundations']);
   });
 
   it('counts the written database lessons as available on every path that has them, and the rest as planned (F.1a)', () => {
@@ -150,7 +152,7 @@ describe('activity registry (F.0)', () => {
     // Multi-archipelago v2 (P4): color-contrast is implemented by its standalone lab (/learn/color-contrast).
     // P7: terminal-sim likewise, by /learn/linux-terminal (R7: flexbox-playground by its own page).
     // R8.1: grid-playground by /learn/css-grid-playground.
-    // LLM-1: the llm-explorer activities (token-explorer, sampling-explorer, embedding-space) by LLM01–LLM03; LLM-2a: attention-explorer by LLM04 too, token-explorer by LLM05; LLM-2b: the ml-explorer capability's scaling-budget by LLM06, sampling-explorer by LLM07.
+    // LLM-1: the llm-explorer activities (token-explorer, sampling-explorer, embedding-space) by LLM01–LLM03; LLM-2a: attention-explorer by LLM04 too, token-explorer by LLM05; LLM-2b: the ml-explorer capability's scaling-budget by LLM06, sampling-explorer by LLM07; LLM-2c: prompt-lab by LLM08 and LLM09.
     // CICD-1: deployment-simulator by CICD01; CICD-5: monitoring-dashboard by CICD11 (both devops-explorer).
     // CICD-1: the devops-explorer's deployment-simulator by CICD01 (its deployment histories, D1).
     // SA-1: the case-analysis capability's two activities, case-analysis by SA01–SA03 and requirements-board by SA04–SA05.
@@ -161,7 +163,7 @@ describe('activity registry (F.0)', () => {
     // DL-1: the same capability's nn-forward by DL01 and DL02, and gradient-descent by DL03. DL-2: backprop-graph by DL04 and DL05, training-curves by DL06 and DL07; DL-3: backprop-graph by DL08 too; DL-4a: training-curves by DL09 too; DL-4b: gradient-descent by DL11 too; DL-5a: conv-visualizer by DL13 and DL14; DL-5b: sequence-model by DL15 too, attention-explorer by DL16; DL-5c: attention-explorer by DL17 and DL18 too; DL-6a: training-curves by DL19 too, sequence-model by DL20 too; DL-6b: training-curves by DL21 and DL22 too; DL-6c: conv-visualizer by DL23 too, inference-queue by DL24. DL25, the capstone, uses four of them again. GEN-2: latent-space by GEN03, training-curves by GEN04 too, diffusion-steps by GEN05; GEN-3: and by GEN06 and GEN07, embedding-space by GEN08 too; GEN-4: multimodal-pipeline by GEN09 and GEN11, diffusion-steps by GEN10 and GEN12 too. GEN-5b: sequence-model by GEN15.
     // OPS-6: pipeline-diagram by OPS09 (the devops-explorer's pipelines, D7).
     const standalone = new Set(['color-contrast', 'flexbox-playground', 'grid-playground', 'responsive-sim', 'mobile-nav-sim', 'terminal-sim']);
-    expect(of('activity').filter(a => a.availability === 'implemented').map(a => a.id)).toEqual(['architecture-diagram', 'attention-explorer', 'backprop-graph', 'case-analysis', 'classification-explorer', 'clustering-explorer', 'color-contrast', 'conv-visualizer', 'data-explorer', 'decision-tree-explorer', 'deployment-simulator', 'diffusion-steps', 'dom-explorer', 'embedding-space', 'erd-builder', 'flexbox-playground', 'gradient-descent', 'grid-playground', 'inference-queue', 'kpi-dashboard', 'latent-space', 'metric-explorer', 'mobile-nav-sim', 'monitoring-dashboard', 'multimodal-pipeline', 'network-sequence', 'nn-forward', 'normalization-steps', 'packet-journey', 'pipeline-diagram', 'process-model', 'protocol-sequence', 'query-plan', 'regression-explorer', 'requirements-board', 'responsive-sim', 'sampling-explorer', 'scaling-budget', 'sequence-model', 'sql-playground', 'terminal-sim', 'token-explorer', 'training-curves', 'transaction-timeline', 'uml-designer', 'visual-hierarchy'].filter(id => standalone.has(id) || used.has(id as 'sql-playground')));
+    expect(of('activity').filter(a => a.availability === 'implemented').map(a => a.id)).toEqual(['architecture-diagram', 'attention-explorer', 'backprop-graph', 'case-analysis', 'classification-explorer', 'clustering-explorer', 'color-contrast', 'conv-visualizer', 'data-explorer', 'decision-tree-explorer', 'deployment-simulator', 'diffusion-steps', 'dom-explorer', 'embedding-space', 'erd-builder', 'flexbox-playground', 'gradient-descent', 'grid-playground', 'inference-queue', 'kpi-dashboard', 'latent-space', 'metric-explorer', 'mobile-nav-sim', 'monitoring-dashboard', 'multimodal-pipeline', 'network-sequence', 'nn-forward', 'normalization-steps', 'packet-journey', 'pipeline-diagram', 'process-model', 'prompt-lab', 'protocol-sequence', 'query-plan', 'regression-explorer', 'requirements-board', 'responsive-sim', 'sampling-explorer', 'scaling-budget', 'sequence-model', 'sql-playground', 'terminal-sim', 'token-explorer', 'training-curves', 'transaction-timeline', 'uml-designer', 'visual-hierarchy'].filter(id => standalone.has(id) || used.has(id as 'sql-playground')));
     expect(getActivity('color-contrast')).toMatchObject({ lab: 'color-contrast', version: '1.0.0', subjects: ['labs', 'ui-design'] });
     // RWD-1: RWD03 and RWD04, the lessons the blueprint outlined with the Flexbox Playground, are written as web-code
     // lessons (dom-explorer). The lab's activity stays in the registry, still offered on the responsive design island.

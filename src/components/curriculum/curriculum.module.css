@@ -1140,9 +1140,10 @@ ol.list {
   margin: 0;
   padding-left: 18px;
 }
+/* Two columns at most: the note below spans them all, so auto-fit would keep empty ones open beside the input and the output. */
 .sample {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(max(140px, 50% - 8px), 1fr));
   gap: 8px;
   margin-bottom: 8px;
 }

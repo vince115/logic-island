@@ -36,8 +36,8 @@ const BOX = 'src/components/curriculum/devops-exercise.tsx', inDevops = (file: s
 /** The devops explorers a lesson does not show, with what comes with them, and all of the devops-explorer for a lesson without one. */
 const notItsDevops = (l: LessonMeta) => { const d = curriculum.contents[l.lessonId]?.devops; return d ? (file: string) => LISTS.some(k => !d[k]?.length && comesWith(k, file)) : inDevops; };
 
-/** The language explorers, and the decoder explorer in a file of its own (LLM-2b): only a lesson that shows one asks for that. */
-const LLM = 'src/components/curriculum/llm-explorer.tsx', DECODER = 'src/components/curriculum/decoder-explorer.tsx', inLlm = (file: string) => file === LLM || file === DECODER || file.startsWith('src/lib/llm/') && file !== 'src/lib/llm/prng.ts', hasLlm = (l: LessonMeta) => !!curriculum.contents[l.lessonId]?.llm;
+/** The language explorers, and those in files of their own (LLM-2b: the decoder explorer, LLM-2c: the chat and the call explorer): only a lesson that shows one asks for its file. */
+const LLM = 'src/components/curriculum/llm-explorer.tsx', LLM_OWN = { decoders: 'src/components/curriculum/decoder-explorer.tsx', chats: 'src/components/curriculum/chat-explorer.tsx', calls: 'src/components/curriculum/call-explorer.tsx' } as const, inLlm = (file: string) => file === LLM || Object.values<string>(LLM_OWN).includes(file) || file.startsWith('src/lib/llm/') && file !== 'src/lib/llm/prng.ts', hasLlm = (l: LessonMeta) => !!curriculum.contents[l.lessonId]?.llm;
 
 let marks: Map<string, string> | undefined;
 /** The strings only one source file of the terminal, the devops-explorer or the language explorers has, and no other code: string → that file. */
@@ -198,9 +198,9 @@ test.describe('LLM-LAZY：語言模型探索器只給用到的課', () => {
       await page.goto(`/curriculum/${l.slug}`); await settled(page);
       const found = Object.values(await scriptsWith(inLlm, page, urls)).flat();
       expect(found, l.lessonId).toContain(LLM);
-      expect(found.includes(DECODER), `${l.lessonId}：有解碼探索器的課才要它的程式`).toBe(!!curriculum.contents[l.lessonId]!.llm!.decoders?.length);
+      for (const [part, file] of Object.entries(LLM_OWN)) expect(found.includes(file), `${l.lessonId}：有這種探索器的課才要 ${file}`).toBe(!!curriculum.contents[l.lessonId]!.llm![part as keyof typeof LLM_OWN]?.length);
     }
-    expect(llm.some(l => curriculum.contents[l.lessonId]!.llm!.decoders?.length), '至少有一課有解碼探索器').toBe(true);
+    for (const part of Object.keys(LLM_OWN) as (keyof typeof LLM_OWN)[]) expect(llm.some(l => curriculum.contents[l.lessonId]!.llm![part]?.length), `至少有一課有 ${part}`).toBe(true);
   });
 
   test('從課綱按連結進入：先取的是那一頁的資料；按下去之後才要探索器，練習可以檢查', async ({ page, context }) => {

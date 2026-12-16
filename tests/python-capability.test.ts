@@ -67,7 +67,7 @@ describe('the python-code capability', () => {
     for (const l of lessons) {
       // AIF-1: the AI foundations island's lessons are python-code; GEN-1: so is a language-model lesson whose blueprint
       // exercise is code-python, which pairs Python with its explorer (exactly python-code and llm-explorer); OPS-1: the
-      // ai-engineering island's serving API and model gateway (OPS02, OPS03), the model artifact (OPS05) and GPU inference (OPS07), are python-code alone; ML-1: so is a
+      // ai-engineering island's serving API and model gateway (OPS02, OPS03), the model artifact (OPS05), GPU inference (OPS07) and feature pipelines (OPS10), are python-code alone; ML-1: so is a
       // machine-learning lesson with Python, beside its data explorer (exactly python-code and ml-explorer);
       // ML-7c: the island's capstone, ML25, adds its stages; DL-6d: and DL25, no other. DL-4a: DL10 alone has no explorer (DL_PROGRAMS_ONLY).
       expect(l.capabilities.includes('python-code'), l.lessonId).toBe(l.islandId === 'ai-foundations' || l.capabilities.join() === 'python-code,llm-explorer' || l.capabilities.join() === 'python-code,ml-explorer'
@@ -77,7 +77,7 @@ describe('the python-code capability', () => {
       const c = curriculum.contents[l.lessonId];
       if (c) expect(publishProblems(l, c), l.lessonId).toEqual([]);
     }
-    expect(lessons.filter(l => l.capabilities.includes('python-code') && l.islandId !== 'ai-foundations').map(l => l.lessonId)).toEqual(['ML02', 'ML03', 'ML04', 'ML05', 'ML07', 'ML08', 'ML09', 'ML10', 'ML12', 'ML13', 'ML14', 'ML15', 'ML16', 'ML17', 'ML18', 'ML20', 'ML21', 'ML22', 'ML23', 'ML25', 'DL06', 'DL08', 'DL09', 'DL10', 'DL12', 'DL13', 'DL15', 'DL17', 'DL18', 'DL19', 'DL20', 'DL21', 'DL22', 'DL23', 'DL24', 'DL25', 'LLM04', 'LLM05', 'GEN02', 'GEN08', 'OPS02', 'OPS03', 'OPS05', 'OPS07']);
+    expect(lessons.filter(l => l.capabilities.includes('python-code') && l.islandId !== 'ai-foundations').map(l => l.lessonId)).toEqual(['ML02', 'ML03', 'ML04', 'ML05', 'ML07', 'ML08', 'ML09', 'ML10', 'ML12', 'ML13', 'ML14', 'ML15', 'ML16', 'ML17', 'ML18', 'ML20', 'ML21', 'ML22', 'ML23', 'ML25', 'DL06', 'DL08', 'DL09', 'DL10', 'DL12', 'DL13', 'DL15', 'DL17', 'DL18', 'DL19', 'DL20', 'DL21', 'DL22', 'DL23', 'DL24', 'DL25', 'LLM04', 'LLM05', 'LLM09', 'GEN02', 'GEN08', 'OPS02', 'OPS03', 'OPS05', 'OPS07', 'OPS10']);
   });
 });
 

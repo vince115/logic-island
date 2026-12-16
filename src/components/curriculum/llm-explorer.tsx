@@ -136,7 +136,7 @@ export function SamplingExplorerView({ explorer }: { explorer: SamplingExplorer 
   const rows = distribution(ctx.candidates, settings);
   const shownAt = Math.min(at, gen.steps.length);
   const step = shownAt > 0 ? gen.steps[shownAt - 1] : undefined;
-  const reset = () => { setTemperature(defaults.temperature); setTopK(defaults.topK ?? 0); setTopP(defaults.topP ?? 1); setSeedText(String(defaults.seed)); setSeed(defaults.seed); setAt(0); };
+  const reset = () => { setTemperature(defaults.temperature); setTopK(defaults.topK ?? 0); setTopP(defaults.topP ?? 1); setSeedText(String(defaults.seed)); setSeed(defaults.seed); setContext(0); setAt(0); };
   const greedy = temperature === 0;
   return <LoadingGate><div className={base.example} data-llm-explorer="sampling">
     <h3>{explorer.title}</h3>

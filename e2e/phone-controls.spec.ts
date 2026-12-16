@@ -76,6 +76,8 @@ const LESSONS = [
   'GEN12', // edit explorer
   'LLM06', // scaling explorer: its selects, and answers in powers of ten
   'LLM07', // decoder explorer beside the sampling explorer
+  'LLM08', // chat explorer: its checkbox
+  'LLM09', // call explorer
   'CICD11', // devops explorer (alert rules)
   'KUB13',
 ] as const;
