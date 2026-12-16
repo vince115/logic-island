@@ -79,6 +79,7 @@
 | SRV-4 | SRV11–13 | 引擎階段 E18–E19（`edge`、`diagnostics`）＋三課 |
 | SRV-5 | SRV14 | 綜合專題（challenge-stages 六關），全島完成 |
 | LLM-1 | LLM01–03 | 課程能力 LLM-0（`llm-explorer`）＋三課 |
+| LLM-2a（見 [LLM0 §15](LLM0_LANGUAGE_MODEL_CAPABILITY.md)） | LLM04–05 | 用 Transformer 做語言模型、預訓練目標與資料；沒有新引擎（LLM04 用既有的注意力與區塊探索器，`LLM_ON_ML`） |
 | GEN-1 | GEN01–02 | llm-explorer（GEN02 加上 python-code）＋兩課 |
 | DKR-1 | DKR01–04 | 引擎階段 E20（`containers`）＋四課 |
 | DKR-2 | DKR05–06 | 引擎階段 E21（`images`：Dockerfile 建置、分層與建置快取）＋兩課 |
