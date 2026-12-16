@@ -72,7 +72,7 @@ describe('cloudFromBlueprint (CLD_SHAPES)', () => {
 
 describe('the cloud-infrastructure island: published from CLD-1 (CLD01–CLD02), CLD-2 (CLD03–CLD05), CLD-3a (CLD06–CLD07), CLD-3b (CLD08), CLD-4 (CLD09–CLD10), CLD-5 (CLD11–CLD13) and CLD-6 (CLD14–CLD15)', () => {
   it('is a curriculum island between network-servers and devops-cicd with all of CLD01–CLD15 written in id order and in their units', () => {
-    expect(PREPARED_ISLAND_IDS).toEqual([]);
+    expect(PREPARED_ISLAND_IDS).toEqual(['ai-agents']); // AG-1, waiting for its first lesson
     expect(ISLAND_IDS.indexOf('cloud-infrastructure')).toBe(ISLAND_IDS.indexOf('network-servers') + 1);
     expect(ISLAND_IDS.indexOf('devops-cicd')).toBe(ISLAND_IDS.indexOf('cloud-infrastructure') + 1);
     expect(ISLAND_PREFIX['cloud-infrastructure']).toBe('CLD');

@@ -31,7 +31,7 @@
 | 課 | 藍圖的活動／練習 | 能力 | 沿用 | 還缺 |
 |---|---|---|---|---|
 | AG01 Agent 架構 | `agent-workflow`／diagram | agent | — | **AE1** 的 `compare` |
-| AG02 LLM 作為推理核心 | `prompt-lab`／prompt | agent | — | **AE6** 的 `vote` |
+| AG02 LLM 作為推理核心 | `prompt-lab`／prompt | agent | — | **AE6** 的 `chain` 與 `vote` |
 | AG03 工具呼叫 | `tool-call-trace`／code-python | python、agent | F 的 schema 檢查 | AE1 的 `calls` |
 | AG04 工具介面設計 | `tool-call-trace`／design | agent | `embedding.ts` 的餘弦 | **AE3** |
 | AG05 ReAct | `agent-workflow`／analysis | agent | — | AE1 的 `loop` |
@@ -180,10 +180,10 @@
 
 | # | 項目 | 內容 |
 |---|---|---|
-| 1 | 服務的課 | AG02 `vote`、AG20 `trials`、AG21 `benchmark` |
+| 1 | 服務的課 | AG02 `chain`（AG-1 時加入）與 `vote`、AG20 `trials`、AG21 `benchmark` |
 | 2 | 教學目標 | 成功一次不代表每次都成功。分數要和題數、評分方式一起看 |
-| 3 | 資料契約 | 每題多次的結果與軌跡（用了哪些工具、幾步）、成功條件、題目是否可能被看過、分組 |
-| 4 | 互動 | 改取樣次數、連續成功的次數 k、評分看結果或看軌跡、拿掉看過的題目 |
+| 3 | 資料契約 | `chain`：題目的數字、幾份逐步推理，每一步是「從題目拿數字」或「用前面的結果計算」，對錯與錯在哪一步由引擎判定。其餘：每題多次的結果與軌跡（用了哪些工具、幾步）、成功條件、題目是否可能被看過、分組 |
+| 4 | 互動 | `chain`：換一份回答，計算由模型或計算工具做。其餘：改取樣次數、連續成功的次數 k、評分看結果或看軌跡、拿掉看過的題目 |
 | 5 | 評分與重設 | 查詢：多數決答對的機率、成功率、連續 k 次都成功的估計、平均步數、通過率的範圍 |
 | 6 | 驗證 | k 不超過實際執行的次數；至少一題結果對而軌跡錯；機率加起來是 1 |
 | 7 | 手機與無障礙 | 通過表在手機改成一題一張卡 |
@@ -241,7 +241,7 @@
 | 批次 | 課 | 新引擎 | 主要風險 |
 |---|---|---|---|
 | GEN-7 | GEN16 | GE11 | 各家的算法不同，只教一種，寫明查閱日期 |
-| AG-1 | AG01、AG02 | 新能力、AE1 `compare`、AE6 `vote` | 新能力會動到共用的登錄檔 |
+| AG-1 | AG01、AG02 | 新能力、AE1 `compare`、AE6 `chain` 與 `vote` | 新能力會動到共用的登錄檔 |
 | AG-2 | AG03、AG04 | AE1 `calls`、AE3 | 和 LLM13 重複。LLM13 教單輪一個工具，AG03 從多輪與平行開始 |
 | AG-3 | AG05、AG06 | AE1 `loop` | 被當成真的模型在推理 |
 | AG-4 | AG07、AG08 | AE2 `plan`、AE4 `trim` | 和 LLM11 重複。AG08 只談工具結果與長任務 |
@@ -302,6 +302,10 @@ AG 25／25、GEN 20／20。加上 LLM 與 OPS 兩條線完成，AI 區是 160／
 | 工具名稱、粒度、輸出大小與錯誤訊息 | [Writing tools for agents](https://www.anthropic.com/engineering/writing-tools-for-agents) | AG04 |
 | 交錯推理與行動 | Yao 等，2022（[2210.03629](https://arxiv.org/abs/2210.03629)，摘要） | AG05 |
 | 多次取樣再選最一致的答案 | Wang 等，2022（[2203.11171](https://arxiv.org/abs/2203.11171)，摘要） | AG02 |
+| 先寫推理步驟再回答 | Wei 等，2022（[2201.11903](https://arxiv.org/abs/2201.11903)，摘要） | AG02 |
+| 寫出來的理由不一定是真正的原因 | Turpin 等，2023（[2305.04388](https://arxiv.org/abs/2305.04388)，摘要） | AG02 |
+| 讓模型寫程式，由直譯器計算 | Gao 等，2022（[2211.10435](https://arxiv.org/abs/2211.10435)，摘要） | AG02 |
+| 自主程度分六級 | Morris 等，2023（[2311.02462](https://arxiv.org/abs/2311.02462)，§6.2 與表 2） | AG01 |
 | τ-bench、SWE-bench、WebArena 各自量什麼 | [2406.12045](https://arxiv.org/abs/2406.12045)、[2310.06770](https://arxiv.org/abs/2310.06770)、[2307.13854](https://arxiv.org/abs/2307.13854)，摘要 | AG20、AG21 |
 | 三個條件同時存在的風險；沒有百分之百可靠的防法 | [Willison，2025](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/) | AG18 |
 | 圖像的 token 算法、上限與限制 | [Claude](https://platform.claude.com/docs/en/build-with-claude/vision)、[OpenAI](https://developers.openai.com/api/docs/guides/images-vision) 的圖像文件 | GEN16 |

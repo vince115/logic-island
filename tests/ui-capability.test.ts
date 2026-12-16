@@ -113,7 +113,7 @@ describe('registration: the ui-design island on web-code, with case-analysis bes
     // interaction-design on the same panel and pairing (tests/ixd-capability.test.ts); IXD-1a moved it to ISLAND_IDS right
     // after ui-design (the design region's order is UI, UX, IXD, DSY; UX is not open). OPS-1 opened ai-engineering, now the
     // ai region's last curriculum island, so UI follows it. DSY-1 opened design-systems right after interaction-design.
-    expect(PREPARED_ISLAND_IDS).toEqual([]);
+    expect(PREPARED_ISLAND_IDS).toEqual(['ai-agents']); // AG-1, waiting for its first lesson
     expect(REGION_IDS).toEqual(['cs', 'ai', 'design', 'web', 'sys']);
     expect(ISLAND_IDS.slice(ISLAND_IDS.indexOf('generative-ai'), ISLAND_IDS.indexOf('generative-ai') + 7)).toEqual(['generative-ai', 'ai-engineering', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'web-foundations']);
     expect(getIsland('ui-design')).toMatchObject({ regionId: 'design', order: 1 });
@@ -191,7 +191,7 @@ describe('the pairing: web-code with case-analysis (owner decision 1, UI0 §6.2a
     // A program lesson with both a page and cases is still no pair: web-code is not program-code's companion.
     expect(pairing('F01', { capabilities: ['program-code', 'case-analysis', 'web-code'] })).toContain(`F01: ${alone}`);
     expect(pairing('A14', { capabilities: ['python-code', 'case-analysis'], supportedLanguages: ['Python'] }))
-      .toEqual(expect.arrayContaining(['A14: python-code stands alone (llm-explorer or ml-explorer or devops-explorer is its only companion)', `A14: ${combined}`]));
+      .toEqual(expect.arrayContaining(['A14: python-code stands alone (llm-explorer or ml-explorer or devops-explorer or agent-explorer is its only companion)', `A14: ${combined}`]));
   });
   it('validates a paired lesson built with uiFromBlueprint (a W18 panel with W15 and W16 checks, and case exercises); it passes the publish gate and the curriculum accepts it on the open island', () => {
     const meta = uiMeta('UI01', true), content = pairedLesson();
