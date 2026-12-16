@@ -2029,6 +2029,16 @@
       "commit": "51b23597",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 LLM-4a 一節。",
       "notes": "LLM-4a：LLM21 微調與 LoRA（adapter-lab，60 分，進階，python-code：三種方法的記憶體、B × A 與合併、秩要多大、QLoRA、切分資料、提早停止、真正的步驟；3 個探索器、3 支程式、2 題程式練習、2 個練習、8 題），新單元「微調」。新引擎：memory.ts、adapter.ts。沒有微調語言模型，藍圖的成果部分達成。"
+    },
+    {
+      "id": 158,
+      "date": "2026-12-17",
+      "lessons": [
+        "LLM22"
+      ],
+      "commit": "512be9e5",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 LLM-4b 一節。",
+      "notes": "LLM-4b：LLM22 推論與 KV Cache（inference-lab，55 分，進階：prefill 與 decode、KV cache 的計算與記憶體、靜態與連續批次、推測解碼與草稿長度；4 個探索器、3 個練習、8 題），新單元「推論與部署」。新引擎：inference.ts。倍數是公式算的，不是實測。"
     }
   ]
 }
