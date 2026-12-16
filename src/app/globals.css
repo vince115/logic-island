@@ -17,6 +17,10 @@
    the candidate page's tests click a turning label (KNOWN_ISSUES). */
 @media(prefers-reduced-motion:reduce){svg,svg *{transition-duration:0s!important}}
 
+/* LEGEND-NARROW: a title is as wide as its text. Chromium and Firefox do so by themselves; WebKit stretches the legend of a
+   flex fieldset over the whole line, which hides the border beside the title. */
+legend{width:fit-content}
+
 /* Blue leads the interface; red, yellow and green provide restrained accents. */
 .window-dots i:nth-child(1){background:#db4437}.window-dots i:nth-child(2){background:#f4b400}.window-dots i:nth-child(3){background:#0f9d58}
 .feature-grid>div:nth-child(2)>svg{color:#a96e00}.feature-grid>div:nth-child(3)>svg{color:var(--green)}

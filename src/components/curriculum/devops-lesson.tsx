@@ -1,5 +1,5 @@
 import type { LessonContent } from '@/content/curriculum/schema';
-import { correctOption, devopsQueryValue, formatDevopsValue, outcomeText, simulateMissed, simulatePlan } from '@/lib/devops/check';
+import { blanksOf, correctOption, devopsQueryValue, formatDevopsValue, outcomeText, simulateMissed, simulatePlan } from '@/lib/devops/check';
 import { strategyText } from '@/lib/devops/rollout';
 import type { DevopsExercise, DevopsLessonContent } from '@/lib/devops/types';
 import { alertConstraintTexts, dashboardById } from '@/lib/devops/dashboard-check';
@@ -10,8 +10,9 @@ import { policyText } from '@/lib/devops/sampling';
 import { sampleForTask, samplingConstraintTexts } from '@/lib/devops/sampling-check';
 import { burnConditionText, evaluateBurn } from '@/lib/devops/burn';
 import { inMinutes, sloById } from '@/lib/devops/slo-check';
+import { pipelineById, pipelineChecks, promotionText, tryPromotion } from '@/lib/devops/pipeline-check';
 import { ruleText, scalingChecks, simulateDays } from '@/lib/devops/scaling-check';
-import { DeploymentHistoryView, DevopsExerciseBox, LogViewer, MonitoringDashboardView, RolloutSimulatorView, ScalingExerciseBox, ScalingSimulatorView, SloExplorerView, TracesExplorerView } from './devops-lazy';
+import { DeploymentHistoryView, DevopsExerciseBox, LogViewer, MonitoringDashboardView, PipelineExerciseBox, PipelineRunsView, RolloutSimulatorView, ScalingExerciseBox, ScalingSimulatorView, SloExplorerView, TracesExplorerView } from './devops-lazy';
 import { Rich } from './rich';
 import styles from './curriculum.module.css';
 
@@ -19,6 +20,9 @@ import styles from './curriculum.module.css';
  * CICD-0: the devops-explorer capability's part of a lesson page: the histories, rollouts, dashboards, logs, traces and SLOs by id, for the sections that
  * show them, and the exercises, whose reference answers are computed here from the lesson's data.
  */
+
+/** The checks of every stage: this page is drawn on the server, so nobody downloads them for it. */
+const CHECKS = { ...scalingChecks, ...pipelineChecks };
 
 export function devopsExamples(content: LessonContent): [string, React.ReactNode][] {
   const devops = content.devops;
@@ -31,6 +35,7 @@ export function devopsExamples(content: LessonContent): [string, React.ReactNode
     ...(devops.traces ?? []).map(x => [x.id, <TracesExplorerView key={x.id} explorer={x} content={devops}/>] as [string, React.ReactNode]),
     ...(devops.slos ?? []).map(x => [x.id, <SloExplorerView key={x.id} explorer={x}/>] as [string, React.ReactNode]),
     ...(devops.scalings ?? []).map(x => [x.id, <ScalingSimulatorView key={x.id} explorer={x}/>] as [string, React.ReactNode]),
+    ...(devops.pipelines ?? []).map(x => [x.id, <PipelineRunsView key={x.id} explorer={x}/>] as [string, React.ReactNode]),
   ];
 }
 
@@ -44,10 +49,12 @@ export const DEVOPS_TRACES_NOTICE = 'DevOps 練習的答案由課內的示意資
 export const DEVOPS_SLO_NOTICE = 'DevOps 練習的答案由課內的示意資料算出（儀表板的告警評估、SLI 與錯誤預算、消耗率與消耗率告警、SLA 的補償），再和你的答案比對：數字要完全相同，照題目的小數位數填；時間以分鐘計（時段的開始），消耗率填倍數（例如 14.4）；告警規則題與消耗率告警題會用你的設定重新評估一次，再檢查題目的條件。課程不連線到任何真實的服務或平台。';
 /** D8: the notice of a lesson with a scaling (OPS08). */
 export const DEVOPS_SCALING_NOTICE = '這些練習的答案由課內的模擬算出（逐分鐘的流量、佇列與擴展），再和你的答案比對：數字要完全相同，時間以分鐘計；設計題會用你的設定把每一天重新模擬一次。全部是模擬值，不是任何服務的量測。';
-export const devopsExerciseNotice = (c: DevopsLessonContent) => c.scalings?.length ? DEVOPS_SCALING_NOTICE : c.slos?.length ? DEVOPS_SLO_NOTICE : c.traces?.length ? DEVOPS_TRACES_NOTICE : c.logs?.length ? DEVOPS_LOGS_NOTICE : DEVOPS_EXERCISE_NOTICE;
+/** D7: the notice of a lesson with a pipeline (OPS09). */
+export const DEVOPS_PIPELINE_NOTICE = '這些練習的答案由課內的示意資料算出（哪些階段重跑、模型的來源、同一份題目的評估），再和你的答案比對：數字要完全相同，時間以分鐘計；設計題會用你的規則逐一判斷每個挑戰者。全部是模擬值，不是任何服務的紀錄。';
+export const devopsExerciseNotice = (c: DevopsLessonContent) => c.pipelines?.length ? DEVOPS_PIPELINE_NOTICE : c.scalings?.length ? DEVOPS_SCALING_NOTICE : c.slos?.length ? DEVOPS_SLO_NOTICE : c.traces?.length ? DEVOPS_TRACES_NOTICE : c.logs?.length ? DEVOPS_LOGS_NOTICE : DEVOPS_EXERCISE_NOTICE;
 
 function Reference({ exercise, content }: { exercise: DevopsExercise; content: DevopsLessonContent }) {
-  if (exercise.kind === 'choice') return <p>答案：<Rich text={exercise.options[correctOption(exercise, content, scalingChecks)].label}/></p>;
+  if (exercise.kind === 'choice') return <p>答案：<Rich text={exercise.options[correctOption(exercise, content, CHECKS)].label}/></p>;
   if (exercise.kind === 'rollout-plan') {
     const { reference, shadow } = exercise.plan, r = simulatePlan(exercise.plan, content, reference, shadow), missed = simulateMissed(exercise.plan, content, reference);
     return <p>其中一種設定：{shadow && `影子複製 ${shadow.percent}%、觀察 ${shadow.minutes} 分鐘；`}{strategyText(reference)}；模擬結果：錯誤 {r.totals.errors}、丟棄 {r.totals.dropped}、尖峰 {r.totals.peakInstances} 個、額外的執行個體分鐘 {r.totals.extraInstanceMinutes}{r.completedAt !== undefined ? `，第 ${r.completedAt} 分鐘完成` : ''}{r.shadow && `；影子複製 ${r.shadow.requests} 個請求`}。{missed && `影子看不到的問題：${outcomeText(missed.outcome)}，錯誤 ${missed.totals.errors}。`}</p>;
@@ -75,12 +82,24 @@ function Reference({ exercise, content }: { exercise: DevopsExercise; content: D
     const { reference } = exercise.scaling, days = simulateDays(exercise.scaling, content, reference);
     return <p>其中一種設定：{ruleText(reference.rule)}；佇列上限 {reference.queueMax} 個。{days.map(({ day, result: { totals: t } }) => `${day.label}：拒絕 ${t.rejected.toLocaleString('en-US')} 個、最久等 ${t.longestWait} 分鐘、${t.instanceMinutes} 執行個體分鐘`).join('；')}。</p>;
   }
+  if (exercise.kind === 'promotion-rule') {
+    const { promotion: task } = exercise;
+    return <p>其中一種規則：{promotionText(pipelineById(content, task.pipeline).pipeline, task.reference)}。結果：{tryPromotion(task, content, task.reference).map(t => `${t.model} ${t.verdict.pass ? '晉升' : '擋下'}`).join('、')}。</p>;
+  }
   const blanks = exercise.kind === 'table' ? exercise.blanks : [exercise.blank];
-  return <ul>{blanks.map(b => <li key={b.id}><Rich text={b.label}/>：<code>{formatDevopsValue(devopsQueryValue(b.query, content, scalingChecks))}</code></li>)}</ul>;
+  return <ul>{blanks.map(b => <li key={b.id}><Rich text={b.label}/>：<code>{formatDevopsValue(devopsQueryValue(b.query, content, CHECKS))}</code></li>)}</ul>;
+}
+
+/** The stage whose checks an exercise needs in the browser (none: those that every box has). */
+function stageOf(e: DevopsExercise): 'scaling' | 'pipeline' | 'none' {
+  if (e.kind === 'scaling-plan') return 'scaling';
+  if (e.kind === 'promotion-rule') return 'pipeline';
+  const tasks = e.kind === 'choice' ? [e.query.task] : blanksOf(e).map(b => b.query.task);
+  return tasks.includes('pipeline') ? 'pipeline' : tasks.includes('scaling') ? 'scaling' : 'none';
 }
 
 export function DevopsExerciseView({ exercise, content }: { exercise: DevopsExercise; content: DevopsLessonContent }) {
-  const Box = content.scalings?.length ? ScalingExerciseBox : DevopsExerciseBox;
+  const Box = { scaling: ScalingExerciseBox, pipeline: PipelineExerciseBox, none: DevopsExerciseBox }[stageOf(exercise)];
   return <article className={styles.exercise} aria-labelledby={`${exercise.id}-title`}>
     <h3 id={`${exercise.id}-title`}>{exercise.title}</h3>
     <p><Rich text={exercise.statement}/></p>

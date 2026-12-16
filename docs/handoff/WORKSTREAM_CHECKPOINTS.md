@@ -405,6 +405,13 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - `terraform` 練習要檢查「套用之後的值」時，用 `tf-plan` 的 `planned`；只比較新增、修改、刪除的數量，變數寫錯也會通過。
 - 下一步：CLICK-LOST-B（[方案](../planning/CLICK_LOST_B_PLAN.md)）。CLD11 起（state 與模組、監控與成本）還沒有排程。
 
+### LEGEND-NARROW：WebKit 變窄之後的題目標題（+0）
+
+- 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。
+- 分支與 worktree：`fix/legend-narrow`，worktree `dsy`，接在 CLD15 之後。課數不變。
+- 共用檔案：`globals.css`（一條 `legend{width:fit-content}`）、`case-board`、`db-activities`、`ml-explorer`、`webcode-controls`、`playground` 的 CSS module，`checkpoint-explorer.tsx`、`grid-lab.tsx`（各多一層容器）。沒有動 `case-lazy.tsx`、`part-boundary.tsx`、`press-kept.ts`。
+- 以後有標題的 `fieldset` 不用 `grid`，`tests/fieldset-layout.test.ts` 會擋。
+
 ### CLD-6（三）：CLD15 綜合專題（批次 144，455 → 456），SYS 區 89／89
 
 - 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。
@@ -426,6 +433,16 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 擴展的檢查程式不在 `check.ts` 裡：它由 `ScalingExerciseBox` 傳進去，其他 DevOps 課不下載（`tests/devops-lazy.test.ts`）。OPS09 的管線檢查照同樣的做法。
 - `e2e/terminal-files.spec.ts`：ML 線的 LLM-LAZY 也會改這個檔，由後合併的一方同步。
 - 下一步：OPS09（規格已同意，含 D7 引擎的一項修正）、TERMINAL-PREFETCH。
+
+### OPS-6：OPS09 模型註冊與版本管理（批次 145）
+
+- 負責 Session：SA 線；由 coordinator 合併。課數 **＋1**：AI 工程與 MLOps 島 9／20。
+- 共用檔案：`lessons.ts`、`units.ts`、`index.ts`、`schema.ts`（活動 `pipeline-diagram`）、`world/activities.ts`、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照。
+- D7 引擎的修正：兩個模型只用同一份題目比較（`OPS5_ENGINES.md` §5）。題目沒有換過的管線，結果不變。
+- `check.ts` 的 `StageChecks` 改成每個階段一個名字（`scaling`、`pipeline`）；以後的階段加一個名字就好，既有的呼叫不用改。
+- 兩課共用：`promotion-form.tsx` 與 `pipeline-check.ts` 的晉升規則，OPS12 直接用。
+- D7 的第二項修正（獨立的 commit）：核准不再沿用；以前核准過的模型要再上線，得重新比較、重新核准。已上線的課沒有用到核准階段，OPS09 也沒有；OPS12 會用到。
+- 下一步：OPS10（只用 `python-code`）、TERMINAL-PREFETCH。
 
 ### OPS-4：OPS07 GPU 推論與批次處理（批次 139，453 → 454）
 

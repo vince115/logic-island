@@ -704,8 +704,9 @@ export function kubeFromBlueprint(lessonId: string, summary: string, minutes: nu
  * artifact (OPS05, pipeline-diagram) is standard-library Python that really writes, hashes and checks the files. OPS-3: the
  * deployment patterns (OPS06) are the devops-explorer's rollouts with a shadow before them (D2a, OPS5_ENGINES.md). OPS-4: GPU
  * inference (OPS07, deployment-simulator) is standard-library Python: memory is arithmetic, times come from a stated rule. OPS-5:
- * autoscaling (OPS08, deployment-simulator) is the devops-explorer's load, queue and scaling rule, minute by minute (D8). The lessons
- * after it are not mapped here yet: the builder refuses a lesson without a row.
+ * autoscaling (OPS08, deployment-simulator) is the devops-explorer's load, queue and scaling rule, minute by minute (D8). OPS-6:
+ * the model registry (OPS09, pipeline-diagram) is the devops-explorer's pipelines (D7): the first lesson whose activity is the
+ * blueprint's pipeline-diagram. The lessons after it are not mapped here yet: the builder refuses a lesson without a row.
  */
 type OpsShape = { blueprint: string; activity?: LessonActivity; capabilities: LessonCapability[]; visualization: VisualizationType };
 export const OPS_SHAPES: Readonly<Record<string, OpsShape>> = {
@@ -717,6 +718,7 @@ export const OPS_SHAPES: Readonly<Record<string, OpsShape>> = {
   OPS06: { blueprint: 'deployment-simulator', activity: 'deployment-simulator', capabilities: ['devops-explorer'], visualization: 'none' },
   OPS07: { blueprint: 'deployment-simulator', capabilities: ['python-code'], visualization: 'none' },
   OPS08: { blueprint: 'deployment-simulator', activity: 'deployment-simulator', capabilities: ['devops-explorer'], visualization: 'none' },
+  OPS09: { blueprint: 'pipeline-diagram', activity: 'pipeline-diagram', capabilities: ['devops-explorer'], visualization: 'none' },
 };
 export function opsFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
@@ -1723,6 +1725,8 @@ const aiEngineering: Outline[] = [
   opsFromBlueprint('OPS07', '圖書館借到一張 24 GB 的顯示卡，跑 14 GB 的模型，第四個人一來記憶體就不夠了。用算式估出權重與 KV cache 各占多少、一張卡放得下幾個對話；用假時鐘比較靜態批次與連續批次，看吞吐量變高時每個人為什麼變慢；學會看 p50 與 p95，並在真的 GPU 上照步驟量測；比較張量平行與多副本；最後從幾種量化與顯示卡的設定裡，選出品質合格、達到服務目標而且總費用最低的一種。', 70),
   // OPS-5 (2026-12-16): OPS08, on the devops-explorer's load, queue and scaling rule (D8); every number is simulated.
   opsFromBlueprint('OPS08', '圖書館的問答服務平常每分鐘 60 個問題，考試週變成 300 個，新機器卻要兩分半鐘才能用。逐分鐘模擬同一個尖峰，比較看使用率與看待處理的請求數兩種擴展規則；看懂冷啟動與縮放到零省下什麼、讓人多等多久；從「願意讓人等幾分鐘」推出佇列上限，並用 429 與 Retry-After 把壓力往回傳；看機器收得太快為什麼沒有比較省；最後設計一組設定，同時通過考試週、平常日與超量日。', 65),
+  // OPS-6 (2026-12-16): OPS09, on the devops-explorer's pipelines (D7); every score and minute is made up, the rest computed.
+  opsFromBlueprint('OPS09', '圖書館用模型把讀者的來訊分成緊急與一般，資料夾裡有好幾個模型，卻沒有人說得準線上用的是哪一個。看同一條訓練管線的六次執行，分辨哪些階段要重跑；把每個模型連回它的資料與程式，找出一批標錯的資料影響了誰；用同一份題目比較，看懂差 0.6 個百分點為什麼不算進步，準確率最高的模型又為什麼不該上線；認識階段與別名的差別；最後寫一條晉升規則，擋下兩個、放行一個，並留給人核准。', 60),
 ];
 
 /**
