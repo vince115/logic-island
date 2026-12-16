@@ -14,6 +14,7 @@ import { draws, mulberry32 } from '@/lib/llm/prng';
 import { contextFor, distribution, generate, pick, softmax, toyModelProblems, type ToyModel } from '@/lib/llm/sampling';
 import { exercises, llmContent, llmLesson, sampler, TRAINING_CORPUS, tokenizer, tokenSpace } from './support/llm-fixture';
 import { changed, onIslands, validateOwnLessons } from './support/validate-lessons';
+import { metaOf } from './support/llm-meta';
 
 /*
  * LLM-0 (docs/curriculum/LLM0_LANGUAGE_MODEL_CAPABILITY.md): the llm-explorer capability. The engines (byte-level BPE,
@@ -23,12 +24,6 @@ import { changed, onIslands, validateOwnLessons } from './support/validate-lesso
  * large-language-models island (LLM01–LLM03); GEN-1 publishes the generative-ai island (GEN01–GEN02).
  */
 const close = (got: number[], want: number[], digits = 6) => { expect(got).toHaveLength(want.length); got.forEach((g, i) => expect(g).toBeCloseTo(want[i], digits)); };
-const metaOf = (lessonId: string, island: LessonMeta['islandId'], outline: ReturnType<typeof llmFromBlueprint>): LessonMeta => ({
-  lessonId: lessonId as LessonMeta['lessonId'], islandId: island, slug: outline.slug, title: outline.title, summary: outline.summary,
-  learningObjectives: outline.objectives, difficulty: outline.difficulty, estimatedMinutes: outline.minutes, prerequisites: outline.prerequisites,
-  concepts: outline.concepts, apcsRelevance: outline.apcs, supportedLanguages: outline.capabilities.includes('python-code') ? ['Python'] : [],
-  visualizationType: outline.visualization, lessonStatus: 'complete', version: '1.0.0', capabilities: outline.capabilities, activity: outline.activity,
-});
 const meta = metaOf('LLM02', 'large-language-models', llmFromBlueprint('LLM02', '用 BPE 合併規則把中文與英文切成 token，並估算費用（測試用大綱）。', 50));
 
 // ---- token-explorer -------------------------------------------------------------------------------------------------
@@ -311,6 +306,8 @@ describe('the llm-explorer capability in the curriculum schema', () => {
     expect(llmFromBlueprint('LLM07', 's', 50)).toMatchObject({ activity: 'sampling-explorer', capabilities: ['llm-explorer'] });
     expect(llmFromBlueprint('LLM08', 's', 50)).toMatchObject({ activity: 'prompt-lab', capabilities: ['llm-explorer'] }); // LLM-2c
     expect(llmFromBlueprint('LLM09', 's', 60)).toMatchObject({ activity: 'prompt-lab', capabilities: ['python-code', 'llm-explorer'] });
+    expect(llmFromBlueprint('LLM12', 's', 55)).toMatchObject({ activity: 'prompt-lab', capabilities: ['python-code', 'llm-explorer'] }); // LLM-3b
+    expect(llmFromBlueprint('LLM13', 's', 50)).toMatchObject({ activity: 'tool-call-trace', capabilities: ['python-code', 'llm-explorer'] });
     expect(() => llmFromBlueprint('CN01', 's', 50)).toThrow(/not a large-language-models or generative-ai lesson/);
   });
   it('validates the complete fixture lesson and passes the publish gate', () => {
@@ -355,7 +352,7 @@ describe('the llm-explorer capability in the curriculum schema', () => {
   it.each<[string, Partial<LessonMeta>, RegExp]>([
     ['python-code with visualization', { capabilities: ['python-code', 'visualization'], supportedLanguages: ['Python'] }, /A14: python-code stands alone/],
     ['a third capability', { capabilities: ['python-code', 'llm-explorer', 'visualization'], supportedLanguages: ['Python'], activity: 'token-explorer' }, /A14: python-code stands alone/],
-    ['an llm-explorer lesson without its activity', { capabilities: ['python-code', 'llm-explorer'], supportedLanguages: ['Python'] }, /A14: an llm-explorer lesson names one of token-explorer, sampling-explorer, embedding-space, prompt-lab as its activity/],
+    ['an llm-explorer lesson without its activity', { capabilities: ['python-code', 'llm-explorer'], supportedLanguages: ['Python'] }, /A14: an llm-explorer lesson names one of token-explorer, sampling-explorer, embedding-space, prompt-lab, tool-call-trace as its activity/],
     ['program-code with llm-explorer', { capabilities: ['program-code', 'llm-explorer'], activity: 'token-explorer' }, /A14: program-code stands alone/],
     ['other languages beside Python', { capabilities: ['python-code', 'llm-explorer'], supportedLanguages: ['C++', 'Java', 'Python'], activity: 'token-explorer' }, /A14: a python-code lesson offers Python only/],
     ['token-explorer without llm-explorer', { capabilities: ['terminal'], activity: 'token-explorer', supportedLanguages: [] }, /A14: activity token-explorer needs the llm-explorer capability/],
