@@ -1064,6 +1064,11 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **`e2e/terminal-files.spec.ts`** 加上擴展的畫面、欄位、計算與檢查：只有 OPS08 可以下載。
 - **本機檢查**（`c6a2060a`，基底 main `a4785842`，從乾淨的複本）：靜態輸出建置、TypeScript、ESLint（0 errors，12 個既有警告）、兩份進度文件、preflight 通過；相關的 41 個單元測試檔，40 個一次通過（990 項），`world-review` 第一次在負載約 19 時超過 10 秒的準備時限，單獨重跑 9 項通過。Chromium 桌機與手機：`autoscaling`、`terminal-files`、`shadow-rollout` 共 196 項通過。完整 Vitest 以 PR 的 CI 為準，完整 Chromium E2E 以分支的 workflow 為準。
 - **還沒做**：慢速網路的紀錄（TERMINAL-LAZY 與 P0 兩段），等安靜的時段再量。Firefox 沒有執行（本機無法啟動）。
+- **正式站驗收**（2026-12-16，`/version.json` 前後都是 `c2d01d56`，Chromium 與 WebKit，動態減少）：**通過**。
+  - 1280、390、320 px 與 320 px 加 200% 文字，1280 與 390 px 另從 `/curriculum` 的連結進入，共 12 次載入：沒有水平捲動、主控台訊息、失敗的請求、過小或沒有名稱的控制項、被切掉的圖表文字。直接開啟的 8 次，8 題全對；佇列填 3,000 會被擋下並說明是超量日、差多少分鐘，參考解答通過。
+  - 四個擴展模擬的畫面文字，和本機靜態站（`c6a2060a`）逐字相同，桌機與模擬手機、兩種瀏覽器。
+  - `/islands` 在 320 與 390 px、文字 100% 與 200%：水平捲動 0 px，標題、地圖與三座島都在，沒有失敗的請求。主控台只有 three.js 的兩則棄用警告，是既有的。
+  - 模擬手機不是真機，WebKit 不是安裝版 Safari。
 
 ### OPS-4：OPS07 GPU 推論與批次處理（2026-12-16，批次 139，`ops/7-gpu-inference`，從 main `bd618b83` 開始，同步 `325b2ba0`，453 → 454）
 

@@ -24,13 +24,16 @@ const filesIn = (dir: string): string[] => readdirSync(dir, { withFileTypes: tru
 
 const inTerminal = (file: string) => file.startsWith('src/lib/terminal/') || SOURCE.includes(file);
 /** The explorers of the devops-explorer, by the list of a lesson's devops content that has them, and what else is the devops-explorer's. */
-const EXPLORERS = { histories: 'deployment-history', rollouts: 'rollout-simulator', dashboards: 'dashboard-view', logs: 'log-viewer', traces: 'trace-view', slos: 'slo-view', scalings: 'scaling-simulator' } as const;
+const EXPLORERS = { histories: 'deployment-history', rollouts: 'rollout-simulator', dashboards: 'dashboard-view', logs: 'log-viewer', traces: 'trace-view', slos: 'slo-view', scalings: 'scaling-simulator', pipelines: 'pipeline-runs' } as const;
 const explorer = (list: keyof typeof EXPLORERS) => `src/components/curriculum/${EXPLORERS[list]}.tsx`, LISTS = Object.keys(EXPLORERS) as (keyof typeof EXPLORERS)[];
-/** What comes with the scaling explorer only: its fields, its calculation and its check (OPS08). */
-const SCALING = ['src/components/curriculum/scaling-exercise.tsx', 'src/components/curriculum/scaling-form.tsx', 'src/lib/devops/scaling-check.ts', 'src/lib/devops/scaling.ts'];
-const BOX = 'src/components/curriculum/devops-exercise.tsx', inDevops = (file: string) => file.startsWith('src/lib/devops/') || file === BOX || SCALING.includes(file) || LISTS.some(l => explorer(l) === file);
+/** What comes with one explorer only: its exercise and fields, its calculation and its check (OPS08 scaling, OPS09 pipelines). */
+const WITH: Partial<Record<keyof typeof EXPLORERS, string[]>> = {
+  scalings: ['src/components/curriculum/scaling-exercise.tsx', 'src/components/curriculum/scaling-form.tsx', 'src/lib/devops/scaling-check.ts', 'src/lib/devops/scaling.ts'],
+  pipelines: ['src/components/curriculum/pipeline-exercise.tsx', 'src/components/curriculum/promotion-form.tsx', 'src/lib/devops/pipeline-check.ts', 'src/lib/devops/pipeline.ts'] };
+const comesWith = (list: keyof typeof EXPLORERS, file: string) => explorer(list) === file || !!WITH[list]?.includes(file);
+const BOX = 'src/components/curriculum/devops-exercise.tsx', inDevops = (file: string) => file.startsWith('src/lib/devops/') || file === BOX || LISTS.some(l => comesWith(l, file));
 /** The devops explorers a lesson does not show, with what comes with them, and all of the devops-explorer for a lesson without one. */
-const notItsDevops = (l: LessonMeta) => { const d = curriculum.contents[l.lessonId]?.devops; return d ? (file: string) => LISTS.some(k => !d[k]?.length && explorer(k) === file) || !d.scalings?.length && SCALING.includes(file) : inDevops; };
+const notItsDevops = (l: LessonMeta) => { const d = curriculum.contents[l.lessonId]?.devops; return d ? (file: string) => LISTS.some(k => !d[k]?.length && comesWith(k, file)) : inDevops; };
 
 const LLM = 'src/components/curriculum/llm-explorer.tsx', inLlm = (file: string) => file === LLM || file.startsWith('src/lib/llm/') && file !== 'src/lib/llm/prng.ts', hasLlm = (l: LessonMeta) => !!curriculum.contents[l.lessonId]?.llm;
 
@@ -154,7 +157,7 @@ test.describe('P0：DevOps 探索器只給用到的課', () => {
       const own = LISTS.filter(k => has(l, k)); if (!own.some(k => left.has(k))) continue;
       const { urls, settled } = record(context);
       await page.goto(`/curriculum/${l.slug}`); await settled(page);
-      expect(Object.values(await scriptsWith(inDevops, page, urls)).flat(), l.lessonId).toEqual(expect.arrayContaining([...own.map(explorer), BOX, 'src/lib/devops/check.ts', ...has(l, 'scalings') ? ['src/lib/devops/scaling-check.ts', 'src/lib/devops/scaling.ts'] : []]));
+      expect(Object.values(await scriptsWith(inDevops, page, urls)).flat(), l.lessonId).toEqual(expect.arrayContaining([...own.map(explorer), BOX, 'src/lib/devops/check.ts', ...own.flatMap(k => (WITH[k] ?? []).filter(f => f.startsWith('src/lib/')))]));
       expect(await scriptsWith(notItsDevops(l), page, urls), `${l.lessonId}：沒有這一課用不到的探索器`).toEqual({});
       own.forEach(k => left.delete(k));
     }
