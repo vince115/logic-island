@@ -1361,6 +1361,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **Firefox 換頁訊息的規則，已在瀏覽器裡驗證**（`e2e/engine-noise.spec.ts`，隔離工作與 Chromium 都會跑）：
   - 訊息 `NS_BINDING_ABORTED` 在一個沒有本站程式的頁面就能重現：背景程式剛啟動時換頁，約四分之一的機會出現。頁面自己停掉背景程式，探測 100 次都沒有出現。
   - 規則只在換頁期間、只放過這一句。頁面沒有在換頁時，同樣的文字算錯誤；換頁期間的其他錯誤也照樣算。Chromium 與 WebKit 沒有這種訊息。
+- **Firefox 對照組的三個例外改成有證據才放過**：漏掉的表單、POST 表單與連結，Firefox 其實已開始載入，再自己取消。四個瀏覽器同時跑 229 輪，漏 9 次，9 次都有取消的訊息。現在沒有這個訊息就失敗；封閉的預覽則連「開始了又取消」都不能有。
 - **沒有涵蓋**：實機、Safari 本身、Windows 與 Android；DataChannel 的雙向傳輸沒有另外測。
 
 ### STEADY-REQUESTS：一直輪詢的範例，「網路請求」有固定高度（2026-12-16，`fix/steady-requests`，接在 REDUCED-MOTION 之後，+0）

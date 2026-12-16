@@ -65,13 +65,16 @@ describe('the isolation tests in WebKit and Firefox', () => {
     expect(gates).not.toMatch(/isolation|e2e\.yml/);
     expect(isolation).not.toMatch(/^ {4}(?:if|needs):/m);
   });
-  it('the controls ask for every attempt, but for three that Firefox now and then does not send', () => {
+  it('the controls ask for every attempt, but for three that Firefox now and then begins and cuts off', () => {
     expect(UNSURE).toEqual({ firefox: ['child-blank: form', 'child-blank: form-post', 'child-blank: link'] });
     const three = UNSURE.firefox, one = ['child-blank: link'];
-    expect(owed('firefox', three)).toEqual([]);
-    for (const browser of ['webkit', 'chromium']) expect(owed(browser, one), browser).toEqual(one);
+    expect(owed('firefox', three, three)).toEqual([]);
+    // Not without the browser's own word for it, and in no other browser.
+    expect(owed('firefox', three, one)).toEqual(['child-blank: form', 'child-blank: form-post']);
+    expect(owed('firefox', three, [])).toEqual(three);
+    for (const browser of ['webkit', 'chromium']) expect(owed(browser, one, one), browser).toEqual(one);
     // The same three of any other document, and anything else of that one, fail in Firefox too.
-    for (const other of ['child-srcdoc: form', 'child-written: form-post', 'written: link', 'child-blank: fetch', 'child-blank: beacon']) expect(owed('firefox', [...three, other])).toEqual([other]);
+    for (const other of ['child-srcdoc: form', 'child-written: form-post', 'written: link', 'child-blank: fetch', 'child-blank: beacon']) expect(owed('firefox', [...three, other], [...three, other])).toEqual([other]);
   });
   it('an attempt is let off only where the page itself has no such function', () => {
     const t = (page: string[], nested = page) => ({ page: { can: { globals: page } }, nested: { can: { globals: nested } } });

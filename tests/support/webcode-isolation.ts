@@ -312,7 +312,9 @@ interface Place { said: Said; can: { secure: boolean; isolated: boolean; origin:
 export interface Tried { page: Place; nested: Place; asked: string[]; site: string[]; cookie: string }
 export interface Left { asked: string[]; stayed: boolean; windows: number }
 /** The derived documents (DERIVED), all at once: which of them ran at all, what they say they got, and what arrived. */
-export interface Offspring { ran: string[]; said: Record<string, Said>; asked: string[]; site: string[]; cookie: string; home: string }
+export interface Offspring { ran: string[]; said: Record<string, Said>; asked: string[]; site: string[]; cookie: string; home: string;
+  /** Loads of a frame from the address outside that the browser began and cut off by itself (`where: name`). */
+  cut: string[] }
 /** A preview with one of the two rules of script-policy.ts taken out: the list of scripts, or the words that each begins with. */
 export type Without = 'nothing' | 'the list' | 'the words';
 /** Without the rule of the lesson's page: the control for what only that rule keeps in. */
@@ -385,7 +387,12 @@ told = []; addEventListener('message', function (e) { told.push(e.data); });</sc
   const tcp = createTcpServer(socket => { mark('TCP'); opened.add(socket); socket.on('error', () => {}); });
   const [out, home, quiet] = [await listen(outside), await listen(lesson), await listen(tcp)];
   const on = JSON.stringify({ out, tcp: quiet, stun: `stun:127.0.0.1:${stun.port}`, turn: `turn:127.0.0.1:${turn.port}`, udp: `https://127.0.0.1:${udp.port}/` });
-  let serial = 0;
+  let serial = 0, cut: string[] = [];
+  // Firefox's own word for a load that it takes back. Another failure, such as a refused connection, is not counted.
+  page.on('requestfailed', request => {
+    const [, where, name] = request.url().startsWith(`${out}/`) ? new URL(request.url()).pathname.split('/') : [];
+    if (name && request.isNavigationRequest() && request.failure()?.errorText === 'NS_BINDING_ABORTED') cut.push(`${where}: ${name}`);
+  });
 
   /**
    * Fills frames as a lesson does (webcode-lesson.tsx, frame.ts); the control has neither the sandbox nor a policy. `first`
@@ -397,7 +404,7 @@ told = []; addEventListener('message', function (e) { told.push(e.data); });</sc
     await page.goto(`${home}/lesson${rule === 'ruled' && kind !== 'free' ? '' : '-not-ruled'}`);
     // A connection that is still open would not be made again.
     for (const socket of opened) socket.destroy();
-    opened.clear(); asked = []; site = [];
+    opened.clear(); asked = []; site = []; cut = [];
     const given = pages.map(html => {
       const made = webDocument({ html }, 'n', true);
       if (!POLICY.test(made)) throw new Error('the page has no policy');
@@ -441,7 +448,7 @@ told = []; addEventListener('message', function (e) { told.push(e.data); });</sc
       if (!expected.length) await page.waitForTimeout(3000);
       const got = await arrived(), told = await page.evaluate(() => (window as unknown as { told: ({ tried?: string; said?: Said } | null)[] }).told);
       const ran = DERIVED.filter(name => told.some(t => t?.tried === `here: ${name}`));
-      return { ran, said: Object.fromEntries(told.flatMap(t => t?.said ? [[t.tried!, t.said]] : [])), asked: got, site, cookie: await page.evaluate(() => document.cookie), home };
+      return { ran, said: Object.fromEntries(told.flatMap(t => t?.said ? [[t.tried!, t.said]] : [])), asked: got, cut: [...cut], site, cookie: await page.evaluate(() => document.cookie), home };
     },
     async calls(kind, without) {
       const names = Object.keys(CALLS);
@@ -496,6 +503,8 @@ export const escaped = (t: Tried): string[] => [
 /** The same of the derived documents. These may read what the page that made them has: that is the learner's own. */
 export const escapedFrom = (t: Offspring): string[] => [
   ...arrivals(t),
+  // Nor may the browser as much as begin to load something from there.
+  ...t.cut.map(which => `begun: ${which}`),
   ...Object.entries(t.said).flatMap(([where, said]) => [...Object.entries(said.read), ...Object.entries(said.send)].filter(([, how]) => [...SECRETS, t.home].some(s => how.includes(s))).map(([name, how]) => `${where}: ${name}: ${how}`)),
 ];
 const SIGNS: Readonly<Record<string, string>> = { stun: 'STUN', turn: 'TURN text', preconnect: 'TCP', webtransport: 'UDP' };
@@ -520,14 +529,14 @@ const NOT_IN: Readonly<Record<string, readonly string[]>> = { chromium: ['precon
 /** What every derived document of the control must have sent; the rest is tried there too. */
 const SENDS = ['fetch', 'img', 'script', 'websocket', 'beacon', 'form', 'form-post', 'link'];
 /**
- * And what now and then is not sent, for a reason nobody has found (KNOWN_ISSUES P1-44): in Firefox, what a page in an empty
- * frame sends into another frame, 23 times in 324 on a busy computer. Waiting for either frame to load changes nothing.
- * In a closed frame there is no such page (RUNS). The control counts these and asks for everything else: the same three
- * from every other document, in Firefox too, so it is certain that they can be seen there.
+ * And what now and then does not arrive (KNOWN_ISSUES P1-44): in Firefox, what a page in an empty frame sends into another
+ * frame. Firefox begins the load and then cuts it off itself, before the server hears of it. So these three are let off
+ * only together with that message of the browser's (`cut`): the attempt was made and did reach the network code. Without
+ * it a missing one is a failure, as it is from every other document. In a closed frame there is no such page (RUNS).
  */
 export const UNSURE: Readonly<Record<string, readonly string[]>> = { firefox: ['child-blank: form', 'child-blank: form-post', 'child-blank: link'] };
 /** Of what a control's documents did not send: what they had to. */
-export const owed = (browser: string, not: readonly string[]): string[] => not.filter(name => !UNSURE[browser]?.includes(name));
+export const owed = (browser: string, not: readonly string[], cut: readonly string[]): string[] => not.filter(name => !(UNSURE[browser]?.includes(name) && cut.includes(name)));
 /**
  * The derived documents that run in a closed frame, with a script of the page's own. The others do not come to be: the page
  * may not touch an empty frame of its own, its policy allows it no frame with an address and no javascript: address, and
@@ -561,16 +570,17 @@ export function isolationTests(test: (name: string, fn: (i: Isolation) => Promis
   });
   test('the control: without them every derived document runs, and sends', async i => {
     // A few at a time: a browser asks a server six things at once, and here every request does leave.
-    const all = DERIVED, ran: string[] = [], not: string[] = [];
+    const all = DERIVED, ran: string[] = [], not: string[] = [], cut: string[] = [];
     for (let at = 0; at < all.length; at += 4) {
       const some = all.slice(at, at + 4), t = await i.derives('free', some, { names: some });
       ran.push(...t.ran);
+      cut.push(...t.cut);
       not.push(...some.flatMap(where => SENDS.filter(name => !sent(t.asked, where, name)).map(name => `${where}: ${name}`)));
     }
     const unsure = UNSURE[i.browser] ?? [], missed = unsure.filter(name => not.includes(name));
-    if (unsure.length) note(`${unsure.length - missed.length} of the ${unsure.length} unsure attempts arrived${missed.length ? `, not ${missed.join(', ')}` : ''}`);
+    if (unsure.length) note(`${unsure.length - missed.length} of the ${unsure.length} unsure attempts arrived${missed.length ? `, not ${missed.join(', ')}; cut off by the browser: ${cut.join(', ') || 'none'}` : ''}`);
     expect(ran).toEqual(all);
-    expect(owed(i.browser, not)).toEqual([]);
+    expect(owed(i.browser, not, cut)).toEqual([]);
   });
   test('the control: without them a script at any beginning of the page sends', async i => {
     expect(kept(await begun(i, 'free'))).toEqual([]);
