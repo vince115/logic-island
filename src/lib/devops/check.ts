@@ -10,7 +10,7 @@ import { doraMetrics, historyProblems, type DoraMetrics } from './history';
 import { rolloutProblems, simulateRollout, strategyIssues, strategyProblems, strategyText, type RolloutResult, type RolloutScenario, type Shadow, type Strategy } from './rollout';
 import { shadowIssues } from './shadow';
 import { parsePlan, parsePlanShadow, planAnswer, planFields, scenarioFor } from './rollout-check';
-import { DORA_METRICS, DORA_RANKED, devopsExplorers, ROLLOUT_METRICS, ROLLOUT_RANKED, type DevopsBlank, type DevopsExercise, type DevopsLessonContent, type DevopsQuery, type DoraMetric, type PlanConstraints, type PipelineExplorer, type PipelineQuery, type PromotionTask, type RetrainingExplorer, type RetrainQuery, type RetrainTask, type RolloutPlanTask, type ScalingExplorer, type ScalingPlanTask, type ScalingQuery } from './types';
+import { DORA_METRICS, DORA_RANKED, devopsExplorers, ROLLOUT_METRICS, ROLLOUT_RANKED, type DevopsBlank, type DevopsExercise, type DevopsLessonContent, type DevopsQuery, type DoraMetric, type DriftAlertTask, type DriftExplorer, type DriftQuery, type PlanConstraints, type PipelineExplorer, type PipelineQuery, type PromotionTask, type RetrainingExplorer, type RetrainQuery, type RetrainTask, type RolloutPlanTask, type ScalingExplorer, type ScalingPlanTask, type ScalingQuery } from './types';
 
 /*
  * CICD-0 devops-explorer exercises (docs/curriculum/CICD0_DEVOPS_CAPABILITY.md §7). An exercise names a query on the
@@ -34,11 +34,11 @@ export interface ChecksOf<Query, Task, Explorer> {
   explorerProblems(x: Explorer, c: DevopsLessonContent): string[];
 }
 /**
- * The checks of the stages that only the lessons that have them download (D7, pipeline-check.ts and, over the days, retrain-check.ts; D8, scaling-check.ts). This
+ * The checks of the stages that only the lessons that have them download (D7, pipeline-check.ts and, over the days, retrain-check.ts; D8, scaling-check.ts; D9, drift-check.ts). This
  * file is in the exercise box of every devops lesson, so it names what it needs of a stage and never imports it: schema.ts, the
  * lesson's page and the stage's own exercise box pass it in. tests/devops-lazy.test.ts keeps them apart.
  */
-export interface StageChecks { scaling?: ChecksOf<ScalingQuery, ScalingPlanTask, ScalingExplorer>; pipeline?: ChecksOf<PipelineQuery, PromotionTask, PipelineExplorer>; retrain?: ChecksOf<RetrainQuery, RetrainTask, RetrainingExplorer> }
+export interface StageChecks { scaling?: ChecksOf<ScalingQuery, ScalingPlanTask, ScalingExplorer>; pipeline?: ChecksOf<PipelineQuery, PromotionTask, PipelineExplorer>; retrain?: ChecksOf<RetrainQuery, RetrainTask, RetrainingExplorer>; drift?: ChecksOf<DriftQuery, DriftAlertTask, DriftExplorer> }
 const missing = (name: keyof StageChecks) => `a lesson with a ${name} needs the ${name} checks (${name}-check.ts)`;
 const need = <K extends keyof StageChecks>(stage: StageChecks | undefined, name: K): NonNullable<StageChecks[K]> => { const own = stage?.[name]; if (!own) throw new Error(missing(name)); return own; };
 /** The exercise in which the learner sets something of a stage: that stage's checks, with the task in them. */
@@ -46,7 +46,7 @@ const withTask = <Task,>(own: Pick<ChecksOf<never, Task, never>, 'keys' | 'answe
   keys: own.keys, answer: () => own.answer(task), check: (c: DevopsLessonContent, answer: Record<string, string>) => own.check(task, c, answer), problems: (c: DevopsLessonContent) => own.planProblems(task, c),
 });
 const staged = (e: DevopsExercise, stage?: StageChecks) => e.kind === 'scaling-plan' ? withTask(need(stage, 'scaling'), e.scaling) : e.kind === 'promotion-rule' ? withTask(need(stage, 'pipeline'), e.promotion)
-  : e.kind === 'retrain-plan' ? withTask(need(stage, 'retrain'), e.retrain) : undefined;
+  : e.kind === 'retrain-plan' ? withTask(need(stage, 'retrain'), e.retrain) : e.kind === 'alert-rule' && 'drift' in e.plan ? withTask(need(stage, 'drift'), e.plan) : undefined;
 
 /** P0: D2's scenarios and plans moved to rollout-check.ts, unchanged. */
 export { parsePlan, parsePlanShadow, PLAN_FIELDS, planAnswer, planFields, scenarioFor } from './rollout-check';
@@ -170,11 +170,12 @@ export function devopsQueryValue(q: DevopsQuery, c: DevopsLessonContent, stage?:
     case 'scaling': return need(stage, 'scaling').value(q, c);
     case 'pipeline': return need(stage, 'pipeline').value(q, c);
     case 'retrain': return need(stage, 'retrain').value(q, c);
+    case 'drift': return need(stage, 'drift').value(q, c);
   }
 }
 
 // ---- checking -----------------------------------------------------------------------------------------------------
-const UNIT = /(執行個體分鐘|分鐘|小時|次／週|次\/週|次|個?事件|個|台|步|天|分|毫秒|ms|%|‰|秒|筆|位元組|bytes|MB|GB|條|個span|spans?|倍|×|x)$/i;
+const UNIT = /(執行個體分鐘|分鐘|小時|次／週|次\/週|週|次|個?事件|個|台|步|天|分|毫秒|ms|%|‰|秒|筆|位元組|bytes|MB|GB|條|個span|spans?|倍|×|x)$/i;
 /** A number as the learner may type it: full-width digits, thousands commas, a unit after it (分鐘, %, ‰…). */
 export const parseDevopsNumber = (text: string): number | undefined => parseAnswerNumber(text, UNIT);
 /** Whether a typed answer is the value: a number exactly at the value's decimals, a word or one of its aliases. */
@@ -253,7 +254,7 @@ export function checkDevopsAnswer(e: DevopsExercise, c: DevopsLessonContent, ans
   const own = staged(e, stage);
   if (own) return own.check(c, answer);
   if (e.kind === 'rollout-plan') return checkPlan(e.plan, c, answer);
-  if (e.kind === 'alert-rule') return checkAlertPlan(e.plan, c, answer);
+  if (e.kind === 'alert-rule' && 'dashboard' in e.plan) return checkAlertPlan(e.plan, c, answer);
   if (e.kind === 'redact') return checkRedact(e.redact, c, answer);
   if (e.kind === 'sampling-plan') return checkSamplingPlan(e.sampling, c, answer);
   if (e.kind === 'burn-alert') return checkBurnAlert(e.burn, c, answer);
@@ -300,12 +301,12 @@ export const planText = (st: Strategy) => strategyText(st);
  */
 export function devopsContentProblems(c: DevopsLessonContent, stage?: StageChecks): string[] {
   const problems: string[] = [];
-  const absent = ([['scaling', c.scalings], ['pipeline', c.pipelines], ['retrain', c.retrainings]] as const).filter(([name, own]) => own?.length && !stage?.[name]);
+  const absent = ([['scaling', c.scalings], ['pipeline', c.pipelines], ['retrain', c.retrainings], ['drift', c.drifts]] as const).filter(([name, own]) => own?.length && !stage?.[name]);
   if (absent.length) return absent.map(([name]) => missing(name));
   const ids = new Set<string>();
   const unique = (id: string) => { if (ids.has(id)) problems.push(`duplicate id ${id}`); ids.add(id); };
   const explorers = devopsExplorers(c);
-  if (!explorers.length) problems.push('a devops-explorer lesson needs at least one explorer (a history, a rollout, a dashboard, logs, traces, an SLO, a scaling, a pipeline or a retraining)');
+  if (!explorers.length) problems.push('a devops-explorer lesson needs at least one explorer (a history, a rollout, a dashboard, logs, traces, an SLO, a scaling, a pipeline, a retraining or a drift)');
   for (const x of explorers) {
     unique(x.id);
     if (!x.title?.trim() || !x.description?.trim()) problems.push(`explorer ${x.id} needs a title and a description`);
@@ -319,6 +320,7 @@ export function devopsContentProblems(c: DevopsLessonContent, stage?: StageCheck
   for (const x of c.scalings ?? []) problems.push(...need(stage, 'scaling').explorerProblems(x, c));
   for (const x of c.pipelines ?? []) problems.push(...need(stage, 'pipeline').explorerProblems(x, c));
   for (const x of c.retrainings ?? []) problems.push(...need(stage, 'retrain').explorerProblems(x, c));
+  for (const x of c.drifts ?? []) problems.push(...need(stage, 'drift').explorerProblems(x, c));
   if (problems.length) return problems;
 
   for (const e of c.exercises) {
@@ -376,7 +378,7 @@ export function devopsContentProblems(c: DevopsLessonContent, stage?: StageCheck
         }
       } catch (err) { fail((err as Error).message); sound = false; }
     }
-    if (e.kind === 'alert-rule') {
+    if (e.kind === 'alert-rule' && 'dashboard' in e.plan) {
       try {
         const bad = alertPlanProblems(e.plan, c);
         if (bad.length) { for (const b of bad) fail(b); sound = false; }

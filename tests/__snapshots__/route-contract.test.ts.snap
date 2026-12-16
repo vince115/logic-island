@@ -141,7 +141,11 @@ exports[`route contract (multi-archipelago v2) > generates the same pages in the
     "docker-cli-essentials",
     "docker-compose",
     "docker-containers-capstone",
+<<<<<<< HEAD
     "document-chunking",
+=======
+    "drift-and-quality-monitoring",
+>>>>>>> llm/7-batch-3c
     "dynamic-programming-intro",
     "e-commerce-and-digital-platforms",
     "effects-and-data-fetching",
@@ -655,7 +659,11 @@ exports[`route contract (multi-archipelago v2) > generates the same pages with b
     "docker-cli-essentials",
     "docker-compose",
     "docker-containers-capstone",
+<<<<<<< HEAD
     "document-chunking",
+=======
+    "drift-and-quality-monitoring",
+>>>>>>> llm/7-batch-3c
     "dynamic-programming-intro",
     "e-commerce-and-digital-platforms",
     "effects-and-data-fetching",
