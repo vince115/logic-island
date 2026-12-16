@@ -15,8 +15,8 @@ import styles from './curriculum.module.css';
 export const LLM_NOTES: Readonly<Record<LlmPartProps['kind'], OnItsWay>> = {
   token: { words: '斷詞探索器正在載入…', height: 860 }, sampling: { words: '取樣探索器正在載入…', height: 880 }, embedding: { words: '向量空間正在載入…', height: 1000 },
   decoder: { words: '解碼探索器正在載入…', height: 490 }, chat: { words: '對話探索器正在載入…', height: 470 }, call: { words: '呼叫探索器正在載入…', height: 890 },
-  evals: { words: '提示比較正在載入…', height: 900 },
-  context: { words: '上下文探索器正在載入…', height: 900 },
+  evals: { words: '提示比較正在載入…', height: 440 },
+  context: { words: '上下文探索器正在載入…', height: 820 },
   exercise: { words: '練習正在載入…', height: 180 },
 };
 
