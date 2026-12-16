@@ -28,15 +28,15 @@ export function PassageExplorerView({ explorer }: { explorer: RagExplorer }) {
       <p>{r.evidenceRank === undefined ? '沒有任何一段寫到這題的答案。' : `寫著答案的那一段排第 ${r.evidenceRank} 名，這次取前 ${k} 名。`}</p>
     </div>
     <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="所有段落的排名">
-      <table className={`${styles.table} ${styles.words}`}><caption>所有段落的排名</caption>
-        <thead><tr><th scope="col">名次</th><th scope="col">段落</th><th scope="col">詞典裡的詞</th><th scope="col">分數</th><th scope="col">這一次</th></tr></thead>
-        <tbody>{r.all.map((h, i) => <tr key={h.passage.id} data-near={i < k || undefined}><td>{i + 1}</td><th scope="row">{h.passage.title}：{h.passage.text}</th><td>{h.words.join('、')}</td><td>{h.score.toFixed(3)}</td><td>{i < k ? '取回' : '沒有取回'}</td></tr>)}</tbody>
+      <table className={`${styles.table} ${styles.sentences}`}><caption>所有段落的排名</caption>
+        <thead><tr><th scope="col">名次</th><th scope="col">段落</th><th scope="col">分數</th><th scope="col">這一次</th><th scope="col">詞典裡的詞</th></tr></thead>
+        <tbody>{r.all.map((h, i) => <tr key={h.passage.id} data-near={i < k || undefined}><td>{i + 1}</td><th scope="row">{h.passage.title}：{h.passage.text}</th><td>{h.score.toFixed(3)}</td><td>{i < k ? '取回' : '沒有取回'}</td><td>{h.words.join('、')}</td></tr>)}</tbody>
       </table>
     </div>
     <h4 className={styles.subhead}>送給模型的提示</h4>
     <pre className={styles.plain} tabIndex={0} role="region" aria-label="送給模型的提示">{r.prompt}</pre>
     <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="回答和出處">
-      <table className={`${styles.table} ${styles.words}`}><caption>回答和出處</caption>
+      <table className={`${styles.table} ${styles.sentences}`}><caption>回答和出處</caption>
         <thead><tr><th scope="col">回答的每一句</th><th scope="col">出處</th><th scope="col">查證</th></tr></thead>
         <tbody>{r.claims.map(({ claim, mark, support }) => <tr key={claim.text}><th scope="row">{claim.text}</th><td>{mark || '沒有'}</td><td>{r.answer.declines ? '說明沒有資料，不用出處' : SUPPORT[support]}</td></tr>)}</tbody>
       </table>

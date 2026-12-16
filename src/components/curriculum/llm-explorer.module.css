@@ -283,6 +283,13 @@
 .words th {
   white-space: nowrap;
 }
+/* Passages and sentences are read whole: they wrap, also as the heading of a row. */
+.sentences tbody th {
+  min-width: 9em;
+}
+.sentences td:last-child {
+  min-width: 6em;
+}
 .called,
 .waited {
   position: absolute;
@@ -379,6 +386,9 @@ g[data-role='query'] .point {
 }
 .pointLabel {
   fill: var(--text);
+  stroke: var(--panel);
+  stroke-width: 3;
+  paint-order: stroke;
   font-size: 11px;
 }
 
