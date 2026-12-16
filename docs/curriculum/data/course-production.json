@@ -1875,6 +1875,17 @@
       "notes": "LLM-2b：LLM06 規模法則與運算預算（ml-explorer 的新活動 scaling-budget，50 分，進階：6 × 參數量 × token 的粗估、冪律與對數座標、一份預算怎麼分、把回答的運算量算進去；4 個探索器、4 個練習、7 題）、LLM07 解碼策略與取樣（llm-explorer 加解碼探索器，55 分，中級：beam search、長度與平均分數、temperature／top-k／top-p、重複懲罰、停止的原因；7 個探索器、5 個練習、7 題）。兩個新引擎：scaling.ts／budget.ts 與 decoder.ts。LLM06 的係數與 LLM07 的機率都是課程自訂的示意值。"
     },
     {
+      "id": 143,
+      "date": "2026-12-16",
+      "lessons": [
+        "LLM08",
+        "LLM09"
+      ],
+      "commit": "1494ef7c",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 LLM-2c 一節。",
+      "notes": "LLM-2c：LLM08 指令微調與聊天模型（llm-explorer 的新活動 prompt-lab，50 分，進階：基礎模型與指令模型、監督式微調、聊天模板與計分的 token、檢查指令資料集、災難性遺忘；4 個探索器、3 個練習、8 題）、LLM09 使用 LLM API（prompt-lab 與 python-code，60 分，初級：請求與回應、停止的原因、用量與費用、串流、重試、金鑰；2 個探索器、4 支範例、2 題程式練習、2 個練習、8 題）。兩個新引擎：prompt.ts 與 call.ts。對話、回應、模型名稱與價格都由課程撰寫；不送出任何請求。"
+    },
+    {
       "id": 144,
       "date": "2026-12-16",
       "lessons": [

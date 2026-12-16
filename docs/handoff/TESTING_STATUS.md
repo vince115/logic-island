@@ -687,6 +687,21 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **合併與正式站**（2026-12-16）：#284 → main `91129344`。main 的完整 E2E 3,172 passed、322 skipped、0 failed，`terminal-files.spec.ts:186` 桌機與手機都通過（coordinator 提供）。正式站 `/version.json` 為 `91129344` 時（colo LAX），SA01、LNX02、CICD11 與終端機實驗頁，Chromium 桌機、Chromium 手機與 WebKit 手機尺寸，「緊接在下面」與「頁面最底」各 3 次，共 72 次都有作用，按鈕移動 ≤ 1 px。
   - 第一次跑時有許多次沒有按到：量測腳本太早擋住檔案，連那一頁自己的檔案也擋住了。按到的每一次都有作用；腳本改成等那一頁的檔案到齊再擋，重跑後是上面的 72 次。
 
+### LLM-2c：LLM08 指令微調與聊天模型、LLM09 使用 LLM API（2026-12-16，批次 143，從 main `24568b6b` 開始，461 → 463）
+
+- **LLM08**（`llm-explorer` 的新活動 `prompt-lab`；50 分，進階）：1 個兩份回應、2 個聊天模板、1 個指令資料集的探索器，3 個練習、8 題，沒有 Python。**LLM09**（`prompt-lab` 與 `python-code`；60 分，初級）：1 個呼叫與費用、1 個重試時間軸的探索器，4 支範例、2 題程式練習、2 個練習、8 題。
+- **引擎與畫面的測試**：串流與一次收完，在三種上限下的文字、停止的原因、用量與費用都相同；放棄時顯示最後一個錯誤，不出現「成功」；按過所有按鈕都沒有送出請求，也沒有輸入欄位；使用者打的標記不會變成標記。
+- **數字由引擎重算**：`tests/llm08-facts.test.ts` 與 `tests/llm09-facts.test.ts` 核對課文與表格；範例與練習的程式真的執行過，網址只有 `api.example.com`，金鑰都是明顯的假值。
+- **看畫面改的地方**：兩份回應在手機上是上下排，課文不再說「左邊、右邊」；資料表的欄名不換行；載入說明的高度改用量到的值。
+- **順便修好的舊問題**：取樣探索器的「恢復預設設定」沒有還原「上文」選單（LLM01、LLM07、GEN01、GEN02），在 LLM07 的正式站驗收時發現。測試在修正前失敗。
+- **學習路徑 L（AI 基礎設施）60／60**：`src/content/world/paths.ts` 用 `planning-data.json` 的課程清單與每堂課的發布狀態算出來，LLM09 是最後一堂。`tests/world-paths.test.ts`（「keeps path A to the 60 complete lessons…」）與 `e2e/navigation.spec.ts` 核對。
+- **檢查**：TypeScript 0 錯誤、ESLint 0 錯誤（12 個既有警告）、建置成功、preflight（含建置檔）通過、洩漏掃描乾淨。完整 Vitest（2 個 worker，約 18 分鐘）：10,339 項通過、699 項略過、1 項失敗；失敗的是 `ui-capability.test.ts` 抄寫的活動清單少了 `prompt-lab`，補上後這份檔案全部通過，沒有再跑一次完整的。
+- **E2E**（正式建置，Chromium 桌機與手機，2 個 worker，負載 10～17）：697 項通過、11 項略過、0 項失敗：`lesson-lists`、`narrow-page`、`navigation`、`curriculum`、`text-tables`、`case-analysis`、`regional-world`、`reduced-motion`、`explorer-hydration`，LLM01–LLM09 的大字體，以及 `terminal-files`、`phone-controls`、`load-gates`、`press-kept`、`select-height` 裡語言模型的項目。沒有新的自訂編號清單，`UNMARKED` 不用改。
+- **兩個新頁面**（Chromium、Playwright WebKit 的桌機淺色、深色、模擬 iPhone 13、320 px 加文字 200%；Firefox 沒有手機）：638 項檢查全部通過，包含每個設定按鈕與恢復、每個練習的錯誤與正確答案、測驗全錯與全對、溢出、主控台與回應。
+- **初始 JS**（和 main `24568b6b` 比較 498 頁，未壓縮）：既有 461 個課程頁各多 673 bytes，是兩個探索器的載入入口與樣式名稱；其餘 37 頁相同，只多兩頁。探索器的程式只有用到的課會下載。
+- **LLM06、LLM07 正式站驗收**（`/version.json` 前後都是 `24568b6b`；同樣的瀏覽器與畫面）：9 個練習的正確答案都通過，19 個錯誤答案都被擋，測驗正確，沒有溢出、主控台錯誤或失敗的回應。616 項裡 22 項沒過，都是上面「上文」選單的問題。
+- 沒有驗證：真機、真正的 Safari、螢幕閱讀器、慢速網路。這台機器沒有 Java，Java 範例由 CI 執行。
+
 ### LLM-2b：LLM06 規模法則與運算預算、LLM07 解碼策略與取樣（2026-12-16，批次 142，同步 main `e59d6d77`，459 → 461）
 
 - **LLM06**（`ml-explorer` 的新活動 `scaling-budget`；50 分，進階）：4 個規模與預算探索器、4 個練習、7 題。**LLM07**（`llm-explorer`；55 分，中級）：2 個 beam search、2 個取樣、3 個重複懲罰與停止的探索器，5 個練習、7 題。都沒有 Python 程式。

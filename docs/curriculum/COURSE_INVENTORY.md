@@ -90,6 +90,8 @@
 >
 > **LLM-2b 之後（2026-12-16）**：大型語言模型島新增單元「規模、預算與解碼」：LLM06 規模法則與運算預算（`ml-explorer` 的新活動 `scaling-budget`，50 分，進階）與 LLM07 解碼策略與取樣（`llm-explorer`，55 分，中級），都沒有 Python，島嶼 7／25。已發布 459 → 461。
 >
+> **LLM-2c 之後（2026-12-16）**：大型語言模型島新增單元「聊天模型與呼叫」：LLM08 指令微調與聊天模型（`llm-explorer` 的新活動 `prompt-lab`，50 分，進階，沒有 Python）與 LLM09 使用 LLM API（`prompt-lab` 與 `python-code`，60 分，初級），島嶼 9／25。已發布 461 → 463。
+>
 > **CLD-6（三）之後（2026-12-16）**：雲端基礎設施島開放最後一堂 CLD15 綜合專題（`terminal`、`architecture-diagram`、`visualization`，90 分，進階，引擎階段 E41–E44），新增單元「綜合專題」，島嶼 15／15，系統與雲端工程群島 89／89。已發布 455 → 456。
 >
 > **OPS-5 之後（2026-12-16）**：AI 工程與 MLOps 島再發布 OPS08 自動擴展與負載管理（65 分，中級），新單元「流量與自動擴展」。用 `devops-explorer` 的 D8，計算已在 main，這一批補上畫面、查詢與設計題。`mapState` 仍是 `'planned'`。
