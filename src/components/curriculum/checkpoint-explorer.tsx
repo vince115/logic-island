@@ -29,7 +29,7 @@ export function CheckpointExplorerView({ explorer: x, dataset: d }: { explorer: 
   return <ExplorerFrame kind="checkpoint" {...x} dataset={d} labels={VIEW_LABEL} view={view} setView={setView} restore={() => setPicks(atFirst(x))}>
     {view === 'resume' ? <>
       <div className={styles.controls}>{x.cuts.length > 1 && <Choose label="練完第幾輪時中斷" value={String(picks.cut)} options={options(x.cuts, v => `第 ${v} 輪`)} set={v => set({ cut: Number(v) })}/>}{seed}</div>
-      <fieldset className={styles.controls}><legend>檢查點裡除了權重，還存了什麼</legend>{PARTS.map(p => <label key={p} className={styles.check}><input type="checkbox" checked={picks.kept[p]} onChange={e => set({ kept: { ...picks.kept, [p]: e.target.checked } })}/>{PART_LABEL[p]}</label>)}</fieldset>
+      <fieldset className={styles.group}><legend>檢查點裡除了權重，還存了什麼</legend><div className={styles.controls}>{PARTS.map(p => <label key={p} className={styles.check}><input type="checkbox" checked={picks.kept[p]} onChange={e => set({ kept: { ...picks.kept, [p]: e.target.checked } })}/>{PART_LABEL[p]}</label>)}</div></fieldset>
       <Resume {...props}/>
     </> : <>
       <div className={styles.controls}><Choose label="一批有幾列" value={String(picks.batch)} options={options(x.parts!.batches, v => `${v} 列`)} set={v => set({ batch: Number(v) })}/><Choose label="一次最多算幾列" value={String(picks.size)} options={options(x.parts!.sizes, v => `${v} 列`)} set={v => set({ size: Number(v) })}/>{seed}</div>

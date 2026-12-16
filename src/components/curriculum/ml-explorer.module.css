@@ -53,6 +53,14 @@
   margin: 12px 0;
   font-size: var(--text-sm);
 }
+/* Controls under a title of their own: the grid is inside the fieldset (tests/fieldset-layout.test.ts). */
+.group {
+  margin: 12px 0;
+  font-size: var(--text-sm);
+}
+.group > .controls {
+  margin: 0;
+}
 .control {
   display: grid;
   gap: 4px;
@@ -471,7 +479,8 @@
   margin: 8px 0;
 }
 .options {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 4px;
   min-width: 0;
   margin: 0;

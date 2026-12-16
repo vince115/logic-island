@@ -390,6 +390,13 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - `terraform` 練習要檢查「套用之後的值」時，用 `tf-plan` 的 `planned`；只比較新增、修改、刪除的數量，變數寫錯也會通過。
 - 下一步：CLICK-LOST-B（[方案](../planning/CLICK_LOST_B_PLAN.md)）。CLD11 起（state 與模組、監控與成本）還沒有排程。
 
+### LEGEND-NARROW：WebKit 變窄之後的題目標題（+0）
+
+- 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。
+- 分支與 worktree：`fix/legend-narrow`，worktree `dsy`，接在 CLD15 之後。課數不變。
+- 共用檔案：`globals.css`（一條 `legend{width:fit-content}`）、`case-board`、`db-activities`、`ml-explorer`、`webcode-controls`、`playground` 的 CSS module，`checkpoint-explorer.tsx`、`grid-lab.tsx`（各多一層容器）。沒有動 `case-lazy.tsx`、`part-boundary.tsx`、`press-kept.ts`。
+- 以後有標題的 `fieldset` 不用 `grid`，`tests/fieldset-layout.test.ts` 會擋。
+
 ### CLD-6（三）：CLD15 綜合專題（批次 144，455 → 456），SYS 區 89／89
 
 - 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。
