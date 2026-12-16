@@ -396,7 +396,7 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 分支與 worktree：`ops/7-gpu-inference`，worktree `press-kept`。課數 **＋1**：AI 工程與 MLOps 島 7／20。批次 138 是 DL25（ML 線）。
 - 共用檔案：`lessons.ts`、`units.ts`、`index.ts`、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照；`src/lib/devops/shadow.ts` 只改一句訊息。沒有動元件與樣式。
 - 寫 Python 範例時：輸出在手機上超過約 42 個字就會折行，表格會對不起欄位。寬的欄名寫成兩行標題，或在課文解釋縮寫。
-- 同一條線的測試修正：#291（`fix/e2e-wait-until-ready`，worktree `part-failure`，只改 E2E，+0）。
+- 同一條線的測試修正：#291（`fix/e2e-wait-until-ready`，只改 E2E，+0），已合併為 main `14c2cc94`。
 - 下一步：OPS08（批次 140，自動擴展；課文、引擎與畫面在暫存副本完成，還沒有建置，等這一批合併後開 PR）、TERMINAL-PREFETCH（等 CI 的空檔）。
 
 ### OPS-3：OPS06 部署模式（批次 137，449 → 450）
