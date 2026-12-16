@@ -933,7 +933,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **之後寫測試要注意**：用鍵盤操作前，先等 `toBeEnabled()` 或用 `e2e/browser-input.ts` 的 `focusReady()`。播放器的步驟按鈕從不停用，但準備好之前按了沒有作用，所以要等 `main fieldset[data-hydration-gate]:disabled` 的數量是 0。
 - **檢查**：PR 的 CI 不跑瀏覽器測試，所以在分支上手動執行完整 E2E（run 49682653924）。11 組全部通過：3,196 項通過、322 項略過、0 失敗，`next start`，Chromium 桌機與手機尺寸。原本失敗的「練習只用鍵盤」兩種尺寸都通過。
 
-### OPS-4：OPS07 GPU 推論與批次處理（2026-12-16，批次 139，`ops/7-gpu-inference`，從 main `bd618b83` 開始，同步 `2908a92c`，453 → 454）
+### OPS-4：OPS07 GPU 推論與批次處理（2026-12-16，批次 139，`ops/7-gpu-inference`，從 main `bd618b83` 開始，同步 `325b2ba0`，453 → 454）
 
 - **內容**：OPS07（`deployment-simulator`，進階，70 分，3 個練習、8 題），`python-code`，只用標準函式庫。GPU 記憶體花在權重與 KV cache、能同時服務幾個對話；批次變大時總吞吐量與每個人的速度；靜態與連續批次；人數從 1 加到 32 的模擬測試（p50、p95）與真的 GPU 上的量測步驟；張量平行、多副本與量化；四種設定選一種。
 - **真的與模擬的**：記憶體是算式。所有毫秒數由課文寫明的規則（一步 20 毫秒，每個對話再加 1 毫秒）與假時鐘產生，輸出旁邊都標「模擬值」；品質分數與每張卡每小時的費用是假設的數字。沒有執行 vLLM 或任何推論伺服器，三個設定名稱查自官方文件（2026-12-15）。
@@ -943,13 +943,13 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **影子時間的訊息**：OPS06 的影子時間上限是 120 分鐘，訊息原本只說「要填 1 以上」。改成「1 到 120 的整數分鐘」，先寫會失敗的測試。
 - **首頁等待文字**（`fix/home-map-waiting-text`，一起合併，+0）：「清單導航隨時可用」改成「也可以用清單導航」，只改兩個元件的這一句。扣住 3D 場景的檔案讓這一行停在畫面上，在同一個位置比較新舊文字：Chromium 與 WebKit，首頁與 `/islands`，寬 320、390、1280 px，文字 100% 與 200%，共 24 種，行數、位置與高度都相同，沒有截斷。過程中發現 `/islands` 的標題區在文字 200% 時太寬，是既有問題，寫在 `KNOWN_ISSUES`。
 - **大小**（靜態輸出，和 main `14c2cc94` 逐頁比）：沒有任何一頁多載入檔案，樣式沒有變；440 堂課的未壓縮大小相同，用到 DevOps 探索器的 12 頁多 2–4 個位元組（影子時間的訊息）。新的一頁和一般 Python 課載入相同的 15 個程式檔。
-- **檢查**：型別、ESLint、完整 Vitest、preflight 與建置以 PR 的 CI 為準；完整 E2E 在分支上手動執行（`e2e.yml`，`next start`，Chromium 桌機與手機尺寸）；本機只補 GitHub 沒有的 WebKit。結果寫在 PR。大小是同步 #290（只改樣式與一個元件）之前量的。
+- **檢查**：型別、ESLint、完整 Vitest、preflight 與建置以 PR 的 CI 為準；完整 E2E 在分支上手動執行（`e2e.yml`，`next start`，Chromium 桌機與手機尺寸）：run 49692112087，`dc3d44bc`，3,256 項通過、0 失敗（coordinator 提供）。之後同步 #289（DL25）、#290、#293 與 #295（E44），還沒有再跑完整 E2E。本機只補 GitHub 沒有的 WebKit。大小是同步 #290（只改樣式與一個元件）之前量的。
 - **WebKit**（Playwright，靜態站，`dc3d44bc`，桌機與手機，同步 #289 之前）：課程頁在 1280、390、320 px 與 320 px／200% 文字都沒有水平捲動和主控台錯誤，八題全對。十個相關的 E2E 檔沒有發現這一堂造成的失敗。
   - `curriculum` 與 `navigation` 在 main `14c2cc94` 也跑一次對照。真正的失敗兩邊相同，共 4 項：D05 與 A11／A12 的方向鍵，手機與桌機各一次，是已記錄的 macOS 鍵盤慣例（`CROSS_BROWSER_ACCEPTANCE.md` §4.2）。
   - 其餘失敗（main 50 項、OPS07 55 項）只有主控台守門：WebKit 把換頁時中止的請求報成「due to access control checks」，測試內容都有通過。`e2e/browser-input.ts` 的規則是照舊正式站的網址寫的，認不得靜態站的網址；修正放在 OPS08 的 PR。
   - 專案名稱要用 `desktop`／`mobile` 開頭，測試靠它分辨手機；用別的名稱，側欄的 4 項會假失敗。
 - **環境現象，不是程式錯誤**：`world-review.test.tsx` 與 `route-contract.test.ts` 在全新的副本第一次執行、本機負載約 18 時，載入頁面的 `beforeAll` 會超過 10 秒。原樣重跑都通過（兩次），時限不加長。CI 上若出現一次就要查。
-- **尚未量測**：終端機課與 DevOps 課在慢速網路的紀錄。量完補進 TERMINAL-LAZY 與 P0 兩段，補齊之前這個 PR 不合併。
+- **尚未量測**：終端機課與 DevOps 課在慢速網路的紀錄，改放 OPS08 的 PR（coordinator 2026-12-16 決定，這台 Mac 當時沒有安靜的時段）。量完補進 TERMINAL-LAZY 與 P0 兩段。
 - **沒有涵蓋**：Firefox（本機打不開）、真機、安裝版 Safari（Playwright 的 WebKit 不是 Safari）、螢幕報讀器、正式站（合併後再測）；沒有在真的 GPU 上量過。
 
 ### OPS-3：OPS06 部署模式（2026-12-16，批次 137，`ops/6-deployment-patterns`，從 main `7f70e31c` 開始，同步 `bee2c40b`，449 → 450）
