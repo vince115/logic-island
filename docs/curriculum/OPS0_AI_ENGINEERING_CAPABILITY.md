@@ -31,7 +31,7 @@ OPS05 以後的課不在本階段：OPS05、OPS09、OPS10、OPS12 依藍圖需�
 
 ## 3. 檢查
 
-- `opsFromBlueprint` 只接受 `OPS_SHAPES` 有列、而且藍圖活動相符的課；OPS13 以後沒有列，建構器會拒絕。
+- `opsFromBlueprint` 只接受 `OPS_SHAPES` 有列、而且藍圖活動相符的課；OPS14 以後沒有列，建構器會拒絕。
 - Python 程式受 `tests/python-capability.test.ts` 約束：只用標準函式庫、在 `PYTHONHASHSEED=0` 與 `1` 下輸出相同、語法不超過 3.12；沒有 `time.sleep`、執行緒或真實時鐘，時間由注入的假時鐘推進。
 - OPS04 的終端機課受 `terminal-capability`、`docker-capability` 測試約束；`validateContent` 本機控制在約 1 秒內（CI 約慢 3 倍、單一測試上限 5 秒）。
 - `tests/ops-capability.test.ts`：對應表、建構器的拒絕、島嶼的課數與能力。
@@ -49,4 +49,5 @@ OPS05 以後的課不在本階段：OPS05、OPS09、OPS10、OPS12 依藍圖需�
 | OPS-7（2026-12-16） | OPS10 | `pipeline-diagram`、沒有活動、`python-code`，和 OPS05 相同 |
 | OPS-8（2026-12-16） | OPS11 | `pipeline-diagram`、活動 `pipeline-diagram`、`terminal`＋`devops-explorer` |
 | OPS-9（2026-12-16） | OPS12 | `pipeline-diagram`、活動 `pipeline-diagram`、`python-code`＋`devops-explorer`：D7 的逐日模擬（[OPS5_ENGINES](OPS5_ENGINES.md) §5） |
-| 之後 | OPS13 以後 | 依島內順序對應；需要新引擎與畫面的課等它們完成 |
+| OPS-10（2026-12-16） | OPS13 | `monitoring-dashboard`、活動 `devops-explorer`：D3、D4、D5 加上分組加總與 span 的屬性（[OPS5_ENGINES](OPS5_ENGINES.md) §7a） |
+| 之後 | OPS14 以後 | 依島內順序對應；需要新引擎與畫面的課等它們完成 |

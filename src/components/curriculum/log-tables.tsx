@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import { roundHalfUp } from '@/lib/devops/history';
-import { groupCounts, sharedIds, traceOf, type GroupBy } from '@/lib/devops/log-query';
+import { groupCounts, groupSums, sharedIds, traceOf, type GroupBy } from '@/lib/devops/log-query';
 import { LEVEL_LABEL, tsText, type LogRecord } from '@/lib/devops/logs';
+import type { LogsExplorer } from '@/lib/devops/types';
 import base from './curriculum.module.css';
 import styles from './devops-explorer.module.css';
 
@@ -41,11 +42,11 @@ export function LogResults({ records, page, setPage, total }: { records: readonl
   </>;
 }
 
-/** How many matching records each service, level, host or field value has. */
-export function GroupTable({ id, records, fields }: { id: string; records: readonly LogRecord[]; fields: readonly string[] }) {
+/** How many matching records each service, level, host or field value has, and the totals that the lesson asks for. */
+export function GroupTable({ id, records, fields, sums = [] }: { id: string; records: readonly LogRecord[]; fields: readonly string[]; sums?: LogsExplorer['sums'] }) {
   const [by, setBy] = useState<GroupBy>('service');
   const { groups, missing } = groupCounts(records, by);
-  const shown = groups.slice(0, 30);
+  const shown = groups.slice(0, 30), totals = sums.map(s => ({ ...s, of: groupSums(records, by, s.field) }));
   const pct = (n: number) => records.length ? `${roundHalfUp(n * 100, records.length)}%` : '—';
   return <>
     <div className={styles.controls}>
@@ -57,10 +58,10 @@ export function GroupTable({ id, records, fields }: { id: string; records: reado
     </div>
     <div className={styles.tableWrap}><table className={styles.table}>
       <caption>符合篩選的紀錄依{by === 'service' ? '服務' : by === 'level' ? '等級' : by === 'host' ? '主機' : `欄位 ${by}`}分組（筆數多的在前{groups.length > shown.length ? `，只列前 ${shown.length} 組，共 ${groups.length} 組` : ''}）</caption>
-      <thead><tr><th scope="col">值</th><th scope="col">筆數</th><th scope="col">比例</th></tr></thead>
-      <tbody>{shown.map(g => <tr key={g.key}><th scope="row">{by === 'level' && g.key in LEVEL_LABEL ? `${LEVEL_LABEL[g.key as keyof typeof LEVEL_LABEL]}（${g.key}）` : g.key}</th><td>{n0(g.count)}</td><td>{pct(g.count)}</td></tr>)}
-        {missing > 0 && <tr><th scope="row">（沒有這個欄位）</th><td>{n0(missing)}</td><td>{pct(missing)}</td></tr>}
-        {!records.length && <tr><td colSpan={3}>沒有符合的紀錄。</td></tr>}</tbody>
+      <thead><tr><th scope="col">值</th><th scope="col">筆數</th><th scope="col">比例</th>{sums.map(s => <th key={s.field} scope="col">{s.label} 加總</th>)}</tr></thead>
+      <tbody>{shown.map(g => <tr key={g.key}><th scope="row">{by === 'level' && g.key in LEVEL_LABEL ? `${LEVEL_LABEL[g.key as keyof typeof LEVEL_LABEL]}（${g.key}）` : g.key}</th><td>{n0(g.count)}</td><td>{pct(g.count)}</td>{totals.map(s => <td key={s.field}>{n0(s.of.get(g.key) ?? 0)}</td>)}</tr>)}
+        {missing > 0 && <tr><th scope="row">（沒有這個欄位）</th><td>{n0(missing)}</td><td>{pct(missing)}</td>{totals.map(s => <td key={s.field}>{n0(s.of.get(undefined) ?? 0)}</td>)}</tr>}
+        {!records.length && <tr><td colSpan={3 + sums.length}>沒有符合的紀錄。</td></tr>}</tbody>
     </table></div>
   </>;
 }
