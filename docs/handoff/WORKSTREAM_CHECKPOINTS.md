@@ -424,6 +424,13 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 共用檔案：`webcode-lesson.tsx`（「網路請求」的清單抽成一個元件）、`webcode-lesson.module.css`、`preview-heights.json`（MOB01、MOB10、MOB13）。沒有動載入、沙盒與 `frame.ts`。
 - 下一步：WebKit／Firefox 隔離測試的獨立工作。
 
+### ISOLATION-BROWSERS：WebKit 與 Firefox 的預覽隔離測試（+0）
+
+- 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。
+- 分支與 worktree：`ci/isolation-browsers`，worktree `dsy`。課數不變，沒有改網站的程式。
+- 共用檔案：`.github/workflows/e2e.yml`（多一個獨立的工作，原有的不變）、`tests/support/webcode-isolation.ts`（Chromium 的 `webcode-runner` 也用）、`e2e/browser-input.ts`、`e2e/engine-noise.ts`、`e2e/curriculum.spec.ts`。
+- 不是 `gates` 的必要項目；在 main 跑一段時間、確認穩定之後，由 coordinator 決定要不要升級。
+
 ### REDUCED-MOTION：減少動態效果的轉場（+0）
 
 - 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。
