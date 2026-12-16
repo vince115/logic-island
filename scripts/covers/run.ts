@@ -3,12 +3,14 @@ import path from 'node:path';
 import { chromium } from '@playwright/test';
 import { orderedRegions, islandsInRegion } from '@/content/world';
 import { hexCorner, hexKey } from '@/lib/islands/hex';
-import { LAND_TOP, tileHeight } from '@/lib/islands/hex-world';
+import { LAND_TOP, tileHeight, worldCenter } from '@/lib/islands/hex-world';
+import { islandsHomeWorld } from '@/lib/islands/islands-world';
+import { MAP_VIEW } from '@/lib/islands/map-view';
 import { pickSites } from '@/lib/p9/island-sites';
 import { regionScene } from '@/lib/p9/region-scene';
 
 /*
- * pnpm island-covers --base-url http://127.0.0.1:3197 [--out <dir>] [--all] [<island id> …]
+ * pnpm island-covers --base-url http://127.0.0.1:3197 [--out <dir>] [--all | --home] [<island id> …]
  *
  * Takes the cover pictures of /curriculum (public/images/islands/<id>.webp, 960 × 540) from the region maps' own 3D
  * scene: the map's default view direction (MAP_VIEW, as the home map's pictures), noon light, the island alone filling
@@ -18,35 +20,82 @@ import { regionScene } from '@/lib/p9/region-scene';
  *   LOGIC_ISLAND_P9_PROTOTYPE=1 pnpm build && pnpm start --hostname 127.0.0.1 --port 3197
  *
  * Without ids or --all it takes the islands that are not on the home map. The home map's islands keep the pictures of
- * the map their 3D link opens, which draws them differently.
+ * the map their 3D link opens, which draws them differently:
+ *
+ *   pnpm island-covers --home --base-url <a site whose / is the home map: a build without that flag, or the public site> [<island id> …]
+ *
  * Chromium writes the WebP files; nothing else has to be installed.
  */
 const HOME = ['foundations', 'structures', 'algorithms', 'databases'];
-const W = 960, H = 540, MARGIN = { x: 26, top: 22, bottom: 22 }, TREES = 1.2, LANDMARK = 2.7;
-/** The islands whose main landmark is taller than LANDMARK. The comms tower of network-servers is taller still: all of it would leave the island small. */
-const TALL: Record<string, number> = { 'network-servers': 4.6, 'cloud-infrastructure': 3.5, 'devops-cicd': 3.1 };
+const W = 960, H = 540, LANDMARK = 2.7;
+/** What stays free around an island (px) and how high its trees are. Tall woods and wide beaches reach past the tiles: on the home map, and on two islands of the region maps. */
+const roomOf = (id: string) => HOME.includes(id) || ['programming-languages', 'networks'].includes(id) ? { x: 34, top: 20, bottom: 46, trees: 2 } : { x: 26, top: 22, bottom: 22, trees: 1.2 };
+/** The islands whose main landmark is taller than LANDMARK. */
+const TALL: Record<string, number> = { 'network-servers': 7, 'cloud-infrastructure': 3.5, 'devops-cicd': 3.1 };
+/** The tiles of the home map whose landmark is taller than the trees. */
+const HOME_TALL: Record<string, { q: number; r: number }[]> = { foundations: [{ q: 0, r: -4 }] };
 const args = process.argv.slice(2), take = (name: string) => { const i = args.indexOf(name); return i < 0 ? undefined : args.splice(i, 2)[1]; };
 const base = take('--base-url')?.replace(/\/$/, ''), out = take('--out') ?? 'public/images/islands';
-const all = args.includes('--all'), ids = args.filter(a => a !== '--all');
+const all = args.includes('--all'), home = args.includes('--home'), ids = args.filter(a => !['--all', '--home'].includes(a));
 const known = orderedRegions.flatMap(r => islandsInRegion(r.id).map(i => i.id)), wrong = ids.filter(i => !known.includes(i));
 const fail = (why: string): never => { console.error(why); process.exit(1); };
 if (!base) fail('用法：pnpm island-covers --base-url <已啟動的網站> [島嶼 id …]');
 if (wrong.length) fail(`沒有這座島：${wrong.join('、')}`);
-const wanted = (id: string) => ids.length ? ids.includes(id) : all || !HOME.includes(id);
+if (home && ids.some(i => !HOME.includes(i))) fail(`--home 只拍首頁地圖上的島：${HOME.join('、')}`);
+const wanted = (id: string) => ids.length ? ids.includes(id) : all || home === HOME.includes(id);
 mkdirSync(out, { recursive: true });
 
 type Probe = HTMLCanvasElement & { __hexProject(x: number, y: number, z: number): [number, number]; __hexView(x: number, y: number, z: number, zoom: number): void; __hexZoom(): number };
+/**
+ * The public home map never loads the measurement hooks of the region maps, so this gives its canvas the same three from
+ * outside: three.js announces its renderer to `__THREE_DEVTOOLS__`, and from the first `__hexView` on every frame is drawn
+ * with the asked view instead of the map's own camera. Runs in the page.
+ */
+function homeHooks({ center: [ox, oz], view: [vx, vy, vz] }: { center: readonly [number, number]; view: readonly [number, number, number] }) {
+  type Vec = { x: number; y: number; z: number; set(x: number, y: number, z: number): Vec; clone(): Vec; project(c: Camera): Vec };
+  type Camera = { isOrthographicCamera?: boolean; position: Vec; zoom: number; lookAt(x: number, y: number, z: number): void; updateProjectionMatrix(): void; updateMatrixWorld(): void };
+  type Renderer = { domElement: HTMLCanvasElement; render(scene: unknown, camera: Camera): void };
+  const announced = new EventTarget();
+  Object.assign(window, { __THREE_DEVTOOLS__: announced });
+  announced.addEventListener('observe', event => {
+    const gl = (event as CustomEvent<Renderer>).detail;
+    if (!gl.domElement) return;
+    const draw = gl.render.bind(gl), length = 40 / Math.hypot(vx, vy, vz);
+    let asked: { x: number; y: number; z: number; zoom: number } | null = null, last: { scene: unknown; camera: Camera } | null = null;
+    gl.render = (scene, camera) => {
+      if (camera.isOrthographicCamera) {
+        last = { scene, camera };
+        if (asked) {
+          camera.position.set(asked.x - ox + vx * length, asked.y + vy * length, asked.z - oz + vz * length);
+          camera.lookAt(asked.x - ox, asked.y, asked.z - oz);
+          camera.zoom = asked.zoom; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+          Object.assign(gl.domElement, {
+            __hexZoom: () => asked!.zoom,
+            __hexProject: (x: number, y: number, z: number) => { const v = camera.position.clone().set(x - ox, y, z - oz).project(camera); return [(v.x + 1) / 2 * gl.domElement.clientWidth, (1 - v.y) / 2 * gl.domElement.clientHeight]; },
+          });
+        }
+      }
+      draw(scene, camera);
+      Object.assign(gl.domElement, { __hexView: (x: number, y: number, z: number, zoom: number) => { asked = { x, y, z, zoom }; if (last) gl.render(last.scene, last.camera); } });
+    };
+  });
+}
 const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu'] });
 const writer = await browser.newPage();
 try {
-  for (const region of orderedRegions) {
-    const islands = islandsInRegion(region.id).filter(i => wanted(i.id));
+  // Opened on one island the home map draws its trees in full; from the overview it would draw the distant ones.
+  const maps = home ? [{ id: `?island=${HOME[0]}`, islands: HOME.map(id => ({ id })), world: () => islandsHomeWorld.world }]
+    : orderedRegions.map(r => ({ id: r.id as string, islands: islandsInRegion(r.id), world: () => regionScene(r.id).region.layout.world }));
+  for (const region of maps) {
+    const islands = region.islands.filter(i => wanted(i.id));
     if (!islands.length) continue;
     const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 2, reducedMotion: 'reduce', colorScheme: 'light' });
     const errors: string[] = [];
     page.on('pageerror', e => errors.push(e.message));
+    if (home) await page.addInitScript(homeHooks, { center: worldCenter(islandsHomeWorld.world), view: MAP_VIEW });
     const answer = await page.goto(`${base}/${region.id}`);
     if (answer?.status() !== 200) fail(`/${region.id} 回應 ${answer?.status()}：網站要用 LOGIC_ISLAND_P9_PROTOTYPE=1 建置。`);
+    if (home && (await page.request.get(`${base}/cs`)).status() === 200) fail('這個網站的首頁是 P9 的世界總覽，不是首頁地圖：--home 要用沒有 LOGIC_ISLAND_P9_PROTOTYPE 的建置。');
     // The canvas fills the window, and nothing is drawn over it.
     await page.addStyleTag({ content: `body *{visibility:hidden!important}canvas{visibility:visible!important}
       :has(> canvas),:has(canvas){position:static!important;transform:none!important;margin:0!important;padding:0!important;overflow:visible!important}
@@ -54,13 +103,13 @@ try {
     await page.waitForFunction(([w]) => { const c = document.querySelector('canvas') as Probe | null; return Boolean(c?.__hexView) && c!.clientWidth === w; }, [W], { timeout: 60_000 });
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(3000);
-    const { world } = regionScene(region.id).region.layout;
+    const world = region.world();
     for (const island of islands) {
-      const s = world.settlements.find(x => x.islandId === island.id)!;
+      const room = roomOf(island.id), s = world.settlements.find(x => x.islandId === island.id)!;
       // Every corner of every tile at the sea and at its own ground, and the height a landmark reaches over it.
       const points = s.tiles.flatMap(t => [0, 1, 2, 3, 4, 5].flatMap(i => { const [x, z] = hexCorner(t, world.size, i), top = LAND_TOP + tileHeight(t); return [[x, 0, z], [x, top, z]]; }));
-      const sites = new Set(pickSites(world, s).map(hexKey));
-      const high = s.tiles.map(t => { const [x, z] = hexCorner(t, world.size, 0), [x2] = hexCorner(t, world.size, 3); return [(x + x2) / 2, LAND_TOP + tileHeight(t) + (sites.has(hexKey(t)) ? TALL[island.id] ?? LANDMARK : TREES), z]; });
+      const sites = new Set((home ? HOME_TALL[island.id] ?? [] : pickSites(world, s)).map(hexKey));
+      const high = s.tiles.map(t => { const [x, z] = hexCorner(t, world.size, 0), [x2] = hexCorner(t, world.size, 3); return [(x + x2) / 2, LAND_TOP + tileHeight(t) + (sites.has(hexKey(t)) ? TALL[island.id] ?? LANDMARK : room.trees), z]; });
       const xs = points.map(p => p[0]), zs = points.map(p => p[2]), mid = (v: number[]) => (Math.min(...v) + Math.max(...v)) / 2;
       let at: [number, number] = [mid(xs), mid(zs)], zoom = 30;
       // The camera is orthographic: two passes settle the zoom, then the centre.
@@ -74,9 +123,9 @@ try {
           return { l: Math.min(...x), r: Math.max(...x), t: Math.min(...y), b: Math.max(...y), zoom: c.__hexZoom(), ex: [ex[0] - o[0], ex[1] - o[1]], ez: [ez[0] - o[0], ez[1] - o[1]] };
         }, { at, zoom, points: [...points, ...high] });
         // Move the ground point under the frame's middle by the box's offset, solved in the two ground axes.
-        const dx = (box.l + box.r) / 2 - W / 2, dy = (box.t + box.b) / 2 - H / 2, det = box.ex[0] * box.ez[1] - box.ez[0] * box.ex[1];
+        const dx = (box.l + box.r) / 2 - W / 2, dy = (box.t + box.b) / 2 - (H + room.top - room.bottom) / 2, det = box.ex[0] * box.ez[1] - box.ez[0] * box.ex[1];
         at = [at[0] + (dx * box.ez[1] - box.ez[0] * dy) / det, at[1] + (box.ex[0] * dy - dx * box.ex[1]) / det];
-        zoom = box.zoom * Math.min((W - 2 * MARGIN.x) / (box.r - box.l), (H - MARGIN.top - MARGIN.bottom) / (box.b - box.t));
+        zoom = box.zoom * Math.min((W - 2 * room.x) / (box.r - box.l), (H - room.top - room.bottom) / (box.b - box.t));
       }
       await page.evaluate(({ at, zoom }) => (document.querySelector('canvas') as Probe).__hexView(at[0], 0, at[1], zoom), { at, zoom });
       await page.waitForTimeout(700);
