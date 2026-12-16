@@ -518,7 +518,37 @@ const TF_STATE_MANUAL: ManualEntry = {
   ],
   options: [['-help', '每個子指令的說明，例如 terraform state mv -help']],
 };
+/** E41 (docs/curriculum/CLD0_E41_CLOUD.md): egret, the CLI of the made-up provider 白鷺雲. */
+export const CLOUD_MANUAL: Record<'egret', ManualEntry> = {
+  egret: {
+    usage: 'egret account | vm images|types|create|list|show|stop|start|terminate|resize|console | keypair import|list|delete | disk list|delete | ip allocate|list|attach|detach|release | billing',
+    summary: '白鷺雲的命令列工具（模擬環境：白鷺雲、帳號與價格都是虛構的，用來練習雲端主機的概念）',
+    description: [
+      'egret vm create --name 名稱 --image 映像 --type 機型 --key 金鑰對 [--user-data 檔案] 建立並啟動一台虛擬機：私有 IP 在 10.0.1.0/24，公有 IP 在 203.0.113.0/24；用 ssh ubuntu@公有IP 登入，網頁伺服器可以用 curl 連線。',
+      'egret keypair import --name 名稱 --public-key-file ~/.ssh/id_ed25519.pub 匯入公鑰；--user-data 的指令稿在第一次開機時以 root 執行一次（cloud-init），輸出在 /var/log/cloud-init-output.log 與 egret vm console。',
+      'egret vm stop 停止（磁碟保留、公有 IP 釋出），egret vm start 再啟動（換一個公有 IP，除非綁定了 egret ip 的固定 IP），egret vm terminate 終止（根磁碟預設一起刪除，--keep-disk 建立的會保留）。',
+      'egret billing 依目前的資源估算每小時與每月的費用；每個指令都可以加 --help，例如 egret vm create --help。',
+      '模擬環境不處理 #cloud-config、安全群組、映像的建立、多個區域與真實雲端的 API；那些只在課文說明。',
+    ],
+    options: [['--help', '每個指令與子指令的說明']],
+  },
+};
+
+/** E44 (docs/curriculum/CLD0_E44_NETWORK.md): the page of tf-state with the six resources of a network. */
+const TF_NETWORK_MANUAL: ManualEntry = {
+  ...TF_STATE_MANUAL,
+  description: TF_STATE_MANUAL.description.flatMap(line => !line.startsWith('resource 的種類：') ? [line] : [
+    `${line.replace('keep_disk、tags）', 'keep_disk、tags、subnet、security_groups）').replace('type 與 tags', 'type、tags 與 security_groups')}`,
+    '網路：egret_network（name、cidr）、egret_subnet（network、name、cidr、zone、public）、egret_security_group（network、name）、egret_ingress_rule（security_group、port，以及 cidr 或 source_group 擇一）；任何參數改變都會刪除再重建。沒有規則放行的連線一律拒絕，回應會自動放行。',
+    '負載平衡器與資料庫：egret_load_balancer（name、subnets、security_groups、targets、target_port；接收 TCP 443）、egret_database（name、type、subnets、security_groups、password、multi_zone、encrypted、backup_days；接收 TCP 5432）。模擬環境只判斷誰連得到，不轉送流量，也不執行 SQL；password 必須以 FAKE- 開頭。',
+  ]),
+};
 const FEATURE_MANUAL: [ShellFeature, CommandName, ManualEntry][] = [
+  ['tf-network', 'terraform', TF_NETWORK_MANUAL],
+  ['tf-network', 'egret', {
+    ...CLOUD_MANUAL.egret, usage: CLOUD_MANUAL.egret.usage.replace(' | billing', ' | sg list | db list | billing'),
+    description: [...CLOUD_MANUAL.egret.description.map(line => line.replace('安全群組、', '')), 'egret sg list 列出安全群組與規則，egret db list 列出資料庫。網路、安全群組、負載平衡器與資料庫只能用 terraform 建立。'],
+  }],
   ['tf-state', 'terraform', TF_STATE_MANUAL],
   ['runtime', 'docker', RUNTIME_MANUAL],
   ['compose', 'docker', COMPOSE_MANUAL],
@@ -621,22 +651,6 @@ export const HELM_MANUAL: Record<'helm', ManualEntry> = {
       '模擬環境的時間只在 sleep、kubectl wait 與 helm --wait 時前進；Helm 的 hook、測試、外掛、OCI 儲存庫與相依的 chart 只在課文說明。',
     ],
     options: [['-n 命名空間', '指定命名空間'], ['-f 檔案', 'values 檔案'], ['--set 鍵=值', '覆寫 values'], ['--wait、--timeout 時間', '等待物件就緒'], ['--atomic', '失敗時復原'], ['-A', 'list：全部的命名空間']],
-  },
-};
-
-/** E41 (docs/curriculum/CLD0_E41_CLOUD.md): egret, the CLI of the made-up provider 白鷺雲. */
-export const CLOUD_MANUAL: Record<'egret', ManualEntry> = {
-  egret: {
-    usage: 'egret account | vm images|types|create|list|show|stop|start|terminate|resize|console | keypair import|list|delete | disk list|delete | ip allocate|list|attach|detach|release | billing',
-    summary: '白鷺雲的命令列工具（模擬環境：白鷺雲、帳號與價格都是虛構的，用來練習雲端主機的概念）',
-    description: [
-      'egret vm create --name 名稱 --image 映像 --type 機型 --key 金鑰對 [--user-data 檔案] 建立並啟動一台虛擬機：私有 IP 在 10.0.1.0/24，公有 IP 在 203.0.113.0/24；用 ssh ubuntu@公有IP 登入，網頁伺服器可以用 curl 連線。',
-      'egret keypair import --name 名稱 --public-key-file ~/.ssh/id_ed25519.pub 匯入公鑰；--user-data 的指令稿在第一次開機時以 root 執行一次（cloud-init），輸出在 /var/log/cloud-init-output.log 與 egret vm console。',
-      'egret vm stop 停止（磁碟保留、公有 IP 釋出），egret vm start 再啟動（換一個公有 IP，除非綁定了 egret ip 的固定 IP），egret vm terminate 終止（根磁碟預設一起刪除，--keep-disk 建立的會保留）。',
-      'egret billing 依目前的資源估算每小時與每月的費用；每個指令都可以加 --help，例如 egret vm create --help。',
-      '模擬環境不處理 #cloud-config、安全群組、映像的建立、多個區域與真實雲端的 API；那些只在課文說明。',
-    ],
-    options: [['--help', '每個指令與子指令的說明']],
   },
 };
 

@@ -1,9 +1,10 @@
 import { fault, HclFault, unsupported, type Diag, type Pos } from './hcl-lex';
-import { evaluate, UNKNOWN, type Found, type Scope, type Value } from './hcl-eval';
+import { evaluate, isUnknown, UNKNOWN, type Found, type Scope, type Value } from './hcl-eval';
 import type { Expr } from './hcl-parse';
 import { within, type Config, type Output, type Resource, type Variable } from './tf-config';
 import { addressIn, configsOf, convert, graphOf, placeOf } from './tf-graph';
-import { RESOURCES, type Attrs } from './tf-provider';
+import { resourcesOf } from './tf-network';
+import { type Attrs, type ResourceSpec } from './tf-provider';
 import { declaredAt, fit, NOTHING, spanOf, wanted } from './tf-vars';
 
 /*
@@ -55,7 +56,7 @@ export function scopesOf(env: Env): (c: Config) => Scope {
       const all = [...child.outputs.values()].map(o => [o.name, output(name, child, o)] as const), bad = all.find(([, r]) => 'error' in r);
       return bad ? bad[1] : { value: Object.fromEntries(all.map(([n, r]) => [n, (r as Found).value])), ...mark(all.some(([, r]) => (r as Found).sensitive)) };
     }
-    const address = `${kind}.${name}`, spec = RESOURCES[kind];
+    const address = `${kind}.${name}`, spec = resourcesOf(!!c.networks)[kind];
     if (!c.resources.has(address)) fault(at, 'Reference to undeclared resource', `A managed resource "${kind}" "${name}" has not been declared in ${here}.`);
     if (third !== undefined && spec && !Object.hasOwn(spec.attributes, third)) fault(at, 'Unsupported attribute', `This object has no argument, nested block, or exported attribute named "${third}".`);
     const whole = addressIn(c, address), of = env.resource(whole), secrets = env.secrets?.(whole) ?? [];
@@ -80,8 +81,8 @@ export function scopesOf(env: Env): (c: Config) => Scope {
 }
 
 /** A resource's arguments with the values its expressions have now (missing ones get their default), and which of them are sensitive. */
-export function argumentsOf(r: Resource, scope: Scope): { attrs: Record<string, Value>; sensitive: string[] } | { error: Diag } {
-  const spec = RESOURCES[r.type], attrs: Record<string, Value> = {}, sensitive: string[] = [];
+export function argumentsOf(spec: ResourceSpec, r: Resource, scope: Scope): { attrs: Record<string, Value>; sensitive: string[] } | { error: Diag } {
+  const attrs: Record<string, Value> = {}, sensitive: string[] = [];
   for (const [name, a] of Object.entries(spec.attributes)) if (a.use === 'optional') attrs[name] = a.default ?? null;
   for (const a of r.attrs) {
     const got = evaluate(a.expr, scope);
@@ -89,9 +90,17 @@ export function argumentsOf(r: Resource, scope: Scope): { attrs: Record<string, 
     const as = convert(got.value, spec.attributes[a.name].type);
     if ('error' in as) return { error: { severity: 'error', summary: 'Incorrect attribute value type', detail: `Inappropriate value for attribute "${a.name}": ${as.error}.`, at: a.expr.at } };
     if (as.value !== null) attrs[a.name] = as.value;
-    if (got.sensitive && as.value !== null) sensitive.push(a.name);
+    if ((got.sensitive || spec.attributes[a.name].secret) && as.value !== null) sensitive.push(a.name);
   }
   return { attrs, sensitive: sensitive.sort() };
+}
+
+/** E44: what is wrong when exactly one of some arguments is wanted (validators ExactlyOneOf of terraform-plugin-framework); nothing as long as one of them is not known. */
+export function oneOf(spec: ResourceSpec, r: Resource, attrs: Attrs): Diag | undefined {
+  const all = spec.oneOf ?? [], n = all.filter(k => (attrs[k] ?? null) !== null).length;
+  return !all.length || n === 1 || all.some(k => isUnknown(attrs[k] ?? null)) ? undefined : {
+    severity: 'error', summary: 'Invalid Attribute Combination', at: n ? r.attrs.find(a => a.name === all[0])!.at : within(r.block), detail: `${n || 'No'} attribute${n ? 's' : ''} specified when one (and only one) of [${all.join(',')}] is required`,
+  };
 }
 
 /** A root output made from a sensitive value has to be marked so itself. */
@@ -106,20 +115,22 @@ export function problemsOf(root: Config, file: Scope['file']): Diag[] {
   for (const c of configsOf(root)) check(c, scopes(c), diags);
   const { cycle } = graphOf(root);
   if (cycle.length) diags.push({ severity: 'error', summary: `Cycle: ${cycle.join(', ')}` });
-  return [...new Map(diags.map(d => [`${d.summary}|${d.at?.file}|${d.at?.line}|${d.at?.col}`, d])).values()];
+  return [...new Map(diags.map(d => [`${d.summary}|${d.detail}|${d.at?.file}|${d.at?.line}|${d.at?.col}`, d])).values()];
 }
 function check(c: Config, scope: Scope, diags: Diag[]) {
   const error = (at: Pos, summary: string, detail: string) => { diags.push({ severity: 'error', summary, detail, at }); };
   const expression = (e: Expr) => { const r = evaluate(e, scope); if ('error' in r) diags.push(r.error); return r; };
   for (const r of c.resources.values()) {
-    const spec = RESOURCES[r.type];
+    const spec = resourcesOf(!!c.networks)[r.type];
     if (!spec) { error(within(r.block), 'Invalid resource type', `The provider registry.example/shirasagi/egret does not support resource type "${r.type}".`); continue; }
     for (const [name, a] of Object.entries(spec.attributes)) if (a.use === 'required' && !r.attrs.some(x => x.name === name)) error(within(r.block), 'Missing required argument', `The argument "${name}" is required, but no definition was found.`);
     const unknown = r.attrs.filter(a => !Object.hasOwn(spec.attributes, a.name)), fixed = r.attrs.filter(a => spec.attributes[a.name]?.use === 'computed');
     for (const a of unknown) error(a.at, 'Unsupported argument', `An argument named "${a.name}" is not expected here.`);
     for (const a of fixed) error(a.at, 'Value for unconfigurable attribute', `Can't configure a value for "${a.name}": its value will be decided automatically based on the result of applying this configuration.`);
     if (unknown.length || fixed.length) continue;
-    for (const a of r.attrs) { const got = argumentsOf({ ...r, attrs: [a] }, scope); if ('error' in got) diags.push(got.error); }
+    for (const a of r.attrs) { const got = argumentsOf(spec, { ...r, attrs: [a] }, scope); if ('error' in got) diags.push(got.error); }
+    const got = spec.oneOf && argumentsOf(spec, r, scope), clash = got && 'attrs' in got && oneOf(spec, r, got.attrs);
+    if (clash) diags.push(clash);
   }
   for (const a of c.locals.values()) expression(a.expr);
   for (const o of c.outputs.values()) { const r = expression(o.value), bad = 'value' in r && leak(c, o, r); if (bad) diags.push(bad); }

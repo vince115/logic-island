@@ -1,8 +1,9 @@
 import type { FsState } from './fs';
-import { isMap, isUnknown, same, type Value } from './hcl-eval';
+import { isList, isMap, isUnknown, same, type Value } from './hcl-eval';
 import {
   allocateIp, attachIp, createVm, deleteKey, detachIp, importKey, releaseIp, resizeVm, setTags, startVm, stopVm, terminateVm, type Op,
 } from './egret-account';
+import { setGroups } from './egret-network';
 import { addressOf, DEFAULT_DISK, findVm, type CloudVm } from './egret-model';
 import { userDataProblem } from './egret';
 import type { ShellProfile } from './shell';
@@ -14,7 +15,8 @@ import type { ShellProfile } from './shell';
  */
 export type Attrs = Readonly<Record<string, Value>>;
 export interface AttrSpec {
-  type: 'string' | 'number' | 'bool' | 'map';
+  /** set (E44): of strings; neither the order nor repeated values make a difference. */
+  type: 'string' | 'number' | 'bool' | 'map' | 'set';
   /** required: must be written; optional: may be; computed: only the provider sets it. */
   use: 'required' | 'optional' | 'computed';
   /** A change destroys the resource and creates it again. */
@@ -22,9 +24,13 @@ export interface AttrSpec {
   default?: Value;
   /** White space around the value makes no difference (an imported key has no line end, a file has one). */
   trim?: true;
+  /** E44: never printed, whatever the value is made from. */
+  secret?: true;
 }
 export interface ResourceSpec {
   attributes: Readonly<Record<string, AttrSpec>>;
+  /** E44: exactly one of these arguments has to be there. */
+  oneOf?: readonly string[];
   /** The resource as it is now in the account (null: gone). What the account does not tell is taken from the prior state. */
   read(s: FsState, prior: Attrs): Attrs | null;
   /** Computed attributes that a change in place makes unknown until it is applied. */
@@ -40,6 +46,7 @@ export const PROVIDER_VERSIONS = ['1.2.0', '1.3.1', '1.4.0', '1.4.2', '1.5.0'];
 
 const str = (v: Value | undefined) => typeof v === 'string' ? v : undefined;
 const tagsOf = (v: Value | undefined): [string, string][] => v !== undefined && isMap(v) ? Object.entries(v).map(([k, x]) => [k, String(x)]) : [];
+const listed = (v: Value | undefined) => v !== undefined && isList(v) ? v.map(String) : [];
 const trimmed = (v: Value | undefined) => (str(v) ?? '').trim();
 const said = <T extends object>(what: string, r: Op<T>): Op<T> => 'error' in r ? { error: `${what}: ${r.error}` } : r;
 const vmAt = (s: FsState, id: Value | undefined): CloudVm | undefined => s.cloud?.vms.find(v => v.id === id && v.status !== 'terminated');
@@ -79,13 +86,14 @@ const vm: ResourceSpec = {
   },
   unsettled(s, prior, changed) {
     const v = vmAt(s, prior.id);
-    return changed.includes('type') && v?.status === 'running' && !v.staticIp ? ['public_ip'] : [];
+    return changed.includes('type') && v?.status === 'running' && v.publicIp ? ['public_ip'] : []; // a static IP stays, a VM in a private subnet (E44) has none
   },
   create(s, want, profile) {
     const data = str(want.user_data), why = data === undefined ? null : userDataProblem(data), what = `creating the VM ${want.name}`;
     if (why) return { error: `${what}: ${why}` };
     const r = said(what, createVm(s, {
       name: String(want.name), image: String(want.image), type: String(want.type), ...str(want.key) !== undefined ? { key: str(want.key) } : {}, ...data !== undefined ? { userData: data } : {},
+      ...str(want.subnet) !== undefined ? { subnet: str(want.subnet) } : {}, ...listed(want.security_groups).length ? { groups: listed(want.security_groups) } : {}, // E44
       diskSize: Number(want.disk_size), ...want.keep_disk === true ? { keepDisk: true } : {}, tags: tagsOf(want.tags),
     }, profile));
     return 'error' in r ? r : { state: r.state, id: r.vm.id };
@@ -96,6 +104,7 @@ const vm: ResourceSpec = {
     const steps: ((x: FsState) => Op)[] = [];
     if (v && v.type !== want.type) steps.push(...v.status === 'running' ? [(x: FsState) => stopVm(x, id)] : [], x => resizeVm(x, id, String(want.type)), ...v.status === 'running' ? [(x: FsState) => startVm(x, id)] : []);
     if (!same(prior.tags, want.tags)) steps.push(x => setTags(x, id, tagsOf(want.tags)));
+    if (!same([...listed(prior.security_groups)], [...listed(want.security_groups)])) steps.push(x => setGroups(x, id, listed(want.security_groups))); // E44
     for (const step of steps) {
       const r = said(what, step(s));
       if ('error' in r) return r;

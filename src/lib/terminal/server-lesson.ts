@@ -38,6 +38,7 @@ import { kubeResolver } from './kube-dns';
 import { describeHelmCheck, helmCheckFailure, helmCheckProblems, type HelmCheck } from './helm-checks';
 import { describeHpaCheck, hpaCheckFailure, hpaCheckProblems, type HpaCheck } from './kube-hpa-checks';
 import { cloudCheckFailure, cloudCheckProblems, describeCloudCheck, type CloudCheck } from './egret-checks';
+import { cloudReachFailure, describeReachCheck, reachCheckProblems, type ReachCheck } from './egret-reach';
 import { cloudProblems } from './egret-lesson';
 import { describeTerraformCheck, terraformCheckFailure, terraformCheckProblems, type TerraformCheck } from './terraform-checks';
 
@@ -61,7 +62,7 @@ export interface TerminalZone { zone: string; text: string }
 export type TerminalListen = Listen;
 export type TerminalResponder = Responder;
 /** Which of the stages a machine's profile has. */
-export interface ServerLevels { sockets: boolean; dns: boolean; http: boolean; tls: boolean; nginx: boolean; proxy: boolean; firewall: boolean; tunnels: boolean; edge: boolean; diagnostics: boolean; containers: boolean; images: boolean; storageNet: boolean; compose?: boolean; runtime?: boolean; git?: boolean; forge?: boolean; workflows?: boolean; actions?: boolean; artifacts?: boolean; environments?: boolean; deployHosts?: boolean; cluster?: boolean; probes?: boolean; workloads?: boolean; kubeNet?: boolean; kubeConfig?: boolean; ingress?: boolean; kubeStorage?: boolean; helm?: boolean; autoscaling?: boolean; cloud?: boolean; terraform?: boolean; tfState?: boolean }
+export interface ServerLevels { sockets: boolean; dns: boolean; http: boolean; tls: boolean; nginx: boolean; proxy: boolean; firewall: boolean; tunnels: boolean; edge: boolean; diagnostics: boolean; containers: boolean; images: boolean; storageNet: boolean; compose?: boolean; runtime?: boolean; git?: boolean; forge?: boolean; workflows?: boolean; actions?: boolean; artifacts?: boolean; environments?: boolean; deployHosts?: boolean; cluster?: boolean; probes?: boolean; workloads?: boolean; kubeNet?: boolean; kubeConfig?: boolean; ingress?: boolean; kubeStorage?: boolean; helm?: boolean; autoscaling?: boolean; cloud?: boolean; terraform?: boolean; tfState?: boolean; tfNetwork?: boolean }
 
 /** E10–E12 (lesson checks). */
 export type ServerCheck =
@@ -102,6 +103,8 @@ export type ServerCheck =
   | HpaCheck
   /** E41: cloud-vm, cloud-disk, cloud-key (egret-checks.ts). */
   | CloudCheck
+  /** E44: cloud-reach, who can connect to a port of a VM, a load balancer or a database (egret-reach.ts). */
+  | ReachCheck
   /** E42: tf-plan, tf-resource, tf-config; E43: tf-module, tf-backend, tf-lock (terraform-checks.ts). */
   | TerraformCheck;
 
@@ -362,7 +365,8 @@ export function serverCheckProblems(c: ServerCheck, lv: ServerLevels, known: (ho
     case 'helm-release': return helmCheckProblems(c, !!lv.helm);
     case 'kube-hpa': return hpaCheckProblems(c, !!lv.autoscaling);
     case 'cloud-vm': case 'cloud-disk': case 'cloud-key': return cloudCheckProblems(c, !!lv.cloud);
-    case 'tf-plan': case 'tf-resource': case 'tf-config': case 'tf-module': case 'tf-backend': case 'tf-lock': return terraformCheckProblems(c, !!lv.terraform, !!lv.tfState);
+    case 'cloud-reach': return reachCheckProblems(c, !!lv.tfNetwork);
+    case 'tf-plan': case 'tf-resource': case 'tf-config': case 'tf-module': case 'tf-backend': case 'tf-lock': return terraformCheckProblems(c, !!lv.terraform, !!lv.tfState, !!lv.tfNetwork);
     case 'kube-service': return serviceCheckProblems(c, !!lv.kubeNet);
     case 'kube-config': return configCheckProblems(c, !!lv.kubeConfig);
     case 'secret': case 'variable': return artifactsCheckProblems(c, !!lv.artifacts);
@@ -404,6 +408,7 @@ export function describeServerCheck(c: ServerCheck): string {
     case 'helm-release': return describeHelmCheck(c);
     case 'kube-hpa': return describeHpaCheck(c);
     case 'cloud-vm': case 'cloud-disk': case 'cloud-key': return describeCloudCheck(c);
+    case 'cloud-reach': return describeReachCheck(c);
     case 'tf-plan': case 'tf-resource': case 'tf-config': case 'tf-module': case 'tf-backend': case 'tf-lock': return describeTerraformCheck(c);
     case 'kube-service': return describeServiceCheck(c);
     case 'kube-config': return describeConfigCheck(c);
@@ -458,6 +463,7 @@ export function serverFailure(c: ServerCheck, end: FsState, hostState: (host: st
     case 'helm-release': return helmCheckFailure(c, end);
     case 'kube-hpa': return hpaCheckFailure(c, end);
     case 'cloud-vm': case 'cloud-disk': case 'cloud-key': return cloudCheckFailure(c, end, resolve);
+    case 'cloud-reach': return cloudReachFailure(c, end)?.replace(/^(?=[a-z])/, ' ') ?? null; // it follows 「，但」
     case 'tf-plan': case 'tf-resource': case 'tf-config': case 'tf-module': case 'tf-backend': case 'tf-lock': return terraformCheckFailure(c, end);
     case 'kube-service': return serviceCheckFailure(c, end);
     case 'kube-config': return configCheckFailure(c, end);

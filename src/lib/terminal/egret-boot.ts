@@ -6,6 +6,7 @@ import { MAX_JOURNAL, setUpUnits } from './services';
 import { applyConfig, masterOf, testConfig } from './nginx';
 import { asUser, runText } from './script';
 import type { ShellProfile } from './shell';
+import { routeOf, subnetOf } from './egret-network';
 import { GATEWAY, type CloudImage, type CloudKey, type CloudState, type CloudType, type CloudVm } from './egret-model';
 
 /*
@@ -38,10 +39,11 @@ function withIdentity(s: FsState, c: CloudState, v: CloudVm): FsState {
   const nodes = new Map(s.nodes);
   nodes.set('/etc/hostname', file(`${v.name}\n`));
   nodes.set('/etc/hosts', file(hostsText(v.name)));
-  const eth0 = { name: 'eth0', address: v.privateIp, prefix: 24, mac: macFor(`${c.account}/${v.id}/eth0`) };
+  const at = subnetOf(c, v), { prefix, gateway } = at ? routeOf(at) : { prefix: 24, gateway: GATEWAY }; // E44: its own subnet's
+  const eth0 = { name: 'eth0', address: v.privateIp, prefix, mac: macFor(`${c.account}/${v.id}/eth0`) };
   return {
     ...s, nodes, host: v.name,
-    ...s.sockets ? { sockets: { ...s.sockets, interfaces: [eth0], gateway: GATEWAY, connections: [] } } : {},
+    ...s.sockets ? { sockets: { ...s.sockets, interfaces: [eth0], gateway, connections: [] } } : {},
     ...s.sshd ? { sshd: { ...s.sshd, ...hostKey(v.hostSeed, v.name) } } : {},
   };
 }
