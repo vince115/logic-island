@@ -10,7 +10,8 @@ import { policyText } from '@/lib/devops/sampling';
 import { sampleForTask, samplingConstraintTexts } from '@/lib/devops/sampling-check';
 import { burnConditionText, evaluateBurn } from '@/lib/devops/burn';
 import { inMinutes, sloById } from '@/lib/devops/slo-check';
-import { DeploymentHistoryView, DevopsExerciseBox, LogViewer, MonitoringDashboardView, RolloutSimulatorView, SloExplorerView, TracesExplorerView } from './devops-lazy';
+import { ruleText, scalingChecks, simulateDays } from '@/lib/devops/scaling-check';
+import { DeploymentHistoryView, DevopsExerciseBox, LogViewer, MonitoringDashboardView, RolloutSimulatorView, ScalingExerciseBox, ScalingSimulatorView, SloExplorerView, TracesExplorerView } from './devops-lazy';
 import { Rich } from './rich';
 import styles from './curriculum.module.css';
 
@@ -29,6 +30,7 @@ export function devopsExamples(content: LessonContent): [string, React.ReactNode
     ...(devops.logs ?? []).map(x => [x.id, <LogViewer key={x.id} explorer={x}/>] as [string, React.ReactNode]),
     ...(devops.traces ?? []).map(x => [x.id, <TracesExplorerView key={x.id} explorer={x} content={devops}/>] as [string, React.ReactNode]),
     ...(devops.slos ?? []).map(x => [x.id, <SloExplorerView key={x.id} explorer={x}/>] as [string, React.ReactNode]),
+    ...(devops.scalings ?? []).map(x => [x.id, <ScalingSimulatorView key={x.id} explorer={x}/>] as [string, React.ReactNode]),
   ];
 }
 
@@ -40,10 +42,12 @@ export const DEVOPS_LOGS_NOTICE = 'DevOps 練習的答案由課內的示意資�
 export const DEVOPS_TRACES_NOTICE = 'DevOps 練習的答案由課內的示意資料算出（儀表板的告警評估、日誌的篩選與關聯、追蹤的時間、自身時間與關鍵路徑、取樣與基數），再和你的答案比對：數字要完全相同；告警的時間以分鐘計，日誌的時間寫成「分:秒」或秒數，追蹤的時間以毫秒計；告警規則題與取樣規劃題會用你的設定重新評估或取樣一次，再檢查題目的條件。課程不連線到任何真實的服務或平台。';
 /** D6: the notice of a lesson with SLOs (lessons without them keep the notices above word for word). */
 export const DEVOPS_SLO_NOTICE = 'DevOps 練習的答案由課內的示意資料算出（儀表板的告警評估、SLI 與錯誤預算、消耗率與消耗率告警、SLA 的補償），再和你的答案比對：數字要完全相同，照題目的小數位數填；時間以分鐘計（時段的開始），消耗率填倍數（例如 14.4）；告警規則題與消耗率告警題會用你的設定重新評估一次，再檢查題目的條件。課程不連線到任何真實的服務或平台。';
-export const devopsExerciseNotice = (c: DevopsLessonContent) => c.slos?.length ? DEVOPS_SLO_NOTICE : c.traces?.length ? DEVOPS_TRACES_NOTICE : c.logs?.length ? DEVOPS_LOGS_NOTICE : DEVOPS_EXERCISE_NOTICE;
+/** D8: the notice of a lesson with a scaling (OPS08). */
+export const DEVOPS_SCALING_NOTICE = '這些練習的答案由課內的模擬算出（逐分鐘的流量、佇列與擴展），再和你的答案比對：數字要完全相同，時間以分鐘計；設計題會用你的設定把每一天重新模擬一次。全部是模擬值，不是任何服務的量測。';
+export const devopsExerciseNotice = (c: DevopsLessonContent) => c.scalings?.length ? DEVOPS_SCALING_NOTICE : c.slos?.length ? DEVOPS_SLO_NOTICE : c.traces?.length ? DEVOPS_TRACES_NOTICE : c.logs?.length ? DEVOPS_LOGS_NOTICE : DEVOPS_EXERCISE_NOTICE;
 
 function Reference({ exercise, content }: { exercise: DevopsExercise; content: DevopsLessonContent }) {
-  if (exercise.kind === 'choice') return <p>答案：<Rich text={exercise.options[correctOption(exercise, content)].label}/></p>;
+  if (exercise.kind === 'choice') return <p>答案：<Rich text={exercise.options[correctOption(exercise, content, scalingChecks)].label}/></p>;
   if (exercise.kind === 'rollout-plan') {
     const { reference, shadow } = exercise.plan, r = simulatePlan(exercise.plan, content, reference, shadow), missed = simulateMissed(exercise.plan, content, reference);
     return <p>其中一種設定：{shadow && `影子複製 ${shadow.percent}%、觀察 ${shadow.minutes} 分鐘；`}{strategyText(reference)}；模擬結果：錯誤 {r.totals.errors}、丟棄 {r.totals.dropped}、尖峰 {r.totals.peakInstances} 個、額外的執行個體分鐘 {r.totals.extraInstanceMinutes}{r.completedAt !== undefined ? `，第 ${r.completedAt} 分鐘完成` : ''}{r.shadow && `；影子複製 ${r.shadow.requests} 個請求`}。{missed && `影子看不到的問題：${outcomeText(missed.outcome)}，錯誤 ${missed.totals.errors}。`}</p>;
@@ -67,15 +71,20 @@ function Reference({ exercise, content }: { exercise: DevopsExercise; content: D
     const s = sloById(content, exercise.burn.slo), ref = exercise.burn.reference, r = inMinutes(evaluateBurn(s, ref), s.bucketMinutes);
     return <p>其中一種設定：{burnConditionText(ref)}；評估結果：通知 {r.notifications} 次、誤報 {r.falseAlerts} 次、漏掉 {r.missed} 個事故{r.incidents.length ? `；偵測延遲 ${r.incidents.map(i => `${i.label} ${i.delay === undefined ? '漏掉' : `${i.delay} 分鐘`}`).join('、')}` : ''}（條件：{alertConstraintTexts(exercise.burn.constraints).join('；')}）。</p>;
   }
+  if (exercise.kind === 'scaling-plan') {
+    const { reference } = exercise.scaling, days = simulateDays(exercise.scaling, content, reference);
+    return <p>其中一種設定：{ruleText(reference.rule)}；佇列上限 {reference.queueMax} 個。{days.map(({ day, result: { totals: t } }) => `${day.label}：拒絕 ${t.rejected.toLocaleString('en-US')} 個、最久等 ${t.longestWait} 分鐘、${t.instanceMinutes} 執行個體分鐘`).join('；')}。</p>;
+  }
   const blanks = exercise.kind === 'table' ? exercise.blanks : [exercise.blank];
-  return <ul>{blanks.map(b => <li key={b.id}><Rich text={b.label}/>：<code>{formatDevopsValue(devopsQueryValue(b.query, content))}</code></li>)}</ul>;
+  return <ul>{blanks.map(b => <li key={b.id}><Rich text={b.label}/>：<code>{formatDevopsValue(devopsQueryValue(b.query, content, scalingChecks))}</code></li>)}</ul>;
 }
 
 export function DevopsExerciseView({ exercise, content }: { exercise: DevopsExercise; content: DevopsLessonContent }) {
+  const Box = content.scalings?.length ? ScalingExerciseBox : DevopsExerciseBox;
   return <article className={styles.exercise} aria-labelledby={`${exercise.id}-title`}>
     <h3 id={`${exercise.id}-title`}>{exercise.title}</h3>
     <p><Rich text={exercise.statement}/></p>
-    <DevopsExerciseBox exercise={exercise} content={content}/>
+    <Box exercise={exercise} content={content}/>
     <details className={styles.details}><summary>提示（{exercise.hints.length}）</summary><ul>{exercise.hints.map(h => <li key={h}><Rich text={h}/></li>)}</ul></details>
     <details className={styles.details}><summary>常見錯誤（{exercise.mistakes.length}）</summary><ul>{exercise.mistakes.map(m => <li key={m.why}><Rich text={m.why}/></li>)}</ul></details>
     <details className={styles.details}><summary>參考解答</summary>

@@ -40,3 +40,13 @@ for (const id of ['FE15', 'SA06', 'CLD01'] as const) test(`${id}：320 px、文�
   expect(at).toEqual({ lines: 1, inside: true });
   expect(await noOverflow(page)).toBeLessThanOrEqual(0);
 });
+
+// The small line above the old island map's title was one row, its words beside 「PROTOTYPE 02A」, wider than a phone.
+// At 390 px only WebKit's letters were too wide for it; GitHub runs Chromium, where 320 px is the one that failed.
+for (const width of [320, 390] as const) test(`/islands：${width} px、文字 200% 時頁面不水平捲動`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 568 });
+  await page.goto('/islands');
+  await expect(page.getByRole('heading', { level: 1, name: /邏輯群島/ })).toBeVisible();
+  await enlargeText(page);
+  expect(await noOverflow(page), `${width} px、文字 200% 沒有水平溢出`).toBeLessThanOrEqual(0);
+});

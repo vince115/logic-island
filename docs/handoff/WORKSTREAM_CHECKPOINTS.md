@@ -390,6 +390,14 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - `terraform` 練習要檢查「套用之後的值」時，用 `tf-plan` 的 `planned`；只比較新增、修改、刪除的數量，變數寫錯也會通過。
 - 下一步：CLICK-LOST-B（[方案](../planning/CLICK_LOST_B_PLAN.md)）。CLD11 起（state 與模組、監控與成本）還沒有排程。
 
+### OPS-5：OPS08 自動擴展與負載管理（批次 140，454 → 455）
+
+- 負責 Session：SA 線；由 coordinator 合併。課數 **＋1**：AI 工程與 MLOps 島 8／20。
+- 共用檔案：`lessons.ts`、`units.ts`、`index.ts`、`schema.ts`、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照；`e2e/browser-input.ts`（WebKit 的訊息規則搬到 `engine-noise.ts`）、`e2e/large-text.spec.ts`（`/islands` 兩項）、`islands.module.css`（一行）。
+- 擴展的檢查程式不在 `check.ts` 裡：它由 `ScalingExerciseBox` 傳進去，其他 DevOps 課不下載（`tests/devops-lazy.test.ts`）。OPS09 的管線檢查照同樣的做法。
+- `e2e/terminal-files.spec.ts`：ML 線的 LLM-LAZY 也會改這個檔，由後合併的一方同步。
+- 下一步：OPS09（規格已同意，含 D7 引擎的一項修正）、TERMINAL-PREFETCH。
+
 ### OPS-4：OPS07 GPU 推論與批次處理（批次 139，453 → 454）
 
 - 負責 Session：SA 線；由 coordinator 合併。
