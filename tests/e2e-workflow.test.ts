@@ -7,7 +7,7 @@ import config from '../playwright.isolation.config';
 const file = (name: string) => readFileSync(path.join(__dirname, '..', '.github/workflows', name), 'utf8');
 const whole = file('e2e.yml'), gates = file('trials-ci.yml');
 // The suite, and the isolation tests in the engines it does not run in.
-const [workflow, isolation] = whole.split(/^(?= {2}isolation:\n)/m);
+const [workflow, isolation] = whole.split(/^(?= {2}# ISOLATION-BROWSERS)/m);
 const uses = [...whole.matchAll(/uses: (\S+) # (v[\d.]+)/g)].map(m => m[1]);
 
 describe('the browser suite on main', () => {
@@ -51,18 +51,24 @@ describe('the browser suite on main', () => {
 
 // ISOLATION-BROWSERS: each engine keeps a learner's page in its frame by rules of its own, so Chromium's pass says nothing of the others'.
 describe('the isolation tests in WebKit and Firefox', () => {
-  it('is a job of its own with the same tests as Chromium has, in both engines and on a phone', () => {
+  it('is a job of its own with the same tests as Chromium has, in both engines', () => {
     expect(isolation).toBeTruthy();
     expect(config.testMatch).toBe('preview-isolation.spec.ts');
     expect(existsSync(path.join(__dirname, '../e2e/preview-isolation.spec.ts'))).toBe(true);
-    expect(config.projects!.map(p => [p.name, p.use!.defaultBrowserType, p.use!.isMobile ?? false])).toEqual([['desktop-webkit', 'webkit', false], ['mobile-webkit', 'webkit', true], ['desktop-firefox', 'firefox', false]]);
+    expect(config.projects!.map(p => [p.name, p.use!.defaultBrowserType, p.use!.isMobile ?? false])).toEqual([['mobile-webkit', 'webkit', true], ['desktop-firefox', 'firefox', false]]);
     expect(isolation).toContain('run: pnpm exec playwright install --with-deps webkit firefox\n');
     expect(isolation).toContain('run: pnpm exec playwright test --config=playwright.isolation.config.ts --workers=1 --reporter=list,json\n');
+  });
+  it('takes nothing from the suite, and no pull request waits for it', () => {
+    expect(workflow).not.toMatch(/isolation|webkit|firefox/i);
+    expect(gates).not.toMatch(/isolation|e2e\.yml/);
+    expect(isolation).not.toMatch(/^ {4}(?:if|needs):/m);
   });
   it('a failure is a failure: no retry, none ignored, and a test that skips itself is not a pass', () => {
     expect(config.retries).toBe(0);
     expect(isolation).not.toMatch(/continue-on-error|--retries|--pass-with-no-tests|\|\| true/);
-    expect(isolation).toContain("run: jq -e '.stats | .expected > 0 and .skipped == 0' test-results/report.json\n");
+    // Both engines, each with all of its tests, and every one passed: an engine or a test that is not there is no pass either.
+    expect(isolation).toContain(`jq -e '[.. | objects | select(has("projectName") and has("results"))] | group_by(.projectName) | length == 2 and all(length >= 26 and all(.status == "expected"))' test-results/report.json\n`);
     expect(isolation).toMatch(/if: always\(\)\n.*upload-artifact.*\n {8}with:\n {10}name: e2e-\$\{\{ github\.sha \}\}-isolation\n/);
   });
 });

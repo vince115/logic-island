@@ -1193,6 +1193,19 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 其他三題的參考答案都通過，測驗 8／8，六個模擬器都在，第一個按「下一步」會前進；沒有橫向捲動、主控台訊息或失敗的請求。
 - **沒有涵蓋**：Firefox（本機打不開）、真機、安裝版 Safari（Playwright 的 WebKit 不是 Safari）、螢幕報讀器。
 
+### ISOLATION-BROWSERS：WebKit 與 Firefox 的預覽隔離測試（2026-12-16，`ci/isolation-browsers`，+0，**還在準備，尚未推送**）
+
+- **內容**：`e2e.yml` 多一個獨立的工作 `isolation`，用 `playwright.isolation.config.ts` 跑 `e2e/preview-isolation.spec.ts`：手機 WebKit 與桌機 Firefox 各 26 項，共 52 項。Chromium 的同一組測試照舊在 `browser` 與 `trials-ci`，沒有減少。
+- **什麼時候跑**：main 的每次推送與手動執行；改到 `e2e.yml` 的 PR 也會跑。它**不是 `gates` 的必要項目**，先看一段時間是否穩定再決定。
+- **怎樣才算通過**：兩種瀏覽器都在、各至少 26 項、每一項都通過。失敗、略過、重試後才過、少一項、少一種瀏覽器、沒有報告，都判為失敗（用九種報告試過）。不重試。超過 20 分鐘也算失敗。
+- **瀏覽器版本**：跟著鎖定的 `@playwright/test` 1.64.1。Playwright 的 WebKit 不是 iPhone 的 Safari，也沒有實機的結果。
+- **為什麼只用一種 WebKit 尺寸**：桌機與手機的 WebKit 是同一個引擎，歷次結果相同；目標是 10 分鐘內。本機一次一項，每種瀏覽器約 2 分 15 秒。GitHub 上的時間還沒有量到。
+- **已知限制**（不是略過，都寫在 `tests/support/webcode-isolation.ts` 的清單裡，有變化測試就會失敗）：
+  - 擋不住的連線（`LIMITS`，KNOWN_ISSUES P1-44）：WebKit 與 Firefox 的 STUN、TCP 預先連線，以及 TURN 可以帶出頁面自己的文字。
+  - 瀏覽器在一般網頁上也不做的事（`NOT_IN`），對照組因此不要求：WebKit 的 `fetch-later`、`prefetch`，Firefox 的 `fetch-later`、`link-ping`。
+- **Firefox 的一個對照組不可靠**：「拿掉所有防護後，每種做法都送得出去」在負載重時約 6%（84 次中 5 次）漏送表單、POST 表單與連結。框在、名稱正確、沒有開新視窗，5 秒內也沒有遲到的請求。這三種在目標框的空白頁載入完成之前就送出；只發生在空白框裡的頁面，原因未查明。修法是立刻送一次、框載入完成時再送一次，封閉的框兩次都要擋住。**是否有效還沒證實**。
+- **還沒做**：重複約 80 次確認上一項；拿掉一項隔離規則，確認兩種瀏覽器都會失敗。
+
 ### STEADY-REQUESTS：一直輪詢的範例，「網路請求」有固定高度（2026-12-16，`fix/steady-requests`，接在 REDUCED-MOTION 之後，+0）
 
 - **問題屬於哪裡**：本站的排版，與瀏覽器無關；Chromium 就會發生。MOB01、MOB10、MOB13 的範例每 10 秒問一次伺服器，每次在「網路請求」多一行，下面的內容下移 23～47 px，超過 22 px 的上限。
