@@ -114,8 +114,8 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 ### LLM-2a：LLM04 用 Transformer 做語言模型、LLM05 預訓練目標與資料（批次 141）
 
 - 負責 Session：ML 線；分支 `llm/2-batch-141`，從 LLM-LAZY（#298）的 head `da321409` 開始；由 coordinator 合併。課數 **＋2**：大型語言模型島 5／25。
-- 共用檔案：`lessons.ts`（`LLM_ON_ML`）、`units.ts`、`index.ts`、`lib/ml/sequential.ts` 與 `transformer-block-explorer.tsx`（選用的 `covered`）、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照、`e2e/curriculum.spec.ts` 與 `e2e/navigation.spec.ts` 的註解。
-- LLM04 的訓練示範（PyTorch）等使用者回覆；沒有回覆之前只有 NumPy。
+- 共用檔案：`lessons.ts`（`LLM_ON_ML`）、`units.ts`、`index.ts`、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照、`e2e/curriculum.spec.ts` 與 `e2e/navigation.spec.ts` 的註解。
+- LLM04 先以 NumPy 發布（coordinator 同意）；PyTorch 的訓練示範要使用者本人同意，同意才另開 +0 的 PR。
 - 下一步：批次 142（LLM06、LLM07，引擎 `scaling-budget` 與解碼探索器），再來批次 143（LLM08、LLM09）。
 
 ### 整合（課程主 Session）

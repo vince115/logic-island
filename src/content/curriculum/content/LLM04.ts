@@ -7,13 +7,13 @@ const code = String.raw;
 
 /**
  * LLM04 用 Transformer 做語言模型 (python-code with NumPy, and ml-explorer: the block explorer of DL18 as a whole tiny language
- * model, the self-attention explorer's causal mask, and the same block filling a covered word).
+ * model, and the self-attention explorer with and without the causal mask).
  *
- * Two toy models, each one block of four numbers a word, with weights chosen for the lesson (the output layers were fitted to
- * the shares wanted and rounded to one decimal; nothing is learned on the page). WRITER guesses the next word: 喝 looks back
- * for a time of day. FILLER guesses what is under 〈蓋住〉 and needs the words on both sides. The NumPy programs hold WRITER's
- * numbers again and give the explorer's. tests/llm04-facts.test.ts holds the prose, the programs' outputs and the mistakes to
- * the page's engine.
+ * One toy model, a block of four numbers a word, with weights written for the lesson (the output layer was fitted to the
+ * shares wanted and rounded to one decimal; nothing is learned, and the lesson says so). 喝 looks back for a time of day.
+ * What a covered word can see is shown as attention and as counts of made-up orders, never as a model's shares. The NumPy
+ * programs hold the same weights and print the explorers' numbers. tests/llm04-facts.test.ts holds the prose, the outputs and
+ * the mistakes to the page's engine.
  */
 const VECTORS: Record<string, number[]> = { '〈開始〉': [1, 1, 1, -1], 早上: [2, 0, 0, 0], 晚上: [0, 2, 0, 0], 喝: [0, 0, 2, 0], 咖啡: [1, 0, 0, 2], 茶: [0, 1, 0, 2], '〈蓋住〉': [-1, -1, 1, 1] };
 const said = (...words: string[]): Sentence => ({ label: words.filter(w => w !== '〈開始〉').join(' '), tokens: words.map(label => ({ label, vector: VECTORS[label] })) });
@@ -25,10 +25,8 @@ const WRITER: BlockSpec = {
   self: { heads: [{ ...LOOK, value: [[1, 0], [0, 1], [0, 0], [0, 0]] }], out: [[1, 0, 0, 0], [0, 1, 0, 0]] }, up: size(1), down: size(0.5),
   words: [[0.5, 0.4, 1.2, -0.3, -1.1, -0.7], [0.5, 0.4, 1.2, -1.1, -0.3, -0.7], [0, -0.1, -3, 1.6, 1.6, -0.1], [-0.9, -0.8, 0.5, -0.2, -0.2, 1.5]],
 };
-const FILLER: BlockSpec = {
-  self: { heads: [{ query: [[-1], [-1], [1], [1]], key: [[1], [1], [-1], [2]], value: [[1, 0, 0], [0, 1, 0], [0, 0, 0], [0, 0, 1]] }], out: [[2, 0, 0, 0], [0, 2, 0, 0], [0, 0, 0, 2]] }, up: size(1), down: size(0.5),
-  words: [[0.8, -0.4, 0.3, 0.2, -0.9], [-0.4, 0.8, 0.3, -0.9, 0.2], [-1.6, -1.6, -0.5, 1.9, 1.9], [1.2, 1.2, -0.1, -1.2, -1.2]],
-};
+/** 〈蓋住〉 asks: it looks for a time of day or a drink, before it or after it. */
+const FILL: Head = { query: [[-1], [-1], [1], [1]], key: [[1], [1], [-1], [2]] };
 const WORDS = ['早上', '晚上', '喝', '咖啡', '茶', '〈結束〉'];
 const read = (sentence: Sentence, mask: 'none' | 'causal', step: number, row: number, word: string) => ({ of: 'block-value' as const, tokens: sentence.tokens.map(t => t.vector), block: WRITER, mask, step, row, column: WORDS.indexOf(word) + 1 });
 const share = (scores: number[], at: number) => ({ of: 'softmax' as const, scores, at });
@@ -49,11 +47,11 @@ export const LLM04: LessonContent = {
           ['語言模型頭（LM head）', '一個線性層，給每個詞一個分數，叫 logits', 'T × V'],
           ['softmax', '把每一列的分數變成機率', 'T × V'],
         ] },
-        { type: 'p', text: '下面的模型把每一站都縮到最小：d 是 4，V 是 6，只有一個區塊、一個頭，也省略了位置編碼。權重是為這一課挑的，沒有真的訓練過。從第 1 步按到第 9 步：' },
+        { type: 'p', text: '下面的模型把每一站都縮到最小：d 是 4，V 是 6，只有一個區塊、一個頭，也省略了位置編碼。權重是課程手寫的示意值，不是訓練出來的，所以它猜的詞、寫的句子都不代表真正模型的能力。從第 1 步按到第 9 步：' },
         { type: 'example', id: 'llm04-m-next' },
         { type: 'p', text: '第 8 步「輸出層」就是語言模型頭，第 9 步是 softmax。看到「喝」為止，「咖啡」的分數是 3.025，機率是 0.733；「茶」只有 0.144。再把句子換成「晚上 喝 茶」，同樣是「喝」的後面，這次「茶」變成 0.733。' },
         { type: 'p', text: '兩句話的「喝」是同一個 token，詞嵌入也一樣，為什麼猜的不同？答案在第 2 步：注意力從「喝」看回去，找到「早上」或「晚上」，把它加進「喝」的向量。後面的層只看這個向量，就知道是哪一種「喝」。' },
-        { type: 'p', text: '這裡有一個容易忽略的地方：輸入 4 個 token，輸出就有 4 列，每一列都在猜自己的下一個詞，不是只有最後一列。下面的程式用同一組權重，從頭算一次：' },
+        { type: 'p', text: '這裡有一個容易忽略的地方：輸入 4 個 token，輸出就有 4 列，每一列都在猜自己的下一個詞，不是只有最後一列。下面的程式用同一組權重，從頭算一次。印出的注意力、分數和機率，可以和探索器第 2、8、9 步的「喝」那一列對照：' },
         { type: 'example', id: 'llm04-e-forward' },
       ],
     },
@@ -92,6 +90,7 @@ export const LLM04: LessonContent = {
         { type: 'p', text: '每個位置的損失是 DL07 的交叉熵：給正確答案的機率取 −ln。四個平均是 0.351，訓練就是調整權重，讓這個數字變小。一句 4 題，模型只要往前算一次就全部算完，因為有遮罩，四題互不干擾。' },
         { type: 'example', id: 'llm04-e-loss' },
         { type: 'p', text: '第二句「早上 喝 茶」只有一個地方不同：模型給「茶」的機率是 0.144，這一格的損失就從 0.311 升到 1.940。如果訓練資料裡常有人早上喝茶，這個損失會推著權重，把「茶」的機率拉高。' },
+        { type: 'p', text: '這一課只算損失，沒有訓練模型。怎麼用損失一步一步調整權重，DL18 訓練過一個小的 Transformer，DL20 示範怎麼照時間留下驗證資料、公平地比較。' },
         { type: 'callout', tone: 'warning', title: '忘了錯開一格', text: '如果拿第 1 個位置的輸出去對第 1 個 token，題目就變成「現在看到的是哪個詞」。因果遮罩擋不住，因為每個位置本來就看得到自己。損失會很快降到接近 0，模型卻只學會照抄。看到損失低得不合理，先檢查這裡。' },
       ],
     },
@@ -106,7 +105,7 @@ export const LLM04: LessonContent = {
           '如果是〈結束〉，或寫到長度上限，就停；否則接到後面，回到第 1 步。',
         ] },
         { type: 'example', id: 'llm04-e-generate' },
-        { type: 'p', text: '每次選最高，從〈開始〉出發永遠是「早上 喝 咖啡」。照機率抽就有變化，也會抽到少見的句子。第三次一路抽不到〈結束〉，寫滿 8 個才停，所以一定要有長度上限。' },
+        { type: 'p', text: '每次選最高，從〈開始〉出發永遠是「早上 喝 咖啡」。照機率抽就有變化，也會抽到少見的句子。第三次一路抽不到〈結束〉，寫滿 8 個才停，所以一定要有長度上限。這些句子來自手寫的權重，只用來看流程。' },
         { type: 'p', text: '一次能讀的 token 數也有上限，就是 LLM01 的上下文視窗。超過時，程式要自己決定丟掉哪些，常見的是只留最近的一段。被丟掉的內容，模型就完全不知道了。' },
         { type: 'table', head: ['', '訓練', '生成'], rows: [
           ['輸入', '完整的句子，後面的字已經存在', '目前寫到的部分'],
@@ -119,14 +118,24 @@ export const LLM04: LessonContent = {
     {
       id: 'llm04-bert', title: 'GPT 類與 BERT 類',
       blocks: [
-        { type: 'p', text: '同樣的區塊，拿掉因果遮罩，也能訓練語言模型，只是題目要換。每個位置都看得到整句，猜下一個就沒有意義，所以改成蓋住幾個 token，讓模型猜被蓋住的是什麼。BERT 就是這樣訓練的。' },
-        { type: 'p', text: '下面的小模型專門填空。「〈蓋住〉 喝 咖啡」的線索在後面，「早上 喝 〈蓋住〉」的線索在前面。看最後一步，比較兩種遮罩：' },
+        { type: 'p', text: '同樣的區塊，拿掉因果遮罩，也能拿來做語言模型，只是題目要換。每個位置都看得到整句，猜下一個就沒有意義，所以改成蓋住幾個 token，猜被蓋住的是什麼。BERT 就是這樣出題的。同一句「早上 喝 咖啡」，兩種題目長這樣：' },
+        { type: 'table', head: ['', 'GPT 類', 'BERT 類'], rows: [
+          ['輸入', '〈開始〉 早上 喝 咖啡', '早上 〈蓋住〉 咖啡'],
+          ['答案', '早上 喝 咖啡 〈結束〉', '只有第 2 格：喝'],
+          ['遮罩', '只看自己和前面', '不遮'],
+          ['計分的位置', '4 格都計分', '只有被蓋住的 1 格'],
+        ] },
+        { type: 'p', text: '為什麼填空不能用因果遮罩？看下面的「〈蓋住〉 喝 咖啡」，線索在後面：' },
         { type: 'example', id: 'llm04-m-cover' },
-        { type: 'p', text: '前後都看得到時，「〈蓋住〉 喝 咖啡」猜「早上」，機率 0.626。改成只看自己和前面，它只看得到〈蓋住〉自己，「早上」和「晚上」變成一樣的 0.273，等於不知道。「早上 喝 〈蓋住〉」則完全不受影響，因為它需要的線索本來就在前面。' },
+        { type: 'p', text: '不遮時，〈蓋住〉的注意力放在後面的「咖啡」。換成只看自己和前面，它只剩自己可看，什麼線索都沒有。「早上 喝 〈蓋住〉」換遮罩則沒有影響，因為線索本來就在前面。' },
+        { type: 'p', text: '少了後面的字，差多少？下面用數的。這是課程編的 20 張點單，數字是張數，不是模型的輸出：早上喝咖啡 8 張、早上喝茶 2 張、晚上喝咖啡 1 張、晚上喝茶 9 張。' },
+        { type: 'table', head: ['題目', '只看前面', '前後都看'], rows: [
+          ['〈蓋住〉 喝 咖啡', '前面沒有字：早上 10 張、晚上 10 張', '看到「喝 咖啡」：早上 8 張、晚上 1 張'],
+          ['早上 喝 〈蓋住〉', '看到「早上 喝」：咖啡 8 張、茶 2 張', '後面沒有字，一樣：咖啡 8 張、茶 2 張'],
+        ] },
+        { type: 'p', text: '第一題只看前面，早上和晚上一樣多，無從猜起；看得到後面，幾乎可以確定是早上。結構不同，適合的工作也不同：' },
         { type: 'table', head: ['', 'GPT 類', 'BERT 類'], rows: [
           ['結構', 'decoder-only', 'encoder-only'],
-          ['每個位置看得到', '自己和前面', '整句'],
-          ['訓練的題目', '每個位置猜下一個 token', '猜被蓋住的 token'],
           ['輸出怎麼用', '最後一個位置的機率，接著往下寫', '每個位置的向量，再接上分類或其他的層'],
           ['適合', '對話、寫作、寫程式', '分類、標出人名、產生搜尋用的向量'],
           ['不適合', '需要看後文才能判斷的逐字標記', '一個接一個寫出長文章'],
@@ -136,7 +145,7 @@ export const LLM04: LessonContent = {
     },
   ],
   examples: [
-    { id: 'llm04-e-forward', title: '從 token 算到機率', description: '和探索器同一組權重的小模型，只用 NumPy。印出每一站的形狀，再看三個位置各猜什麼。', code: { Python: code`import numpy as np
+    { id: 'llm04-e-forward', title: '從 token 算到機率', description: '和探索器同一組權重的小模型，只用 NumPy。印出每一站的形狀、「喝」的注意力與分數，再看三個位置各猜什麼。', code: { Python: code`import numpy as np
 
 WORDS = ["早上", "晚上", "喝", "咖啡", "茶", "〈結束〉"]
 EMBED = {"〈開始〉": [1, 1, 1, -1], "早上": [2, 0, 0, 0], "晚上": [0, 2, 0, 0],
@@ -154,13 +163,16 @@ def softmax(scores):
     e = np.exp(scores - scores.max(-1, keepdims=True))
     return e / e.sum(-1, keepdims=True)
 
+def attention(n, causal):
+    scores = (n @ QUERY) @ (n @ KEY).T
+    if causal:
+        scores[np.triu_indices(len(n), 1)] = -np.inf         # 後面的位置不准看
+    return softmax(scores)
+
 def logits(tokens, causal=True):
     x = np.array([EMBED[t] for t in tokens], dtype=float)
     n = norm(x)
-    scores = (n @ QUERY) @ (n @ KEY).T
-    if causal:
-        scores[np.triu_indices(len(tokens), 1)] = -np.inf    # 後面的位置不准看
-    x = x + softmax(scores) @ (n @ VALUE) @ OUT
+    x = x + attention(n, causal) @ (n @ VALUE) @ OUT
     x = x + np.maximum(norm(x), 0) * 0.5                     # 前饋層
     return norm(x) @ HEAD
 
@@ -169,10 +181,12 @@ x = np.array([EMBED[t] for t in tokens])
 scores = logits(tokens)
 shares = softmax(scores)
 print("詞嵌入:", x.shape, " logits:", scores.shape, " 機率:", shares.shape)
+print("「喝」的注意力:", *(f"{w:.2f}" for w in attention(norm(x), True)[2]))
+print("「喝」的分數:", *(f"{s:.2f}" for s in scores[2]))
 print("每列加起來是 1:", np.allclose(shares.sum(1), 1))
 for token, row in zip(tokens, shares):
     best = row.argmax()
-    print(f"看到「{token}」為止 -> {WORDS[best]} {row[best]:.2f}")` }, output: '詞嵌入: (3, 4)  logits: (3, 6)  機率: (3, 6)\n每列加起來是 1: True\n看到「〈開始〉」為止 -> 早上 0.49\n看到「早上」為止 -> 喝 0.81\n看到「喝」為止 -> 咖啡 0.73' },
+    print(f"看到「{token}」為止 -> {WORDS[best]} {row[best]:.2f}")` }, output: '詞嵌入: (3, 4)  logits: (3, 6)  機率: (3, 6)\n「喝」的注意力: 0.00 1.00 0.00\n「喝」的分數: 0.51 0.36 -4.20 3.02 1.40 -1.01\n每列加起來是 1: True\n看到「〈開始〉」為止 -> 早上 0.49\n看到「早上」為止 -> 喝 0.81\n看到「喝」為止 -> 咖啡 0.73' },
     { id: 'llm04-e-mask', title: '換掉後面，前面會不會變', description: '模型和上一支程式相同，從 `def same` 開始是新的。兩句話只有最後一個 token 不同，比較每個位置的 logits。', code: { Python: code`import numpy as np
 
 WORDS = ["早上", "晚上", "喝", "咖啡", "茶", "〈結束〉"]
@@ -191,13 +205,16 @@ def softmax(scores):
     e = np.exp(scores - scores.max(-1, keepdims=True))
     return e / e.sum(-1, keepdims=True)
 
+def attention(n, causal):
+    scores = (n @ QUERY) @ (n @ KEY).T
+    if causal:
+        scores[np.triu_indices(len(n), 1)] = -np.inf         # 後面的位置不准看
+    return softmax(scores)
+
 def logits(tokens, causal=True):
     x = np.array([EMBED[t] for t in tokens], dtype=float)
     n = norm(x)
-    scores = (n @ QUERY) @ (n @ KEY).T
-    if causal:
-        scores[np.triu_indices(len(tokens), 1)] = -np.inf    # 後面的位置不准看
-    x = x + softmax(scores) @ (n @ VALUE) @ OUT
+    x = x + attention(n, causal) @ (n @ VALUE) @ OUT
     x = x + np.maximum(norm(x), 0) * 0.5                     # 前饋層
     return norm(x) @ HEAD
 
@@ -229,13 +246,16 @@ def softmax(scores):
     e = np.exp(scores - scores.max(-1, keepdims=True))
     return e / e.sum(-1, keepdims=True)
 
+def attention(n, causal):
+    scores = (n @ QUERY) @ (n @ KEY).T
+    if causal:
+        scores[np.triu_indices(len(n), 1)] = -np.inf         # 後面的位置不准看
+    return softmax(scores)
+
 def logits(tokens, causal=True):
     x = np.array([EMBED[t] for t in tokens], dtype=float)
     n = norm(x)
-    scores = (n @ QUERY) @ (n @ KEY).T
-    if causal:
-        scores[np.triu_indices(len(tokens), 1)] = -np.inf    # 後面的位置不准看
-    x = x + softmax(scores) @ (n @ VALUE) @ OUT
+    x = x + attention(n, causal) @ (n @ VALUE) @ OUT
     x = x + np.maximum(norm(x), 0) * 0.5                     # 前饋層
     return norm(x) @ HEAD
 
@@ -269,13 +289,16 @@ def softmax(scores):
     e = np.exp(scores - scores.max(-1, keepdims=True))
     return e / e.sum(-1, keepdims=True)
 
+def attention(n, causal):
+    scores = (n @ QUERY) @ (n @ KEY).T
+    if causal:
+        scores[np.triu_indices(len(n), 1)] = -np.inf         # 後面的位置不准看
+    return softmax(scores)
+
 def logits(tokens, causal=True):
     x = np.array([EMBED[t] for t in tokens], dtype=float)
     n = norm(x)
-    scores = (n @ QUERY) @ (n @ KEY).T
-    if causal:
-        scores[np.triu_indices(len(tokens), 1)] = -np.inf    # 後面的位置不准看
-    x = x + softmax(scores) @ (n @ VALUE) @ OUT
+    x = x + attention(n, causal) @ (n @ VALUE) @ OUT
     x = x + np.maximum(norm(x), 0) * 0.5                     # 前饋層
     return norm(x) @ HEAD
 
@@ -421,9 +444,9 @@ else:
         sentences: [TEA, COFFEE], heads: [{ label: '找時間或飲料', ...LOOK }], masks: ['causal', 'none'],
       },
       {
-        type: 'transformer-block', id: 'llm04-m-cover', title: '填空：被蓋住的是什麼', views: ['steps'], covered: true,
-        description: '按最後一步，從〈蓋住〉的位置看。再把遮罩換成「只看自己和前面」，看哪一句還猜得出來。',
-        sentences: [said('〈蓋住〉', '喝', '咖啡'), said('〈蓋住〉', '喝', '茶'), said('早上', '喝', '〈蓋住〉'), said('晚上', '喝', '〈蓋住〉')], block: FILLER, words: WORDS.slice(0, 5), masks: ['none', 'causal'], orders: ['pre'],
+        type: 'self-attention', id: 'llm04-m-cover', title: '〈蓋住〉看得到誰', views: ['map'],
+        description: '看〈蓋住〉那一列，再把遮罩換成「只看自己和前面」。這裡只看得到誰，不猜答案；權重是手寫的示意值。',
+        sentences: [said('〈蓋住〉', '喝', '咖啡'), said('早上', '喝', '〈蓋住〉')], heads: [{ label: '找線索', ...FILL }], masks: ['none', 'causal'],
       },
     ],
     exercises: [

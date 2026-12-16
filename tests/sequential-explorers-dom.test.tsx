@@ -91,10 +91,6 @@ describe('TransformerBlockExplorerView', () => {
     go('前饋層'); expect(status()).toContain('「貓」先變成 2 個數字'); go('加回輸入'); const [, around, part, sum] = rows('第 3 步：加回輸入')[0].map(c => c.replace(/[()]/g, '').split(', ').map(Number)); sum.forEach((v, i) => expect(v).toBeCloseTo(around[i] + part[i], 1));
     go('softmax'); for (const r of rows('第 12 步：softmax')) expect(r.slice(1).reduce((a, v) => a + Number(v), 0)).toBeCloseTo(1, 1); expect(status()).toMatch(/看到「貓」為止，下一個詞最可能是「貓」，機率 0\.\d+/);
   });
-  it('a model that fills a covered word says so, in the caption and in words (LLM04)', () => {
-    const { container } = show({ ...BLOCK, covered: true } as SequentialExplorer, 'steps'); go('softmax');
-    expect(container.textContent).toContain('每個位置猜被蓋住的詞的機率'); expect(status()).toMatch(/^從「貓」的位置看，最可能是「貓」，機率 0\.\d+。$/); expect(container.textContent).not.toContain('下一個詞');
-  });
   it('without the shortcuts the input is lost, in words; padding is masked; the button puts everything back', () => {
     show(BLOCK, 'steps'); const before = steps(); go('加回輸入'); set('殘差連接', 'off'); expect(steps()[2]).toContain('加回輸入（已關掉）（正在看）'); expect(rows('第 3 步：加回輸入')[0][1]).toBe('沒有加'); expect(status()).toContain('殘差連接關掉了');
     set('哪一句', 1); set('遮罩', 'padding'); go('自注意力'); expect(rows('第 1 個頭的權重').map(r => r[3])).toEqual(['遮住', '遮住', '遮住']); fireEvent.click(screen.getByRole('button', { name: '恢復預設設定' })); expect(steps()).toEqual(before);

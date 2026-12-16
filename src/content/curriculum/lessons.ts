@@ -1681,7 +1681,7 @@ const largeLanguageModels: Outline[] = [
   llmFromBlueprint('LLM02', '從字元、單字與子詞的取捨說明為什麼用 BPE，在小語料上訓練合併規則並依名次逐步斷詞，看中文字的三個 UTF-8 位元組如何成為 token，認識 token ID 與特殊 token，並比較中文、英文與程式碼的 token 數、估算提示的費用。', 50),
   llmFromBlueprint('LLM03', '從零學會向量的內積、長度與餘弦相似度，分辨語言模型內依 token ID 查表的 embedding 表與為整段文字算出一個向量的句子 embedding 模型，用最近鄰在示意的句子空間中找出語意最接近的句子，比較向量沒有正規化時內積與餘弦的排名差異，並看懂 2D PCA 投影保留與失去的資訊。', 50),
   // LLM-2a (2026-12-16, batch 141): a whole small decoder-only model on DL18's block explorer, and what it is trained on.
-  llmFromBlueprint('LLM04', '用一個只有 6 個詞的小模型，從 token ID、詞嵌入、Transformer 區塊一路走到 logits 與 softmax；切換因果遮罩，看「偷看答案」怎麼改變結果；把一句話錯開一格變成好幾題並算出損失，再逐 token 生成一句話。最後拿掉遮罩、改成填空，比較 GPT 類與 BERT 類的結構與用途。', 60),
+  llmFromBlueprint('LLM04', '用一個只有 6 個詞的小模型，從 token ID、詞嵌入、Transformer 區塊一路走到 logits 與 softmax；切換因果遮罩，看「偷看答案」怎麼改變結果；把一句話錯開一格變成好幾題並算出損失，再逐 token 生成一句話。最後比較 GPT 類與 BERT 類的題目、遮罩與用途。', 60),
   llmFromBlueprint('LLM05', '從同一句話做出兩種預訓練的題目：猜下一個 token，或猜被蓋住的 token；用交叉熵與困惑度計分，並知道哪些分數不能直接比較。再用 Python 整理、過濾、去掉完全相同與幾乎相同的文件，最後檢查考題有沒有出現在訓練資料裡，比較去掉之前與之後的分數。', 60, true),
 ];
 
