@@ -941,6 +941,16 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 完整 E2E 沒有在本機跑，合併後由 main 執行。
 - **沒有涵蓋**：Firefox（本機打不開）、真機、安裝版 Safari（Playwright 的 WebKit 不是 Safari）、螢幕報讀器、正式站（合併後再測）。
 
+### CLD-6（二）：終端機引擎階段 E44，網路、安全群組、負載平衡器與資料庫（2026-12-16，`cld/6b-network`，從 main `76cd7b93` 開始，同步 `3bc0b376`，452 堂，+0）
+
+- **範圍**：新的 `tf-network` 設定檔（接在 `tf-state` 之後），虛構的 provider 多了六種資源：`egret_network`、`egret_subnet`、`egret_security_group`、`egret_ingress_rule`、`egret_load_balancer`、`egret_database`，`egret_vm` 多了 `subnet` 與 `security_groups`；練習檢查 `cloud-reach` 判斷誰連得到誰；`egret sg list` 與 `egret db list` 只能看。`CLOUD_STAGES_BUILT` 加入 `E44`，CLD15 可以開始登錄。沒有課程，課數不變。規格與沒有模擬的事：[CLD0_E44_NETWORK](../curriculum/CLD0_E44_NETWORK.md)。
+- **一條規則、一個函式**：`cloud-reach`、`ssh`、`curl`、`nc`、`ping`、`traceroute` 與 `mtr` 都問 `egret-reach.ts` 的同一個函式。CLD04 的 13 個封包（連入應用主機 7 個、連入資料庫 6 個）用兩邊各算一次，結論逐一相同。
+- **先失敗的測試**：帳號、連線判斷、指令、Terraform 與練習檢查都先看到測試失敗，再寫程式。新增 5 個測試檔 119 項，另外更新 4 個列出全部設定檔或階段的既有測試。規格 §6 的 7 個反例都不通過，訊息說出是哪一個來源、哪一條規則；來源寫群組或寫子網路範圍、規則拆成兩半等寫法都通過。CLD15 第 2 關形式的一題練習有 5 個典型錯誤、一個變體與重設。
+- **測試抓得到真正的錯誤**：逐一放進 82 個錯誤。第一次有 18 個沒有被發現：17 個是少了測試，已經補上；1 個是沒有作用的排序，已經刪掉。補測試時發現一個真正的錯誤並修正：兩個網路用同一段位址時，第二個網路的主機拿不到自己的第一個位址。修正之後，放進的 82 個錯誤全部會讓測試失敗。
+- **既有課程不變**：74 堂終端機課的範例，以及每一題的起始狀態、參考解答與錯誤做法，共 8,220 個指令，在 main 與這個版本的引擎上重播，輸出與檢查結果逐位元組相同（5,927,636 bytes）。
+@@FULL@@
+- **沒有涵蓋**：還沒有課程使用這個設定檔，所以新資源的畫面（長的計畫、320／375／390 px、200% 文字、鍵盤操作）等 CLD15 有頁面時再檢查。沒有和真實的 `terraform` 執行檔或真實的雲端比對；集合在計畫裡的印法依 Terraform v1.17.3 的原始碼，「恰好一個」的錯誤文字依 terraform-plugin-framework-validators 的原始碼。Playwright 的 WebKit 不等於 iPhone 的 Safari，未在實機驗證。
+
 ### CLD-6（一）：CLD14 備份與災難復原（2026-12-16，批次 136，`cld/6a-recovery`，從 main `72547156` 開始，448 → 449）
 
 - **內容**：CLD14（`architecture-diagram`，進階，55 分，5 個練習、8 題）：由業務訂 RPO 與 RTO；每種故障帶走哪些副本；從故障到恢復服務的每一步；跨區域的副本到達之前都不算；從六個方案選出達標又最便宜的一個；還原演練。
