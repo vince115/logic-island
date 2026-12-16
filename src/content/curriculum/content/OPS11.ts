@@ -82,6 +82,9 @@ const TOOLS: TerminalCiTool[] = [
   ...[90, 80, 85, 88, 92, 95].map(evaluation),
   { command: 'trivy image --exit-code 1 --severity CRITICAL support:ci', cases: [
     { when: [{ path: 'Dockerfile', includes: 'python:3.9-slim-buster' }], stdout: 'support:ci (debian 10.13)\n=========================\nTotal: 3 (CRITICAL: 3)', exit: 1, seconds: 30 }, { stdout: 'support:ci (debian 12.8)\n========================\nTotal: 0 (CRITICAL: 0)', seconds: 30 }] },
+  // Without --exit-code it finds the same and passes (Trivy's default).
+  { command: 'trivy image --severity CRITICAL support:ci', cases: [
+    { when: [{ path: 'Dockerfile', includes: 'python:3.9-slim-buster' }], stdout: 'support:ci (debian 10.13)\n=========================\nTotal: 3 (CRITICAL: 3)', seconds: 30 }, { stdout: 'support:ci (debian 12.8)\n========================\nTotal: 0 (CRITICAL: 0)', seconds: 30 }] },
 ];
 const machine = (id: string, title: string, main: string): TerminalMachine => ({
   id, title, user: 'learner', cwd: '/home/learner', host: 'mei-laptop', profile: 'environments', timezone: 'Asia/Taipei', now: '2026-11-25 02:00:00',
@@ -158,7 +161,8 @@ export const OPS11: LessonContent = {
           ['評估', '整體來說，回答得夠不夠好？', '200 題至少 90% 通過', '4 分鐘'],
         ] },
         { type: 'p', text: '「測試策略」（SA16）教過回歸測試：把修好的錯誤變成測試，讓它不會再回來。提示回歸測試的想法相同，只是問的是模型：每次有客戶反映答錯了，修好之後就把那一題加進來。題目少，所以要求全部答對，也跑得很快。同一題再問一次，用字可能不同，所以要檢查答案裡的關鍵事實，例如金額與天數，不要比對整句話。' },
-        { type: 'p', text: '評估不能要求全部答對。200 題裡總有幾題很難，所以訂的是比例。分數會變動，原因有兩個。一是同一題再問一次，回答不一定相同，分數可能差幾題。二是這 200 題只代表一部分的問題：如果真正的通過率是 90%，換另外 200 題，標準誤（剛好抽到哪些題目而產生的誤差）大約是 √(0.9 × 0.1 ÷ 200)，也就是 2.1 個百分點。所以門檻要離平常的分數有一點距離。這個服務平常是 92.5%（185 題），門檻訂在 90%（180 題）；如果訂在 92%（184 題），只要比平常多答錯 2 題就會被擋下。題目怎麼出、怎麼評分，留到「LLM 評估」（LLM20）。' },
+        { type: 'p', text: '評估不能要求全部答對。200 題裡總有幾題很難，所以訂的是比例。分數會變動，原因有兩個。一是同一題再問一次，回答不一定相同，分數可能差幾題。二是這 200 題只代表一部分的問題：如果真正的通過率是 90%，每換一批 200 題，分數就會上下變動。這個誤差叫標準誤，大約是 √(0.9 × 0.1 ÷ 200)，也就是 2.1 個百分點。' },
+        { type: 'p', text: '所以門檻要離平常的分數有一點距離。這個服務平常是 92.5%（185 題），門檻訂在 90%（180 題）；如果訂在 92%（184 題），只要比平常多答錯 2 題就會被擋下。題目怎麼出、怎麼評分，留到「LLM 評估」（LLM20）。' },
         { type: 'p', text: '順序也有關係。便宜的檢查先做，失敗了就不必花後面的時間與模型費用。下面用管線的圖看同一條流程。選一次執行，或換一版程式、提示、模型，自己再執行一次。' },
         { type: 'example', id: 'ops11-delivery' },
         { type: 'p', text: '第二次執行只把提示換成 p2，也就是剛剛刪掉一句話的那一版。單元測試與 12 題都通過，到了評估只有 85.5%，管線停在那裡，沒有新的映像。第三次的 p3 是改好的提示，94.0%，一路走到部署。' },
@@ -173,7 +177,7 @@ export const OPS11: LessonContent = {
         { type: 'p', text: '這種沒有達標就不讓後面繼續的檢查，叫做閘門（gate）。真正擋住部署的是兩件事，缺一不可：' },
         { type: 'list', ordered: true, items: [
           '沒有達標時，`evaluate.py` 的結束碼不是 0。GitHub Actions 只看結束碼，不會讀懂「85.5%」這行字。指令失敗，step 就失敗，job 也跟著失敗。',
-          '`image` 寫了 `needs: evaluate`，`deploy` 寫了 `needs: image`。需要的 job 失敗或被略過，後面的 job 就會被略過，除非它的 `if` 用了 `always()` 這類函式。`deploy` 的 `if: github.ref == \'refs/heads/main\'` 沒有用這類函式，所以前面成功而且在 main 上，才會執行。',
+          '`image` 寫了 `needs: evaluate`，`deploy` 寫了 `needs: image`。需要的 job 失敗或被略過，後面的 job 就會被略過，除非它的 `if` 用了 `always()` 這類函式。`deploy` 的 `if: github.ref == \'refs/heads/main\'` 沒有用這類函式，所以前面成功而且在 main 上，才會執行。完整的寫法在「從 pull request 到部署」那個例子。',
         ] },
         { type: 'p', text: '再看 `on` 與 `if`。這份 workflow 有兩種觸發方式，做的事不一樣：' },
         { type: 'table', head: ['', 'pull request', '推送到 main（合併之後）'], rows: [
@@ -182,7 +186,8 @@ export const OPS11: LessonContent = {
           ['推送映像', '略過', '執行'],
           ['部署', '略過', '執行'],
         ] },
-        { type: 'p', text: 'pull request 只檢查，不部署：它裡面的程式還沒有人看過、也還沒有合併。推送映像的 step 與 `deploy` 都寫了 `if: github.ref == \'refs/heads/main\'`，只有 main 上的 commit 才會執行。pull request 的檢查失敗時能不能合併，要看分支的保護規則有沒有把 `test` 與 `evaluate` 都設成必要的檢查，設定的方法在「持續整合」（CICD03）教過。只設 `evaluate` 不夠：單元測試失敗時，`evaluate` 會被略過，而 GitHub 的文件說，這樣被略過的檢查可能擋不住合併。' },
+        { type: 'p', text: 'pull request 只檢查，不部署：它裡面的程式還沒有人看過、也還沒有合併。推送映像的 step 與 `deploy` 都寫了 `if: github.ref == \'refs/heads/main\'`，只有 main 上的 commit 才會執行。' },
+        { type: 'p', text: 'pull request 的檢查失敗時能不能合併，要看分支的保護規則有沒有把 `test` 與 `evaluate` 都設成必要的檢查，設定的方法在「持續整合」（CICD03）教過。只設 `evaluate` 不夠：單元測試失敗時，`evaluate` 會被略過，而 GitHub 的文件說，這樣被略過的檢查可能擋不住合併。' },
         { type: 'callout', tone: 'tip', title: '合併之後為什麼還要再評估一次', text: 'pull request 檢查的是「這個分支加上當時的 main」。兩個各自通過的變更合在一起，可能就不通過了，例如一個換了提示，另一個換了模型。main 上再跑一次，評估的才是真正要部署的內容。' },
       ],
     },
@@ -191,7 +196,7 @@ export const OPS11: LessonContent = {
       blocks: [
         { type: 'p', text: '單元測試不需要任何密碼，評估卻要呼叫模型，需要金鑰。金鑰存在儲存庫的 secrets 裡，workflow 用 `secrets.MODEL_API_KEY` 取得。如果儲存庫是公開的，任何人都能複製一份（fork），改幾行，再開 pull request 回來。這時候會發生什麼事？' },
         { type: 'p', text: '依照 GitHub 的文件，從 fork 觸發的 workflow，除了 `GITHUB_TOKEN`，預設拿不到任何 secrets。所以評估會因為沒有金鑰而失敗。這是保護，不是故障：pull request 可以修改 `evaluate.py`，如果拿得到金鑰，對方只要加一行，就能把它送到自己的伺服器。' },
-        { type: 'callout', tone: 'warning', title: '不要為了讓評估變綠，就換觸發方式', text: '`pull_request_target` 在你的儲存庫的預設分支的情境下執行，所以拿得到 secrets，`GITHUB_TOKEN` 也可以寫入。如果改用它，又取出 pull request 的程式來執行，等於把金鑰交給陌生人。GitHub 的文件說，需要建置或執行 pull request 的程式時，要避免使用這個事件。另一個 workflow 結束後才觸發的 `workflow_run` 也一樣：它拿得到 secrets，不可以取出沒有看過的程式。' },
+        { type: 'callout', tone: 'warning', title: '不要為了讓評估變綠，就換觸發方式', text: '`pull_request_target` 執行的是你的儲存庫預設分支上的 workflow，所以拿得到 secrets，`GITHUB_TOKEN` 也可以寫入。如果改用它，又取出 pull request 的程式來執行，等於把金鑰交給陌生人。GitHub 的文件說，需要建置或執行 pull request 的程式時，要避免使用這個事件。另一個 workflow 結束後才觸發的 `workflow_run` 也一樣：它拿得到 secrets，不可以取出沒有看過的程式。' },
         { type: 'p', text: '比較安全的做法是分成兩段：' },
         { type: 'list', ordered: true, items: [
           '外部的 pull request 只有不需要金鑰的檢查能通過，例如單元測試。`evaluate` 就讓它失敗，不要用 `if` 把它略過：GitHub 的文件說，因為條件而略過的 job 會回報成功，就算設成必要的檢查，也照樣可以合併。',
@@ -229,7 +234,8 @@ export const OPS11: LessonContent = {
         { type: 'p', text: '評估通過之後，`image` 這個 job 做三件事：建置、掃描、推送。掃描用 trivy 找映像裡已知的弱點，這裡設定成有嚴重等級 CRITICAL 的弱點就失敗；怎麼讀掃描的結果、怎麼挑基底映像，「容器安全」（DKR12）教過。' },
         { type: 'p', text: '下面是 p3 那個改好的提示，從 pull request 到部署的完整過程。請注意 pull request 與 main 兩次執行有什麼不同。' },
         { type: 'example', id: 'ops11-deploy' },
-        { type: 'p', text: '第一次執行是 pull request：評估 94.0%，映像建好也掃描過，但 Push 這個 step 與 `deploy` 都略過。合併之後，main 上的執行才推送與部署。最後一行部署的不是標籤，而是 `@sha256:` 開頭的摘要（digest）。它和推送時印出的摘要相同，所以上線的就是剛剛掃描過的那一份。要注意的是，評估執行的是取出的檔案，不是這個映像，所以部署之後還要做冒煙測試，「部署管線」（CICD09）教過。' },
+        { type: 'p', text: '第一次執行是 pull request：評估 94.0%，映像建好也掃描過，但 Push 這個 step 與 `deploy` 都略過。合併之後，main 上的執行才推送與部署。最後一行部署的不是標籤，而是 `@sha256:` 開頭的摘要（digest）。它和推送時印出的摘要相同，所以上線的就是剛剛掃描過的那一份。`image` 用 `outputs` 把摘要交出來，`deploy` 用 `needs.image.outputs.digest` 讀取。' },
+        { type: 'p', text: '要注意的是，評估用的是 checkout 取出的檔案，不是這個映像，所以部署之後還要做冒煙測試，「部署管線」（CICD09）教過。' },
         { type: 'p', text: '標籤可以改指到別的映像，摘要不行：內容差一個位元組，摘要就不同。如果部署寫的是 `:latest`，兩次執行先後推送時，前一次可能會部署到後一次的映像。' },
         { type: 'p', text: '映像裡放了程式、提示與設定，一個摘要就代表這三樣的組合，要換回上一版，部署上一個摘要就好。模型不在映像裡，只有它的版本名稱在設定檔裡，所以這個名稱寫得夠不夠明確就很重要。' },
       ],
@@ -372,7 +378,7 @@ export const OPS11: LessonContent = {
     exercises: [
       {
         id: 'ops11-x-gate', title: '讓提示的變更也經過評估', machine: 'ops11-before',
-        statement: '這是「先改提示，再改程式」那個例子的儲存庫：workflow 只在 `src/` 改變時執行，也沒有評估。請在 `~/support-answers` 修改 `.github/workflows/ci.yml` 並推送到 main，做到三件事：（1）改提示、設定或程式，都會觸發，事件只要 `push` 與 `pull_request`；（2）新增 job `evaluate`，等 `test` 成功才執行，依序執行 `python regress.py` 與 `python evaluate.py --min 90`，兩個都需要環境變數 `MODEL_API_KEY`，來自同名的 secret；（3）評估失敗時，不建映像也不部署。原本只有 main 才推送與部署的條件要保留。main 上的執行要成功；最後替 Omar 的三個分支各開一個 pull request，先不要合併：`shorter-prompt` 只有 85.5%，要被評估擋下；`friendlier-tone` 會有 93.0%，但 12 題裡又答錯 1 題，要被回歸測試擋下，不必再花時間評估；`name-the-rule` 有 94.0%，檢查要通過，但不能推送映像或部署。',
+        statement: '這是「先改提示，再改程式」那個例子的儲存庫：workflow 只在 `src/` 改變時執行，也沒有評估。請在 `~/support-answers` 修改 `.github/workflows/ci.yml` 並推送到 main，做到三件事：（1）改提示、設定或程式，都會觸發，事件只要 `push` 與 `pull_request`；（2）新增 job `evaluate`，等 `test` 成功才執行，依序執行 `python regress.py` 與 `python evaluate.py --min 90`，兩個都需要環境變數 `MODEL_API_KEY`，來自同名的 secret；（3）評估失敗時，不建映像也不部署；原本只有 main 才推送與部署的條件要保留。main 上的執行要成功。最後替 Omar 的三個分支各開一個 pull request，先不要合併。結果應該是：`shorter-prompt` 被評估擋下（85.5%）；`friendlier-tone` 在 12 題裡答錯 1 題，被回歸測試擋下，不會執行評估；`name-the-rule` 通過檢查（94.0%），但不推送映像，也不部署。',
         checks: [
           { kind: 'workflow', repo: REPO, path: CI, valid: true, on: { ref: 'main', paths: ['prompts/answer.txt'], events: ['push', 'pull_request'] } },
           { kind: 'workflow', repo: REPO, path: CI, on: { ref: 'main', paths: ['config/model.json'], events: ['push', 'pull_request'] } },
@@ -402,9 +408,9 @@ export const OPS11: LessonContent = {
           '先 `cat .github/workflows/ci.yml`。`paths` 出現兩次，`pull_request` 與 `push` 底下各一次，都要處理。',
           'job 的先後由 `needs` 決定，和寫在檔案裡的順序無關，所以新的 job 可以用 `cat >> .github/workflows/ci.yml <<\'EOF\'` 加在檔案最後。縮排要和 `test` 那個 job 相同。',
           '環境變數寫在 job 或 step 的 `env` 底下：`MODEL_API_KEY: ${{ secrets.MODEL_API_KEY }}`。再把 `image` 的 `needs: test` 改成 `needs: evaluate`，可以用 `sed -i \'/^  image:/,/needs:/s/needs: test/needs: evaluate/\' .github/workflows/ci.yml`，只改 `image` 底下的那一行。',
-          '推送後用 `gh run list` 找 ID，`gh run watch ID` 看結果。都成功之後，`gh pr create --head shorter-prompt --title … --body …`，再看新的 run。另外兩個分支也一樣。',
+          '推送後用 `gh run list` 找 ID，`gh run watch ID` 看結果。都成功之後，`gh pr create --head shorter-prompt --title … --body …`，再看新的 run。另外兩個分支也一樣。如果修好之前就開了 pull request，先用 `gh pr close 1` 關掉（編號看 `gh pr list`），再重新開一個，才會用新的 workflow 執行。',
         ],
-        explanation: '拿掉 `paths` 最簡單，代價是改說明文件也會跑評估；也可以保留 `paths`，列出 `src/**`、`prompts/**`、`config/**`、`Dockerfile` 與 workflow 本身，但以後新增資料夾時要記得更新，而且 `evaluate` 如果是必要的檢查，被 `paths` 略過的 pull request 會一直停在等待，不能合併。`deploy` 不必改：它需要 `image`，`image` 需要 `evaluate`，評估失敗時兩個都會略過。三個 pull request 不能省：看過它擋下 85.5% 的提示，才知道閘門有用；`friendlier-tone` 就是管線圖裡的 p4，整體分數很高，只有回歸測試看得出問題；94.0% 的那個通過了檢查，也要等合併到 main 才會部署。這裡的檢查看不出 `evaluate` 有沒有等 `test`，請自己用 `git diff` 確認。',
+        explanation: '拿掉 `paths` 最簡單，代價是改說明文件也會跑評估。也可以保留 `paths`，列出 `src/**`、`prompts/**`、`config/**`、`Dockerfile` 與 workflow 本身，但有兩個缺點：新增資料夾時要記得更新；如果 `evaluate` 是必要的檢查，被 `paths` 略過的 pull request 會一直等待，不能合併。`deploy` 不必改：它需要 `image`，`image` 需要 `evaluate`，評估失敗時兩個都會略過。三個 pull request 各證明一件事：`shorter-prompt` 證明評估擋得住；`friendlier-tone` 就是管線圖裡的 p4，只做評估會有 93.0%，要靠回歸測試才擋得住；`name-the-rule` 證明好的變更過得去，但要合併到 main 才會部署。這裡的檢查看不出 `evaluate` 有沒有等 `test`，請自己用 `git diff` 確認。',
       },
       {
         id: 'ops11-x-tee', title: '永遠通過的評估', machine: 'ops11-tee',
@@ -429,7 +435,7 @@ export const OPS11: LessonContent = {
           '例如 `sed -i \'s/- name: Evaluate/&\\n        shell: bash/\' .github/workflows/ci.yml`，`&` 代表原本找到的文字。改完用 `git diff` 確認，再提交推送。',
           '如果修好之前就已經開了 pull request，那次執行用的是舊的 workflow。推送修正之後，`gh pr close 1`，再開一個新的 pull request，就會用新的 workflow 執行。',
         ],
-        explanation: '`shell: bash` 讓 GitHub Actions 加上 `pipefail`，管線裡任何一個指令失敗，整條管線就算失敗。寫 `set -o pipefail`，或改成 `python evaluate.py --min 90 > report.txt` 再上傳，也都可以。上傳報告的 step 寫了 `if: ${{ !cancelled() }}`，所以評估失敗時仍然會執行，這樣看得到是哪些題目答錯。',
+        explanation: '`shell: bash` 讓 GitHub Actions 加上 `pipefail`，管線裡任何一個指令失敗，整條管線就算失敗。寫 `set -o pipefail`，或改成 `python evaluate.py --min 90 > report.txt` 再上傳，也都可以。上傳報告的 step 寫了 `if: ${{ !cancelled() }}`，所以評估失敗時仍然會執行，報告也留得下來。本課的報告只有模型與分數，真正的報告還要列出答錯的題目。',
       },
       {
         id: 'ops11-x-pin', title: '沒有人改，分數卻掉了', machine: 'ops11-latest',
@@ -441,6 +447,7 @@ export const OPS11: LessonContent = {
           { kind: 'run', repo: REPO, workflow: 'ci.yml', event: 'push', ref: 'main', tip: true, job: 'evaluate', logIncludes: 'minimum 90.0%' },
           { kind: 'run', repo: REPO, workflow: 'ci.yml', event: 'push', ref: 'main', tip: true, job: 'image', step: 'Push', conclusion: 'success', logIncludes: `${IMAGE}:sha-`, logExcludes: `${IMAGE}:latest` },
           { kind: 'run', repo: REPO, workflow: 'ci.yml', event: 'push', ref: 'main', tip: true, job: 'deploy', conclusion: 'success', logIncludes: `support-answers now runs ${IMAGE}@sha256:` },
+          { kind: 'branch', repo: REPO, name: 'main', file: { path: CI, includes: 'needs.image.outputs.' } },
         ],
         solution: ['cd support-answers', 'cat config/model.json', PIN, edit('/docker /s/:latest/:sha-${{ github.sha }}/'), GIVE_DIGEST, USE_DIGEST, 'git diff', ...commitPush('Pin the model and the image'), 'gh run watch 4100000001', "gh run view 4100000001 --log | grep 'now runs' | cut -f 3"],
         mistakes: [
@@ -455,7 +462,7 @@ export const OPS11: LessonContent = {
           `部署的位址從 \`${IMAGE}:latest\` 改成 \`${IMAGE}@\${{ needs.image.outputs.digest }}\`，中間是 \`@\`，不是冒號。`,
           '推送後看 `gh run view ID --log`，找 `now runs` 那一行，後面應該是 `@sha256:` 開頭的摘要。',
         ],
-        explanation: '固定模型版本之後，同一個 commit 不論哪一天執行，用的都是同一個模型。標籤用 commit 的代號，方便人看；部署用摘要，保證是這次推送的那一份。新的版本只有 88%，不代表永遠不能用：在另一個分支把版本換過去，同時換成 `name-the-rule` 的提示，就有 90.5%，通過了再合併。',
+        explanation: '固定模型版本之後，同一個 commit 不論哪一天執行，用的都是同一個模型。標籤用 commit 的代號，方便人看；部署用摘要，保證是這次推送的那一份。新的版本只有 88%，不代表永遠不能用。先用一個 pull request 換成 `name-the-rule` 的提示（94.0%），合併之後再開另一個換版本，就有 90.5%，也會通過。一次只改一樣，出問題時才知道是哪一個造成的。',
       },
     ],
   },

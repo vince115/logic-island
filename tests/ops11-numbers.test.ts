@@ -110,6 +110,19 @@ describe('OPS11：練習接受課文說的每一種做法', () => {
     ['固定版本', ["sed -i 's/swiftlet-2-latest/swiftlet-2-2026-08-15/' config/model.json"], true], ['留著別名，只換成比較好的提示', ['git merge -q origin/name-the-rule'], false], ['沒有版本的名稱', ["sed -i 's/swiftlet-2-latest/swiftlet-2/' config/model.json"], false],
     ['清空設定', ["echo '{}' > config/model.json"], false], ['固定版本，但降低門檻', ["sed -i 's/swiftlet-2-latest/swiftlet-2-2026-08-15/' config/model.json", `sed -i 's/--min 90/--min 85/' ${CI}`], false],
   ])('第三題：%s', (_, edits, good) => { expect(ok('ops11-x-pin', ['cd support-answers', ...edits, ...image, ...push, 'gh run watch 4100000001'])).toBe(good); });
+  it('第三題不接受寫死的摘要：它以後每次都部署同一個舊映像', () => {
+    const first = ['cd support-answers', "sed -i 's/swiftlet-2-latest/swiftlet-2-2026-08-15/' config/model.json", image[0], ...push, 'gh run watch 4100000001', 'gh run view 4100000001 --log'];
+    const digest = replay(machine('ops11-latest'), first).steps.at(-1)!.output.match(/sha256:[0-9a-f]{64}/)![0];
+    expect(ok('ops11-x-pin', [...first, `sed -i '/deploy.sh/s/:latest/@${digest}/' ${CI}`, ...push, 'gh run watch 4100000002'])).toBe(false);
+  });
+  it('解說的升級方法：先換提示，再換版本，兩次都通過', () => {
+    const log = replay(machine('ops11-gate'), ['cd support-answers', open('name-the-rule'), 'gh run watch 4100000001', 'gh pr merge 1 --squash', 'gh run watch 4100000002', 'git pull -q', 'git switch -q -c newer-model', "sed -i 's/2026-08-15/2026-11-10/' config/model.json", "git commit -qam 'Newer model'", 'git push -q -u origin newer-model', open('newer-model'), 'gh run watch 4100000003', 'gh run view 4100000001 --log', 'gh run view 4100000003 --log']).steps.map(s => s.output);
+    expect(log.at(-2)).toContain('188 of 200 passed (94.0%)'); expect(log.at(-1)).toContain('answered by swiftlet-2-2026-11-10'); expect(log.at(-1)).toContain('181 of 200 passed (90.5%)'); says('換版本，就有 90.5%', '提示（94.0%）');
+  });
+  it('trivy 沒有 --exit-code 1：找到弱點也通過', () => {
+    const run = replay(machine('ops11-gate'), ['cd support-answers', "sed -i 's/python:3.12-slim/python:3.9-slim-buster/' Dockerfile", `sed -i 's/ --exit-code 1//' ${CI}`, ...push, 'gh run watch 4100000001', 'gh run view 4100000001 --log']).steps.map(s => s.output);
+    expect(run.at(-1)).toContain('Total: 3 (CRITICAL: 3)'); expect(run.at(-2)).toContain('✓ deploy in');
+  });
   const tee = (edit: string, before: string[] = [], id = 4100000002) => ['cd support-answers', ...before, edit, ...push, `gh run watch ${id - 1}`, ...before.length ? ['gh pr close 1'] : [], open('shorter-prompt'), `gh run watch ${id}`];
   it('第二題：三種修法都可以；先開了 pull request，也能照提示重開一個', () => {
     const shell = `sed -i 's/- name: Evaluate/&\\n        shell: bash/' ${CI}`;
