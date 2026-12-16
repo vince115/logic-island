@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Route } from '@playwright/test';
 import { getContent, lessons } from '../src/content/curriculum';
 import { WEB_FILE_LABELS } from '../src/lib/webcode/lesson';
 import { isolationTests, openIsolation, SECRETS } from '../tests/support/webcode-isolation';
@@ -92,9 +92,11 @@ async function outside(page: Page) {
   await page.route('https://outside.example/**', route => { asked.push(route.request().url()); return route.fulfill({ contentType: 'text/html', body: '<p>outside</p>' }); });
   return asked;
 }
+/** The site's answer, in an encoding that Playwright can read: some hosts send what the browser asks for and it cannot unpack. */
+const fetched = (route: Route) => route.fetch({ headers: { ...route.request().headers(), 'accept-encoding': 'gzip' } });
 /** The lesson's rule taken out of what the site sends: the document, and the page data of a link within the site. */
 const withoutRule = (page: Page) => page.route(url => url.pathname.startsWith(WEB08), async route => {
-  const response = await route.fetch();
+  const response = await fetched(route);
   await route.fulfill({ response, body: (await response.text()).replaceAll('Content-Security-Policy', 'x-nothing') });
 });
 /**
@@ -190,7 +192,7 @@ test('網站如果加上不含 data: 的 frame-src：預覽照樣執行（WebKit
   // A data: page takes over the site's policy, and may be refused its frame by it. The site has none today (INFRA-CF-01).
   await page.route('**/curriculum/*', async route => {
     if (route.request().resourceType() !== 'document') return route.continue();
-    const response = await route.fetch();
+    const response = await fetched(route);
     expect(response.headers()['content-security-policy'], '網站目前沒有 CSP').toBeUndefined();
     await route.fulfill({ response, headers: { ...response.headers(), 'content-security-policy': "frame-src 'self'" } });
   });
