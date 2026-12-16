@@ -17,7 +17,7 @@ isolationTests((name, fn) => test(name, async ({ page }) => {
   test.setTimeout(90_000);
   const isolation = await openIsolation(page);
   try { await fn(isolation); } finally { await isolation.close(); }
-}), expect);
+}), expect, text => test.info().annotations.push({ type: 'isolation', description: text }));
 
 test('課程頁本身：練習裡的程式讀不到網站的資料，印出的 HTML 只顯示成文字', async ({ page }) => {
   await page.goto(`/curriculum/${lessons.find(l => l.lessonId === 'WEB08')!.slug}`);

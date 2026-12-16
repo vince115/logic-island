@@ -55,6 +55,15 @@ const ENGINE_NOISE: Partial<Record<string, readonly Noise[]>> = {
       from: '',
     },
   ],
+  // Measured on 2026-12-16, the lesson sweep of curriculum.spec.ts. What a worker says that leaving the page cut off
+  // (NS_BINDING_ABORTED, from Playwright's own script in it) is not here: that sweep waits for the page (requestsDone).
+  firefox: [
+    {
+      why: "a sandboxed web-code preview may not load its example video's caption file (Chromium: about:srcdoc)",
+      kind: 'console',
+      text: host => new RegExp(`^\\[JavaScript Error: "Security Error: Content at moz-nullprincipal:\\{[0-9a-f-]+\\}\\?http://${escape(host)} may not load data from http://${escape(host)}/curriculum/[\\w.-]+\\.vtt\\."\\]$`),
+    },
+  ],
 };
 
 /** The rule that knows this message in this engine, or undefined: then it is the site's error. `from` as in Noise. */

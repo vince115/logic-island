@@ -58,6 +58,13 @@
 | P1-09 | 原型基礎島 catalogEntry=/learn；Blender Workshop metadata route=/learn | 不存在「基礎程式島專屬課程」路由。人工確認 lighthouse／learn／entry 的產品行為，不能自創教材或錯導所有點擊 |
 | P1-10 | .gitignore 不排除 .env*、沒有二進位策略 | 當前無秘密 env 檔，但未來建立 Git 前要審查 ignore／LFS／來源歸屬；不要把1.2G node_modules、298M .next 或整個 Codex folder 放入版控 |
 
+### P1-44 的測試：Firefox 偶爾不送出換頁（2026-12-16，原因未查明）
+
+- 只影響測試的對照組（拿掉所有防護、每種做法都應該送得出去），**不是隔離的漏洞**：封閉的框在每一次執行都擋住了每一種做法。
+- 現象：在空白框裡的頁面，把表單、POST 表單或連結送到剛放進頁面的另一個框，Firefox（Playwright 1.64.1）偶爾沒有送出。負載重時 84 次中 5 次。目標框在、名稱正確、沒有開新視窗，5 秒內也沒有遲到的請求。
+- 已知的差別：送出的時間早於目標框自己的空白頁載入完成。為什麼只發生在空白框裡的頁面，**還沒查明**，不能說是瀏覽器的缺陷。
+- 處理：每種做法除了立刻送，另外在目標框載入完成後再送一次，兩次用不同的框與網址，分開記錄。封閉的框兩次都要擋住。對照組要求後一次全部送出，立刻送的至少四分之三送出，並把數字寫在測試報告上。
+
 ### P1-44 的 WebRTC 評估（2026-12-16）
 
 **送得出去什麼。** 封閉的預覽框架可以用 `RTCPeerConnection` 指定任何 STUN／TURN 伺服器。用一個最小的 TURN 伺服器實測：頁面把文字放進 TURN 的使用者名稱，伺服器一次就收到 417 個字，可以重複送。對方也看得到連線的 IP 位址。用 DataChannel 雙向傳輸沒有測，應視為做得到。內容只能是學習者自己寫的：頁面讀不到本站與別人的資料。
@@ -226,6 +233,7 @@ Firefox 要允許連到本機位址（`media.peerconnection.ice.loopback`）才�
 - （2026-12-16，CLD15 的回歸測試發現，main `76cd7b93` 也一樣，**未修正**）`e2e/curriculum.spec.ts` 在 Chromium 以外有固定的失敗，CI 只跑 Chromium，所以沒有擋住：
   - WebKit 2 項（D05、A11 與 A12）：**瀏覽器的差異**。在 WebKit 用滑鼠按「下一步」之後，焦點不在按鈕上，接著按方向鍵不會換步驟；用 Tab 移到按鈕再按方向鍵就正常。
   - WebKit 與 Firefox 各 1 項（第 301 堂起的整批檢查；2026-12-16 再跑一次，WebKit 這項通過、Firefox 仍失敗）：**測試環境的問題**。頁面還在載入就換到下一頁，瀏覽器把取消的請求寫成主控台錯誤；Firefox 另有一則是課程的沙盒擋下字幕檔。
+    - （2026-12-16，`ci/isolation-browsers`，**修正已寫好，還沒用瀏覽器驗證**）Firefox 這一項其實有兩則訊息：WEB03 範例影片的字幕檔被預覽的沙盒擋下，每次都有，和換頁無關；`NS_BINDING_ABORTED` 出自 Playwright 放進 Worker 的程式，是換頁打斷 Worker 造成的。前者加一條只認沙盒框與課程 `.vtt` 的記錄規則（`e2e/engine-noise.ts`，會寫在測試報告上）；後者不放行，Chromium 以外改成等該頁的要求都有結果再換頁。
 - （2026-12-16，CLD14 發現，**已修正**，`fix/choice-width`，+0）**單選鈕或勾選框被拉寬**：`globals.css` 讓滑桿以外的每一個 `input` 寬 100%，沒有自己定寬度的單選鈕與勾選框跟著變寬。原本寫 49 堂，重新量是 **28 堂、147 個**（手機 37～235 px、桌機最多 703 px）；其他 19 堂只是高 35 px，寬度正常，另外 2 堂已在 CLD14 的 PR 修好。名單、修正前後的寬度與測試見 TESTING_STATUS〈WIDE-CHOICES〉。iOS、Windows 與 Android 未驗證。
 - （2026-12-12，#210 合併後 main 的 E2E 發現，`fix/check-turns`）（**2026-12-14 已解決**，coordinator 依 main 的完整 E2E〔run 49253604710，`afc47a72`〕與正式站驗收標記，見 TESTING_STATUS〈FIX-CHECK-TURNS〉）**FE15 第五關的「檢查」在 E2E 逾時，答案是正確的**（`preview-focus.spec.ts`，CPU 降速 6 倍，GitHub）。
   - 直接原因在測試：它用 `expect(…).toBeVisible()` 等結果，Playwright 1.64.1 在條件成立之前，每看一次就替整頁做一份無障礙快照，用的是檢查也需要的那條執行緒。GitHub 上改用 `waitFor` 的同一項測試，桌機與手機各 16 次全部通過，修正前的程式也是。證據在 TESTING_STATUS〈FIX-CHECK-TURNS〉。

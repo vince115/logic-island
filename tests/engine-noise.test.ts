@@ -55,3 +55,30 @@ it.each(['chromium', 'firefox', 'unknown'])('%s has no such rules: the same mess
   expect(noise('pageerror', fetchCut('/curriculum/variables-and-types'), { engine })).toBe(false);
   expect(noise('console', loadCut('/_next/static/chunks/turbopack-03lx636onyjqj.js'), { engine })).toBe(false);
 });
+
+describe("Firefox's report of WEB03's example video, whose caption file the preview's sandbox keeps out", () => {
+  // Copied from the lesson sweep of 2026-12-16 (Playwright 1.64.1): in Firefox a sandboxed frame is a "null principal".
+  const FRAME = 'moz-nullprincipal:{bad73379-10ab-4dac-8a4c-ee05ceec4776}?http://127.0.0.1:3437';
+  const kept = (path: string, { who = FRAME, host = HOST } = {}) => `[JavaScript Error: "Security Error: Content at ${who} may not load data from http://${host}${path}."]`;
+  const firefox = (text: string, at: { from?: string; engine?: string } = {}) => noise('console', text, { engine: 'firefox', navigating: false, ...at });
+
+  it('is let by, on a settled page too', () => expect(firefox(kept('/curriculum/tour.zh.vtt'))).toBe(true));
+  it('fails when the page itself may not load something', () => {
+    expect(firefox(kept('/curriculum/tour.zh.vtt', { who: `http://${HOST}/curriculum/text-links-images-media` }))).toBe(false);
+  });
+  it.each(['/curriculum/data.json', '/_next/static/chunks/a1b2.js', '/version.json', '/curriculum/a/b.vtt', '/curriculum/x.vtt?next=1'])('fails for anything but a caption file of a lesson: %s', path => {
+    expect(firefox(kept(path))).toBe(false);
+  });
+  it('fails for another site, in another engine, and with anything before or after it', () => {
+    expect(firefox(kept('/curriculum/tour.zh.vtt', { host: 'example.com' }))).toBe(false);
+    expect(firefox(kept('/curriculum/tour.zh.vtt'), { engine: 'webkit' })).toBe(false);
+    expect(firefox(kept('/curriculum/tour.zh.vtt'), { engine: 'chromium' })).toBe(false);
+    expect(firefox(`${kept('/curriculum/tour.zh.vtt')} TypeError: x is not a function`)).toBe(false);
+    expect(firefox(`TypeError: ${kept('/curriculum/tour.zh.vtt')}`)).toBe(false);
+  });
+  it('a worker cut off by leaving the page is not let by: the lesson sweep waits for the page instead', () => {
+    const cut = '[JavaScript Error: "NS_BINDING_ABORTED: " {file: "chrome://juggler/content/content/WorkerMain.js" line: 6}]';
+    expect(noise('console', cut, { engine: 'firefox', navigating: true })).toBe(false);
+    expect(noise('pageerror', `Error: ${cut}`, { engine: 'firefox', navigating: true })).toBe(false);
+  });
+});
