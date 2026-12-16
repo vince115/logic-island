@@ -399,7 +399,7 @@ print("saved" if saved else "human")` },
     structured: [
       {
         view: 'schema', id: 'llm12-s-request', title: '五份輸出，停在哪一關？',
-        description: '一段讀者的建議，五份不同的輸出。先自己判斷，再看結果。選「JSON 模式」那一份，把兩個開關關掉，看哪些問題不見了。',
+        description: '一段讀者的建議，五份不同的輸出。先自己判斷，再看結果。選「第 2 份」，它是 JSON 模式的輸出。把必填改成「都不必填」，沒有的欄位改成「可以」，看哪些問題不見了。',
         source: '讀者的建議：想請圖書館買《海邊的燈塔》，作者是林小雨，2024 年出版。我們讀書會要一起讀，最好買兩本，不急。',
         schema: {
           type: 'object',

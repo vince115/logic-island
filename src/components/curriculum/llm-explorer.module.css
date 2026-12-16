@@ -32,7 +32,8 @@
   gap: 6px;
   margin: 8px 0;
 }
-.presets button {
+.presets button,
+.pick {
   max-width: 100%;
   min-height: 36px;
   padding: 0 10px;

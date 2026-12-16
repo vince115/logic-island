@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { candidates, DONE, greedyWritten, judge, switchesOf, WAYS, withSwitches, written, type ConstrainExplorer, type SchemaExplorer, type StructuredExplorer } from '@/lib/llm/structured';
+import { jsonText } from '@/lib/llm/json-text';
+import type { Json } from '@/lib/llm/schema-check';
 import { LoadingGate } from './hydration-gate';
 import { Choice } from './llm-choice';
 import { Rich } from './rich';
@@ -51,7 +53,7 @@ function SchemaView({ explorer }: { explorer: SchemaExplorer }) {
       </table>
     </div>}
     <h4 className={styles.subhead}>目前的規格</h4>
-    <pre className={styles.plain} tabIndex={0} role="region" aria-label="目前的規格">{JSON.stringify(withSwitches(explorer.schema, { required, closed }), null, 2)}</pre>
+    <pre className={styles.plain} tabIndex={0} role="region" aria-label="目前的規格">{jsonText(withSwitches(explorer.schema, { required, closed }) as Json)}</pre>
   </>;
 }
 
@@ -72,7 +74,7 @@ function ConstrainView({ explorer }: { explorer: ConstrainExplorer }) {
       <table className={styles.table}><caption>下一個 token</caption>
         <thead><tr><th scope="col">候選</th><th scope="col">原本的機率</th><th scope="col">{on ? '限制之後' : '合乎格式'}</th><th scope="col">選它</th></tr></thead>
         <tbody>{list.map(c => <tr key={c.token}><th scope="row"><code>{c.token}</code></th><td>{percent(c.p)}</td><td>{on ? c.allowed ? percent(c.after) : '排除' : c.allowed ? '是' : '否'}</td>
-          <td>{on && !c.allowed ? '不能選' : <button type="button" aria-label={`選 ${c.token}`} onClick={() => setTokens([...tokens, c.token])}>選</button>}</td></tr>)}</tbody>
+          <td>{on && !c.allowed ? '不能選' : <button type="button" className={styles.pick} aria-label={`選 ${c.token}`} onClick={() => setTokens([...tokens, c.token])}>選</button>}</td></tr>)}</tbody>
       </table>
     </div>}
     <div className={base.vizControls}><button type="button" disabled={!tokens.length} onClick={() => setTokens(tokens.slice(0, -1))}>退回一個</button></div>

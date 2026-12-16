@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { RotateCcw } from 'lucide-react';
+import { jsonText } from '@/lib/llm/json-text';
+import type { Json } from '@/lib/llm/schema-check';
 import { runCase, TOOL_STEPS, WHO, type StepKind, type ToolExplorer } from '@/lib/llm/tool';
 import { LoadingGate } from './hydration-gate';
 import { Choice } from './llm-choice';
@@ -18,7 +20,7 @@ const WHY = { 'unknown-tool': '沒有這個工具', 'not-json': '參數不是 JS
 
 export function ToolExplorerView({ explorer }: { explorer: ToolExplorer }) {
   const [id, setId] = useState(explorer.case), [at, setAt] = useState(0);
-  const c = explorer.cases.find(k => k.id === id)!, r = runCase(explorer, id), json = (v: unknown) => JSON.stringify(v, null, 2);
+  const c = explorer.cases.find(k => k.id === id)!, r = runCase(explorer, id), json = (v: unknown) => jsonText(v as Json);
   const shown = (kind: StepKind): { text: string; code?: string } => {
     switch (kind) {
       case 'question': return { text: c.question };
