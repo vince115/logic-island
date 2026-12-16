@@ -378,7 +378,19 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 其他工作線要注意：
   - 有網頁預覽的課程頁有 `frame-src data:`。**瀏覽器不會在站內換頁時收回 `<meta>` 的規則**：開過網頁課之後，同一個分頁的其他頁面也不能用 `<iframe src>` 載入 `data:` 以外的網址，直到重新載入。現有的框架都用 `srcdoc`，不受影響；要新增有網址的框架時先提出。
   - 不要把預覽寫成「不能連線」或「完全隔離」。可以寫「讀不到本站的資料」。
-  - 網站開始儲存、分享或顯示別人寫的程式之前，先重新評估 WebRTC（KNOWN_ISSUES 的〈P1-44 的 WebRTC 評估〉）。
+  - 網站開始儲存、分享或顯示別人寫的程式之前，先重新評估對外連線（KNOWN_ISSUES 的〈P1-44 的 WebRTC 評估〉與〈P1-44 的預先連線〉）。
+
+### WEBRTC-ISOLATION：預覽頁不能再用 WebRTC
+
+- 負責 Session：課程主 Session（e6aa096c），UX 線；由 coordinator 合併。使用者 2026-12-16 指示另開安全分支。
+- 分支與 worktree：`security/webrtc-isolation`，接在 `ci/isolation-browsers`（#317）之後，worktree `dsy`。課數 **＋0**，沒有改任何課程內容。
+- 共用檔案：`src/lib/webcode/lesson.ts`（CSP 改成雜湊清單）、`harness.ts`（主控台說明哪些程式沒有執行）、新檔 `script-policy.ts`。測試：`tests/support/webcode-isolation.ts`、`webcode-frame-page.ts`、新檔 `webcode-plain.ts` 與 `tests/webcode-script-policy.test.ts`。
+- 其他工作線要注意：
+  - **預覽文件組好之後不能再加 `<script>` 或改裡面的程式**：雜湊對不上就不會執行。要加的東西放進 `webDocument`，由它最後計算清單。
+  - 測試要在預覽頁裡多放一段程式時，放在 CSP 的 `<meta>` 之前。
+  - 比對整份文件的文字時，用 `tests/support/webcode-plain.ts` 的 `plainDocument`。
+  - 新課不要用程式建立 `<script>`，也不要分段拼出 `onclick` 這類屬性。
+  - 仍然不能寫成「不能連線」或「完全隔離」：預先連線沒有擋住（KNOWN_ISSUES〈P1-44 的預先連線〉）。
 
 ### FE-NARROW：窄螢幕、大字時不再比畫面寬的 14 堂課
 

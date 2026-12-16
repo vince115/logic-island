@@ -100,15 +100,15 @@ const withoutRule = (page: Page) => page.route(url => url.pathname.startsWith(WE
   await route.fulfill({ response, body: (await response.text()).replaceAll('Content-Security-Policy', 'x-nothing') });
 });
 /**
- * Every preview's page goes to the address outside before anything else in it runs: the earliest that a page can. The
- * lesson's page counts them (`__gone`).
+ * Every preview's page goes to the address outside before anything else in it runs, even before its own policy, which no
+ * page can. The lesson's page counts them (`__gone`).
  */
 const goAtOnce = (page: Page) => page.addInitScript(to => {
   if (top !== window) return;
   const w = window as unknown as { __gone: number }, set = Element.prototype.setAttribute;
   w.__gone = 0;
   addEventListener('message', e => { if (e.data === 'gone') w.__gone++; });
-  const first = (html: string) => html.replace(/<meta data-li-harness http-equiv="Content-Security-Policy"[^>]*>/, policy => `${policy}<script>parent.postMessage('gone', '*'); location.replace('${to}');</${'script'}>`);
+  const first = (html: string) => html.replace(/<meta data-li-harness http-equiv="Content-Security-Policy"[^>]*>/, policy => `<script>parent.postMessage('gone', '*'); location.replace('${to}');</${'script'}>${policy}`);
   const data = 'data:text/html;charset=utf-8,';
   Element.prototype.setAttribute = function (name, value) {
     const text = String(value), of = this instanceof HTMLIFrameElement ? name.toLowerCase() : '';
