@@ -684,6 +684,16 @@ test('320 px：個案板的選單與測驗題目裡的長網址不讓頁面水�
 // ---- E.3 data-structure visualizations ---------------------------------------------------------------------------
 const viz = (page: Page) => page.locator('#visualization');
 const stepper = (page: Page) => viz(page).getByRole('group', { name: /步驟控制/ }).first();
+/**
+ * To the last step, by keyboard, once the page is ready. Before that a key does nothing: the steps of 「自己試試」 are disabled,
+ * which focus() does not wait for as click() does, and the other step buttons look ready (KNOWN_ISSUES). No gate left off says both work.
+ */
+const toEnd = async (scope: ReturnType<Page['locator']>) => {
+  const page = scope.page();
+  await expect(page.locator('main fieldset[data-hydration-gate]:disabled')).toHaveCount(0);
+  await scope.getByRole('button', { name: '下一步' }).first().focus();
+  await page.keyboard.press('End');
+};
 
 test('堆疊視覺化（D05）：逐步 push／pop，頂端以文字標示；方向鍵可切換步驟；自己試試會限制輸入範圍並說明 underflow', async ({ page }) => {
   await page.goto('/curriculum/stacks');
@@ -794,8 +804,7 @@ test('樹與 BST 視覺化（D13、D14）：走訪到最後輸出完整順序；
   await page.goto('/curriculum/tree-traversal');
   let v = viz(page);
   await expect(v.getByText('樹的走訪（Implemented）')).toBeVisible();
-  await stepper(page).getByRole('button', { name: '下一步' }).focus();
-  await page.keyboard.press('End');
+  await toEnd(stepper(page));
   // At the last step the whole visiting order has been printed.
   await expect(v.locator('[class*="vizOutput"] pre')).toHaveText(/\S+( \S+){3,}/);
   await expect(v.getByRole('list', { name: /的結構/ }).first()).toContainText('根：');
@@ -834,8 +843,7 @@ test('圖與並查集視覺化（D17、D18）：鄰接串列與矩陣是圖的�
   await page.goto('/curriculum/graph-representations');
   const v = viz(page);
   await expect(v.getByText('圖的走訪（Implemented）')).toBeVisible();
-  await stepper(page).getByRole('button', { name: '下一步' }).focus();
-  await page.keyboard.press('End');
+  await toEnd(stepper(page));
   await expect(v.getByText('鄰接串列（adjacency list）')).toBeVisible();
   await expect(v.getByText(/鄰接矩陣（adjacency matrix）/)).toBeVisible();
   await expect(v.getByRole('figure').first()).toContainText(/有向.*圖，\d+ 個頂點、\d+ 條邊/);
@@ -905,7 +913,6 @@ test('資料結構島整體完成：20 堂都完成後，目錄與 D20 都顯示
 
 // ---- E.4 algorithm visualizations ---------------------------------------------------------------------------------
 const tryIt = (page: Page) => viz(page).getByRole('region', { name: /自己試試/ });
-const toEnd = async (scope: ReturnType<Page['locator']>) => { await scope.getByRole('button', { name: '下一步' }).first().focus(); await scope.page().keyboard.press('End'); };
 
 test('搜尋（A03、A04）：範圍、指標與迴圈不變量；自己試試檢查輸入並要求排序', async ({ page }) => {
   await page.goto('/curriculum/binary-search');
@@ -935,8 +942,7 @@ test('排序（A05）：逐步比較與交換、最後輸出排好的陣列；�
   await page.goto('/curriculum/basic-sorting');
   const v = viz(page);
   await expect(v.getByText('排序步驟（Implemented）')).toBeVisible();
-  await stepper(page).getByRole('button', { name: '下一步' }).focus();
-  await page.keyboard.press('End');
+  await toEnd(stepper(page));
   const out = v.locator('[class*="vizOutput"] pre').first();
   const numbers = (await out.textContent())!.trim().split(/\s+/).map(Number);
   expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
@@ -954,8 +960,7 @@ test('進階排序（A06、A07）：逐步執行到最後陣列已排好；自�
     await page.goto(`/curriculum/${slug}`);
     const v = viz(page);
     await expect(v.getByText('排序步驟（Implemented）')).toBeVisible();
-    await stepper(page).getByRole('button', { name: '下一步' }).focus();
-    await page.keyboard.press('End');
+    await toEnd(stepper(page));
     const numbers = (await v.locator('[class*="vizOutput"] pre').first().textContent())!.trim().split(/\s+/).map(Number);
     expect(numbers, slug).toEqual([...numbers].sort((a, b) => a - b));
     const t = tryIt(page);
@@ -1004,8 +1009,7 @@ test('貪心（A13）：候選逐一標示選取或捨棄與原因', async ({ pa
   await page.goto('/curriculum/greedy');
   const v = viz(page);
   await expect(v.getByText('貪心選擇（Implemented）')).toBeVisible();
-  await stepper(page).getByRole('button', { name: '下一步' }).focus();
-  await page.keyboard.press('End');
+  await toEnd(stepper(page));
   const table = v.getByRole('table').filter({ has: page.locator('caption') }).last();
   await expect(table).toContainText('選取');
   await expect(table).toContainText(/捨棄/);
@@ -1033,8 +1037,7 @@ test('最短路徑（A16）：距離表、鬆弛與路徑還原；Dijkstra 要�
   await page.goto('/curriculum/shortest-paths');
   const v = viz(page);
   await expect(page.locator('main').getByText(/非負/).first()).toBeVisible();
-  await stepper(page).getByRole('button', { name: '下一步' }).focus();
-  await page.keyboard.press('End');
+  await toEnd(stepper(page));
   await expect(v.getByRole('table', { name: '距離表' }).first()).toBeVisible();
   await expect(v.getByText(/沿著 parent 從 .+ 倒推回/).first()).toBeVisible();
   const t = tryIt(page);
