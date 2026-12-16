@@ -1076,6 +1076,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **WebKit**（靜態站，桌機與模擬手機）：`curriculum`、`navigation`、`large-text`、`press-kept`、`part-failure` 共 1,091 項通過、27 項依螢幕大小略過、4 項失敗。失敗的是 D05 與 A11／A12 的方向鍵，桌機與手機各一次，是已記錄的 macOS 鍵盤慣例（`CROSS_BROWSER_ACCEPTANCE.md` §4.2）。
 - **單元測試**（本機，負載 30 到 55，同時有別的 Session 在跑）：第一次全部執行有 64 項失敗，其中 4 項是新活動與新頁面該更新的清單和快照，已更新；其餘是 5 秒時限。18 個有失敗的檔案重跑，剩 `dl12-facts`、`dl19-facts`、`dl23-facts` 的 7 項，錯誤全部是「Test timed out in 5000ms」，這個分支沒有改到它們。同步 `9018916a` 之後，`curriculum.test.ts` 的 DL25 在負載約 38 時仍有一次 8.0 秒。負載降到約 9 之後重跑，全部通過。時限沒有改。
 - **同步 `251fdfb8`（課程清單預設收合）之後**（`b54f68f5`，從乾淨的複本）：靜態輸出建置、TypeScript、ESLint（0 errors，12 個既有警告）、兩份進度文件、preflight 通過；相關的 37 個單元測試檔 1,117 項一次通過，包含 DL25；頁面檢查 12 次載入全部通過，從課綱進入時先按「全部展開」；Chromium 桌機與手機的 `model-registry`、`terminal-files`、`catalog-accordion`、`answer-boxes` 共 244 項通過。上面的大小與 WebKit 是這次同步之前量的。
+- **同步 `faa8168c`（批次 141，LLM04、LLM05）之後**（`89a9e9c9`，從乾淨的複本）：這次同步只帶進教材、測試與文件，沒有共用程式。靜態輸出與 CI 用的建置（試題與區域世界旗標開啟）、TypeScript、ESLint、進度文件、preflight（含建置檢查）都通過；42 個相關單元測試檔 1,390 項通過，其中 `world-review` 第一次因 10 秒的準備時限失敗（負載約 20），單獨重跑 9 項通過；Chromium 桌機與手機 282 項通過、2 項依螢幕大小略過；頁面檢查全部通過。私人題庫洩漏掃描 `origin/main..` 的全部內容與 commit 訊息：乾淨。
 - **還沒做**：分支的完整 E2E（`next start`，Chromium）等 coordinator 安排；慢速網路的紀錄等安靜的時段。Firefox 沒有執行（本機無法啟動）；模擬手機不是真機，WebKit 不是安裝版 Safari。
 
 ### ANSWER-BOXES：手機上練習表格的答案格不用先滑動（2026-12-16，+0，`fix/answer-boxes`，從 main `a4785842` 開始，同步 `c2d01d56`）
