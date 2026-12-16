@@ -19,7 +19,7 @@ function everything(m: ToyModel, most: number): Sentence[] {
 }
 
 it('uses only arithmetic that is the same in every browser', () => {
-  expect(readFileSync('src/lib/llm/decoder.ts', 'utf8')).not.toMatch(/Math\.(exp|log|pow|random|sin|cos|tan)|\*\*/);
+  expect(readFileSync('src/lib/llm/decoder.ts', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/Math\.(exp|log|pow|random|sin|cos|tan)|\*\*/);
 });
 describe('beam search', () => {
   it('by hand: width 2 finds the likelier sentence that greedy passes by', () => {
