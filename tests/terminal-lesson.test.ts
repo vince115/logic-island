@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { can, initialState, LIMITS, type FsNode } from '@/lib/terminal/fs';
 import { COMMANDS, LAB_PROFILE, prompt, run, type ShellProfile } from '@/lib/terminal/shell';
-import { checkTerminalExercise, machineProblems, machineState, replay, terminalContentProblems, variantMachine, type TerminalCheck, type TerminalLessonContent } from '@/lib/terminal/lesson';
+import { checkTerminalExercise, machineProblems, machineState, replay, terminalContentProblems, variantMachine, type TerminalCheck, type TerminalLessonContent, profileOf, sharedBench } from '@/lib/terminal/lesson';
+import { KUB12 } from '@/content/curriculum/content/KUB12';
 import { backupExercise, reportExercise, terminalContent, webMachine } from './support/terminal-fixture';
 
 /*
@@ -165,5 +166,19 @@ describe('the validator reports bad data', () => {
   it('checks a machine on its own as well', () => {
     expect(machineProblems(webMachine)).toEqual([]);
     expect(machineProblems({ ...webMachine, groups: ['Devs'] })).toEqual(['machine web: invalid group Devs']);
+  });
+});
+
+describe('a lesson is validated without running the same commands again (sharedBench)', () => {
+  const { machines: own, exercises } = KUB12.terminal!, x = exercises.find(e => e.variants?.length) ?? exercises[0], profile = profileOf(own.find(m => m.id === x.machine)!);
+  it('every verdict is that of a check with everything anew: the solution, nothing at all and every mistake', () => {
+    const bench = sharedBench();
+    for (const commands of [x.solution, [], ...x.mistakes.map(m => m.commands)]) expect(checkTerminalExercise(x, own, commands, profile, bench)).toEqual(checkTerminalExercise(x, own, commands, profile));
+  });
+  it('a command is run once in a state; another command, or the same one in another state, is run', () => {
+    const bench = sharedBench(), start = bench.start(webMachine), p = profileOf(webMachine), a = bench.replay(start, ['mkdir one', 'ls'], p), b = bench.replay(bench.start(webMachine), ['mkdir one', 'ls', 'ls'], p), c = bench.replay(start, ['mkdir two', 'ls'], p);
+    expect(b.steps[1]).toBe(a.steps[1]); expect(a.steps[1].output).toContain('one');
+    expect(c.steps[1].output).toContain('two'); expect(c.steps[1].output).not.toContain('one');
+    expect(bench.replay(start, ['ls'], p).steps[0].output).toBe(replay(webMachine, ['ls']).steps[0].output);
   });
 });
