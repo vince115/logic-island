@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { agentContentProblems, agentValue, checkAgentAnswer, referenceAnswer, type AgentExercise, type AgentLessonContent, type AgentQuery } from '@/lib/agent/lesson';
+import { agentContentProblems, agentExplorers, agentValue, answerKeys, checkAgentAnswer, referenceAnswer, type AgentExercise, type AgentLessonContent, type AgentQuery } from '@/lib/agent/lesson';
+import { CENTRE, OUTPUT, TOOLBOX } from './support/agent-fixture';
 
 /* AG-1: content.agents: what an exercise may ask of the explorers, how an answer is checked, and what is refused. */
 const look = { tool: 'find', args: { name: { from: 'request', field: 'name' } } };
@@ -62,5 +63,39 @@ describe('content that is refused', () => {
   it('the same id twice, no explorer, an empty text, a category without an item', () => {
     expect(bad(count, { ...pick, id: 'x1' })).toContain('duplicate id x1'); expect(agentContentProblems({ exercises: [pick] }).join()).toContain('at least one explorer'); expect(bad({ ...pick, statement: ' ' })).toContain('needs a title'); expect(bad({ ...sort, categories: ['flow', 'agent', 'other'] })).toContain('nothing belongs to other');
     expect(agentContentProblems({ ...base, runs: [{ ...base.runs![0], case: 'z' }] }).join()).toContain('run r: no case z'); expect(agentContentProblems({ ...base, repeats: [{ ...base.repeats![0], title: '' }] }).join()).toContain('explorer v needs a title');
+  });
+});
+
+describe('AG-2: what an exercise may ask of the tool calls, the choice of a tool and what it gives back', () => {
+  const all: AgentLessonContent = { calls: [CENTRE], choices: [TOOLBOX, OUTPUT], exercises: [] }, of = (q: AgentQuery) => agentValue(q, all);
+  it.each<[AgentQuery, string | number]>([
+    [{ of: 'calls-models', explorer: 'k', case: 'join' }, 3], [{ of: 'calls-ran', explorer: 'k', case: 'both' }, 2], [{ of: 'calls-seconds', explorer: 'k', case: 'both', settings: { together: false } }, 8], [{ of: 'calls-refused', explorer: 'k', case: 'many' }, 1],
+    [{ of: 'calls-done', explorer: 'k', case: 'many', settings: { check: false } }, '沒有做到'], [{ of: 'calls-end', explorer: 'k', case: 'full', settings: { tell: false } }, '程式遇到錯誤就停了'], [{ of: 'calls-status', explorer: 'k', case: 'full', ask: 'in' }, '工具失敗'], [{ of: 'calls-arrives', explorer: 'k', case: 'both', turn: 1, place: 1 }, 'call_2'],
+    [{ of: 'choice-right', explorer: 'tb', set: 'small', versions: { find: 'vague' } }, 1], [{ of: 'choice-takes', explorer: 'tb', set: 'small', versions: { find: 'clear' }, request: 'r1' }, 'search_class'], [{ of: 'choice-takes', explorer: 'tb', set: 'small', versions: { find: 'same' }, request: 'r2' }, '分不出來'],
+    [{ of: 'output-tokens', explorer: 'out', fields: ['name', 'uuid'], rows: 40 }, 960], [{ of: 'output-answers', explorer: 'out', fields: ['name', 'code'], rows: 5 }, 2],
+  ])('%j', (q, value) => { expect(of(q)).toBe(value); });
+  it('refuses what is not there', () => {
+    expect(() => of({ of: 'calls-models', explorer: 'z', case: 'join' })).toThrow('no calls z'); expect(() => of({ of: 'calls-status', explorer: 'k', case: 'join', ask: 'z' })).toThrow('no request z'); expect(() => of({ of: 'calls-arrives', explorer: 'k', case: 'both', turn: 1, place: 3 })).toThrow('no result 3');
+    expect(() => of({ of: 'choice-right', explorer: 'out', set: 'small', versions: {} })).toThrow('no choice out'); expect(() => of({ of: 'output-tokens', explorer: 'tb', fields: [], rows: 5 })).toThrow('no output tb');
+  });
+  it('the explorers are checked with the rest, and count as explorers', () => {
+    expect(agentContentProblems(all)).toEqual([]); expect(agentExplorers(all).map(x => x.id)).toEqual(['k', 'tb', 'out']);
+    expect(agentContentProblems({ ...all, calls: [{ ...CENTRE, case: 'zz' }] }).join()).toContain('calls k: no case zz'); expect(agentContentProblems({ ...all, choices: [{ ...TOOLBOX, set: 'zz' }] }).join()).toContain('choice tb: no set zz');
+  });
+});
+describe('AG-2: a design is tried out, not compared with the one written down', () => {
+  const wording: AgentExercise = { ...words, id: 'd1', kind: 'design', task: { of: 'choice', data: TOOLBOX, set: 'small', long: 45 }, answer: { find: 'clear', join: 'clear' }, mistakes: [{ answer: { find: 'vague', join: 'clear' }, why: 'w' }] };
+  const output: AgentExercise = { ...words, id: 'd2', kind: 'design', task: { of: 'output', data: { ...OUTPUT, questions: OUTPUT.questions.slice(0, 2) }, tokens: 40 }, answer: { name: 'yes', uuid: 'no', code: 'yes', rows: '5' }, mistakes: [{ answer: { name: 'yes', uuid: 'yes', code: 'yes', rows: '40' }, why: 'w' }] };
+  const of = (...exercises: AgentExercise[]) => agentContentProblems({ choices: [TOOLBOX], exercises }).join('; ');
+  it('says what is missing, then which requests go wrong and how long it is', () => {
+    expect(answerKeys(wording)).toEqual(['find', 'join']); expect(answerKeys(output)).toEqual(['name', 'uuid', 'code', 'rows']);
+    expect(checkAgentAnswer(wording, { find: 'clear' }).messages).toEqual(['還沒有選「the other」的寫法。']); expect(checkAgentAnswer(wording, { find: 'vague', join: 'clear' }).messages).toEqual(['「find me a class」選到的工具做不了這件事。']);
+    expect(checkAgentAnswer(wording, { find: 'same', join: 'clear' }).messages).toContain('「sign up please」分不出該用哪一個工具。'); expect(checkAgentAnswer({ ...wording, task: { ...wording.task, long: 10 } } as AgentExercise, wording.answer).messages).toEqual(['名稱和說明共 47 個字，超過 10 個字。']);
+    expect(checkAgentAnswer(output, { name: 'yes', uuid: 'yes', code: 'no', rows: '5' }).messages).toEqual(['「sign me up」還做不到。', '一次回傳 120 個 token，超過 40 個。']); expect(checkAgentAnswer(output, { name: 'yes', code: 'yes', rows: '5' }).messages).toEqual(['還沒有決定「uuid」要不要回傳。']);
+  });
+  it('another design that works passes too', () => { expect(checkAgentAnswer({ ...output, task: { ...output.task, tokens: 240 } } as AgentExercise, { name: 'yes', uuid: 'no', code: 'yes', rows: '40' }).ok).toBe(true); });
+  it('is refused when its own answer fails, a mistake passes or it names a choice that is not there', () => {
+    expect(of({ ...wording, task: { ...wording.task, long: 47 } } as AgentExercise, output)).toBe(''); expect(of(wording)).toContain('exercise d1: the reference answer fails its own check'); expect(of({ ...output, mistakes: [{ answer: output.answer, why: 'w' }] })).toContain('passes the check');
+    expect(of({ ...output, answer: { ...output.answer, rows: '7' } })).toContain('rows has no choice 7'); expect(of({ ...output, mistakes: [{ answer: { ...output.answer, name: 'maybe' }, why: 'w' }] })).toContain('name has no choice maybe');
   });
 });

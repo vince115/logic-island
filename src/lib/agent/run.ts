@@ -53,8 +53,8 @@ export const DONE_WORDS = ['沒有做到', '有做到'] as const;
 
 const AGENT = { id: 'agent', label: 'Agent 自己決定' };
 export const waysOf = (x: CompareExplorer) => [...x.flows.map(({ id, label }) => ({ id, label })), AGENT];
-const isFrom = (v: Value): v is { from: string; field: string } => typeof v === 'object';
-const holds = (world: World, g: Goal) => Object.values(world[g.table] ?? {}).some(row => Object.entries(g.where).every(([f, v]) => row[f] === v)) !== !!g.none;
+export const isFrom = (v: Value): v is { from: string; field: string } => typeof v === 'object';
+export const holds = (world: World, g: Goal) => Object.values(world[g.table] ?? {}).some(row => Object.entries(g.where).every(([f, v]) => row[f] === v)) !== !!g.none;
 
 /** What the tools have done so far. */
 interface State { request: Row; world: World; last: Map<string, Result> }
@@ -70,16 +70,19 @@ function valueOf(s: State, v: Value): Cell {
   if (cell === undefined) throw new Error(v.from === 'request' ? `no ${v.field} in the request` : `no ${v.field} in what ${v.from} gave`);
   return cell;
 }
-function act(x: CompareExplorer, s: State, call: Call): { args: Args; result: Result; tool: Tool } {
-  const tool = x.tools.find(t => t.name === call.tool); if (!tool) throw new Error(`no tool ${call.tool}`);
-  const args = Object.fromEntries(Object.entries(call.args).map(([k, v]) => [k, valueOf(s, v)])), does = tool.act, rows = s.world[does.table];
-  const give = (result: Result) => { s.last.set(tool.name, result); return { args, result, tool }; };
-  if (does.kind === 'find') return give({ ok: true, rows: Object.entries(rows).filter(([, row]) => Object.entries(does.by).every(([field, param]) => row[field] === args[param])).map(([id, row]) => ({ ...row, id })) });
-  const refused = does.needs?.find(n => s.world[n.table][String(args[n.row])]?.[n.field] !== n.is); if (refused) return give({ ok: false, error: refused.error });
+/** What a tool does to the tables and what it gives. The tables it was given stay as they are. */
+export function perform(world: World, does: Act, args: Args): { world: World; result: Result } {
+  const rows = world[does.table];
+  if (does.kind === 'find') return { world, result: { ok: true, rows: Object.entries(rows).filter(([, row]) => Object.entries(does.by).every(([field, param]) => row[field] === args[param])).map(([id, row]) => ({ ...row, id })) } };
+  const refused = does.needs?.find(n => world[n.table][String(args[n.row])]?.[n.field] !== n.is); if (refused) return { world, result: { ok: false, error: refused.error } };
   const id = does.kind === 'add' ? `${does.table}${Object.keys(rows).length + 1}` : String(args[does.row]);
   const row: Row = { ...rows[id], ...Object.fromEntries(Object.entries(does.put).map(([f, v]) => [f, typeof v === 'object' ? args[v.param] : v])) };
-  s.world = { ...s.world, [does.table]: { ...rows, [id]: row } };
-  return give({ ok: true, rows: [{ ...row, id }] });
+  return { world: { ...world, [does.table]: { ...rows, [id]: row } }, result: { ok: true, rows: [{ ...row, id }] } };
+}
+function act(x: CompareExplorer, s: State, call: Call): { args: Args; result: Result; tool: Tool } {
+  const tool = x.tools.find(t => t.name === call.tool); if (!tool) throw new Error(`no tool ${call.tool}`);
+  const args = Object.fromEntries(Object.entries(call.args).map(([k, v]) => [k, valueOf(s, v)])), { world, result } = perform(s.world, tool.act, args);
+  s.world = world; s.last.set(tool.name, result); return { args, result, tool };
 }
 
 function runFlow(x: CompareExplorer, flow: Flow, s: State): { steps: Step[]; end: End } {

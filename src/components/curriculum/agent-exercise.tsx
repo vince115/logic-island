@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react';
 import { Check, RotateCcw, X } from 'lucide-react';
-import { checkAgentAnswer, type AgentExercise, type AgentResult } from '@/lib/agent/lesson';
+import { checkAgentAnswer, designFields, type AgentExercise, type AgentResult } from '@/lib/agent/lesson';
 import { HydrationGate } from './hydration-gate';
 import { Rich } from './rich';
 import base from './curriculum.module.css';
@@ -17,10 +17,16 @@ export function AgentExerciseBox({ exercise }: { exercise: AgentExercise }) {
     <option value="">請選擇</option>{options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>;
   const rows = exercise.kind === 'table' ? exercise.blanks.map(b => ({ id: b.id, label: b.label, field: b.options ? menu(b.id, b.options.map(o => ({ value: o, label: o })))
     : <input id={`${id}-${b.id}`} className={styles.answerInput} value={values[b.id] ?? ''} inputMode={typeof b.answer === 'number' ? 'decimal' : 'text'} spellCheck={false} autoCapitalize="off" autoComplete="off" onChange={e => set(b.id, e.target.value)}/> }))
+    : exercise.kind === 'design' && exercise.task.of === 'output' ? designFields(exercise.task).map(f => ({ id: f.id, label: f.label, field: menu(f.id, f.options) }))
     : exercise.kind === 'classify' ? exercise.items.map(i => ({ id: i.id, label: i.text, field: menu(i.id, exercise.categories.map((c, k) => ({ value: String(k), label: c }))) })) : [];
   return <div className={activities.builder}>
+    {exercise.kind === 'design' && <div className={base.muted}><p>{exercise.task.of === 'choice' ? `每個要求都要選到對的工具，名稱和說明合計最多 ${exercise.task.long} 個字：` : `下面的事都要做得到，一次最多 ${exercise.task.tokens.toLocaleString('en-US')} 個 token（找到 ${exercise.task.data.found} 筆）：`}</p>
+      <ul>{(exercise.task.of === 'choice' ? exercise.task.data.requests : exercise.task.data.questions).map(r => <li key={r.id}>{r.text}</li>)}</ul></div>}
     <HydrationGate>
-    {exercise.kind === 'choice' ? <fieldset className={styles.radios} data-column>
+    {exercise.kind === 'design' && exercise.task.of === 'choice' ? designFields(exercise.task).map(f => <fieldset key={f.id} className={styles.radios} data-column>
+      <legend>{f.label}</legend>
+      {f.options.map(o => <label key={o.value}><input type="radio" name={`${id}-${f.id}`} checked={values[f.id] === o.value} onChange={() => set(f.id, o.value)}/><Rich text={o.label}/></label>)}
+    </fieldset>) : exercise.kind === 'choice' ? <fieldset className={styles.radios} data-column>
       <legend>選擇答案</legend>
       {exercise.options.map((o, i) => <label key={o}><input type="radio" name={`${id}-choice`} checked={values.choice === String(i)} onChange={() => set('choice', String(i))}/><Rich text={o}/></label>)}
     </fieldset> : <div className={styles.controls}>{rows.map(r => [<label key={`${r.id}-label`} htmlFor={`${id}-${r.id}`}><Rich text={r.label}/></label>, <div key={r.id}>{r.field}</div>])}</div>}

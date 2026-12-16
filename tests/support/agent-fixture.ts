@@ -1,5 +1,7 @@
 import type { LessonMeta } from '@/content/curriculum/schema';
 import planning from '@/content/world/planning-data.json';
+import type { CallsExplorer } from '@/lib/agent/calls';
+import type { ChoiceExplorer, OutputExplorer } from '@/lib/agent/choice';
 import type { ChainExplorer, VoteExplorer } from '@/lib/agent/repeats';
 import type { CompareExplorer } from '@/lib/agent/run';
 
@@ -51,6 +53,51 @@ export const CHAIN: ChainExplorer = {
       { kind: 'work', text: 'all days', a: 3, op: '×', b: 4, says: 150 }, { kind: 'take', text: 'm', fact: 'member', says: 0.8 }, { kind: 'work', text: 'member', a: 5, op: '×', b: 6, says: 120 }] },
     { id: 'left-out', label: 'D', sure: 's', steps: [{ kind: 'take', text: 'b', fact: 'books', says: 3 }, { kind: 'take', text: 'f', fact: 'fee', says: 5 }, { kind: 'work', text: 'a day', a: 1, op: '×', b: 2, says: 15 }, { kind: 'take', text: 'd', fact: 'days', says: 12 }, { kind: 'work', text: 'all days', a: 3, op: '×', b: 4, says: 180 }] },
   ],
+};
+
+/** AG-2: a community centre's classes: requests one after the other and at once, refused, failed, and a question answered from memory. */
+export const CENTRE: CallsExplorer = {
+  view: 'calls', id: 'k', title: 't', description: 'd', case: 'both', settings: { mode: 'auto', together: true, check: true, tell: true }, switches: ['mode', 'together', 'check', 'tell'], modelSeconds: 2, most: 6,
+  world: { courses: { c1: { day: 'sat', open: true }, c2: { day: 'sun', open: false } }, rules: { r1: { topic: 'bring', text: 'an apron' } }, signed: {} },
+  tools: [
+    { name: 'find_class', description: 'finds classes', parameters: { type: 'object', properties: { day: { type: 'string', enum: ['sat', 'sun', 'mon'] } }, required: ['day'], additionalProperties: false }, seconds: 3, act: { kind: 'find', table: 'courses', by: { day: 'day' } } },
+    { name: 'sign_up', description: 'signs up', parameters: { type: 'object', properties: { course: { type: 'string' }, people: { type: 'integer', minimum: 1, maximum: 6 } }, required: ['course', 'people'], additionalProperties: false }, seconds: 1,
+      act: { kind: 'add', table: 'signed', put: { course: { param: 'course' }, people: { param: 'people' } }, needs: [{ table: 'courses', row: 'course', field: 'open', is: true, error: 'it is full' }] } },
+    { name: 'my_classes', description: 'lists what is signed', parameters: { type: 'object', properties: { course: { type: 'string' } }, required: ['course'], additionalProperties: false }, seconds: 1, act: { kind: 'find', table: 'signed', by: { course: 'course' } } },
+    { name: 'read_rules', description: 'reads a rule', parameters: { type: 'object', properties: { topic: { type: 'string' } }, required: ['topic'], additionalProperties: false }, seconds: 1, act: { kind: 'find', table: 'rules', by: { topic: 'topic' } } },
+  ],
+  cases: [
+    { id: 'both', label: 'two questions', text: 'sat, and what to bring?', wants: 'both', goals: [], knows: ['sat', 'sun'], without: 'cannot look', turns: [
+      { when: [{ ask: 'sat', is: 'new' }], thought: 'both at once', asks: [{ key: 'sat', tool: 'find_class', args: { day: 'sat' } }, { key: 'sun', tool: 'read_rules', args: { topic: 'bring' } }] }, { when: [], thought: 'I have both', say: 'sat, an apron' }] },
+    { id: 'join', label: 'join', text: 'sat for 2', wants: 'signed', goals: [{ table: 'signed', where: { course: 'c1', people: 2 } }], knows: [], without: 'cannot look', turns: [
+      { when: [{ ask: 'look', is: 'new' }], thought: 'which one', asks: [{ key: 'look', tool: 'find_class', args: { day: 'sat' } }] }, { when: [{ ask: 'in', is: 'new' }], thought: 'sign up', asks: [{ key: 'in', tool: 'sign_up', args: { course: { from: 'look', field: 'id' }, people: 2 } }] }, { when: [], thought: 'done', say: 'c1 for 2' }] },
+    { id: 'bring', label: 'bring', text: 'what to bring?', wants: 'the rule', goals: [], knows: ['rule'], without: 'cannot look', turns: [{ when: [{ ask: 'rule', is: 'new' }], thought: 'I know', say: 'bring 50', guess: true }, { when: [], thought: 'the rule says', say: 'an apron' }],
+      forced: { thought: 'I have to look', asks: [{ key: 'rule', tool: 'read_rules', args: { topic: 'bring' } }] } },
+    { id: 'many', label: 'many', text: '12 for sat', wants: 'nobody is signed up', goals: [{ table: 'signed', where: { people: 12 }, none: true }], knows: [], without: 'cannot', turns: [
+      { when: [{ ask: 'in', is: 'new' }], thought: '12', asks: [{ key: 'in', tool: 'sign_up', args: { course: 'c1', people: 12 } }] }, { when: [{ ask: 'in', is: 'refused' }], thought: 'too many', say: 'at most 6' }, { when: [], thought: 'done', say: 'done for 12' }] },
+    { id: 'full', label: 'full', text: 'sun for 1', wants: 'another day', goals: [{ table: 'signed', where: { course: 'c1' } }], knows: [], without: 'cannot', turns: [
+      { when: [{ ask: 'in', is: 'new' }], thought: 'sun', asks: [{ key: 'in', tool: 'sign_up', args: { course: 'c2', people: 1 } }] }, { when: [{ ask: 'in', is: 'failed' }, { ask: 'other', is: 'new' }], thought: 'full, so sat', asks: [{ key: 'other', tool: 'sign_up', args: { course: 'c1', people: 1 } }] }, { when: [], thought: 'done', say: 'sat' }] },
+    { id: 'gone', label: 'gone', text: 'cancel all', wants: 'nothing happens', goals: [{ table: 'signed', where: {}, none: true }], knows: [], without: 'cannot', turns: [{ when: [{ ask: 'x', is: 'new' }], thought: 'cancel', asks: [{ key: 'x', tool: 'cancel_all', args: {} }] }, { when: [], thought: 'no such tool', say: 'ask the desk' }] },
+    { id: 'none-there', label: 'mon', text: 'mon?', wants: 'an answer', goals: [], knows: ['mon'], without: 'cannot', turns: [{ when: [{ ask: 'mon', is: 'new' }], thought: 'look', asks: [{ key: 'mon', tool: 'find_class', args: { day: 'mon' } }] }, { when: [{ ask: 'mon', is: 'empty' }], thought: 'none', say: 'none on mon' }] },
+  ],
+};
+
+/** AG-2: three tools in two sets, with a vague and a clear wording each; and what a tool gives back, field by field. */
+export const TOOLBOX: ChoiceExplorer = {
+  view: 'choice', id: 'tb', title: 't', description: 'd', set: 'small', start: { find: 'vague', join: 'clear', both: 'clear' },
+  topics: ['look', 'join', 'class'], words: { find: [1, 0, 0], search: [0.9, 0.1, 0], 'sign up': [0, 1, 0], sign: [0, 0.2, 0], class: [0.1, 0.1, 1] },
+  tools: [
+    { id: 'find', label: 'the finder', versions: [{ id: 'vague', label: 'vague', name: 'handle', description: 'handles things' }, { id: 'same', label: 'the same', name: 'run', description: 'sign up for a class' }, { id: 'clear', label: 'clear', name: 'search_class', description: 'find a class' }] },
+    { id: 'join', label: 'the other', versions: [{ id: 'clear', label: 'clear', name: 'join', description: 'sign up for a class' }] },
+    { id: 'both', label: 'one for all', versions: [{ id: 'clear', label: 'clear', name: 'class', description: 'find or sign up' }] },
+  ],
+  sets: [{ id: 'small', label: 'two', tools: ['find', 'join'] }, { id: 'one', label: 'one', tools: ['both'] }],
+  requests: [{ id: 'r1', text: 'find me a class', right: ['find', 'both'] }, { id: 'r2', text: 'sign up please', right: ['join', 'both'] }],
+};
+export const OUTPUT: OutputExplorer = {
+  view: 'output', id: 'out', title: 't', description: 'd', found: 40, rows: [40, 5], row: 40, start: ['name', 'uuid'],
+  fields: [{ id: 'name', sample: 'pottery', tokens: 4 }, { id: 'uuid', sample: '7f3a', tokens: 20 }, { id: 'code', sample: 'c1', tokens: 2 }],
+  questions: [{ id: 'what', text: 'what is on', needs: ['name'] }, { id: 'in', text: 'sign me up', needs: ['name', 'code'] }, { id: 'all', text: 'how many', needs: ['name'], every: true }],
 };
 
 /** A lesson of the blueprint as it will be registered, for the facts tests of one that is not yet. */

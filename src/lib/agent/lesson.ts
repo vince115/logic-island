@@ -1,4 +1,6 @@
 import { parseNumber } from '@/lib/number-answer';
+import { CALLS_END_WORDS, callsProblems, callsRun, GOT_WORDS, type CallsExplorer, type Settings } from './calls';
+import { choiceDataProblems, choicesProblems, longOf, outputDataProblems, outputOf, picked, rightOnes, wordingOf, type AnyChoiceExplorer, type ChoiceData, type OutputData, type Wordings } from './choice';
 import { chainOf, fewest, majority, repeatsProblems, VERDICT_WORDS, type ChainExplorer, type RepeatsExplorer, type VoteExplorer } from './repeats';
 import { BY_WORDS, compareProblems, DONE_WORDS, doneCases, END_WORDS, runOf, totals, type RunExplorer } from './run';
 
@@ -6,6 +8,8 @@ import { BY_WORDS, compareProblems, DONE_WORDS, doneCases, END_WORDS, runOf, tot
  * AG-1 (docs/curriculum/AG0_AGENT_CAPABILITY.md): content.agents, the agent-explorer capability: the explorers of a lesson and its exercises.
  * An answer is never only written down: a query works it out of the lesson's own data, and a typical mistake has to fail the same check.
  */
+/** `settings`: what is changed from the explorer's own start. */
+interface OfCalls { explorer: string; case: string; settings?: Partial<Settings> }
 interface OfRun { explorer: string; /** A fixed flow's id, or 'agent'. */ way: string; case: string }
 export type AgentQuery =
   | ({ of: 'run-models' | 'run-tools' | 'run-tokens' | 'run-seconds' | 'run-done' | 'run-end' } & OfRun)
@@ -17,7 +21,16 @@ export type AgentQuery =
   | { of: 'vote-fewest'; explorer: string; chance: number; target: number }
   | { of: 'chain-first'; explorer: string; chain: string }
   | { of: 'chain-answer'; explorer: string; chain: string; /** Its sums done by a calculator. */ tool?: boolean }
-  | { of: 'chain-verdict'; explorer: string; chain: string; step: number };
+  | { of: 'chain-verdict'; explorer: string; chain: string; step: number }
+  // AG-2: a conversation with tools, which tool is taken, and what a tool gives back.
+  | ({ of: 'calls-models' | 'calls-ran' | 'calls-refused' | 'calls-seconds' | 'calls-done' | 'calls-end' } & OfCalls)
+  | ({ of: 'calls-status'; ask: string } & OfCalls)
+  /** The id of the request whose result is back first, second, … in a turn (both counted from 1). */
+  | ({ of: 'calls-arrives'; turn: number; place: number } & OfCalls)
+  /** `versions`: what is changed from the explorer's start. */
+  | { of: 'choice-right'; explorer: string; set: string; versions: Wordings }
+  | { of: 'choice-takes'; explorer: string; set: string; versions: Wordings; request: string }
+  | { of: 'output-tokens' | 'output-answers'; explorer: string; fields: readonly string[]; rows: number };
 
 export interface AgentBlank { id: string; label: string; query: AgentQuery; answer: string | number; /** For a number that is not whole. */ tolerance?: number; /** A text is chosen from these. */ options?: string[] }
 export type AgentExercise = {
@@ -27,9 +40,29 @@ export type AgentExercise = {
   | { kind: 'table'; blanks: AgentBlank[] }
   | { kind: 'choice'; query: AgentQuery; options: string[]; answer: number }
   /** A judgement the data cannot make: each item says why. */
-  | { kind: 'classify'; categories: string[]; items: { id: string; text: string; answer: number; why: string }[] });
-export interface AgentLessonContent { runs?: RunExplorer[]; repeats?: RepeatsExplorer[]; exercises: AgentExercise[] }
-export const agentExplorers = (c: AgentLessonContent) => [...c.runs ?? [], ...c.repeats ?? []];
+  | { kind: 'classify'; categories: string[]; items: { id: string; text: string; answer: number; why: string }[] }
+  /** A design is tried out on its own data: any one that works passes. `answer` is one of them. */
+  | { kind: 'design'; task: DesignTask; answer: Record<string, string> });
+/** Every request has to find its tool, in so many characters; or every question its answer, in so many tokens. */
+export type DesignTask = { of: 'choice'; data: ChoiceData; set: string; long: number } | { of: 'output'; data: OutputData; tokens: number };
+export interface AgentLessonContent { runs?: RunExplorer[]; repeats?: RepeatsExplorer[]; calls?: CallsExplorer[]; choices?: AnyChoiceExplorer[]; exercises: AgentExercise[] }
+export const agentExplorers = (c: AgentLessonContent) => [...c.runs ?? [], ...c.repeats ?? [], ...c.calls ?? [], ...c.choices ?? []];
+/** What has to be chosen in a design, and from what. */
+export function designFields(t: DesignTask): { id: string; label: string; options: { value: string; label: string }[] }[] {
+  if (t.of === 'choice') return t.data.tools.filter(k => t.data.sets.find(s => s.id === t.set)?.tools.includes(k.id)).map(k => ({ id: k.id, label: k.label, options: k.versions.map(v => ({ value: v.id, label: `\`${v.name}\`：${v.description}` })) }));
+  return [...t.data.fields.map(f => ({ id: f.id, label: `\`${f.id}\`，例如 \`${f.sample}\`，每筆 ${f.tokens} 個 token`, options: [{ value: 'yes', label: '回傳' }, { value: 'no', label: '不回傳' }] })), { id: 'rows', label: '最多回傳幾筆', options: t.data.rows.map(n => ({ value: String(n), label: `${n} 筆` })) }];
+}
+function designFaults(t: DesignTask, said: (key: string) => string): string[] {
+  if (t.of === 'choice') {
+    const missing = designFields(t).filter(f => !said(f.id)); if (missing.length) return missing.map(f => `還沒有選「${f.label}」的寫法。`);
+    const versions = Object.fromEntries(designFields(t).map(f => [f.id, said(f.id)])), long = longOf(t.data, t.set, versions);
+    const wrong = t.data.requests.flatMap(r => { const p = picked(t.data, t.set, versions, r.id); return p.right ? [] : [p.tool === undefined ? `「${r.text}」分不出該用哪一個工具。` : `「${r.text}」選到的工具做不了這件事。`]; });
+    return [...wrong, ...long > t.long ? [`名稱和說明共 ${long} 個字，超過 ${t.long} 個字。`] : []];
+  }
+  const missing = [...t.data.fields.filter(f => !said(f.id)).map(f => `還沒有決定「${f.id}」要不要回傳。`), ...said('rows') ? [] : ['還沒有選最多回傳幾筆。']]; if (missing.length) return missing;
+  const { tokens, answers } = outputOf(t.data, t.data.fields.filter(f => said(f.id) === 'yes').map(f => f.id), Number(said('rows')));
+  return [...t.data.questions.filter(q => !answers.includes(q.id)).map(q => `「${q.text}」還做不到。`), ...tokens > t.tokens ? [`一次回傳 ${tokens.toLocaleString('en-US')} 個 token，超過 ${t.tokens.toLocaleString('en-US')} 個。`] : []];
+}
 
 export function agentValue(q: AgentQuery, c: AgentLessonContent): string | number {
   if (q.of.startsWith('run-')) {
@@ -45,6 +78,24 @@ export function agentValue(q: AgentQuery, c: AgentLessonContent): string | numbe
       return step.tool;
     }
     return totals(run)[of.of.slice(4) as 'models' | 'tools' | 'tokens' | 'seconds'];
+  }
+  if (q.of.startsWith('calls-')) {
+    const of = q as Extract<AgentQuery, { of: `calls-${string}` }>, x = c.calls?.find(r => r.id === q.explorer); if (!x) throw new Error(`no calls ${q.explorer}`);
+    const run = callsRun(x, of.case, of.settings);
+    if (of.of === 'calls-done') return DONE_WORDS[run.done ? 1 : 0];
+    if (of.of === 'calls-end') return CALLS_END_WORDS[run.end];
+    if (of.of === 'calls-status') { const a = run.rounds.flatMap(r => r.answers).find(k => k.key === of.ask); if (!a) throw new Error(`no request ${of.ask}`); return GOT_WORDS[a.status]; }
+    if (of.of === 'calls-arrives') { const a = run.rounds[of.turn - 1]?.answers[of.place - 1]; if (!a) throw new Error(`no result ${of.place} in turn ${of.turn}`); return a.id; }
+    return run[of.of.slice(6) as 'models' | 'ran' | 'refused' | 'seconds'];
+  }
+  if (q.of.startsWith('choice-')) {
+    const of = q as Extract<AgentQuery, { of: `choice-${string}` }>, x = c.choices?.find(r => r.id === q.explorer); if (x?.view !== 'choice') throw new Error(`no choice ${q.explorer}`);
+    const versions = { ...x.start, ...of.versions }; if (of.of === 'choice-right') return rightOnes(x, of.set, versions);
+    const { tool } = picked(x, of.set, versions, of.request); return tool === undefined ? '分不出來' : wordingOf(x, versions, tool).name;
+  }
+  if (q.of === 'output-tokens' || q.of === 'output-answers') {
+    const x = c.choices?.find(r => r.id === q.explorer); if (x?.view !== 'output') throw new Error(`no output ${q.explorer}`);
+    const { tokens, answers } = outputOf(x, q.fields, q.rows); return q.of === 'output-tokens' ? tokens : answers.length;
   }
   const x = c.repeats?.find(r => r.id === q.explorer);
   if (q.of.startsWith('vote-')) {
@@ -68,11 +119,12 @@ export function agentValue(q: AgentQuery, c: AgentLessonContent): string | numbe
 const near = (value: number, got: number, tolerance: number) => Math.abs(value - got) <= tolerance + 1e-12;
 const norm = (s: string) => s.normalize('NFC').trim();
 /** What an answer is filled in by, in order. */
-export const answerKeys = (e: AgentExercise): string[] => e.kind === 'table' ? e.blanks.map(b => b.id) : e.kind === 'classify' ? e.items.map(i => i.id) : ['choice'];
+export const answerKeys = (e: AgentExercise): string[] => e.kind === 'table' ? e.blanks.map(b => b.id) : e.kind === 'classify' ? e.items.map(i => i.id) : e.kind === 'design' ? designFields(e.task).map(f => f.id) : ['choice'];
 export interface AgentResult { ok: boolean; messages: string[] }
 export function checkAgentAnswer(e: AgentExercise, answer: Record<string, string>): AgentResult {
   const messages: string[] = [], said = (key: string) => norm(answer[key] ?? ''), name = (label: string) => label.replace(/`/g, '');
-  if (e.kind === 'choice') {
+  if (e.kind === 'design') messages.push(...designFaults(e.task, said));
+  else if (e.kind === 'choice') {
     if (!said('choice')) messages.push('還沒有選擇答案。');
     else if (Number(said('choice')) !== e.answer) messages.push(`「${name(e.options[Number(said('choice'))] ?? said('choice'))}」不對：回到探索器，照題目的設定再看一次。`);
   } else if (e.kind === 'classify') for (const i of e.items) {
@@ -87,7 +139,7 @@ export function checkAgentAnswer(e: AgentExercise, answer: Record<string, string
   return { ok: !messages.length, messages };
 }
 /** The right answer, as a learner would give it. */
-export const referenceAnswer = (e: AgentExercise): Record<string, string> => e.kind === 'choice' ? { choice: String(e.answer) } : Object.fromEntries(e.kind === 'table' ? e.blanks.map(b => [b.id, String(b.answer)]) : e.items.map(i => [i.id, String(i.answer)]));
+export const referenceAnswer = (e: AgentExercise): Record<string, string> => e.kind === 'design' ? e.answer : e.kind === 'choice' ? { choice: String(e.answer) } : Object.fromEntries(e.kind === 'table' ? e.blanks.map(b => [b.id, String(b.answer)]) : e.items.map(i => [i.id, String(i.answer)]));
 
 /** Everything the validator checks in content.agents. */
 export function agentContentProblems(c: AgentLessonContent): string[] {
@@ -96,6 +148,8 @@ export function agentContentProblems(c: AgentLessonContent): string[] {
   for (const x of agentExplorers(c)) { unique(x.id); if (!x.title.trim() || !x.description.trim()) problems.push(`explorer ${x.id} needs a title and a description`); }
   for (const x of c.runs ?? []) problems.push(...compareProblems(x).map(p => `run ${x.id}: ${p}`));
   for (const x of c.repeats ?? []) problems.push(...repeatsProblems(x).map(p => `${x.view} ${x.id}: ${p}`));
+  for (const x of c.calls ?? []) problems.push(...callsProblems(x).map(p => `calls ${x.id}: ${p}`));
+  for (const x of c.choices ?? []) problems.push(...choicesProblems(x).map(p => `${x.view} ${x.id}: ${p}`));
   if (problems.length) return problems;
   for (const e of c.exercises) {
     unique(e.id);
@@ -120,6 +174,11 @@ export function agentContentProblems(c: AgentLessonContent): string[] {
         if (e.categories.length < 2 || new Set(e.categories.map(norm)).size !== e.categories.length) fail('needs at least two different categories');
         for (const i of e.items) if (!i.text.trim() || !i.why.trim() || !e.categories[i.answer]) fail(`item ${i.id} needs a text, a reason and one of the categories`);
         for (const [k, category] of e.categories.entries()) if (!e.items.some(i => i.answer === k)) fail(`nothing belongs to ${category}`);
+      }
+      if (e.kind === 'design') {
+        for (const p of e.task.of === 'choice' ? choiceDataProblems(e.task.data) : outputDataProblems(e.task.data)) fail(p);
+        const fields = new Map(designFields(e.task).map(f => [f.id, f.options.map(o => o.value)]));
+        for (const a of [e.answer, ...e.mistakes.map(m => m.answer)]) for (const [k, v] of Object.entries(a)) if (fields.has(k) && !fields.get(k)!.includes(v)) fail(`${k} has no choice ${v}`);
       }
     } catch (error) { fail((error as Error).message); }
     if (problems.length > before) continue;

@@ -3,10 +3,12 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it } from 'vitest';
 import { AgentExerciseBox } from '@/components/curriculum/agent-exercise';
 import { AgentExerciseView } from '@/components/curriculum/agent-lesson';
+import { CallsExplorerView } from '@/components/curriculum/calls-explorer';
+import { ChoicesExplorerView } from '@/components/curriculum/choice-explorer';
 import { RepeatsExplorerView } from '@/components/curriculum/repeats-explorer';
 import { RunExplorerView } from '@/components/curriculum/run-explorer';
 import type { AgentExercise } from '@/lib/agent/lesson';
-import { CHAIN, LIBRARY, VOTE } from './support/agent-fixture';
+import { CENTRE, CHAIN, LIBRARY, OUTPUT, TOOLBOX, VOTE } from './support/agent-fixture';
 
 /* AG-1: what a learner can do with the agent explorers and their exercise box, and what they are told. */
 afterEach(cleanup);
@@ -82,4 +84,54 @@ describe('an exercise', () => {
     fireEvent.change(screen.getByLabelText('甲'), { target: { value: '0' } }); fireEvent.click(button('檢查答案')); expect(live(c)).toBe('正確。');
   });
   it('the reference answer gives a reason for each item', () => { const c = render(<AgentExerciseView exercise={sort}/>).container; expect(c.textContent).toContain('甲：流程。固定'); expect(c.textContent).toContain('乙：Agent。不固定'); });
+});
+
+describe('AG-2: a conversation with tools', () => {
+  it('shows each request under its id, the results as they come back, and what it took', () => {
+    const c = render(<CallsExplorerView explorer={CENTRE}/>).container; expect(c.textContent).toContain('不是真的模型');
+    expect(live(c)).toBe('「two questions」：有做到。結束的原因：模型回答了使用者。模型回答 2 次，執行工具 2 次，擋下 0 個請求，共 7 秒。');
+    expect(steps(c).map(s => s.split('：')[0])).toEqual(['使用者', '模型', '你的程式', '模型']); expect(steps(c)[1]).toContain('call_1 find_class(day=sat)'); expect(steps(c)[2]).toMatch(/call_2：完成，第 1 秒.*call_1：完成，第 3 秒/);
+    press('同一輪的請求', '一個接一個'); expect(steps(c)[2]).toMatch(/call_1：完成，第 3 秒.*call_2：完成，第 4 秒/); expect(live(c)).toContain('共 8 秒');
+  });
+  it('each switch does what it says', () => {
+    const c = render(<CallsExplorerView explorer={CENTRE}/>).container; press('使用者說', 'bring'); expect(steps(c)[1]).toContain('這句話沒有查過資料'); expect(live(c)).toContain('沒有做到'); press('第一次回答能不能用工具', '一定要用工具（any）'); expect(steps(c)[1]).toContain('read_rules'); expect(live(c)).toContain('有做到'); press('第一次回答能不能用工具', '不給工具（none）'); expect(steps(c).at(-1)).toContain('cannot look');
+    fireEvent.click(button('恢復預設設定')); press('使用者說', 'many'); expect(steps(c)[2]).toContain('call_1：沒有執行。people：不能大於 6'); expect(c.textContent).toContain('沒有任何改變'); press('執行前檢查參數', '不檢查'); expect(c.textContent).toContain('「signed」多了一列（signed1）：course：c1，people：12'); expect(live(c)).toContain('沒有做到');
+    fireEvent.click(button('恢復預設設定')); press('使用者說', 'full'); expect(steps(c)[2]).toContain('工具失敗，第 1 秒。it is full'); press('工具出錯時', '程式停止'); expect(live(c)).toContain('結束的原因：程式遇到錯誤就停了'); expect(steps(c)).toHaveLength(3);
+  });
+  it('offers only the switches of the lesson, and lists the tools as the model gets them', () => {
+    const c = render(<CallsExplorerView explorer={{ ...CENTRE, switches: ['check'] }}/>).container; expect(screen.getAllByRole('group').map(g => g.getAttribute('aria-label')).filter(Boolean)).toEqual(['使用者說', '執行前檢查參數']);
+    expect(c.querySelector('details')!.textContent).toContain('sign_up：signs upcourse：文字，必填people：整數，必填，1 到 6'); expect(c.querySelector('details')!.textContent).toContain('day：文字，必填，只能是 "sat"、"sun"、"mon"');
+  });
+  it('walks through the steps and goes back to the start', () => {
+    const c = render(<CallsExplorerView explorer={CENTRE}/>).container, start = c.innerHTML; fireEvent.click(button('從第一步看')); expect(steps(c)).toHaveLength(1); expect(live(c)).toBe('第 1 步，共 4 步。輪到：使用者。'); expect(c.textContent).not.toContain('資料表最後的改變'); fireEvent.click(button('下一步')); expect(live(c)).toContain('輪到：模型'); fireEvent.click(button('全部顯示')); expect(c.innerHTML).toBe(start); resets(c);
+  });
+});
+describe('AG-2: which tool is taken', () => {
+  it('says which one and whether it is right, for each request, and how many', () => {
+    const c = render(<ChoicesExplorerView explorer={TOOLBOX}/>).container; expect(c.textContent).toContain('真的模型會讀整段說明'); expect(live(c)).toBe('選對 1／2 個要求。名稱和說明共 43 個字。');
+    expect(steps(c)[0]).toBe('「find me a class」→ join（0.55）。選錯。第二名：handle（0.00）。'); press('「the finder」的寫法', 'clear'); expect(live(c)).toContain('選對 2／2'); expect(steps(c)[0]).toContain('→ search_class'); expect(steps(c)[0]).toContain('選對。第二名：join');
+    press('「the finder」的寫法', 'the same'); expect(steps(c)[1]).toContain('分不出來：run 和 join 一樣像。'); press('工具組', 'one'); expect(screen.queryByRole('group', { name: '「the finder」的寫法' })).toBeNull(); expect(steps(c)[0]).toBe('「find me a class」→ class（0.84）。選對。');
+  });
+  it('goes back to the start', () => { resets(render(<ChoicesExplorerView explorer={TOOLBOX}/>).container); });
+});
+describe('AG-2: what a tool gives back', () => {
+  it('counts the tokens, and says which questions are answered and what is missing', () => {
+    const c = render(<ChoicesExplorerView explorer={OUTPUT}/>).container, start = c.innerHTML; expect(live(c)).toBe('一次回傳 40 筆，共 960 個 token。做得到 2／3 件事。'); expect(c.textContent).toContain('sign me up：做不到，缺少 code。'); expect(c.textContent).toContain('{"name": "pottery", "uuid": "7f3a"}');
+    fireEvent.click(screen.getByRole('checkbox', { name: /uuid/ })); fireEvent.click(screen.getByRole('checkbox', { name: /code/ })); press('最多回傳幾筆', '5 筆'); expect(live(c)).toBe('一次回傳 5 筆，共 30 個 token。做得到 2／3 件事。'); expect(c.textContent).toContain('how many：做不到，要看到全部 40 筆。');
+    fireEvent.click(button('恢復預設設定')); expect(c.innerHTML).toBe(start);
+  });
+});
+describe('AG-2: a design exercise', () => {
+  const words = { title: 'T', statement: 'S', hints: ['H'], explanation: 'E' };
+  it('a wording for each tool, tried out on the requests', () => {
+    const e: AgentExercise = { ...words, id: 'd', kind: 'design', task: { of: 'choice', data: TOOLBOX, set: 'small', long: 60 }, answer: { find: 'clear', join: 'clear' }, mistakes: [{ answer: { find: 'vague', join: 'clear' }, why: 'W' }] };
+    const c = render(<AgentExerciseBox exercise={e}/>).container; expect(c.textContent).toContain('find me a class'); fireEvent.click(button('檢查答案')); expect(live(c)).toContain('還沒有選「the finder」的寫法。');
+    fireEvent.click(screen.getByRole('radio', { name: /handles things/ })); fireEvent.click(within(screen.getByRole('group', { name: 'the other' })).getByRole('radio')); fireEvent.click(button('檢查答案')); expect(live(c)).toContain('「find me a class」選到的工具做不了這件事。'); fireEvent.click(screen.getByRole('radio', { name: /find a class/ })); expect(live(c)).toBe(''); fireEvent.click(button('檢查答案')); expect(live(c)).toBe('正確。');
+    cleanup(); expect(render(<AgentExerciseView exercise={e}/>).container.textContent).toContain('the finder：search_class：find a class');
+  });
+  it('the fields of an answer, tried out on the questions', () => {
+    const e: AgentExercise = { ...words, id: 'd', kind: 'design', task: { of: 'output', data: { ...OUTPUT, questions: OUTPUT.questions.slice(0, 2) }, tokens: 40 }, answer: { name: 'yes', uuid: 'no', code: 'yes', rows: '5' }, mistakes: [{ answer: { name: 'yes', uuid: 'yes', code: 'yes', rows: '40' }, why: 'W' }] };
+    const c = render(<AgentExerciseBox exercise={e}/>).container; for (const [label, value] of [[/^name/, 'yes'], [/^uuid/, 'yes'], [/^code/, 'yes'], [/最多回傳/, '5']] as const) fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    fireEvent.click(button('檢查答案')); expect(live(c)).toContain('一次回傳 130 個 token，超過 40 個。'); fireEvent.change(screen.getByLabelText(/^uuid/), { target: { value: 'no' } }); fireEvent.click(button('檢查答案')); expect(live(c)).toBe('正確。');
+  });
 });
