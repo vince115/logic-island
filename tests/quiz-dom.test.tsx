@@ -126,3 +126,36 @@ describe('quiz verdict after submitting', () => {
     expect(odd).toEqual([]);
   });
 });
+
+describe('a quiz submitted with questions left out', () => {
+  const choose = (n: number, option = 0) => fireEvent.click(within(screen.getAllByRole('group')[n]).getAllByRole('radio')[option]);
+  const submit = () => fireEvent.click(screen.getByRole('button', { name: '提交答案' }));
+  const status = () => screen.getByRole('status').textContent;
+  const three = [...questions, { ...questions[0], id: 'q3' }];
+
+  it('says so until the last one is answered, and then no longer, without another press', () => {
+    render(<Quiz lessonId="ZZ01" questions={three}/>);
+    choose(0);
+    submit();
+    expect(status()).toBe('還有題目沒有作答。');
+    choose(1);
+    expect(status(), 'one is still left out').toBe('還有題目沒有作答。');
+    choose(2);
+    expect(status()).toBe('');
+    submit();
+    expect(status()).toContain('／3 題');
+  });
+
+  it('says it again when a new round is submitted with one left out, not before', () => {
+    render(<Quiz lessonId="ZZ01" questions={three}/>);
+    submit();
+    three.forEach((_, n) => choose(n));
+    submit();
+    fireEvent.click(screen.getByRole('button', { name: '重新作答' }));
+    expect(status()).toBe('');
+    choose(0);
+    expect(status()).toBe('');
+    submit();
+    expect(status()).toBe('還有題目沒有作答。');
+  });
+});

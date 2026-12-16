@@ -124,7 +124,7 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   ],
   // LLM-0 (2026-11-22): the large-language-models and generative-ai islands are prepared for authoring; their units come
   // with their first lessons.
-  // LLM-1: LLM01–LLM03. LLM-2a (2026-12-16): LLM04, LLM05. LLM-2b (batch 142): LLM06 (scaling explorer), LLM07 (decoder explorer). LLM-2c (batch 143): LLM08 (chat explorer), LLM09 (call explorer).
+  // LLM-1: LLM01–LLM03. LLM-2a (2026-12-16): LLM04, LLM05. LLM-2b (batch 142): LLM06 (scaling explorer), LLM07 (decoder explorer). LLM-2c (batch 143): LLM08 (chat explorer), LLM09 (call explorer). LLM-3a (batch 151): LLM10 (evals explorer), LLM11 (context explorer).
   // ML-1 (2026-12-11): 機器學習島 opens with ML01–ML04, ML-2 adds ML05–ML07, ML-3 ML08–ML10, ML-4 ML11–ML13, ML-4b ML14, ML-4c ML15, ML-5a ML16, ML-5b ML17, ML-5c ML18, ML-6a ML19, ML-6b ML20, ML-6c ML21, ML-6d ML22, ML-7a ML23, ML-7b ML24, ML-7c ML25, the capstone.
   'machine-learning': [
     { title: '從問題到可以訓練的資料', summary: '機器學習的流程與任務類型、規則或機器學習、訓練與測試分開、基準；NumPy 陣列與 pandas 資料表；描述統計、圖表、離群值與相關；缺值、縮放、編碼、切分與資料洩漏', lessonIds: range('ML', 1, 4) },
@@ -167,6 +167,7 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '語言模型的結構與預訓練', summary: 'decoder-only 的資料流、語言模型頭、logits 與 softmax、因果遮罩、錯開一格的答案、自迴歸生成、GPT 類與 BERT 類；因果與遮罩語言模型的題目、交叉熵與困惑度、語料的清理、過濾與去重、資料污染', lessonIds: range('LLM', 4, 5) },
     { title: '規模、預算與解碼', summary: '參數量、訓練 token 數與 FLOPs 的粗估、冪律與對數座標、固定預算的分配、把回答的運算量算進去；greedy、beam search 與長度修正、temperature、top-k 與 top-p 的互相影響、重複懲罰、停止序列與長度上限、依工作選設定', lessonIds: range('LLM', 6, 7) },
     { title: '聊天模型與呼叫', summary: '基礎模型與指令模型、監督式微調、聊天模板與角色標記、哪些 token 計分、指令資料集的重複與偏斜、災難性遺忘；messages、停止的原因、用量與費用、串流事件、速率限制、指數退避與 Retry-After、金鑰的保管', lessonIds: ['LLM08', 'LLM09'] },
+    { title: '提示與上下文', summary: '角色、任務、限制、格式與分隔符、few-shot 範例、固定的測試情境、變好與變差、提示鏈、版本紀錄；多輪對話的狀態、token 預算、截斷、摘要與檢索、prompt caching', lessonIds: ['LLM10', 'LLM11'] },
   ],
   // GEN-1: GEN01–GEN02; GEN-2 (batch 117): GEN03–GEN05, on the generative engines; GEN-3 (batch 118): GEN06–GEN08; GEN-4 (batch 119): GEN09–GEN12; GEN-5 (batch 120): GEN13–GEN14; GEN-5b (batch 120b): GEN15.
   'generative-ai': [

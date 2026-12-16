@@ -111,6 +111,12 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 
 課數的預估（從 318 起算，實際以合併當時的 main 為準）：OPS-1 ＋4（已合併，322）、MIS10–MIS14 ＋5、SA07 ＋1、轉接 ＋0、MIS04 與 MIS08 的 BPMN 加強 ＋0，合計 **328／520**。之後的 DSY（設計系統島，12 堂）由課程主 Session 負責，2026-12-09 與 MD2 的 Session 確認（UX 由 MD2 的 Session 負責，CLD 由 AI 工作流負責）。
 
+### LLM-3a：LLM10 提示工程、LLM11 上下文與對話管理（批次 151，468 → 470）
+
+- 負責 Session：ML 線；分支 `llm/5-batch-3a`，同步 main `40ce9904`；由 coordinator 合併。課數 **＋2**：大型語言模型島 11／25。
+- 共用檔案：`lessons.ts`、`units.ts`、`index.ts`、`schema.ts`（`token-explorer` 的新資料）、`src/lib/llm/lesson.ts`、`llm-entry.tsx`、`llm-lesson.tsx`、`llm-explorer.tsx`、`llm-explorer.module.css`、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照，以及四份 E2E 的課程清單或註解。另有 `ML13.ts`、`ML22.ts` 與它們的 Python 檢查。
+- 下一步：批次 152（LLM12、LLM13），分支 `llm/6-batch-3b` 已在本機完成。
+
 ### LLM-2c：LLM08 指令微調與聊天模型、LLM09 使用 LLM API（批次 143，461 → 463）
 
 - 負責 Session：ML 線；分支 `llm/3-batch-143`，從 main `24568b6b` 開始；由 coordinator 合併。課數 **＋2**：大型語言模型島 9／25。
@@ -488,6 +494,14 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 兩課共用：`promotion-form.tsx` 與 `pipeline-check.ts` 的晉升規則，OPS12 直接用。
 - D7 的第二項修正（獨立的 commit）：核准不再沿用；以前核准過的模型要再上線，得重新比較、重新核准。已上線的課沒有用到核准階段，OPS09 也沒有；OPS12 會用到。
 - 下一步：OPS10（只用 `python-code`）、TERMINAL-PREFETCH。
+
+### TERMINAL-KEYBOARD：手機打字時，終端機的輸出留在鍵盤上方（2026-12-17，468 堂，+0）
+
+- 負責 Session：SA 線；由 coordinator 合併。排在 OPS14 之後、OPS19 的本機準備之前。
+- 分支與 worktree：`fix/terminal-keyboard`，worktree `press-kept`，從 main `26de88bb` 開始，#332 合併後同步 `40ce9904`。
+- 改到的檔案：`terminal-lesson.tsx` 與 `terminal-lab.tsx`（捲到最新一行的那個 effect 多呼叫一個函式）、它們的樣式檔（只在觸控裝置）；新的 `src/lib/keyboard-view.ts`。終端機引擎、檢查與紀錄都沒有動。
+- 以後別的元件也需要避開螢幕鍵盤時，用 `aboveKeyboard()` 取得看得見的範圍。不要用 `offsetTop`：鍵盤開著時，iOS 與 Chrome 對它的算法不同，原因寫在檔案的註解裡。
+- 下一步：OPS19、OPS17、OPS15 的本機準備（等 LLM20 才能發布）。
 
 ### ALERT-ALWAYS-ON：告警規則練習不再接受一直在觸發的規則（2026-12-16，+0）
 

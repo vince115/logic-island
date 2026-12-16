@@ -38,7 +38,7 @@ const BOX = 'src/components/curriculum/devops-exercise.tsx', inDevops = (file: s
 const notItsDevops = (l: LessonMeta) => { const d = curriculum.contents[l.lessonId]?.devops; return d ? (file: string) => LISTS.some(k => comesWith(k, file)) && !LISTS.some(k => d[k]?.length && comesWith(k, file)) : inDevops; };
 
 /** The language explorers: a lesson that shows one asks for all of them, together with their entry (LLM-ENTRY), and no other lesson for any. */
-const LLM = 'src/components/curriculum/llm-explorer.tsx', LLM_ALL = [LLM, ...['decoder', 'chat', 'call'].map(kind => `src/components/curriculum/${kind}-explorer.tsx`)], inLlm = (file: string) => LLM_ALL.includes(file) || file.startsWith('src/lib/llm/') && file !== 'src/lib/llm/prng.ts', hasLlm = (l: LessonMeta) => !!curriculum.contents[l.lessonId]?.llm;
+const LLM = 'src/components/curriculum/llm-explorer.tsx', LLM_ALL = [LLM, ...['decoder', 'chat', 'call', 'evals', 'context'].map(kind => `src/components/curriculum/${kind}-explorer.tsx`)], inLlm = (file: string) => LLM_ALL.includes(file) || file.startsWith('src/lib/llm/') && file !== 'src/lib/llm/prng.ts', hasLlm = (l: LessonMeta) => !!curriculum.contents[l.lessonId]?.llm;
 
 let marks: Map<string, string> | undefined;
 /** The strings only one source file of the terminal, the devops-explorer or the language explorers has, and no other code: string → that file. */

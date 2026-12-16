@@ -1,11 +1,15 @@
 'use client';
 
 import type { ServiceExplorer } from '@/lib/llm/call';
+import type { ContextExplorer } from '@/lib/llm/context';
+import type { EvalExplorer } from '@/lib/llm/evals';
 import type { DecoderExplorer, EmbeddingExplorer, LlmExercise, SamplingExplorer, TokenizerExplorer } from '@/lib/llm/lesson';
 import type { ChatExplorer } from '@/lib/llm/prompt';
 import { CallExplorerView } from './call-explorer';
 import { ChatExplorerView } from './chat-explorer';
+import { ContextExplorerView } from './context-explorer';
 import { DecoderExplorerView } from './decoder-explorer';
+import { EvalsExplorerView } from './evals-explorer';
 import { EmbeddingSpaceView, LlmExerciseBox, SamplingExplorerView, TokenExplorerView } from './llm-explorer';
 import type { OnItsWay } from './part-alone';
 
@@ -18,6 +22,8 @@ import type { OnItsWay } from './part-alone';
 export type LlmPartProps = { /** What stands in its place while its files are on their way. */ note: OnItsWay } & (
   | { kind: 'token'; explorer: TokenizerExplorer } | { kind: 'sampling'; explorer: SamplingExplorer } | { kind: 'embedding'; explorer: EmbeddingExplorer }
   | { kind: 'decoder'; explorer: DecoderExplorer } | { kind: 'chat'; explorer: ChatExplorer } | { kind: 'call'; explorer: ServiceExplorer }
+  | { kind: 'evals'; explorer: EvalExplorer }
+  | { kind: 'context'; explorer: ContextExplorer }
   | { kind: 'exercise'; exercise: LlmExercise });
 
 export function LlmPart(props: LlmPartProps) {
@@ -28,6 +34,8 @@ export function LlmPart(props: LlmPartProps) {
     case 'decoder': return <DecoderExplorerView explorer={props.explorer}/>;
     case 'chat': return <ChatExplorerView explorer={props.explorer}/>;
     case 'call': return <CallExplorerView explorer={props.explorer}/>;
+    case 'evals': return <EvalsExplorerView explorer={props.explorer}/>;
+    case 'context': return <ContextExplorerView explorer={props.explorer}/>;
     case 'exercise': return <LlmExerciseBox exercise={props.exercise}/>;
   }
 }
