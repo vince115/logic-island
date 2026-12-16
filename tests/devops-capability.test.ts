@@ -155,7 +155,7 @@ describe('the devops-cicd island: prepared in CICD-0, published from CICD-1', ()
   });
   it('makes monitoring-dashboard implemented once a complete lesson uses it (CICD-5: CICD11 on D3)', () => {
     // CICD-6: CICD12 on D4; KUB-4: KUB12 (D3, D4 and the terminal), KUB13 (D5 traces) and KUB14 (D6 SLOs).
-    expect(lessons.filter(l => l.activity === 'monitoring-dashboard').map(l => l.lessonId)).toEqual(['OPS13', 'CICD11', 'CICD12', 'KUB12', 'KUB13', 'KUB14']);
+    expect(lessons.filter(l => l.activity === 'monitoring-dashboard').map(l => l.lessonId)).toEqual(['OPS13', 'OPS14', 'CICD11', 'CICD12', 'KUB12', 'KUB13', 'KUB14']);
     expect(getActivity('monitoring-dashboard')).toMatchObject({ availability: 'implemented', version: '1.0.0' });
     expect(getActivity('monitoring-dashboard')!.accessibility.textAlternative).not.toMatch(/^必要/);
     expect(getActivity('monitoring-dashboard')!.accessibility.textAlternative).toContain('分散式追蹤的瀑布圖有等效的表格'); // D5
@@ -431,7 +431,7 @@ describe('devops exercises: answers computed from the data', () => {
   it('validates content: computable answers, sound choices, failing mistakes, a passing reference plan', () => {
     expect(devopsContentProblems(content)).toEqual([]);
     const withExercise = (e: DevopsExercise): DevopsLessonContent => ({ ...devopsContent(), exercises: [e] });
-    expect(devopsContentProblems({ exercises: [] })).toEqual(['a devops-explorer lesson needs at least one explorer (a history, a rollout, a dashboard, logs, traces, an SLO, a scaling, a pipeline or a retraining)']);
+    expect(devopsContentProblems({ exercises: [] })).toEqual(['a devops-explorer lesson needs at least one explorer (a history, a rollout, a dashboard, logs, traces, an SLO, a scaling, a pipeline, a retraining or a drift)']);
     expect(devopsContentProblems(withExercise({ ...ex('x-per-week'), mistakes: [{ answer: { value: '2.5' }, why: '其實是對的' }] })))
       .toEqual(['exercise x-per-week: the typical mistake "其實是對的" passes the check']);
     expect(devopsContentProblems(withExercise({ ...ex('x-per-week'), mistakes: [{ answer: { lead: '1' }, why: '錯的欄位' }] })))
@@ -689,7 +689,7 @@ describe('a synthetic CICD11 lesson (monitoring-dashboard)', () => {
     const noDashboard = dashboardLesson();
     noDashboard.devops = { ...devopsContent(), exercises: [] };
     noDashboard.sections = devopsLesson().sections;
-    expect(validateContent(m11, noDashboard, curriculum.visualizations)).toContain('CICD11: the monitoring-dashboard activity needs at least one of content.devops.dashboards, content.devops.logs, content.devops.traces or content.devops.slos');
+    expect(validateContent(m11, noDashboard, curriculum.visualizations)).toContain('CICD11: the monitoring-dashboard activity needs at least one of content.devops.dashboards, content.devops.logs, content.devops.traces, content.devops.slos or content.devops.drifts');
     expect(validateContent(meta, { ...devopsLesson(), devops: { ...dashboardContent() }, sections: dashboardLesson().sections }, curriculum.visualizations))
       .toContain('CICD10: the deployment-simulator activity needs at least one of content.devops.histories, content.devops.rollouts or content.devops.scalings');
     // D7 (OPS09): a pipeline, for the pipeline-diagram activity.
@@ -943,7 +943,7 @@ describe('a synthetic monitoring-dashboard lesson with logs (D4)', () => {
     const hidden = logsLesson(); hidden.sections[2].blocks.pop();
     expect(validateContent(m12, hidden, curriculum.visualizations)).toContain('CICD12: example masking is never shown');
     const none = logsLesson(); none.devops = { ...dashboardContent(), dashboards: [], exercises: [] };
-    expect(validateContent(m12, none, curriculum.visualizations)).toContain('CICD12: the monitoring-dashboard activity needs at least one of content.devops.dashboards, content.devops.logs, content.devops.traces or content.devops.slos');
+    expect(validateContent(m12, none, curriculum.visualizations)).toContain('CICD12: the monitoring-dashboard activity needs at least one of content.devops.dashboards, content.devops.logs, content.devops.traces, content.devops.slos or content.devops.drifts');
     // The full shape, with the terminal, needs terminal content too.
     expect(validateContent(metaOf('CICD12', cicdFromBlueprint('CICD12', 's', 50)), logsLesson(), curriculum.visualizations)).toContain('CICD12: the terminal capability needs its content');
   });
@@ -1436,10 +1436,10 @@ describe('D6: the burn-alert task, the exercises and a synthetic lesson with SLO
     const hidden = sf.sloLesson(); hidden.sections[2].blocks.pop();
     expect(validateContent(m11, hidden, curriculum.visualizations)).toContain('CICD11: example shop-slo is never shown');
     const none = sf.sloLesson(); none.devops = { exercises: [] };
-    expect(validateContent(m11, none, curriculum.visualizations)).toContain('CICD11: the monitoring-dashboard activity needs at least one of content.devops.dashboards, content.devops.logs, content.devops.traces or content.devops.slos');
+    expect(validateContent(m11, none, curriculum.visualizations)).toContain('CICD11: the monitoring-dashboard activity needs at least one of content.devops.dashboards, content.devops.logs, content.devops.traces, content.devops.slos or content.devops.drifts');
     expect(getActivity('monitoring-dashboard')!.accessibility.textAlternative).toContain('SLO 的每個時段的 SLI 與剩下的錯誤預算有等效的表格');
     // Published lessons keep their content: CICD11, CICD12, KUB12 and KUB13 have no SLOs; KUB14 (KUB-4) is the lesson of SLOs.
     expect(lessons.filter(l => l.activity === 'monitoring-dashboard').map(l => [l.lessonId, !!curriculum.contents[l.lessonId]?.devops, !!curriculum.contents[l.lessonId]?.devops?.slos]))
-      .toEqual([['OPS13', true, false], ['CICD11', true, false], ['CICD12', true, false], ['KUB12', true, false], ['KUB13', true, false], ['KUB14', true, true]]);
+      .toEqual([['OPS13', true, false], ['OPS14', true, false], ['CICD11', true, false], ['CICD12', true, false], ['KUB12', true, false], ['KUB13', true, false], ['KUB14', true, true]]);
   });
 });
