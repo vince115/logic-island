@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import config from '../playwright.isolation.config';
+import { owed, UNSURE } from './support/webcode-isolation';
 
 // GOV-CI-02: the browser suite's workflow (.github/workflows/e2e.yml), read as text. It says nothing about a run.
 const file = (name: string) => readFileSync(path.join(__dirname, '..', '.github/workflows', name), 'utf8');
@@ -63,6 +64,14 @@ describe('the isolation tests in WebKit and Firefox', () => {
     expect(workflow).not.toMatch(/isolation|webkit|firefox/i);
     expect(gates).not.toMatch(/isolation|e2e\.yml/);
     expect(isolation).not.toMatch(/^ {4}(?:if|needs):/m);
+  });
+  it('the controls ask for every attempt, but for three that Firefox now and then does not send', () => {
+    expect(UNSURE).toEqual({ firefox: ['child-blank: form', 'child-blank: form-post', 'child-blank: link'] });
+    const three = UNSURE.firefox, one = ['child-blank: link'];
+    expect(owed('firefox', three)).toEqual([]);
+    for (const browser of ['webkit', 'chromium']) expect(owed(browser, one), browser).toEqual(one);
+    // The same three of any other document, and anything else of that one, fail in Firefox too.
+    for (const other of ['child-srcdoc: form', 'child-written: form-post', 'written: link', 'child-blank: fetch', 'child-blank: beacon']) expect(owed('firefox', [...three, other])).toEqual([other]);
   });
   it('a failure is a failure: no retry, none ignored, and a test that skips itself is not a pass', () => {
     expect(config.retries).toBe(0);

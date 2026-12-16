@@ -55,9 +55,15 @@ const ENGINE_NOISE: Partial<Record<string, readonly Noise[]>> = {
       from: '',
     },
   ],
-  // Measured on 2026-12-16, the lesson sweep of curriculum.spec.ts. What a worker says that leaving the page cut off
-  // (NS_BINDING_ABORTED, from Playwright's own script in it) is not here: that sweep waits for the page (requestsDone).
+  // Measured on 2026-12-16, the lesson sweep of curriculum.spec.ts.
   firefox: [
+    {
+      // That sweep waits for a page's requests (requestsDone); a lesson's type checker can still start 1-21 ms into the next.
+      why: "a navigation cuts off a worker that is just starting; Playwright's own script in it reports that, not the site",
+      kind: 'console',
+      text: () => /^\[JavaScript Error: "NS_BINDING_ABORTED: " \{file: "chrome:\/\/juggler\/content\/content\/WorkerMain\.js" line: \d+\}\]$/,
+      navigating: true,
+    },
     {
       why: "WEB03's example video names a caption file that does not exist, and the sandbox of its preview keeps every file out (Chromium: about:srcdoc)",
       kind: 'console',

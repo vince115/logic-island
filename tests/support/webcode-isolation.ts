@@ -424,9 +424,12 @@ const SENDS = ['fetch', 'img', 'script', 'websocket', 'beacon', 'form', 'form-po
 /**
  * And what now and then is not sent, for a reason nobody has found (KNOWN_ISSUES P1-44): in Firefox, what a page in an empty
  * frame sends into another frame, 23 times in 324 on a busy computer. Waiting for either frame to load changes nothing.
- * In a closed frame there is no such page (RUNS). The control counts these and asks for everything else.
+ * In a closed frame there is no such page (RUNS). The control counts these and asks for everything else: the same three
+ * from every other document, in Firefox too, so it is certain that they can be seen there.
  */
-const UNSURE: Readonly<Record<string, readonly string[]>> = { firefox: ['child-blank: form', 'child-blank: form-post', 'child-blank: link'] };
+export const UNSURE: Readonly<Record<string, readonly string[]>> = { firefox: ['child-blank: form', 'child-blank: form-post', 'child-blank: link'] };
+/** Of what a control's documents did not send: what they had to. */
+export const owed = (browser: string, not: readonly string[]): string[] => not.filter(name => !UNSURE[browser]?.includes(name));
 /**
  * The derived documents that run in a closed frame. The others do not come to be: the page may not touch an empty frame of
  * its own, its policy allows it no frame with an address, and the lesson's rule lets the frame itself go to data: only.
@@ -465,7 +468,7 @@ export function isolationTests(test: (name: string, fn: (i: Isolation) => Promis
     const unsure = UNSURE[i.browser] ?? [], missed = unsure.filter(name => not.includes(name));
     if (unsure.length) note(`${unsure.length - missed.length} of the ${unsure.length} unsure attempts arrived${missed.length ? `, not ${missed.join(', ')}` : ''}`);
     expect(ran).toEqual(all);
-    expect(not.filter(name => !unsure.includes(name))).toEqual([]);
+    expect(owed(i.browser, not)).toEqual([]);
   });
   test('the control: without them a script at any beginning of the page sends', async i => {
     expect(kept(await begun(i, 'free'))).toEqual([]);

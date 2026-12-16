@@ -86,9 +86,30 @@ describe("Firefox's report of WEB03's example video, whose caption file the prev
     expect(firefox(`${kept('/curriculum/tour.zh.vtt')} TypeError: x is not a function`)).toBe(false);
     expect(firefox(`TypeError: ${kept('/curriculum/tour.zh.vtt')}`)).toBe(false);
   });
-  it('a worker cut off by leaving the page is not let by: the lesson sweep waits for the page instead', () => {
-    const cut = '[JavaScript Error: "NS_BINDING_ABORTED: " {file: "chrome://juggler/content/content/WorkerMain.js" line: 6}]';
-    expect(noise('console', cut, { engine: 'firefox', navigating: true })).toBe(false);
-    expect(noise('pageerror', `Error: ${cut}`, { engine: 'firefox', navigating: true })).toBe(false);
+});
+
+describe("Firefox's report of a worker that leaving the page cut off, from Playwright's own script in it", () => {
+  const cut = (file = 'chrome://juggler/content/content/WorkerMain.js', what = 'NS_BINDING_ABORTED: ') => `[JavaScript Error: "${what}" {file: "${file}" line: 6}]`;
+  const firefox = (text: string, at: { navigating?: boolean; engine?: string } = {}) => noise('console', text, { engine: 'firefox', navigating: true, ...at });
+
+  it('is let by while the page is being left', () => {
+    expect(firefox(cut())).toBe(true);
+    expect(firefox(cut().replace('line: 6', 'line: 7'))).toBe(true);
+  });
+  it('fails on a page that is not being left', () => expect(firefox(cut(), { navigating: false })).toBe(false));
+  it.each([`http://${HOST}/_next/static/chunks/turbopack-worker-1xi4pic3rx1qq.js`, `http://${HOST}/content/content/WorkerMain.js`, 'chrome://juggler/content/content/FrameTree.js', 'chrome://browser/content/WorkerMain.js', 'about:srcdoc'])('fails from another script: %s', file => {
+    expect(firefox(cut(file))).toBe(false);
+  });
+  it('fails without the script it came from, for another error of that script, and with anything before or after it', () => {
+    expect(firefox('[JavaScript Error: "NS_BINDING_ABORTED: "]')).toBe(false);
+    expect(firefox(cut(undefined, 'TypeError: x is undefined'))).toBe(false);
+    expect(firefox(cut(undefined, 'NS_ERROR_FAILURE: '))).toBe(false);
+    expect(firefox(`${cut()} TypeError: x is undefined`)).toBe(false);
+    expect(firefox(`TypeError: ${cut()}`)).toBe(false);
+  });
+  it('fails in another engine, and as an uncaught error', () => {
+    expect(firefox(cut(), { engine: 'webkit' })).toBe(false);
+    expect(firefox(cut(), { engine: 'chromium' })).toBe(false);
+    expect(noise('pageerror', cut(), { engine: 'firefox' })).toBe(false);
   });
 });
