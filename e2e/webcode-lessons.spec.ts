@@ -1,5 +1,6 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
 import { focusReady, isSiteConsoleError, isSitePageError, notKeyboard, pickByTyping, trackNavigation, typeKeys } from './browser-input';
+import { openLists } from './support/catalog';
 import { curriculum, islands, lessons } from '@/content/curriculum';
 import { getIsland } from '@/content/world';
 import { contrastRatio, parseHex, type Rgb } from '@/lib/contrast';
@@ -364,6 +365,7 @@ for (const lesson of webLessons) {
 
 test('網頁基礎島開放：課綱目錄列出 15 堂、已撰寫的可點；群島總覽標示已開放；測驗的 HTML 片段有語法上色', async ({ page }) => {
   await page.goto('/curriculum');
+  await openLists(page);
   const island = page.getByRole('region', { name: /網頁基礎島/ });
   await expect(island.getByRole('listitem')).toHaveCount(15);
   await expect(island.getByRole('link', { name: /網頁如何運作/ })).toHaveAttribute('href', '/curriculum/how-the-web-works');
@@ -448,6 +450,7 @@ test('測試頁面（FE15 第五關）：用鍵盤檢查參考解答全部通過
 
 test('前端開發島開放：課綱目錄列出 15 堂、已撰寫的可點；群島總覽標示已開放', async ({ page }) => {
   await page.goto('/curriculum');
+  await openLists(page);
   const island = page.getByRole('region', { name: /前端開發島/ });
   await expect(island.getByRole('listitem')).toHaveCount(15);
   await expect(island.getByRole('link', { name: /為什麼需要框架與元件/ })).toHaveAttribute('href', '/curriculum/why-frameworks-and-components');
@@ -600,6 +603,7 @@ test('在嚴格的內容安全政策下（只准本站的 Worker 與指令稿、
 
 test('行動應用島開放：課綱目錄列出 13 堂、已撰寫的可點；群島總覽標示已開放', async ({ page }) => {
   await page.goto('/curriculum');
+  await openLists(page);
   const island = page.getByRole('region', { name: /行動應用島/ });
   await expect(island.getByRole('listitem')).toHaveCount(13);
   await expect(island.getByRole('link', { name: /行動情境與限制/ })).toHaveAttribute('href', '/curriculum/mobile-context-and-constraints');
@@ -610,6 +614,7 @@ test('行動應用島開放：課綱目錄列出 13 堂、已撰寫的可點；�
 
 test('響應式設計島開放：課綱目錄列出 12 堂、已撰寫的可點；群島總覽標示已開放', async ({ page }) => {
   await page.goto('/curriculum');
+  await openLists(page);
   const island = page.getByRole('region', { name: /響應式設計島/ });
   await expect(island.getByRole('listitem')).toHaveCount(12);
   await expect(island.getByRole('link', { name: /響應式原則與行動優先/ })).toHaveAttribute('href', '/curriculum/responsive-principles-mobile-first');
@@ -672,6 +677,7 @@ test('UI 設計島開放（UI-1、UI-2a、UI-2b、UI-3、UI-4、UI-5）：課綱
   expect(uiLessons.map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI04', 'UI05', 'UI06', 'UI07', 'UI08', 'UI09', 'UI10', 'UI11', 'UI12', 'UI13', 'UI14', 'UI15']);
   expect(uiLessons.map(l => l.lessonId)).toEqual(lessons.filter(l => l.islandId === 'ui-design').map(l => l.lessonId));
   await page.goto('/curriculum');
+  await openLists(page);
   const island = page.getByRole('region', { name: /UI 設計島/ });
   await expect(island.getByRole('listitem')).toHaveCount(15);
   await expect(island.getByRole('link', { name: /介面設計是什麼/ })).toHaveAttribute('href', `/curriculum/${uiLessons[0].slug}`);
@@ -710,6 +716,7 @@ test('互動設計島開放（IXD-1a、IXD-1b、IXD-2、IXD-3、IXD-4）：課�
   expect(ixdLessons.map(l => l.lessonId)).toEqual(['IXD01', 'IXD02', 'IXD03', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD08', 'IXD09', 'IXD10', 'IXD11', 'IXD12', 'IXD13', 'IXD14']);
   expect(ixdLessons.map(l => l.lessonId)).toEqual(lessons.filter(l => l.islandId === 'interaction-design').map(l => l.lessonId));
   await page.goto('/curriculum');
+  await openLists(page);
   const island = page.getByRole('region', { name: /互動設計島/ });
   await expect(island.getByRole('listitem')).toHaveCount(14);
   await expect(island.locator('ol a')).toHaveCount(ixdLessons.length);
@@ -754,6 +761,7 @@ test('設計系統島開放（DSY-1、DSY-2、DSY-3、DSY-4）：課綱目錄列
   expect(dsyLessons).toHaveLength(dsyIsland.lessonCount);
   expect(dsyLessons.filter(l => !dsyPages.includes(l)).map(l => l.lessonId)).toEqual(['DSY09', 'DSY11']);
   await page.goto('/curriculum');
+  await openLists(page);
   const island = page.getByRole('region', { name: /設計系統島/ });
   await expect(island.getByRole('listitem')).toHaveCount(dsyIsland.lessonCount);
   await expect(island.locator('ol a')).toHaveCount(dsyLessons.length);
@@ -1489,6 +1497,7 @@ test('UI 課的進度（UI01）：觀念測驗全對＋讀完才完成，重新�
   await expect(again.getByText('已完成', { exact: true })).toBeVisible();
   await expect(again).toContainText(`${uiIsland.name}：已完成 1／${uiLessons.length} 堂`);
   await page.goto('/curriculum');
+  await openLists(page, 'ui-design');
   const row = page.getByRole('region', { name: /UI 設計島/ }).getByRole('listitem').filter({ hasText: lesson.title });
   await expect(row.getByText('已完成', { exact: true })).toBeVisible();
 });

@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, Map as MapIcon } from 'lucide-react';
+import { ArrowRight, ChevronRight, Map as MapIcon } from 'lucide-react';
 import { Breadcrumbs } from '@/components/nav/breadcrumbs';
 import { islandPreviews } from '@/lib/nav/site-nav';
 import { islands, lessons } from '@/content/curriculum';
@@ -10,6 +10,7 @@ import { DIFFICULTIES } from '@/content/curriculum/schema';
 import { catalogCounts, lessonsOfIsland, unopenedCount } from '@/content/world/catalog';
 import { getIsland, orderedRegions, regionCountZh } from '@/content/world';
 import { PlannedIslandsOf, PlannedRegion, REGION_ACCENT, RegionExams, RegionStrip } from './region-overview';
+import { AccordionControls, CatalogAnchors } from './catalog-accordion';
 import { IslandProgress, ProgressBadge } from './progress';
 import styles from './curriculum.module.css';
 import overview from './catalog-overview.module.css';
@@ -17,6 +18,10 @@ import overview from './catalog-overview.module.css';
 const DIGITS = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
 /** A count in Chinese numerals up to 99 (十, 十一, 二十九); the catalog passed ten islands with LLM-1 and WEB-1. */
 export const chineseCount = (n: number): string => n < 10 ? DIGITS[n] : n < 100 ? `${n >= 20 ? DIGITS[Math.floor(n / 10)] : ''}十${n % 10 ? DIGITS[n % 10] : ''}` : String(n);
+
+/** 「入門 8 · 中級 8 · 進階 4」: an island's written lessons by level. */
+const levelsOf = (islandId: string) => DIFFICULTIES.map(d => ({ d, n: lessons.filter(l => l.islandId === islandId && l.difficulty === d).length }))
+  .filter(x => x.n).map(x => `${DIFFICULTY_LABELS[x.d]} ${x.n}`).join(' · ');
 
 /**
  * /curriculum: every lesson that can be learned, island by island in recommended order, with status and this learner's
@@ -26,6 +31,7 @@ export const chineseCount = (n: number): string => n < 10 ? DIGITS[n] : n < 100 
  * map screenshot, levels and progress) and lists each island's lessons by level, so no island is a single long list.
  * Multi-archipelago v2 (P2): the four regions open the page; the islands with written lessons (程式與資訊群島) follow
  * as before, then every planned island, region by region, as outlines marked 規劃中 and never linked.
+ * 2026-12-16: an island's lessons are folded away (<details>); its name, lesson count, levels and progress stay in view.
  * AIF-1: a region with open islands (程式與資訊群島, AI 人工智慧群島) lists them under its own heading.
  */
 export function CurriculumCatalog() {
@@ -75,7 +81,7 @@ export function CurriculumCatalog() {
           <div className={overview.body}>
             <small>{island.englishName}</small>
             <h3 id={`card-${island.id}`}>{island.name}</h3>
-            <p className={overview.levels}>{DIFFICULTIES.map(d => ({ d, n: own.filter(l => l.difficulty === d).length })).filter(x => x.n).map(x => `${DIFFICULTY_LABELS[x.d]} ${x.n}`).join(' · ')} 堂</p>
+            <p className={overview.levels}>{levelsOf(island.id)} 堂</p>
             <IslandProgress name="我的進度" lessonIds={own.filter(l => l.lessonStatus === 'complete').map(l => l.lessonId)} unopened={unopenedCount(island.id)} completeText={`${island.name}全部完成！`}/>
             <div className={overview.actions}>
               <a href={`#island-${island.id}`}>查看課程<ArrowRight size={14} aria-hidden/></a>
@@ -84,13 +90,20 @@ export function CurriculumCatalog() {
           </div>
         </article>;
       })}</div>
+      <div className={overview.listsHead}><h3>各島課程清單</h3><AccordionControls/></div>
       {open.map(island => <section key={island.id} className={`${styles.island} ${overview.section}`} aria-labelledby={`island-${island.id}`}>
-        <h2 id={`island-${island.id}`}>{island.name}<span>{island.englishName}</span></h2>
+        <details className={overview.fold} data-list={island.id} suppressHydrationWarning>
+        <summary>
+          <ChevronRight size={18} className={overview.chevron} aria-hidden/>
+          <h2 id={`island-${island.id}`}>{island.name}<span>{island.englishName}</span></h2>
+          <span className={overview.count}>{lessons.filter(l => l.islandId === island.id).length} 堂 · {levelsOf(island.id)}</span>
+          {lessons.some(l => l.islandId === island.id && l.lessonStatus === 'complete') &&
+            <IslandProgress inline name={island.name} lessonIds={lessons.filter(l => l.islandId === island.id && l.lessonStatus === 'complete').map(l => l.lessonId)} unopened={unopenedCount(island.id)}/>}
+        </summary>
+        <div className={overview.foldBody}>
         <p className={styles.muted}>{island.summary}</p>
         {lessonsOfIsland(island.id).some(l => l.lessonStatus === 'planned') && <p className={styles.islandOpen}>
           已開放 {lessons.filter(l => l.islandId === island.id).length}／{lessonsOfIsland(island.id).length} 堂，{lessonsOfIsland(island.id).filter(l => l.lessonStatus === 'planned').length} 堂規劃中（尚未開放，不能點選）。</p>}
-        {lessons.some(l => l.islandId === island.id && l.lessonStatus === 'complete') &&
-          <IslandProgress name={island.name} lessonIds={lessons.filter(l => l.islandId === island.id && l.lessonStatus === 'complete').map(l => l.lessonId)} unopened={unopenedCount(island.id)}/>}
         {DIFFICULTIES.map(level => ({ level, own: lessons.filter(l => l.islandId === island.id && l.difficulty === level) })).filter(g => g.own.length).map(({ level, own }) => <div key={level} className={overview.level}>
         <h3 id={`island-${island.id}-${level.toLowerCase()}`}>{DIFFICULTY_LABELS[level]}<span>{own.length} 堂</span></h3>
         <ol className={styles.lessonList}>
@@ -116,9 +129,12 @@ export function CurriculumCatalog() {
             <span className={styles.progressPlaceholder} aria-hidden/>
           </li>)}
         </ol>}
+        </div>
+        </details>
       </section>)}
       <PlannedIslandsOf region={region.id}/>
     </section>; })}
     {orderedRegions.filter(r => !openRegions.includes(r)).map(r => <PlannedRegion key={r.id} region={r}/>)}
+    <CatalogAnchors/>
   </main>;
 }
