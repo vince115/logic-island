@@ -18,7 +18,7 @@ it('cache: each step with it and without it, and the numbers that stay the same'
   press(/^快取$/, '沒有快取'); expect(live(c)).toContain('第 3 步：算 9 個位置，從快取拿 0 個'); expect(numbers()).toBe(was); reset(); expect(live(c)).toBe(first);
 });
 it('slots: who writes, who holds a place, and when each is done', () => {
-  const c = open('llm22-a-slots'), first = live(c); expect(first).toContain('靜態批次：12 步全部寫完，有 17 格沒有用到'); expect(screen.getAllByText('小林（寫完了，還占著）')).toHaveLength(6); press(/排程/, '連續批次'); expect(live(c)).toContain('連續批次：8 步全部寫完，有 5 格沒有用到'); expect(screen.queryByText(/還占著/)).toBeNull(); expect(screen.getAllByText('空著')).toHaveLength(5);
+  const c = open('llm22-a-slots'), first = live(c); expect(first).toContain('靜態批次：12 步全部寫完，有 17 格沒有用到'); expect(screen.getAllByText('小林 占著')).toHaveLength(6); press(/排程/, '連續批次'); expect(live(c)).toContain('連續批次：8 步全部寫完，有 5 格沒有用到'); expect(screen.queryByText(/ 占著$/)).toBeNull(); expect(screen.getAllByText('空著')).toHaveLength(5);
   expect(within(screen.getByRole('table', { name: /何時寫完/ })).getByRole('row', { name: /小葉/ }).textContent).toBe('小葉42 個105'); reset(); expect(live(c)).toBe(first);
 });
 it('draft: what is kept, what is refused, and what is not looked at any more', () => {

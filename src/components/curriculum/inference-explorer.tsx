@@ -49,7 +49,7 @@ function CacheView({ explorer }: { explorer: CacheExplorer }) {
 const WAY: Readonly<Record<Way, string>> = { static: '靜態批次', continuous: '連續批次' };
 function SlotsView({ explorer }: { explorer: SlotsExplorer }) {
   const [way, setWay] = useState<Way>(explorer.way), runs = useMemo(() => ({ static: slotsRun(explorer, 'static'), continuous: slotsRun(explorer, 'continuous') }), [explorer]), run = runs[way], name = (id?: string) => explorer.requests.find(r => r.id === id)?.label;
-  const said = (c: Cell) => c.state === 'empty' ? '空著' : c.state === 'held' ? `${name(c.request)}（寫完了，還占著）` : `${name(c.request)} 寫`;
+  const said = (c: Cell) => c.state === 'empty' ? '空著' : c.state === 'held' ? `${name(c.request)} 占著` : `${name(c.request)} 寫`;
   return <div className={base.example} data-llm-explorer="slots">
     <Head x={explorer} note={`簡化的排程：一步替每個請求寫 1 個 token，同時最多 ${explorer.slots} 個。沒有算讀提示的時間，也沒有算人多時一步會變慢。`}/>
     <Choice name="排程" all={WAYS.map(w => ({ value: w, label: WAY[w] }))} value={way} set={setWay}/>
@@ -64,6 +64,7 @@ function SlotsView({ explorer }: { explorer: SlotsExplorer }) {
         <tbody>{run.rows.map((row, i) => <tr key={i}><th scope="row">{i + 1}</th>{row.map((c, j) => <td key={j} data-state={c.state}>{said(c)}</td>)}</tr>)}</tbody>
       </table>
     </div>
+    <p className={base.muted}>{way === 'static' ? '「占著」是已經寫完，還要等同一批的人。' : '沒有「占著」的格子：寫完就讓出位子。'}</p>
     <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="每個請求何時寫完">
       <table className={`${styles.table} ${styles.phrases}`}><caption>每個請求何時寫完（第幾步）</caption>
         <thead><tr><th scope="col">請求</th><th scope="col">到達</th><th scope="col">要寫</th>{WAYS.map(w => <th key={w} scope="col">{WAY[w]}</th>)}</tr></thead>
@@ -86,13 +87,13 @@ function DraftView({ explorer }: { explorer: DraftExplorer }) {
     </div>
     <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="大模型逐個檢查">
       <table className={`${styles.table} ${styles.phrases}`}><caption>第 {at + 1} 輪：大模型逐個檢查</caption>
-        <thead><tr><th scope="col">小模型寫的</th><th scope="col">大模型的機率 p</th><th scope="col">小模型的機率 q</th><th scope="col">留下的機率</th><th scope="col">抽到</th><th scope="col">結果</th></tr></thead>
-        <tbody>{round.drafted.map((w, i) => { const c = round.checks[i]; return <tr key={i} data-near={c && !c.kept || undefined}><th scope="row">{word(w)}</th>{c ? <><td>{c.p.toFixed(2)}</td><td>{c.q.toFixed(2)}</td><td>{c.chance.toFixed(2)}</td><td>{c.u.toFixed(2)}</td><td>{c.kept ? '留下' : '拒絕'}</td></> : <><td>—</td><td>—</td><td>—</td><td>—</td><td>前面被拒絕，不檢查</td></>}</tr>; })}</tbody>
+        <thead><tr><th scope="col">詞</th><th scope="col">p</th><th scope="col">q</th><th scope="col">留下的機率</th><th scope="col">抽到</th><th scope="col">結果</th></tr></thead>
+        <tbody>{round.drafted.map((w, i) => { const c = round.checks[i]; return <tr key={i} data-near={c && !c.kept || undefined}><th scope="row">{word(w)}</th>{c ? <><td>{c.p.toFixed(2)}</td><td>{c.q.toFixed(2)}</td><td>{c.chance.toFixed(2)}</td><td>{c.u.toFixed(2)}</td><td>{c.kept ? '留下' : '拒絕'}</td></> : <><td>—</td><td>—</td><td>—</td><td>—</td><td>不檢查</td></>}</tr>; })}</tbody>
       </table>
     </div>
     <p className={styles.field}>全部寫出來的詞</p>
     <p>{[word(explorer.start), ...run.rounds.flatMap(r => r.written.map(word))].join(' ')}</p>
-    <p className={base.muted}>留下的機率是 p ÷ q，最多是 1。抽到的數字比它小，就留下。</p>
+    <p className={base.muted}>p 是大模型給這個詞的機率，q 是小模型的。留下的機率是 p ÷ q，最多是 1。抽到的數字比它小，就留下；前面有詞被拒絕，後面就不檢查。</p>
   </div>;
 }
 
