@@ -90,6 +90,7 @@
 | LLM-3f | LLM20 | LLM 評估；一個新探索器，兩種畫面：兩個模型做同一批題目的通過率、95% 範圍與成對比較，以及評審在兩種順序下的翻轉率與一致率（活動 `eval-dashboard`），屬於 `llm-explorer` |
 | LLM-4a | LLM21 | 微調與 LoRA；一個新探索器，兩種畫面：在一張 8 × 8 的數字表上真的訓練，比較全部微調與不同的秩，以及三種方法的記憶體（活動 `adapter-lab`），屬於 `llm-explorer` |
 | LLM-4b | LLM22 | 推論與 KV Cache；一個新探索器，四種畫面：有沒有快取各算幾個位置、靜態與連續批次的排程、逐個檢查小模型的草稿、草稿寫幾個最划算（活動 `inference-lab`），屬於 `llm-explorer` |
+| LLM-4b | LLM23 | 模型量化；一個新探索器，兩種畫面：一個數字在四種格式裡變成什麼、64 個權重放上格子（活動 `quantization-lab`），屬於 `llm-explorer`；量化前後的題目沿用 LLM20 的 `scores`，兩類題目可以自己命名 |
 | GEN-1 | GEN01–02 | llm-explorer（GEN02 加上 python-code）＋兩課 |
 | DKR-1 | DKR01–04 | 引擎階段 E20（`containers`）＋四課 |
 | DKR-2 | DKR05–06 | 引擎階段 E21（`images`：Dockerfile 建置、分層與建置快取）＋兩課 |
