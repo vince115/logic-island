@@ -8,6 +8,7 @@ import { BookOpen, CheckCircle2, ChevronRight, Circle, CircleDot, ClipboardCheck
 import { statusOf } from '@/lib/progress';
 import { isDisabled, isGroup, PREVIEW_LEVEL_LABELS, type IslandPreview, type NavArea, type NavGroup, type NavNode } from '@/lib/nav/nav-model';
 import { useProgress } from '@/components/curriculum/use-progress';
+import { useLinksWaiting } from './links-wait';
 import { isOpen, reopenPath, setCollapsed, toggleGroup, useNavState } from './nav-store';
 import styles from './nav.module.css';
 
@@ -174,6 +175,7 @@ function IslandCard({ island }: { island: IslandPreview }) {
 function Tree({ nodes, depth, onPath, current, currentRef }: { nodes: NavNode[]; depth: number; onPath: Set<string>; current?: string; currentRef: Ref<HTMLAnchorElement> }) {
   const nav = useNavState();
   const { progress } = useProgress();
+  const waiting = useLinksWaiting();
   return <ul className={styles.list} data-depth={depth}>
     {nodes.map(node => {
       if (isDisabled(node)) return <li key={node.id}><span className={styles.leaf} aria-disabled="true" data-disabled>{node.code && <span className={styles.code}>{node.code}</span>}<span className={styles.leafLabel}>{node.label}</span><small className={styles.leafNote}>{node.disabled}</small></span></li>;
@@ -189,7 +191,7 @@ function Tree({ nodes, depth, onPath, current, currentRef }: { nodes: NavNode[];
       const active = node.id === current;
       const status = node.lessonId ? statusOf(progress.lessons[node.lessonId]) : undefined;
       return <li key={node.id}>
-        <Link href={node.href} className={styles.leaf} aria-current={active ? 'page' : undefined} ref={active ? currentRef : undefined}>
+        <Link href={node.href} prefetch={waiting ? false : undefined} className={styles.leaf} aria-current={active ? 'page' : undefined} ref={active ? currentRef : undefined}>
           {node.code && <span className={styles.code}>{node.code}</span>}
           <span className={styles.leafLabel}>{node.label}</span>
           {status === 'completed' ? <CheckCircle2 size={14} className={styles.done} aria-label="已完成"/> : status === 'in-progress' ? <CircleDot size={14} className={styles.doing} aria-label="進行中"/> : status ? <Circle size={14} className={styles.todo} aria-label="未開始"/> : null}
