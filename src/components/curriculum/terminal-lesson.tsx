@@ -8,6 +8,7 @@ import { activeState } from '@/lib/terminal/ssh';
 import { closesHeredoc, openHeredocs, type OpenHeredoc } from '@/lib/terminal/heredoc-input';
 import { checkTerminalExercise, machineState, profileOf, TERMINAL_LIMITS, type TerminalExercise, type TerminalMachine, type TerminalVerdict } from '@/lib/terminal/lesson';
 import { machineTree } from '@/lib/terminal/tree';
+import { showAboveKeyboard } from '@/lib/keyboard-view';
 import { HydrationGate } from './hydration-gate';
 import { shownText } from './pre-text';
 import base from './curriculum.module.css';
@@ -20,6 +21,7 @@ import styles from './terminal-lesson.module.css';
  * the commands run in the browser in the simulated shell (nothing is sent anywhere, nothing touches the host); Check
  * replays everything typed since the last reset on the exercise's machine (and its variants) and announces the result of
  * each check; Reset restores the machine. Nothing animates, so there is nothing to reduce for prefers-reduced-motion.
+ * With a phone's on-screen keyboard open, a command moves the page just enough to show its output and the input row.
  */
 
 interface Entry { id: number; prompt?: string; text: string; kind: Line['kind'] | 'cmd' }
@@ -49,7 +51,7 @@ export function TerminalExerciseBox({ exercise, machines }: { exercise: Terminal
   // The latest state and every command since the last reset, updated at once (two commands before a re-render both apply).
   const current = useRef(fs), executed = useRef<string[]>([]);
 
-  useEffect(() => { const el = screen.current; if (el) el.scrollTop = el.scrollHeight; }, [log]);
+  useEffect(() => { const el = screen.current; if (el) { el.scrollTop = el.scrollHeight; showAboveKeyboard(el); } }, [log]);
 
   function execute(command: string, echoed = false) {
     if (executed.current.length >= TERMINAL_LIMITS.session) {

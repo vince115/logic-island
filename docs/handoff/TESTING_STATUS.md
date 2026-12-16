@@ -41,6 +41,22 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 
 **不能證明**：iPhone 17 模擬器用本機建置複查了 A、B、F，不是 iPhone 實機。沒有處理的發現在 KNOWN_ISSUES P1-45 到 P1-49。
 
+## 手機打字時，終端機的輸出留在鍵盤上方（TERMINAL-KEYBOARD，2026-12-17，`fix/terminal-keyboard`，從 main `26de88bb` 開始，同步 `40ce9904`，468 堂，+0）
+
+- **問題**：在 iOS 模擬器（iPhone 17、iOS 27.2，不是真機）開著螢幕鍵盤執行指令，看得到輸入列，看不到剛印出來的字，要自己捲。終端機課與終端機實驗頁 `/learn/linux-terminal` 都一樣。
+- **原因**：終端機的畫面固定高 240 px（實驗頁 320 px），最前面幾行排在最上面，輸入列在最下面。鍵盤把看得見的高度從 714 px 縮成 411 px，瀏覽器只把輸入列捲進來，所以文字落在畫面上緣以外。實際量到的位置：最後一段輸出 −16 到 46 px，輸入列 150 到 236 px。
+- **修正**：
+  - 觸控裝置上，文字不滿一個畫面時，緊貼在輸入列上方，不再從最上面開始。只改兩個樣式檔，桌機不變。
+  - 執行指令之後，如果鍵盤開著，就把頁面捲**最短的距離**，讓「這次的指令、輸出與輸入列」落在上方選單列與鍵盤之間；放不下時以輸入列為準。鍵盤是否開著、看得見的範圍在哪裡，都由 `window.visualViewport` 判斷（`src/lib/keyboard-view.ts`）。
+  - 不會捲動的情況：沒有執行新的指令、鍵盤沒有開、焦點不在終端機裡、已經都看得到。所以往上看舊的內容時，位置不會被搶走。捲動沒有動畫，不受「減少動態效果」的設定影響。
+  - 終端機的畫面關掉瀏覽器的捲動錨定（`overflow-anchor`）：Chromium 會為了固定舊的那一行，自己把頁面移動約 25 px。
+- **測試先寫**：`e2e/terminal-keyboard.spec.ts`（兩種頁面各 5 項，用替身的 `visualViewport` 模擬只看得見 300 px）在 main 的網站上失敗：指令那一行在 −58 px（實驗頁 −156 px），輸入列的底在 360 px，超過看得見的 300 px。「不搶走閱讀的位置」「沒有鍵盤時不捲動」「桌機不變」原本就通過，用來防止改壞。`tests/keyboard-view.test.ts`（8 項）包含模擬器上量到的數字。
+- **瀏覽器**（靜態輸出；桌機與手機設定的 Chromium、WebKit，以及桌機 Firefox）：新的測試 3 輪共 78 項通過、0 失敗。既有的 `terminal-files`、`links-wait`、`delivery-gate`、`phone-controls`、`exercise-hydration` 共 901 項通過、24 項略過、0 失敗。同步 `40ce9904` 之後重新建置，再跑新的測試與 `press-kept`、`drift-quality`、`narrow-page`：137 項通過、28 項略過（螢幕鍵盤的測試不在桌機執行）、0 失敗。
+- **iOS 模擬器**（同一台，修正後，不是真機）：LNX01 依序執行 `uname -a`、`cat /etc/os-release`，實驗頁執行 `cat README.txt`、`help`，指令、輸出與輸入列都在鍵盤上方；在終端機裡往上捲，位置不會跳回；收起鍵盤後頁面停在原處。
+- **單元測試**：終端機與練習相關的 7 個檔案 79 項通過；型別與 ESLint 0 錯誤。整套由 PR 的 CI 執行。
+- **大小**（和 main 各建置一次，抽 6 頁）：有終端機的課 JavaScript 多 381 bytes（gzip），沒有終端機的課差 1 到 3 bytes。
+- **沒有執行**：真機（iPhone、iPad、Android）、`next start` 的完整 E2E。替身只模擬看得見的範圍，真正的鍵盤只在 iOS 模擬器看過；Android 的鍵盤沒有看過。
+
 ## 語言模型的探索器合成一個入口檔（LLM-ENTRY，2026-12-16，`perf/llm-entry`，從 main `0bea53ae` 開始，+0）
 
 - **為什麼**：共用的課程播放器記著每一種語言模型探索器各自的檔案，每多一種，所有課程頁都變大一點。現在播放器只記一個入口 `src/components/curriculum/llm-entry.tsx`，入口直接 import 全部的探索器。
