@@ -713,8 +713,9 @@ export function kubeFromBlueprint(lessonId: string, summary: string, minutes: nu
  * validates, joins and reruns small made-up tables. OPS-8: CI/CD for AI systems (OPS11, pipeline-diagram) is the terminal's simulated
  * GitHub Actions (E25–E30) with the same delivery on D7 (what a run makes is an image). OPS-9: continuous training (OPS12,
  * pipeline-diagram) is D7 over the days of two terms, beside standard-library Python (the first lesson with both). OPS-10: observability for
- * AI systems (OPS13, monitoring-dashboard) is the devops-explorer's dashboards, logs and traces (D3–D5) over one hour of requests. The
- * lessons after it are not mapped here yet: the builder refuses a lesson without a row.
+ * AI systems (OPS13, monitoring-dashboard) is the devops-explorer's dashboards, logs and traces (D3–D5) over one hour of requests. OPS-11:
+ * drift and quality (OPS14, monitoring-dashboard) is its stage D9, sixteen weeks of questions and graded answers. The lessons after
+ * it are not mapped here yet: the builder refuses a lesson without a row.
  */
 type OpsShape = { blueprint: string; activity?: LessonActivity; capabilities: LessonCapability[]; visualization: VisualizationType };
 export const OPS_SHAPES: Readonly<Record<string, OpsShape>> = {
@@ -731,6 +732,7 @@ export const OPS_SHAPES: Readonly<Record<string, OpsShape>> = {
   OPS11: { blueprint: 'pipeline-diagram', activity: 'pipeline-diagram', capabilities: ['terminal', 'devops-explorer'], visualization: 'none' },
   OPS12: { blueprint: 'pipeline-diagram', activity: 'pipeline-diagram', capabilities: ['python-code', 'devops-explorer'], visualization: 'none' },
   OPS13: { blueprint: 'monitoring-dashboard', activity: 'monitoring-dashboard', capabilities: ['devops-explorer'], visualization: 'none' },
+  OPS14: { blueprint: 'monitoring-dashboard', activity: 'monitoring-dashboard', capabilities: ['devops-explorer'], visualization: 'none' },
 };
 export function opsFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
@@ -1759,6 +1761,8 @@ const aiEngineering: Outline[] = [
   opsFromBlueprint('OPS12', '圖書館開始提供場地租借，模型的準確率從 90.5% 掉到 86.0%，過了兩個多星期才有人想到要重新訓練。用兩個學期、各八十天的模擬，比較排程、資料量與效能下降三種觸發條件各漏掉什麼；讓冠軍與挑戰者考同一份最新的題目；看懂標籤晚到和題目混進訓練資料，為什麼都會讓分數騙人；最後設計一個計畫，忙碌與安靜的學期都撐得住，並標出一定要由人把關的地方。', 70),
   // OPS-10 (2026-12-16): OPS13, on the dashboards, logs and traces (D3–D5); every request is made up, the numbers are counted from them.
   opsFromBlueprint('OPS13', '那一小時沒有人部署，客人卻說回答變慢，帳單也變高，健康檢查還是綠的。用同一小時的儀表板、抽樣的呼叫紀錄與四次問答的追蹤，找出是誰變了；看懂超過用量上限的時候，回答時間為什麼反而變短；替兩件事故各寫一條不吵也不漏的告警；最後弄清楚為什麼預設不記下問題與回答，決定要記時又該先遮掉什麼。', 60),
+  // OPS-11 (2026-12-16): OPS14, on the drift of the questions and the graded answers (D9); the counts are made up, the distances are worked out.
+  opsFromBlueprint('OPS14', '回答的速度正常，失敗的比例也正常，助理卻告訴客人早就過期的退貨期限。看包裹客服的十六週：用 PSI 量出客人問的事和以前差多少，用抽樣評分看答對幾成，分清楚是問題變了、正確答案變了，還是回答的方式變了；再替分布與正確率各寫一條告警，並判斷該不處理、更新文件、回滾，還是再訓練。', 65),
 ];
 
 /**

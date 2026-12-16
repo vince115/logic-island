@@ -31,7 +31,7 @@ const TRACE_TASKS: readonly string[] = ['trace', 'sampling', 'cardinality'];
 const SLO_TASKS: readonly string[] = ['slo', 'burn'];
 
 /**
- * What a stage with a file of its own adds to the box (D7, pipeline-exercise.tsx and retrain-exercise.tsx; D8, scaling-exercise.tsx): its checks and, for
+ * What a stage with a file of its own adds to the box (D7, pipeline-exercise.tsx and retrain-exercise.tsx; D8, scaling-exercise.tsx; D9, drift-exercise.tsx): its checks and, for
  * the exercise in which the learner sets something, the fields, what the check does (`note`) and what the setting did. Both
  * parts are nothing for any other exercise.
  */
@@ -55,7 +55,7 @@ export function DevopsExerciseBox({ exercise, content, stage }: { exercise: Devo
     }
     const burned = exercise.kind === 'burn-alert' ? evaluateBurnPlan(exercise.burn, content, values) : undefined;
     const bucketMinutes = exercise.kind === 'burn-alert' ? sloById(content, exercise.burn.slo).bucketMinutes : 1;
-    setResult({ ...r, plan, missed, ...exercise.kind === 'alert-rule' ? { alert: evaluatePlan(exercise.plan, content, values) } : {},
+    setResult({ ...r, plan, missed, ...exercise.kind === 'alert-rule' && 'dashboard' in exercise.plan ? { alert: evaluatePlan(exercise.plan, content, values) } : {},
       ...burned ? { alert: inMinutes(burned, bucketMinutes) } : {},
       ...exercise.kind === 'redact' ? { masked: evaluateRedact(exercise.redact, content, values).outcome?.masked } : {},
       ...exercise.kind === 'sampling-plan' ? { sampled: evaluateSamplingPlan(exercise.sampling, content, values) } : {} });
@@ -75,7 +75,7 @@ export function DevopsExerciseBox({ exercise, content, stage }: { exercise: Devo
         <div className={styles.controls}>{Object.entries(planFields(exercise.plan)).map(([k, label]) => <Fragment key={k}>
           <label htmlFor={`${id}-${k}`}>{label}</label>{input(k, k !== 'steps')}</Fragment>)}</div>
       </>
-      : exercise.kind === 'alert-rule' ? <>
+      : exercise.kind === 'alert-rule' && 'dashboard' in exercise.plan ? <>
         <p className={styles.facts}>條件：{alertConstraintTexts(exercise.plan.constraints).join('；')}。</p>
         <AlertRuleFields id={id} values={values} set={set} series={dashboardById(content, exercise.plan.dashboard).series}/>
       </>
@@ -94,7 +94,7 @@ export function DevopsExerciseBox({ exercise, content, stage }: { exercise: Devo
       : exercise.kind === 'number' || exercise.kind === 'field' ? <div className={activities.row}><label htmlFor={`${id}-value`}><Rich text={exercise.blank.label}/></label>{input('value', exercise.kind === 'number')}</div>
       : stage && <stage.Fields id={id} exercise={exercise} content={content} values={values} set={set}/>}
     <p className={base.muted}>{exercise.kind === 'rollout-plan' ? `按「檢查」時，用你的參數把這次部署${exercise.plan.missed ? '模擬兩次（新版本正常、有影子看不到的問題），兩次的條件都要符合' : '重新模擬一次，再檢查每個條件'}；符合條件的設定都會通過。`
-      : exercise.kind === 'alert-rule' ? '按「檢查」時，用你的規則把儀表板的每一分鐘重新評估一次，再檢查每個條件；符合條件的規則都會通過，但沒有事故時也常常在觸發（超過四分之一的時間）的不算。'
+      : exercise.kind === 'alert-rule' && 'dashboard' in exercise.plan ? '按「檢查」時，用你的規則把儀表板的每一分鐘重新評估一次，再檢查每個條件；符合條件的規則都會通過，但沒有事故時也常常在觸發（超過四分之一的時間）的不算。'
       : exercise.kind === 'redact' ? '按「檢查」時，把你的規則套用到課程的日誌，檢查必須隱藏的值都看不到、必須保留的值一個都沒有被遮掉；符合的規則都會通過。'
       : exercise.kind === 'sampling-plan' ? '按「檢查」時，用你的設定把課程的每個追蹤重新取樣一次，再檢查每個條件；符合條件的設定都會通過。比例填百分比（最多一位小數），時間填毫秒。'
       : exercise.kind === 'burn-alert' ? '按「檢查」時，用你的告警把每個時段重新評估一次（兩個視窗的消耗率都達到門檻才觸發），再檢查每個條件；符合條件的設定都會通過。視窗填分鐘（也可以寫成 1 小時），門檻填倍數。'
