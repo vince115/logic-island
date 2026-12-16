@@ -90,7 +90,7 @@ const MIGRATE_SH = [
 const BUILD_JOB = ['  build:', '    runs-on: ubuntu-latest', '    outputs:', '      digest: ${{ steps.push.outputs.digest }}', '    steps:', '      - uses: actions/checkout@v4', '      - run: npm test',
   `      - run: docker build -q -t ${IMAGE}:sha-\${{ github.sha }} .`, '      - name: Log in to the registry', '        env:', '          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}',
   `        run: echo "$REGISTRY_TOKEN" | docker login ${REG} -u ci-bot --password-stdin`, '      - name: Push', '        id: push', '        run: |',
-  `          docker push ${IMAGE}:sha-\${{ github.sha }} | tee push.log`, '          echo "digest=$(tail -n 1 push.log | cut -d \' \' -f 3)" >> "$GITHUB_OUTPUT"'];
+  `          docker push ${IMAGE}:sha-\${{ github.sha }} > push.log`, '          cat push.log', '          echo "digest=$(tail -n 1 push.log | cut -d \' \' -f 3)" >> "$GITHUB_OUTPUT"'];
 const SSH_STEP = ['      - name: SSH key', '        env:', '          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}', '          KNOWN_HOSTS: ${{ secrets.KNOWN_HOSTS }}', '        run: |', '          mkdir -p ~/.ssh',
   "          printf '%s\\n' \"$DEPLOY_KEY\" > ~/.ssh/id_ed25519", '          chmod 600 ~/.ssh/id_ed25519', "          printf '%s\\n' \"$KNOWN_HOSTS\" > ~/.ssh/known_hosts"];
 const deploySteps = (image: string) => ['      - name: Deploy', '        env:', '          REGISTRY_TOKEN: ${{ secrets.REGISTRY_PULL_TOKEN }}', `        run: bash scripts/deploy.sh \${{ vars.DEPLOY_HOST }} ${image}`];
@@ -212,7 +212,7 @@ const EXAMPLES: TerminalExample[] = [
     description: '看本機 main 上還沒推送的 2.4.0 改了哪些檔案、新的遷移做了什麼；看 migrate.sh 怎麼記錄每個環境套用過的遷移，確認 prod-01 目前的遷移紀錄與版本；最後看 production 環境的變數與保護規則。',
     steps: [
       { command: "cd courts-api", output: "" },
-      { command: "git log --oneline -4", output: "ae398d1 (HEAD -> main) Release 2.4.0: booking notes\n6f4df74 (origin/main, origin/HEAD) Release 2.3.0: lighting fees for evening slots\n8eca3f4 Add a rollback workflow that redeploys a digest\n9e75867 Build, deploy to staging, promote with approval" },
+      { command: "git log --oneline -4", output: "7b59cc7 (HEAD -> main) Release 2.4.0: booking notes\n5339206 (origin/main, origin/HEAD) Release 2.3.0: lighting fees for evening slots\n425f14c Add a rollback workflow that redeploys a digest\nb22d4c3 Build, deploy to staging, promote with approval" },
       { command: "git show --stat HEAD | tail -n 8", output: "    Release 2.4.0: booking notes\n\n Dockerfile                            | 2 +-\n migrations/0003_add_booking_notes.sql | 2 ++\n package.json                          | 2 +-\n src/main.js                           | 3 +++\n src/notes.js                          | 1 +\n 5 files changed, 8 insertions(+), 2 deletions(-)" },
       { command: "cat migrations/0003_add_booking_notes.sql", output: "-- expand: a new nullable column; 2.3.0 does not read it and keeps working\nALTER TABLE bookings ADD COLUMN notes text NULL;" },
       { command: "cat scripts/migrate.sh", output: "#!/bin/bash\n# Usage: bash scripts/migrate.sh HOST\n# Applies the files in migrations/ that the environment's database has not applied yet, in order.\n# The lesson has no database: /srv/courts/applied on the host stands in for its migration table.\nset -eu\nhost=\"$1\"\napplied=$(ssh \"deploy@$host\" cat /srv/courts/applied)\nfor name in $applied; do\n  if [ ! -f \"migrations/$name.sql\" ]; then\n    echo \"error: the database has applied $name, but migrations/$name.sql is not in this commit\" >&2\n    exit 1\n  fi\ndone\nfor f in migrations/*.sql; do\n  name=${f#migrations/}\n  name=${name%.sql}\n  if echo \"$applied\" | grep -qx \"$name\"; then continue; fi\n  echo \"applying $name\"\n  ssh \"deploy@$host\" \"echo $name >> /srv/courts/applied\"\ndone\necho \"database is at $(ssh \"deploy@$host\" tail -n 1 /srv/courts/applied)\"" },
@@ -230,13 +230,13 @@ const EXAMPLES: TerminalExample[] = [
       { command: "gh workflow run pipeline.yml", output: "✓ Created workflow_dispatch event for pipeline.yml at main\n\nTo see runs for this workflow, try: gh run list --workflow=\"pipeline.yml\"" },
       { command: "gh run watch 4100000001 > /dev/null", output: "" },
       { command: "curl -s http://prod-01:8000/", output: "{\"service\":\"courts-api\",\"version\":\"2.3.0\"}" },
-      { command: "git push -q", output: "To https://github.example/fernhill/courts-api.git\n   6f4df74..ae398d1  main -> main" },
+      { command: "git push -q", output: "To https://github.example/fernhill/courts-api.git\n   5339206..7b59cc7  main -> main" },
       { command: "gh run watch 4100000002 > /dev/null", output: "" },
       { command: "gh run view 4100000002 --log | grep -E 'applying|database is at' | cut -f 1,3", output: "staging\t2026-11-27T01:02:32.0000000Z applying 0003_add_booking_notes\nstaging\t2026-11-27T01:02:32.0000000Z database is at 0003_add_booking_notes\nproduction\t2026-11-27T01:04:36.0000000Z applying 0003_add_booking_notes\nproduction\t2026-11-27T01:04:36.0000000Z database is at 0003_add_booking_notes" },
       { command: "curl -s http://prod-01:8000/healthz", output: "ok" },
       { command: "curl -s -o /dev/null -w '%{http_code}\\n' http://prod-01:8000/api/slots", output: "500" },
-      { command: "gh api 'repos/{owner}/{repo}/deployments?environment=production' | grep -E '^    \"(id|sha|created_at)\"'", output: "    \"id\": 1900000004,\n    \"sha\": \"ae398d149e72182e7272790bbe03be76a1a9f746\",\n    \"created_at\": \"2026-11-27T01:02:32Z\",\n    \"id\": 1900000002,\n    \"sha\": \"6f4df74452d6067ebbcb4eec5e0f1d1422546b3b\",\n    \"created_at\": \"2026-11-27T01:00:14Z\"," },
-      { command: "git log --oneline -2", output: "ae398d1 (HEAD -> main, origin/main, origin/HEAD) Release 2.4.0: booking notes\n6f4df74 Release 2.3.0: lighting fees for evening slots" },
+      { command: "gh api 'repos/{owner}/{repo}/deployments?environment=production' | grep -E '^    \"(id|sha|created_at)\"'", output: "    \"id\": 1900000004,\n    \"sha\": \"7b59cc79224f064a441e13b9d024e9e2b6dd7de9\",\n    \"created_at\": \"2026-11-27T01:02:32Z\",\n    \"id\": 1900000002,\n    \"sha\": \"5339206c5c4975a88c5f9f31e482c13d46c3df28\",\n    \"created_at\": \"2026-11-27T01:00:14Z\"," },
+      { command: "git log --oneline -2", output: "7b59cc7 (HEAD -> main, origin/main, origin/HEAD) Release 2.4.0: booking notes\n5339206 Release 2.3.0: lighting fees for evening slots" },
       { command: "gh api repos/{owner}/{repo}/deployments/1900000002/statuses | grep -E '\"(state|log_url)\"' | head -n 4", output: "    \"state\": \"inactive\",\n    \"log_url\": \"https://github.example/fernhill/courts-api/actions/runs/4100000001/job/11300000003\"\n    \"state\": \"success\",\n    \"log_url\": \"https://github.example/fernhill/courts-api/actions/runs/4100000001/job/11300000003\"" },
     ],
   },
@@ -271,10 +271,10 @@ const EXAMPLES: TerminalExample[] = [
       { command: "cd courts-api", output: "" },
       { command: "gh workflow run pipeline.yml", output: "✓ Created workflow_dispatch event for pipeline.yml at main\n\nTo see runs for this workflow, try: gh run list --workflow=\"pipeline.yml\"" },
       { command: "gh run watch 4100000001 > /dev/null", output: "" },
-      { command: "git push -q", output: "To https://github.example/fernhill/courts-api.git\n   6f4df74..ae398d1  main -> main" },
+      { command: "git push -q", output: "To https://github.example/fernhill/courts-api.git\n   5339206..7b59cc7  main -> main" },
       { command: "gh run watch 4100000002 > /dev/null", output: "" },
-      { command: "git revert --no-edit HEAD", output: "[main 2ef722f] Revert \"Release 2.4.0: booking notes\"\n Date: Fri Nov 27 09:04:36 2026 +0800\n 5 files changed, 2 insertions(+), 8 deletions(-)\n delete mode 100644 migrations/0003_add_booking_notes.sql\n delete mode 100644 src/main.js\n delete mode 100644 src/notes.js" },
-      { command: "git push -q", output: "To https://github.example/fernhill/courts-api.git\n   ae398d1..2ef722f  main -> main" },
+      { command: "git revert --no-edit HEAD", output: "[main 5d5572b] Revert \"Release 2.4.0: booking notes\"\n Date: Fri Nov 27 09:04:36 2026 +0800\n 5 files changed, 2 insertions(+), 8 deletions(-)\n delete mode 100644 migrations/0003_add_booking_notes.sql\n delete mode 100644 src/main.js\n delete mode 100644 src/notes.js" },
+      { command: "git push -q", output: "To https://github.example/fernhill/courts-api.git\n   7b59cc7..5d5572b  main -> main" },
       { command: "gh run watch 4100000003 > /dev/null", output: "" },
       { command: "gh run view 4100000003", output: "X main Pipeline · 4100000003\nTriggered via push less than a minute ago\n\nJOBS\n✓ build in 8s (ID 11300000007)\nX staging in 2s (ID 11300000008)\n  ✓ Set up job\n  ✓ Run actions/checkout@v4\n  ✓ SSH key\n  X Migrate\n  - Deploy\n  - Smoke test\n  ✓ Post Run actions/checkout@v4\n  ✓ Complete job\n- production in 0s (ID 11300000009)\n\nANNOTATIONS\nX Process completed with exit code 1.\nstaging: .github#4\n\nTo see what failed, try: gh run view 4100000003 --log-failed\nView this run on GitHub: https://github.example/fernhill/courts-api/actions/runs/4100000003" },
       { command: "gh run view 4100000003 --log-failed | cut -f 3- | grep 'error:'", output: "2026-11-27T01:04:50.0000000Z error: the database has applied 0003_add_booking_notes, but migrations/0003_add_booking_notes.sql is not in this commit" },

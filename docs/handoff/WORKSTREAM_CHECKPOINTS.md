@@ -489,6 +489,14 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - D7 的第二項修正（獨立的 commit）：核准不再沿用；以前核准過的模型要再上線，得重新比較、重新核准。已上線的課沒有用到核准階段，OPS09 也沒有；OPS12 會用到。
 - 下一步：OPS10（只用 `python-code`）、TERMINAL-PREFETCH。
 
+### PIPE-EXIT：推送映像失敗時，課程的 workflow 會停下來（2026-12-16，465 堂，+0）
+
+- 負責 Session：SA 線；由 coordinator 合併。排在 OPS12 之前。
+- 分支與 worktree：`fix/pipe-exit`，worktree `part-failure`，從 main `b84be2cd` 開始。
+- 只動 CICD09、CICD13、CICD15 的課文（workflow 的一行與重新產生的指令紀錄）和新的 `tests/workflow-pipes.test.ts`。引擎、練習的檢查條件、元件都沒有動。
+- 之後的課程在 workflow 裡寫管線時，這個測試會失敗：先改成寫進檔案再顯示；確定無害的，才加進測試的清單並寫出理由。
+- 下一步：OPS12。
+
 ### OPS-8：OPS11 AI 系統的 CI／CD（批次 147，464 → 465）
 
 - 負責 Session：SA 線；由 coordinator 合併。課數 **＋1**：AI 工程與 MLOps 島 11／20。
