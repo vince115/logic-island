@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
+import { prerender } from 'react-dom/static';
 import { describe, expect, it, vi } from 'vitest';
 import { metadata } from '@/app/curriculum/page';
 import { CurriculumCatalog } from '@/components/curriculum/catalog';
@@ -14,7 +15,8 @@ vi.mock('next/navigation', () => ({ usePathname: () => '/', useRouter: () => ({}
  * with 465 lessons published (found on 2026-12-16): a sentence about numbers takes them from the registry.
  */
 const text = (markup: string) => markup.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
-const page = renderToStaticMarkup(<CurriculumCatalog/>);
+// Parts of the page are loaded on their own: the whole page, as the build writes it.
+const page = await new Response((await prerender(<CurriculumCatalog/>)).prelude).text();
 const intro = text(page.slice(page.indexOf('<h1'), page.indexOf('<h2', page.indexOf('<h1'))));
 
 describe('the curriculum page', () => {
