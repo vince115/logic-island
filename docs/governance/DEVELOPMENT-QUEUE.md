@@ -1,6 +1,6 @@
 # 統一開發佇列（DEVELOPMENT-QUEUE）
 
-> 更新日期：2026-12-16（Asia/Taipei）｜驗證基準：`origin/main` `87e266e0` 加上 #328、#329（467／520）｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
+> 更新日期：2026-12-16（Asia/Taipei）｜驗證基準：`origin/main` `87e266e0` 加上 #328–#330（467／520）｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
 >
 > 規則：所有工作從這裡取；沒有 Task ID 的工作先向 Coordinator 登記。開發 Session 負責實作、測試、push、開 PR；**合併由 Coordinator 依本表順序進行**（[WORKSTREAM_CHECKPOINTS](../handoff/WORKSTREAM_CHECKPOINTS.md)〈並行工作流的整合協定〉第 3 點：晚合併的先同步 main、重跑 gates）。收斂已於 2026-12-11 驗收（使用者），開發依 §2、§3 進行。
 
@@ -66,7 +66,7 @@
 | OPS-ENGINES | AI／共用引擎 | P1 | 90% 路線的段落 E：OPS06–OPS14（OPS05 已發布，#254、#255），引擎 pipeline-diagram；之前先完成 DEVOPS-LAZY 與 HOME-FIRST-FRAME。只做用得到的能力。見 [PLAN-90](PLAN-90.md) | TERMINAL-LAZY | md2-engine | OPS06（#286）、OPS07（#292）、OPS08（#297）完成；OPS09（#305）完成，同時修正引擎兩處：晉升用同一份題目比較，核准不沿用舊結果。OPS10（#313，只用 python-code）完成；OPS11（#318）、OPS12（#325）、OPS13（#328）完成；OPS14（批次 150，第 468 堂）撰寫中。之後 OPS15–OPS20 |
 | LLM-2 | AI／LLM | P1 | 90% 路線的段落 F（D-27）：LLM04、LLM05（批次 141）、LLM06、LLM07（142）、LLM08、LLM09（143）。2026-12-16 由 SA 線移到 ML 線，不增加工作線。LLM04 用已核准的 NumPy 環境，不用 PyTorch；LLM09 用錄好的回應，不呼叫付費 API | DL18（完成） | v2 fork | **完成**（#304、#309、#314） |
 | LLM-3 | AI／LLM | P1 | LLM10–LLM25（16 堂） | 468 | v2 fork | LLM10–LLM25 規格全部核准；LLM10、LLM11 在本機寫好，468 之後開 PR |
-| LLM-ENTRY | Platform／效能 | P2 | 語言模型課第一次開啟時少等一次下載，+0 | LLM-2 | v2 fork | 第一版未達條件，第二版量測通過，準備開 PR |
+| LLM-ENTRY | Platform／效能 | P2 | 語言模型課第一次開啟時少等一次下載，+0 | LLM-2 | v2 fork | **完成**（#330）：第一版未達條件、沒有推送，第二版量測通過 |
 | AG-0、GEN-7 | AI／AG、GEN | P1 | GEN16–GEN20、AG01–AG25（30 堂）；規格 [AG0](../curriculum/AG0_AGENT_CAPABILITY.md) | LLM10 | v2 | 規格已核准；AG01–AG04、GEN16 在本機撰寫 |
 | WEBRTC-GUARD | Web／安全 | P1 | 預覽不能用 WebRTC 送出文字（D-29） | FRAME-EGRESS | v2 | #323，隨 #327 合併；33 種做法在三種瀏覽器都送不出去 |
 | ALERT-ALWAYS-ON | SYS／CICD、KUB | P1 | CICD11、CICD15、KUB12 的告警規則練習接受「一直在觸發」的規則 | — | md2-engine | #326，隨 #327 合併 |
@@ -86,7 +86,7 @@
 
 - **SA**：OPS14，之後 OPS15–OPS20（OPS15 需 LLM20）（「範例」方框已在桌機加寬，#316）。TERMINAL-PREFETCH 與慢速網路首次操作的紀錄已完成（#312，數字在 TESTING_STATUS）。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）。
 - **UX**：iOS 模擬器驗收；GEN16–GEN20 與 AG01–AG25，依 LLM 的先修推進。不新增 UI/UX 課程。Playwright WebKit、iOS 模擬器與實體 iPhone 分開寫。
-- **ML**：LLM-ENTRY；468 之後發布 LLM10、LLM11，再做 LLM12–LLM25。
+- **ML**：468 之後發布 LLM10、LLM11，再做 LLM12–LLM25。
 - **完整檢查在 GitHub 上跑**：分支的完整 E2E 由 Coordinator 啟動，一次一輪；每個 PR 備妥後推送一次。2026-12-16 曾因同時啟動太多檢查，GitHub 排隊約 55 個工作，部署跟著延後。
 
 誰先備妥誰先合併，後到的再同步一次。批次編號由 Coordinator 分配，可以跳號。**新的互動元件必須用共用的 `hydration-gate.tsx`**；被 `schema.ts` 引用的模組不得在載入時計算或帶大型表格（會進每一堂課的初始 JS，`tests/ml-lazy.test.ts` 目前只擋 `src/lib/ml/`）。
