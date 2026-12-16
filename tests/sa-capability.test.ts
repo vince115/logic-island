@@ -9,7 +9,7 @@ import { lessonsOfIsland } from '@/content/world/catalog';
 import planning from '@/content/world/planning-data.json';
 import { publishProblems } from '@/lib/curriculum/publish-gate';
 import { caseContent, caseLesson, caseMeta } from './support/case-fixture';
-import { validateTerminalLessonsFirst } from './support/terminal-replays';
+import { onIslands, validateOwnLessons } from './support/validate-lessons';
 
 /*
  * SA-0a (docs/curriculum/SA0_MODEL_DIAGRAM_CAPABILITY.md §3, §4): the systems-analysis island prepared for authoring with
@@ -24,7 +24,7 @@ import { validateTerminalLessonsFirst } from './support/terminal-replays';
  */
 const meta = caseMeta();
 
-validateTerminalLessonsFirst();
+validateOwnLessons(onIslands('systems-analysis'));
 
 describe('registration: the case-analysis capability and its activities', () => {
   it('registers case-analysis with case-analysis and requirements-board (and, MIS-3a, kpi-dashboard); model-diagram brings uml-designer (MD1) and process-model (MD2)', () => {
@@ -240,7 +240,7 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
     expect(validateCurriculum({ ...curriculum, lessons: [elsewhere], contents: { SA03: caseLesson() } }))
       .toContain(`SA03: ai-agents ${prepared}: move it to ISLAND_IDS with its first written lesson`);
   });
-  it('keeps case-analysis to the SA lessons but SA07–SA11 and SA13, the MIS lessons, UI10, the † exercises of UI01–UI03, UI11, UI14 and UI15, and IXD01–IXD14: every other lesson is as it was, and the curriculum is valid', () => {
+  it('keeps case-analysis to the SA lessons but SA07–SA11 and SA13, the MIS lessons, UI10, the † exercises of UI01–UI03, UI11, UI14 and UI15, and IXD01–IXD14: every other lesson is as it was', () => {
     // MIS-1: the information-systems lessons are written on the same capability. SA-2a: a lesson that also declares
     // model-diagram (SA06) may name its activity instead (uml-designer), and only it. UI-1: UI01–UI03 add case exercises
     // beside their web-code pages (the owner-approved pairing): they declare the capability and have cases, but their
@@ -290,6 +290,5 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
     // MIS-BPMN: MIS04 and MIS08 join with BPMN (1.1.0). UX-1: so does UX02; UX-3: UX10 (site maps) and UX12; UX-4: UX15, the capstone. DSY-4: so does DSY11. SA-2c: SA08 and SA09 (class and sequence diagrams). SA-3: SA10 and SA11. SA-4: SA12–SA15. SA-6: SA20.
     expect(curriculum.lessons.filter(l => l.capabilities.includes('model-diagram')).map(l => l.lessonId)).toEqual(['SA06', 'SA07', 'SA08', 'SA09', 'SA10', 'SA11', 'SA12', 'SA13', 'SA14', 'SA15', 'SA20', 'MIS04', 'MIS08', 'UX02', 'UX10', 'UX12', 'UX15', 'DSY11']);
     expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.islandId).filter((id, i, all) => all.indexOf(id) === i)).toEqual(['systems-analysis', 'information-systems', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'cloud-infrastructure']);
-    expect(validateCurriculum(curriculum)).toEqual([]);
   });
 });
