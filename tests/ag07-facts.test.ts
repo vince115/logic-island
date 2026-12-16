@@ -4,12 +4,12 @@ import { curriculum } from '@/content/curriculum';
 import { validateContent } from '@/content/curriculum/schema';
 import { publishProblems } from '@/lib/curriculum/publish-gate';
 import { checkAgentAnswer, designFields, type AgentExercise } from '@/lib/agent/lesson';
-import { planRun, scheduleOf, type PlanSettings } from '@/lib/agent/plan';
+import { planRun, scheduleOf, type PlanExplorer, type PlanSettings } from '@/lib/agent/plan';
 import { planned } from './support/agent-fixture';
 import { tableAt, textOf } from './support/lesson-facts';
 
 /* AG07's prose against the engine. Not registered yet: LLM12, which the lessons before it need, is not published. */
-const prose = textOf(AG07), says = (part: string) => expect(prose).toContain(part), n = (v: number) => v.toLocaleString('en-US'), [calm, hard, unknown] = AG07.agents!.flows!;
+const prose = textOf(AG07), says = (part: string) => expect(prose).toContain(part), n = (v: number) => v.toLocaleString('en-US'), [calm, hard, unknown] = AG07.agents!.flows! as PlanExplorer[];
 const run = (x: typeof calm, id: string, set: Partial<PlanSettings> = {}) => planRun(x, id, set), steps = { way: 'steps' } as const, replan = { fail: 'replan' } as const, retry = { fail: 'retry' } as const;
 it('is a whole lesson of the capability, ready for the publish gate', () => { const meta = planned('AG07', 'agent-workflow'); expect(validateContent(meta, AG07, curriculum.visualizations)).toEqual([]); expect(publishProblems(meta, AG07)).toEqual([]); });
 it('the plan of the calm case, at once and one by one', () => {

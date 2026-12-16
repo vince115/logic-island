@@ -4,12 +4,12 @@ import { curriculum } from '@/content/curriculum';
 import { validateContent } from '@/content/curriculum/schema';
 import { publishProblems } from '@/lib/curriculum/publish-gate';
 import { checkAgentAnswer, designFields, type AgentExercise } from '@/lib/agent/lesson';
-import { sentInFull, trimRun, type TrimSettings } from '@/lib/agent/trim';
+import { sentInFull, trimRun, type TrimExplorer, type TrimSettings } from '@/lib/agent/trim';
 import { planned } from './support/agent-fixture';
 import { tableAt, textOf } from './support/lesson-facts';
 
 /* AG08's prose against the engine. Not registered yet: LLM12, which the lessons before it need, is not published. */
-const prose = textOf(AG08), says = (part: string) => expect(prose).toContain(part), n = (v: number) => v.toLocaleString('en-US'), [grow, clear, fit] = AG08.agents!.memories!, sum = (list: readonly number[]) => list.reduce((a, b) => a + b, 0);
+const prose = textOf(AG08), says = (part: string) => expect(prose).toContain(part), n = (v: number) => v.toLocaleString('en-US'), [grow, clear, fit] = AG08.agents!.memories! as TrimExplorer[], sum = (list: readonly number[]) => list.reduce((a, b) => a + b, 0);
 const run = (x: typeof grow, set: Partial<TrimSettings> = {}) => trimRun(x, set), step = (id: string) => grow.steps.find(s => s.id === id)!;
 it('is a whole lesson of the capability, ready for the publish gate', () => { const meta = planned('AG08', 'memory-inspector'); expect(validateContent(meta, AG08, curriculum.visualizations)).toEqual([]); expect(publishProblems(meta, AG08)).toEqual([]); });
 it('how a task grows: the last request, the minutes, and the sum by the formula', () => {

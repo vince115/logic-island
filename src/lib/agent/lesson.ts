@@ -213,8 +213,7 @@ export function agentValue(q: AgentQuery, c: AgentLessonContent): string | numbe
   }
   if (q.of.startsWith('pattern-')) {
     const of = q as Extract<AgentQuery, { of: `pattern-${string}` }>, x = c.flows?.find(r => r.id === q.explorer); if (x?.view !== 'patterns') throw new Error(`no patterns ${q.explorer}`);
-    if (of.of === 'pattern-cases') return patternTotals(x, of.pattern).right;
-    if (of.of === 'pattern-prompts') return promptsOf(x, of.pattern);
+    if (!('case' in of)) return of.of === 'pattern-cases' ? patternTotals(x, of.pattern).right : promptsOf(x, of.pattern);
     const run = patternRun(x, of.pattern, of.case);
     if (of.of === 'pattern-done') return DONE_WORDS[run.right ? 1 : 0];
     if (of.of === 'pattern-fate') { const f = run.fates.find(k => k.task === of.task); if (!f) throw new Error(`${of.case} has no task ${of.task}`); return TASK_WORDS[f.fate]; }

@@ -4,14 +4,14 @@ import { curriculum } from '@/content/curriculum';
 import { validateContent } from '@/content/curriculum/schema';
 import { publishProblems } from '@/lib/curriculum/publish-gate';
 import { checkAgentAnswer, designFields, type AgentExercise } from '@/lib/agent/lesson';
-import { PATTERN_WORDS, PATTERNS, patternRun, patternTotals, promptsOf, simplest, type PatternExplorer, type PatternName } from '@/lib/agent/patterns';
+import { PATTERN_WORDS, PATTERNS, patternRun, patternTotals, promptsOf, simplest, type PatternExplorer, type Pattern } from '@/lib/agent/patterns';
 import { exitsOf, wiringRun } from '@/lib/agent/wiring';
 import { planned } from './support/agent-fixture';
 import { tableAt, textOf } from './support/lesson-facts';
 
 /* AG11's prose against the engine: what each pattern makes of the shop's letters. Not registered yet: AG06, which it needs, is not published. */
 const prose = textOf(AG11), says = (part: string) => expect(prose).toContain(part), [fixed, all, quick] = AG11.agents!.flows! as PatternExplorer[], n = (x: number) => x.toLocaleString('en-US');
-const run = (p: PatternName, id: string, x = all) => patternRun(x, p, id), not = (p: PatternName, id: string, x = all) => run(p, id, x).fates.filter(f => f.fate !== 'done').map(f => `${f.task} ${f.fate}`);
+const run = (p: Pattern, id: string, x = all) => patternRun(x, p, id), not = (p: Pattern, id: string, x = all) => run(p, id, x).fates.filter(f => f.fate !== 'done').map(f => `${f.task} ${f.fate}`);
 const exercise = (id: string) => AG11.agents!.exercises.find(e => e.id === id) as Extract<AgentExercise, { kind: 'design' }>, every = (e: ReturnType<typeof exercise>) => designFields(e.task).reduce<Record<string, string>[]>((list, f) => list.flatMap(v => f.options.map(o => ({ ...v, [f.id]: o.value }))), [{}]);
 it('is a whole lesson of the capability, ready for the publish gate', () => { const meta = planned('AG11', 'agent-workflow'); expect(validateContent(meta, AG11, curriculum.visualizations)).toEqual([]); expect(publishProblems(meta, AG11)).toEqual([]); });
 it('three letters, and what the fixed patterns make of them', () => {
@@ -28,14 +28,14 @@ it('the two that look at the letter', () => {
 });
 it('the table of the six', () => {
   const rows = tableAt(AG11, 'ag11-choose', 0); expect(rows).toEqual(PATTERNS.map(p => { const t = patternTotals(all, p); return [PATTERN_WORDS[p], `${promptsOf(all, p)}`, `${t.right}`, n(t.tokens), `${t.slowest} 秒`]; }));
-  const t = (p: PatternName) => patternTotals(all, p), best = <K extends 'tokens' | 'slowest'>(k: K) => PATTERNS.reduce((a, b) => t(b)[k] < t(a)[k] ? b : a); expect(best('tokens')).toBe('route'); expect(best('slowest')).toBe('parallel'); expect(PATTERNS.filter(p => t(p).right === 5)).toEqual(['review']); says(`大約是協調者與工作者的 ${(t('review').tokens / t('workers').tokens).toFixed(1)} 倍`);
+  const t = (p: Pattern) => patternTotals(all, p), best = <K extends 'tokens' | 'slowest'>(k: K) => PATTERNS.reduce((a, b) => t(b)[k] < t(a)[k] ? b : a); expect(best('tokens')).toBe('route'); expect(best('slowest')).toBe('parallel'); expect(PATTERNS.filter(p => t(p).right === 5)).toEqual(['review']); says(`大約是協調者與工作者的 ${(t('review').tokens / t('workers').tokens).toFixed(1)} 倍`);
 });
 it('another need, another answer: the posts', () => {
-  const t = (p: PatternName) => patternTotals(quick, p); for (const p of PATTERNS) { expect(t(p).right, p).toBe(3); expect(t(p).tokens).toBeGreaterThanOrEqual(t('single').tokens); expect(t(p).slowest).toBeGreaterThanOrEqual(t('parallel').slowest); } says('六種模式都做對了'); says(`三篇共 ${n(t('single').tokens)} 個 token，但是每篇要 ${t('single').slowest} 秒`); says(`每篇只要 ${t('parallel').slowest} 秒，代價是 ${n(t('parallel').tokens)} 個 token`);
+  const t = (p: Pattern) => patternTotals(quick, p); for (const p of PATTERNS) { expect(t(p).right, p).toBe(3); expect(t(p).tokens).toBeGreaterThanOrEqual(t('single').tokens); expect(t(p).slowest).toBeGreaterThanOrEqual(t('parallel').slowest); } says('六種模式都做對了'); says(`三篇共 ${n(t('single').tokens)} 個 token，但是每篇要 ${t('single').slowest} 秒`); says(`每篇只要 ${t('parallel').slowest} 秒，代價是 ${n(t('parallel').tokens)} 個 token`);
   for (const c of quick.cases) { expect(run('single', c.id, quick).seconds).toBe(t('single').slowest); expect(run('parallel', c.id, quick).seconds).toBe(t('parallel').slowest); }
 });
 it('the simplest for each need, with the numbers of the explanation, and no other choice passes', () => {
-  const e = exercise('ag11-p-choose'); if (e.task.of !== 'patterns') throw new Error('patterns'); const need = (id: string) => (e.task as Extract<typeof e.task, { of: 'patterns' }>).needs.find(k => k.id === id)!, t = (id: string, p: PatternName) => patternTotals(need(id).data, p), tells = (part: string) => expect(e.explanation).toContain(part);
+  const e = exercise('ag11-p-choose'); if (e.task.of !== 'patterns') throw new Error('patterns'); const need = (id: string) => (e.task as Extract<typeof e.task, { of: 'patterns' }>).needs.find(k => k.id === id)!, t = (id: string, p: Pattern) => patternTotals(need(id).data, p), tells = (part: string) => expect(e.explanation).toContain(part);
   for (const k of e.task.needs) expect(simplest(k.data, k.limits), k.id).toBe(e.answer[k.id]); expect(every(e).filter(a => checkAgentAnswer(e, a).ok)).toEqual([e.answer]);
   tells(`三封共 ${n(t('clinic', 'route').tokens)} 個 token`); expect(t('clinic', 'parallel').right).toBe(3); tells(`要 ${n(t('clinic', 'parallel').tokens)} 個`); expect(t('ads', 'single').right).toBe(2); tells(`要 ${t('ads', 'single').slowest} 秒，同時檢查只要 ${t('ads', 'parallel').slowest} 秒`); tells(`協調者用 ${n(t('report', 'workers').tokens)} 個 token`); expect(t('report', 'review').right).toBe(2); tells(`要 ${n(t('report', 'review').tokens)} 個`);
   expect(need('product').data.focus).toBe(3); for (const p of PATTERNS) if (t('product', p).right === 2 && p !== 'chain') expect(t('product', p).tokens).toBeGreaterThan(t('product', 'chain').tokens);
