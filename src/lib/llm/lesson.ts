@@ -12,6 +12,7 @@ import type { Json } from './schema-check';
 import { candidates, DONE, judge, structuredProblems, switchesOf, written, type ConstrainExplorer, type SchemaExplorer, type StructuredExplorer, type Switches } from './structured';
 import { chunkProblems, chunkRun, type ChunkExplorer, type ChunkSettings } from './chunking';
 import { answerRank, hybridProblems, hybridRun, meanReciprocal, type HybridExplorer, type HybridWay } from './hybrid';
+import { adapterProblems, inGb, methodsOf, roomOf, train, type AdapterExplorer, type MemoryExplorer, type Method, type RankExplorer, type TuningKind } from './adapter';
 import { GUARD_WORDS, guardCount, guardProblems, guardRun, type GuardExplorer, type GuardSettings } from './guard';
 import { bestBeta, labelCount, preferenceProblems, push, type LabelExplorer, type PreferenceExplorer, type PushExplorer } from './preference';
 import { gradeProblems, judgeCount, scoresRun, SCORE_SETS, type GradeExplorer, type JudgeExplorer, type JudgeOrder, type ScoreSet, type ScoresExplorer } from './scores';
@@ -150,6 +151,10 @@ export type LlmQuery =
   /** Of a judge asked in both orders: pairs whose verdict flips, choices of the answer shown first, pairs with a verdict, verdicts that people share. */
   | { of: 'judge-flips' | 'judge-first'; explorer: string }
   | { of: 'judge-decided' | 'judge-agree'; explorer: string; order: JudgeOrder }
+  /** Of a training with a low rank: how many numbers are learned, the error on the examples learned from and on those held back, at the end or after a shown step. */
+  | { of: 'rank-learned' | 'rank-train' | 'rank-held'; explorer: string; method: Method; size: number; step?: number }
+  /** How much room tuning takes, in GB (10⁹ bytes), and how many numbers it learns, in millions. */
+  | { of: 'tuning-total' | 'tuning-frozen' | 'tuning-millions'; explorer: string; kind: TuningKind; rank: number }
   | { of: 'cosine' | 'dot'; explorer: string; a: string; b: string }
   | { of: 'norm'; explorer: string; item: string }
   /** The label of the item most similar to `item` (k = 1), or the k most similar in order. */
@@ -193,9 +198,10 @@ export interface LlmLessonContent {
   guards?: GuardExplorer[];
   preferences?: PreferenceExplorer[];
   grades?: GradeExplorer[];
+  adapters?: AdapterExplorer[];
   exercises: LlmExercise[];
 }
-export const llmExplorers = (c: LlmLessonContent) => [...c.tokenizers ?? [], ...c.samplers ?? [], ...c.embeddings ?? [], ...c.decoders ?? [], ...c.chats ?? [], ...c.calls ?? [], ...c.evals ?? [], ...c.contexts ?? [], ...c.structured ?? [], ...c.tools ?? [], ...c.passages ?? [], ...c.graphs ?? [], ...c.chunkings ?? [], ...c.hybrids ?? [], ...c.guards ?? [], ...c.preferences ?? [], ...c.grades ?? []];
+export const llmExplorers = (c: LlmLessonContent) => [...c.tokenizers ?? [], ...c.samplers ?? [], ...c.embeddings ?? [], ...c.decoders ?? [], ...c.chats ?? [], ...c.calls ?? [], ...c.evals ?? [], ...c.contexts ?? [], ...c.structured ?? [], ...c.tools ?? [], ...c.passages ?? [], ...c.graphs ?? [], ...c.chunkings ?? [], ...c.hybrids ?? [], ...c.guards ?? [], ...c.preferences ?? [], ...c.grades ?? [], ...c.adapters ?? []];
 /** The keys of a learner's answer: `value` (field, number), `choice` (an option's index), or each blank's id (table). */
 export const answerKeys = (e: LlmExercise): string[] => e.kind === 'table' ? e.blanks.map(b => b.id) : e.kind === 'choice' ? ['choice'] : ['value'];
 export const blanksOf = (e: LlmExercise): LlmBlank[] => e.kind === 'table' ? e.blanks : e.kind === 'choice' ? [] : [e.blank];
@@ -214,6 +220,8 @@ const pushOf = (c: LlmLessonContent, id: string): PushExplorer => { const x = by
 const labelsOf = (c: LlmLessonContent, id: string): LabelExplorer => { const x = byId(c.preferences, id, 'set of pairs'); if (x.view !== 'labels') throw new Error(`${id} has no pairs`); return x; };
 const scoresOf = (c: LlmLessonContent, q: { explorer: string; set: ScoreSet }): ScoresExplorer => { const x = byId(c.grades, q.explorer, 'set of scores'); if (x.view !== 'scores' || !SCORE_SETS.includes(q.set)) throw new Error(`${q.explorer} has no such scores`); return x; };
 const judgeOf = (c: LlmLessonContent, id: string): JudgeExplorer => { const x = byId(c.grades, id, 'judge'); if (x.view !== 'judge') throw new Error(`${id} has no judge`); return x; };
+const rankIn = (c: LlmLessonContent, q: { explorer: string; method: Method; size: number }): RankExplorer => { const x = byId(c.adapters, q.explorer, 'training'); if (x.view !== 'rank' || !x.sizes.includes(q.size) || !methodsOf(x).includes(q.method)) throw new Error(`${q.explorer} has no such training`); return x; };
+const roomIn = (c: LlmLessonContent, q: { explorer: string; rank: number }): MemoryExplorer => { const x = byId(c.adapters, q.explorer, 'model'); if (x.view !== 'memory' || !x.ranks.includes(q.rank)) throw new Error(`${q.explorer} has no such tuning`); return x; };
 const betaOf = (x: PushExplorer, beta: number) => { if (!x.betas.includes(beta)) throw new Error(`the explorer has no β ${beta}`); return beta; };
 
 /** A query's value, computed from the lesson's explorers; throws when it names something they do not have. */
@@ -389,6 +397,10 @@ export function llmQueryValue(q: LlmQuery, c: LlmLessonContent): LlmValue {
     case 'judge-first': return num(judgeCount(judgeOf(c, q.explorer), 'both').first);
     case 'judge-decided': return num(judgeCount(judgeOf(c, q.explorer), q.order).decided);
     case 'judge-agree': return num(judgeCount(judgeOf(c, q.explorer), q.order).agree);
+    case 'rank-learned': case 'rank-train': case 'rank-held': { const t = train(rankIn(c, q), q.size, q.method), at = q.step === undefined ? t : t.shown.find(s => s.step === q.step); if (!at) throw new Error(`step ${q.step} is not shown`); return num(q.of === 'rank-learned' ? t.learned : q.of === 'rank-train' ? at.train : at.held); }
+    case 'tuning-total': return num(inGb(roomOf(roomIn(c, q), q.kind, q.rank).total));
+    case 'tuning-frozen': return num(inGb(roomOf(roomIn(c, q), q.kind, q.rank).frozen));
+    case 'tuning-millions': return num(roomOf(roomIn(c, q), q.kind, q.rank).learned / 1e6);
     case 'label-longer': return num(labelCount(labelsOf(c, q.explorer).pairs).longer);
     case 'cosine': case 'dot': case 'norm': case 'nearest': case 'projection': {
       const space = byId(c.embeddings, q.explorer, 'embedding space').space;
@@ -448,6 +460,7 @@ export function shapeOf(q: LlmQuery): LlmShape {
     case 'chunk-count': case 'chunk-rank': case 'chunk-sent': case 'chunk-best': case 'hybrid-rank': case 'hybrid-score': case 'hybrid-mean':
     case 'guard-stopped': case 'guard-wrongly': case 'guard-missed': case 'guard-leaked': case 'push-probability': case 'push-reward': case 'push-quality': case 'push-best': case 'label-agreed': case 'label-longer':
     case 'score-right': case 'score-only': case 'score-chance': case 'judge-flips': case 'judge-first': case 'judge-decided': case 'judge-agree':
+    case 'rank-learned': case 'rank-train': case 'rank-held': case 'tuning-total': case 'tuning-frozen': case 'tuning-millions':
     case 'cosine': case 'dot': case 'norm': case 'projection': return { type: 'number' };
   }
 }
@@ -572,6 +585,7 @@ export function llmContentProblems(c: LlmLessonContent): string[] {
   for (const x of c.guards ?? []) problems.push(...guardProblems(x).map(p => `checks ${x.id}: ${p}`));
   for (const x of c.preferences ?? []) problems.push(...preferenceProblems(x).map(p => `preference ${x.id}: ${p}`));
   for (const x of c.grades ?? []) problems.push(...gradeProblems(x).map(p => `evaluation ${x.id}: ${p}`));
+  for (const x of c.adapters ?? []) problems.push(...adapterProblems(x).map(p => `tuning ${x.id}: ${p}`));
   if (problems.length) return problems;
 
   for (const e of c.exercises) {
