@@ -37,7 +37,7 @@ test('設計題只用鍵盤：先說是哪個學期、差多少，補一種條�
   await expect(card).toContainText('一定要先由人核准：');
   await put(ROWS, '1000'); await pickByTyping(page, card.getByLabel('主要指標'), '準', 'accuracy'); await put(/^至少多幾個/, '1'); await put(/^另一個指標的下限/, '94'); await pickByTyping(page, card.getByLabel('通過之後'), '由', 'approval'); await check();
   await expect(card).toContainText('安靜的學期：準確率低於 88% 有 59 天，最多 10 天。'); await expect(card.getByRole('row', { name: /^忙碌的學期/ })).toContainText('符合');
-  await put(BELOW, '88'); await check(); await expect(card).toContainText('正確。'); await expect(card).not.toContainText('剛好對上'); await expect(card).not.toContainText('擋不住');
+  await put(BELOW, '88'); await check(); await expect(card).toContainText('正確。'); await expect(card).not.toContainText('剛好對上'); await expect(card).not.toContainText('你的下限擋不住');
 });
 
 test('計數的表格只用鍵盤作答；程式練習與探索練習各有自己的標題，目錄都連得到', async ({ page }) => {

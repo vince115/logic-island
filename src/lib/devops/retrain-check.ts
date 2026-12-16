@@ -128,13 +128,14 @@ export const planText = (x: RetrainingExplorer, plan: RetrainPlan) => `${plan.tr
 export function cautions(task: RetrainTask, c: DevopsLessonContent, plan: RetrainPlan): { what: string; why: string }[] {
   const x = first(task, c), looks = plan.triggers.find(t => t.kind === 'metric-below'), { metric, by, floors = {} } = plan.promotion;
   const chance = !looks ? '你的觸發條件沒有一種會看正式環境的分數：換一個學期，分數掉了它們也不知道。'
-    : tryPlan(task, c, plan).every(t => t.looked) ? undefined : `「${triggerText(x, looks)}」沒有在每個學期都成立：分數掉了，它可能也不會有反應。`;
+    : tryPlan(task, c, plan).every(t => t.looked) ? undefined : `「${triggerText(x, looks)}」${tryPlan(task, c, plan).some(t => t.looked) ? '只在一部分的學期成立過' : '在這些學期裡一次都沒有成立'}：分數掉了，它可能也不會有反應。`;
   const through = task.terms.flatMap(({ retraining, limits: { never } }) => {
     if (!never) return [];
     const p = retrainingById(c, retraining).pipeline, data = dataOf(p).id, { metrics: bad } = p.results.find(r => r.when[data] === never.version)!;
     const others = p.results.filter(r => r.when[data] !== never.version && valid(p, r.metrics)), [floor] = Object.entries(floors);
     if (!floor || !valid(p, bad) || bad[floor[0]] < floor[1] || !others.some(r => bad[metric] >= r.metrics[metric] + by)) return [];
-    return [{ what: `你的上線規則擋不住 ${never.version} 的模型。`, why: `它的${metricLabel(p, floor[0])}是 ${percent(bad[floor[0]])}，沒有低於你的下限 ${points(floor[1])}%。這一次它沒有上線，只是剛好沒有訓練到它，或它沒有贏過當時的冠軍。` }];
+    const trained = simulateRetraining(retrainingById(c, retraining), plan).runs.some(r => r.versions[data] === never.version);
+    return [{ what: `你的下限擋不住 ${never.version} 的模型。`, why: `它的${metricLabel(p, floor[0])}是 ${percent(bad[floor[0]])}，沒有低於你的下限 ${points(floor[1])}%。這一次它沒有上線，是因為${trained ? '它剛好沒有贏過當時的冠軍' : '沒有訓練到它'}。` }];
   });
   return [...chance ? [{ what: '這組數字剛好對上這些學期的日子。', why: chance }] : [], ...through];
 }

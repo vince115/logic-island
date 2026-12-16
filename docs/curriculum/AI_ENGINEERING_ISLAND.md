@@ -2,7 +2,7 @@
 
 > 2026-12-09 起分批撰寫（自主課程生產，見 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md)）。大綱（標題、目標、概念、難度、先修）取自藍圖，由 `lessons.ts` 的 `opsFromBlueprint` 讀入；每一課的活動與能力由逐課的 `OPS_SHAPES` 決定（[OPS0_AI_ENGINEERING_CAPABILITY](OPS0_AI_ENGINEERING_CAPABILITY.md) §2）。
 
-本島教 AI 系統從原型到上線與維運。第一批（OPS01–OPS04）只放**不需要機器學習與深度學習島**的課，全部沿用已經存在的能力，沒有新的能力、活動或引擎階段：OPS01 是網路場景（`network-protocol`），OPS02、OPS03 是只用 Python 標準函式庫的程式課（`python-code`：CI 實際執行每段程式並比對輸出），OPS04 是 Docker 島的模擬 Docker（`terminal`，`runtime` 設定檔，引擎階段 E20–E24）。第二批（OPS05）在深度學習島的 DL08 發布之後撰寫，同樣是只用標準函式庫的程式課。第三批（OPS06）用 `devops-explorer` 的部署模擬（D2）加上影子階段（D2a）。第四批（OPS07）又是只用標準函式庫的程式課。第五批（OPS08）用 `devops-explorer` 的流量、佇列與自動擴展（D8）。第六批（OPS09）用 `devops-explorer` 的管線（D7），是第一堂以 `pipeline-diagram` 為活動的課。
+本島教 AI 系統從原型到上線與維運。第一批（OPS01–OPS04）只放**不需要機器學習與深度學習島**的課，全部沿用已經存在的能力，沒有新的能力、活動或引擎階段：OPS01 是網路場景（`network-protocol`），OPS02、OPS03 是只用 Python 標準函式庫的程式課（`python-code`：CI 實際執行每段程式並比對輸出），OPS04 是 Docker 島的模擬 Docker（`terminal`，`runtime` 設定檔，引擎階段 E20–E24）。第二批（OPS05）在深度學習島的 DL08 發布之後撰寫，同樣是只用標準函式庫的程式課。第三批（OPS06）用 `devops-explorer` 的部署模擬（D2）加上影子階段（D2a）。第四批（OPS07）又是只用標準函式庫的程式課。第五批（OPS08）用 `devops-explorer` 的流量、佇列與自動擴展（D8）。第六批（OPS09）用 `devops-explorer` 的管線（D7），是第一堂以 `pipeline-diagram` 為活動的課。第七批（OPS10）是只用標準函式庫的程式課，第八批（OPS11）是終端機的 GitHub Actions 加上管線，第九批（OPS12）是管線的逐日模擬加上 Python。
 
 課程裡的模型與模型供應商都是**決定性的教學替身**（固定的回應、固定的故障情境），課文都標示為教學模擬，不是真實的 LLM 推論；不需要任何 API Key。書店、團隊、供應商（alpha、beta…）、模型名稱都是虛構的，金鑰一看就是假的。
 

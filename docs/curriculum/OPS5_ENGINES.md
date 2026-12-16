@@ -159,9 +159,9 @@ type PipelineEvent = { day: number } & (
 
 - 已有：`content.devops.pipelines` 與三種畫面（執行、血緣、比較，`pipeline-runs.tsx`）；第 5 點的查詢裡，重跑的階段數、總分鐘數、模型的輸入版本、受影響的模型數，另加「哪一組用同一份題目評估過」；設計題 `promotion-rule`（`pipeline-check.ts`、`pipeline-exercise.tsx`），欄位在 `promotion-form.tsx`，OPS12 共用。
 - OPS11 加上的（2026-12-16）：查詢 `stopped-at`（停在哪個階段，答案是階段的名稱，走完就是「部署完成」）；探索器可填 `product`（最多 6 個字，只能配執行的畫面），說一次執行產生的是什麼，例如「映像」。不填時 OPS09 的畫面與 DOM 不變，由 `tests/ops09-screen.test.tsx` 的快照固定，快照在修改之前就先提交。
-- OPS12 加上的（2026-12-16）：`content.devops.retrainings`，畫面在 `retraining-timeline.tsx`（換觸發條件、換誰決定，列出有事情發生的日子，圖的文字版是表格）；查詢 `retrain`（`retrains`、`days-below`、`live-at-end`）；設計題 `retrain-plan`（`retrain-check.ts`、`retrain-exercise.tsx`）。模擬本身（`pipeline.ts`）沒有改。
+- OPS12 加上的（2026-12-16）：`content.devops.retrainings`，畫面在 `retraining-timeline.tsx`（換觸發條件、換誰決定，列出有事情發生的日子，圖的文字版是表格）；查詢 `retrain`（`retrains`、`days-below`、`live-at-end`）；設計題 `retrain-plan`（`retrain-check.ts`、`retrain-exercise.tsx`）。模擬（`pipeline.ts`）只改一點：第 0 天就在線上的模型一律算已核准，所以上線規則比第一個模型還嚴格時也算得出來。
   - 觸發條件的三個欄位留空白就是不用，沒有另外的核取方塊。一個數字填到一半時，畫面留著上一次的結果並說明，頁面不會跳動。
-  - 設計題至少兩個學期，而且內容檢查會逐一試過「只用一種條件」：有任何一種單獨通過，這題就不能發布。過關但沒有一種條件在看分數的計畫，算通過，畫面提醒它只是剛好對上日子。
+  - 設計題至少兩個學期，而且內容檢查會逐一試過「只用一種條件」：有任何一種單獨通過，這題就不能發布。過關的計畫仍可能有沒證明的事，算通過但畫面提醒：沒有一種條件在看分數；看分數的條件沒有在每個學期都成立；或上線規則擋不住不該上線的那個模型，只是這次剛好沒有訓練到它。
   - `retrain-check.ts` 與兩個畫面檔只給 OPS12 下載；OPS09、OPS11 不會因此變大（`tests/devops-lazy.test.ts`、`e2e/terminal-files.spec.ts`）。
 - 和第 3 點的差別：一個探索器多了 `title`、`description`、`runs`（依序執行的輸入版本）、`views` 與 `champion`；管線本身不變。
 - 不畫分層的圖：階段是有順序的清單，寬螢幕並排，手機由上到下。

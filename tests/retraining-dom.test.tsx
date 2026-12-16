@@ -61,7 +61,7 @@ describe('the exercises of a lesson with a retraining', () => {
   });
   it('a plan whose rule would let the forbidden model through passes, and is told so', () => {
     const e = planExercise(); if (e.kind === 'retrain-plan') e.retrain.terms[0].limits.never = { version: 'v1', because: '測試' }; box(e); fill({ ...GOOD, 至少多幾個百分點: '0' }); floor('94'); press('檢查答案');
-    expect(screen.getByText('正確。')).toBeTruthy(); expect(document.body.textContent).toContain('你的上線規則擋不住 v1 的模型。'); expect(document.body.textContent).not.toContain('剛好對上');
+    expect(screen.getByText('正確。')).toBeTruthy(); expect(document.body.textContent).toContain('你的下限擋不住 v1 的模型。'); expect(document.body.textContent).not.toContain('剛好對上');
   });
   it('a rule that the first model itself would not pass is judged, not an error', () => { box(); fill(GOOD); floor('96'); press('檢查答案'); expect(screen.getByText('安靜：準確率低於 88% 有 9 天，最多 4 天。')).toBeTruthy(); });
   it('the other questions in the same box, the explorers by their ids, the notice, and the reference with its results', () => {

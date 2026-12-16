@@ -87,13 +87,15 @@ describe('the plan', () => {
     expect(check({ floor: '96' }).messages).toEqual(['忙碌：準確率低於 88% 有 6 天，最多 2 天。', '忙碌：最後一天的準確率是 86.0%，至少要 94.5%。', '安靜：準確率低於 88% 有 9 天，最多 4 天。']);
     expect(check({ metric: 'urgent', by: '0', floor: '91' }).ok).toBe(false); expect(story(busy(), [every(7)], { ...rule, floors: { urgent: 1000 } }).days[0]).toEqual(['正式環境是 v0 訓練出來的模型，準確率 90.0%']);
   });
-  it('a plan that meets the limits is told what it has not shown: nothing in it looks at the results, or its rule would let the forbidden model through', () => {
+  it('a plan that meets the limits is told what it has not shown: nothing in it looks at the results, or its floor would let the forbidden model through', () => {
     const task = retrainTask(), of = (triggers: PipelineTrigger[], promotion = rule) => cautions(task, c, { triggers, promotion }).map(x => x.why);
     expect(of([rows(200), below(880)])).toEqual([]); expect(of([rows(200)])).toEqual(['你的觸發條件沒有一種會看正式環境的分數：換一個學期，分數掉了它們也不知道。']);
-    expect(of([rows(200), below(860)])).toEqual(['「準確率低於 86%」沒有在每個學期都成立：分數掉了，它可能也不會有反應。']); expect(of([rows(200), below(861)])).toEqual([]);
+    expect(of([rows(200), below(860)])).toEqual(['「準確率低於 86%」在這些學期裡一次都沒有成立：分數掉了，它可能也不會有反應。']); expect(of([rows(200), below(861)])).toEqual([]);
+    const mild = retrainContent(), change = mild.retrainings![1].pipeline.events.find(e => e.kind === 'drift')!; if (change.kind === 'drift') change.drop = 30;
+    expect(cautions(task, mild, { triggers: [rows(200), below(861)], promotion: rule }).map(x => x.why)).toEqual(['「準確率低於 86.1%」只在一部分的學期成立過：分數掉了，它可能也不會有反應。']);
     // x never gets past the validation; v1 would, with a rule that asks for nothing.
     task.terms[0].limits.never = { version: 'v1', because: '測試' }; expect(of([rows(200), below(880)])).toEqual([]);
-    expect(of([rows(200), below(880)], { ...rule, by: 0 })).toEqual(['它的緊急的比例是 95.0%，沒有低於你的下限 94%。這一次它沒有上線，只是剛好沒有訓練到它，或它沒有贏過當時的冠軍。']);
+    expect(of([rows(200), below(880)], { ...rule, by: 0 })).toEqual(['它的緊急的比例是 95.0%，沒有低於你的下限 94%。這一次它沒有上線，是因為沒有訓練到它。']);
     expect(of([rows(200), below(880)], { ...rule, by: 0, floors: { urgent: 951 } })).toEqual([]);
   });
   it('in words', () => {

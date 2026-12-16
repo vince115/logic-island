@@ -97,9 +97,14 @@ describe('OPS12：設計題', () => {
     expect([26, 27, 28].map(d => after(quiet, [every(d), rows(600)])[1])).toEqual([34, 6, 13]);
     says('「每 27 天，或累積 600 筆」在這兩個學期都表現得不錯', '安靜的學期新資料剛好在第 27 天到，隔天早上又剛好有人核准', '改成每 26 天或每 28 天，就又有十幾天甚至更久低於 88%'); expect(versions(quiet).find(e => e.day === 27)?.version).toBe('q4');
   });
-  it('下限填得比 w9 低：照樣過關，但會說這條規則擋不住它；比 90.2% 高就不會', () => {
+  it('下限填得比 w9 低：照樣過關，但會說這個下限擋不住它；比 90.2% 高就不會', () => {
     const floor = (urgent: number) => cautions(task, c, { triggers: ref.triggers, promotion: { ...rule, floors: { urgent } } }).map(y => y.what);
-    for (const f of [0, 900, 902]) { expect(broken(ref.triggers, { ...rule, floors: { urgent: f } })).toEqual([]); expect(floor(f), `${f}`).toEqual(['你的上線規則擋不住 w9 的模型。']); } expect(floor(903)).toEqual([]); expect(floor(950)).toEqual([]);
+    for (const f of [0, 900, 902]) { expect(broken(ref.triggers, { ...rule, floors: { urgent: f } })).toEqual([]); expect(floor(f), `${f}`).toEqual(['你的下限擋不住 w9 的模型。']); } expect(floor(903)).toEqual([]); expect(floor(950)).toEqual([]);
+    // Trained, w9 is stopped by the one point it must win by, and by nothing else.
+    const low = { ...rule, floors: { urgent: 900 } }, met = (by: number) => simulateRetraining(busy, { triggers: [rows(500), below(880)], promotion: { ...low, by } }), w9 = (by: number) => met(by).runs.find(r => r.versions.data === 'w9')?.outcome;
+    expect([w9(10), w9(7)]).toEqual(['failed', 'done']); expect(happenings(busy, { triggers: [rows(500), below(880)], promotion: low }, met(10)).days.find(d => d.day === 66)!.notes.join()).toContain('只比正式環境多 0.7 個百分點，要多 1 個');
+    expect(cautions(task, c, { triggers: [rows(500), below(880)], promotion: low }).map(y => y.why.split('。')[1])).toEqual(['這一次它沒有上線，是因為它剛好沒有贏過當時的冠軍']); expect(cautions(task, c, { triggers: ref.triggers, promotion: low }).map(y => y.why.split('。')[1])).toEqual(['這一次它沒有上線，是因為沒有訓練到它']);
+    expect(x.explanation).toContain('訓練到的話，下限擋不住它，只剩「至少多 1 個百分點」在擋');
     expect(x.explanation).toContain('下限填 90% 也會算通過'); for (const f of [951, 960, 1000]) expect(broken(ref.triggers, { ...rule, floors: { urgent: f } }).length, `${f}`).toBeGreaterThan(0);
   });
   it('常見錯誤：每一個說的理由，就是檢查不通過的地方', () => {
