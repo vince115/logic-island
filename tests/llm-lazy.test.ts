@@ -9,7 +9,7 @@ import { clientParts } from './support/client-parts';
  * LLM-LAZY (docs/curriculum/LLM0_LANGUAGE_MODEL_CAPABILITY.md §15.5): six lessons had a language explorer, and every lesson downloaded them
  * all, with the engine behind them. They are a file of their own now, loaded by the lessons that show one; since LLM-ENTRY behind one entry.
  */
-const PAGE = 'src/app/curriculum/[slug]/page.tsx', DIR = 'src/components/curriculum/', LAZY = `${DIR}llm-lazy.tsx`, EXPLORER = `${DIR}llm-explorer.tsx`, OTHERS = ['decoder', 'chat', 'call', 'evals'].map(kind => [kind, `${DIR}${kind}-explorer.tsx`] as const);
+const PAGE = 'src/app/curriculum/[slug]/page.tsx', DIR = 'src/components/curriculum/', LAZY = `${DIR}llm-lazy.tsx`, EXPLORER = `${DIR}llm-explorer.tsx`, OTHERS = ['decoder', 'chat', 'call', 'evals', 'context'].map(kind => [kind, `${DIR}${kind}-explorer.tsx`] as const);
 const code = (file: string) => readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
 const sheets = (file: string) => [...code(file).matchAll(/import (?:\w+ from )?'(\.\/[\w-]+\.module\.css)'/g)].map(m => m[1]);
 

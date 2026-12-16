@@ -324,7 +324,7 @@ describe('the llm-explorer capability in the curriculum schema', () => {
     expect(validateContent(meta, without, curriculum.visualizations)).toContain('LLM02: the llm-explorer capability needs its content');
     const tokensless = llmLesson(); tokensless.llm!.tokenizers = []; tokensless.llm!.exercises = tokensless.llm!.exercises.filter(e => !JSON.stringify(e).includes('toy-bpe'));
     tokensless.sections[0].blocks = tokensless.sections[0].blocks.filter(b => b.type !== 'example');
-    expect(validateContent(meta, tokensless, curriculum.visualizations)).toContain('LLM02: the token-explorer activity needs at least one of content.llm.tokenizers');
+    expect(validateContent(meta, tokensless, curriculum.visualizations)).toContain('LLM02: the token-explorer activity needs at least one of content.llm.tokenizers or contexts');
     const hidden = llmLesson(); hidden.sections[2].blocks.pop();
     expect(validateContent(meta, hidden, curriculum.visualizations)).toContain('LLM02: example sentence-vectors is never shown');
     const wrong = llmLesson(); (wrong.llm!.exercises[1] as Extract<LlmExercise, { kind: 'number' }>).blank.answer = 9;
