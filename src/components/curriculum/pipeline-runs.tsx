@@ -55,6 +55,7 @@ export function PipelineRunsView({ explorer: x }: { explorer: PipelineExplorer }
   const left = has(a), right = has(b), absent = [left, right].filter(m => !evaluations.some(e => e.model === m && asks.every(i => e.on[i] === on[i])));
   const of = (m: string, metric: string) => productionOf(p, modelById(made, m), metric, 0, on);
   const difference = (d: number) => d === 0 ? '相同' : `${d > 0 ? '多' : '少'} ${(Math.abs(d) / 10).toFixed(1)}`;
+  const product = x.product ?? '模型', productName = (m?: string) => !m ? '—' : x.product ? m.replace(/^m/, `${x.product} `) : m;
   const back = <button type="button" onClick={reset}><RotateCcw size={14} aria-hidden/>恢復課程的紀錄</button>;
 
   const parts: Record<typeof PIPELINE_VIEWS[number], () => ReactNode> = {
@@ -70,7 +71,7 @@ export function PipelineRunsView({ explorer: x }: { explorer: PipelineExplorer }
       <div className={styles.controls}>{p.sources.map(s => <Choice key={s.id} id={`${id}-${s.id}`} name={s.label} value={versions[s.id]} set={v => setNext({ ...versions, [s.id]: v })} options={s.versions.map(v => [v, v])}/>)}</div>
       <div className={base.vizControls}><button type="button" className={base.primaryButton} onClick={() => { if (!full) { setOwn([...own, versions]); setAt(undefined); } }}><Play size={14} aria-hidden/>執行</button>{back}</div>
       <div aria-live="polite">{full && <p className={styles.facts}>最多 {MAX_RUNS} 次：按「恢復課程的紀錄」可以重新開始。</p>}</div>
-      <Table caption="每一次執行用的版本、分鐘與模型" current={n} head={['執行', ...p.sources.map(s => s.label), '分鐘', '模型']} rows={runs.map((r, i) => [`${i + 1} ${labels[i]}`, ...p.sources.map(s => r.versions[s.id]), String(r.minutes), models.find(m => makes.every(k => m.versions[k] === r.versions[k]))?.id ?? '—'])}/>
+      <Table caption={`每一次執行用的版本、分鐘與${product}`} current={n} head={['執行', ...p.sources.map(s => s.label), '分鐘', product]} rows={runs.map((r, i) => [`${i + 1} ${labels[i]}`, ...p.sources.map(s => r.versions[s.id]), String(r.minutes), productName(models.find(m => makes.every(k => m.versions[k] === r.versions[k]))?.id)])}/>
     </>,
     lineage: () => <>
       <Table caption="登錄的模型與評估紀錄" head={['模型', ...makes.map(i => label(p, i)), ...asks.map(i => label(p, i)), ...p.metrics.map(m => m.label)]}
