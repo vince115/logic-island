@@ -1966,6 +1966,17 @@
       "commit": "f1c9ac24",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 LLM-3b 一節。",
       "notes": "LLM-3b：LLM12 結構化輸出（prompt-lab 與 python-code，55 分，中級：JSON、規格與內容三個問題、JSON Schema 的關鍵字、一次找出所有問題、附上問題的重試、JSON 模式與受限解碼、安全地使用資料；2 個探索器、3 支範例、2 題程式練習、2 個練習、8 題）、LLM13 函式呼叫基礎（新活動 tool-call-trace 與 python-code，50 分，中級：函式的說明、六個步驟、執行前的檢查、附編號的結果、找不到與剩 0 個、只能查詢的函式；1 個探索器、3 支範例、2 題程式練習、2 個練習、8 題），新單元「結構化輸出與函式呼叫」。新引擎：schema-check.ts、structured.ts 與 tool.ts。輸出、機率、請求與回答都由課程撰寫；不送出任何請求。"
+    },
+    {
+      "id": 153,
+      "date": "2026-12-16",
+      "lessons": [
+        "LLM14",
+        "LLM15"
+      ],
+      "commit": "4a1d706a",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 LLM-3c 一節。",
+      "notes": "LLM-3c：LLM14 RAG 檢索增強生成（新活動 rag-explorer 與 python-code，55 分：檢索、增強、生成三步，提示裡的編號與出處，檢索失敗、生成失敗與編造，RAG、微調與長上下文；1 個探索器、3 支範例、2 題程式練習、2 個練習、8 題）、LLM15 向量檢索（embedding-space 與 python-code，60 分：索引、暴力搜尋的 top-k、鄰近圖與 HNSW 的設定、recall@k、metadata 的過濾順序；2 個探索器、3 支範例、2 題程式練習、2 個練習、8 題），新單元「檢索增強生成」。新引擎：retrieval.ts 與 graph-search.ts。公告、問題、回答與座標由課程撰寫，沒有呼叫任何模型。"
     }
   ]
 }

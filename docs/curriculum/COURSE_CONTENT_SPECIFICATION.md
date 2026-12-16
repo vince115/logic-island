@@ -84,6 +84,7 @@
 | LLM-2c（見 LLM0 §15.13） | LLM08–09 | 指令微調與聊天模型、使用 LLM API；活動 `prompt-lab`（屬於 `llm-explorer`），兩個新探索器：對話（模板、兩份回應、指令資料集）與呼叫（用量與費用、串流、重試） |
 | LLM-3a（見 [LLM10 §8](LLM10_APPLICATION_ENGINES.md)） | LLM10–11 | 提示工程、上下文與對話管理；兩個新探索器：同一組情境上的提示版本（`prompt-lab`）、對話的取捨與快取（`token-explorer`） |
 | LLM-3b | LLM12–13 | 結構化輸出、函式呼叫基礎；兩個新探索器：依 schema 檢查與受限解碼（`prompt-lab`）、一次工具呼叫的六個步驟（活動 `tool-call-trace`，屬於 `llm-explorer`） |
+| LLM-3c | LLM14–15 | RAG 檢索增強生成、向量檢索；兩個新探索器：找資料再回答，並分辨是檢索還是生成出錯（活動 `rag-explorer`，屬於 `llm-explorer`）、在一層鄰近圖上找最近的點（`embedding-space`） |
 | GEN-1 | GEN01–02 | llm-explorer（GEN02 加上 python-code）＋兩課 |
 | DKR-1 | DKR01–04 | 引擎階段 E20（`containers`）＋四課 |
 | DKR-2 | DKR05–06 | 引擎階段 E21（`images`：Dockerfile 建置、分層與建置快取）＋兩課 |
