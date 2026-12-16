@@ -47,8 +47,8 @@ export const OPS10: LessonContent = {
       blocks: [
         { type: 'p', text: '要訓練模型，得把過去的每一次借書變成一列：左邊是特徵，右邊是答案（後來有沒有晚還）。借書那一刻，我們只知道那天以前登記過的事。可是紀錄表裡什麼都有，包括後來才發生的。下面比較兩種算法，資料是模擬的：' },
         { type: 'example', id: 'ops10-e-asof' },
-        { type: 'p', text: '「全部算進去」時，m1 的三次借書都得到 3。看第一列：1 月 5 日借書時，m1 只有 12 月那一次晚還紀錄，3 裡面的另外兩次都還沒發生，其中一次就是這本書自己晚還。答案混進了線索，這叫資料洩漏，ML04 在切分資料時也遇過。測試時分數很高，上線時未來的資料不存在，分數就掉下來了。' },
-        { type: 'p', text: '正確的算法叫依時間點合併（point-in-time join）：每一列都用自己的借書日期當作「現在」，只看那天以前登記的紀錄。三次借書因此各有自己的數字：1、2、1，不再全部都是 3。第三個變回 1，是因為 12 月 1 日到 3 月 2 日有 91 天，已經超出 90 天。' },
+        { type: 'p', text: '`all` 那一欄是全部算進去，m1 的三次借書都得到 3。看第一列：1 月 5 日借書時，m1 只有 12 月那一次晚還紀錄，3 裡面的另外兩次都還沒發生，其中一次就是這本書自己晚還。答案混進了線索，這叫資料洩漏，ML04 在切分資料時也遇過。測試時分數很高，上線時未來的資料不存在，分數就掉下來了。' },
+        { type: 'p', text: '正確的算法叫依時間點合併（point-in-time join）：每一列都用自己的借書日期當作「現在」，只看那天以前登記的紀錄。`as of` 那一欄就是這樣算的，三次借書各有自己的數字：1、2、1，不再全部都是 3。第三個變回 1，是因為 12 月 1 日到 3 月 2 日有 91 天，已經超出 90 天。' },
         { type: 'callout', tone: 'note', title: '用「登記的日期」，不是「發生的日期」', text: '如果還書三天後才登記進系統，服務在那三天裡就看不到。訓練時要照登記的日期算，才和服務真正看到的一樣。所以紀錄裡最好兩種日期都有。' },
       ],
     },
@@ -58,7 +58,7 @@ export const OPS10: LessonContent = {
         { type: 'p', text: '訓練的程式由資料團隊寫，服務的程式由後端團隊寫，兩邊都照著「90 天內晚還幾次」這句話。這句話有很多沒說清楚的地方：今天算不算？準時還的要不要排除？只要有一邊理解不同，模型上線後看到的就不是訓練時看到的數字。這叫訓練－服務偏差（training–serving skew）。' },
         { type: 'p', text: '特徵庫（feature store）把定義集中在一個地方，只算一次，同時提供兩種查法：服務查「現在的值」，訓練查「那一天的值」。下面先看各寫各的會怎樣，再看從同一個特徵庫拿。資料是模擬的：' },
         { type: 'example', id: 'ops10-e-store' },
-        { type: 'p', text: '第一行是 4 月 1 日的三位讀者，各寫各的：m1 一邊是 2、一邊是 3，m2 一邊是 1、一邊是 2。不會報錯，只是模型一上線就比測試時差。改從特徵庫拿之後，兩邊完全相同。第三行檢查得更徹底：60 天、3 位讀者，共 180 個值，服務當天用到的和訓練事後查到的，沒有一個不同。' },
+        { type: 'p', text: '上面三行是 4 月 1 日的三位讀者，兩邊各寫各的：m1 一邊是 2、一邊是 3，m2 一邊是 1、一邊是 2。不會報錯，只是模型一上線就比測試時差。改從特徵庫拿之後，兩邊完全相同。倒數第二行檢查得更徹底：60 天、3 位讀者，共 180 個值，服務當天用到的和訓練事後查到的，沒有一個不同。' },
         { type: 'p', text: '最後一行說明為什麼要留歷史。m1 在 3 月 30 日又晚還一次，特徵庫 3 月 30 日清晨算的值還是 1，隔天才變成 2。訓練時查 3 月 30 日，就該拿到 1，因為服務那天看到的就是 1。只留最新的值，這件事就做不到了。' },
         { type: 'p', text: '晚登記的紀錄，也不用回頭改歷史。一本 3 月 1 日還的書，3 月 4 日才登記，只會影響 3 月 5 日以後的值。之前存好的值照舊，因為服務那時真的還不知道。' },
         { type: 'table', head: ['', '訓練', '線上服務'], rows: [
@@ -105,7 +105,7 @@ export const OPS10: LessonContent = {
         { type: 'list', items: [
           '用資料的日期，不要用執行的日期。程式裡寫「今天」，隔天重跑就會算錯天。把日期當成參數傳進去。',
           '前一步成功了，才跑下一步。不要只靠「2 點取資料、3 點算特徵」，來源晚到一次，特徵就用了舊資料。',
-          '檢查資料新不新鮮。最後一行的輸出就是這種檢查：最新的一天應該是昨天，停住了就要有人知道。排程顯示成功，不代表有新資料。',
+          '檢查資料新不新鮮。範例的最後兩行就是這種檢查：最新的一天應該是昨天，停住了就要有人知道。排程顯示成功，不代表有新資料。',
           '也要檢查中間有沒有缺。範例只看最新的一天，如果 03-02 的來源一直沒有到，03-03 卻有資料，它照樣說 `fresh`。練習 4 把「新不新」和「有沒有缺」合成一個檢查。',
         ] },
         { type: 'p', text: '這一課的管線到特徵為止。OPS12 會把它接到訓練、評估與上線，看一整條管線怎麼排程、重跑，以及什麼時候該重新訓練。' },
@@ -150,10 +150,10 @@ def transform(rows):                # 轉換：每次歸還晚了幾天，再依
 
 rows = extract()
 good, bad = validate(rows)
-print(f"extract {len(rows)} rows, validate {len(good)} good, {len(bad)} set aside")
+print(f"extract {len(rows)}: {len(good)} good, {len(bad)} set aside")
 print("set aside:", [member for member, _ in bad])
 for member, (count, days) in transform(good).items():    # 載入：這裡只印出來
-    print(f"{member}: late {count} times, {days} days")` }, output: "extract 5 rows, validate 4 good, 1 set aside\nset aside: ['m2']\nm1: late 1 times, 6 days\nm2: late 0 times, 0 days" },
+    print(f"{member}: late {count} times, {days} days")` }, output: "extract 5: 4 good, 1 set aside\nset aside: ['m2']\nm1: late 1 times, 6 days\nm2: late 0 times, 0 days" },
     { id: 'ops10-e-validate', title: '四天的資料，兩天要停下來', description: '先檢查每一筆，再拿整批和平常比較。', code: { Python: code`def check_row(row):                 # 一筆一筆看：有問題的只放一旁這一筆
     if row["member"] is None:
         return "member is missing"
@@ -180,19 +180,19 @@ def batch(days):
     return [{"member": f"m{i}", "days": d} for i, d in enumerate(days)]
 
 BATCHES = {                         # 模擬資料：每一批是一天的借閱，days 是借幾天
-    "Monday": batch([14, 7, 14, 21, 14, 14, 7, 14, 28, 14]),
-    "Tuesday": batch([14, 7, "14", 21, 14, 14, 7, 14, 90, 14, 14, 7]),
-    "Wednesday": batch([14, 14, 7]),
-    "Thursday": batch([2, 1, 2, 3, 2, 2, 1, 2, 4, 2]),
+    "Mon": batch([14, 7, 14, 21, 14, 14, 7, 14, 28, 14]),
+    "Tue": batch([14, 7, "14", 21, 14, 14, 7, 14, 90, 14, 14, 7]),
+    "Wed": batch([14, 14, 7]),
+    "Thu": batch([2, 1, 2, 3, 2, 2, 1, 2, 4, 2]),
 }
 for day, rows in BATCHES.items():
     reasons = [check_row(r) for r in rows]
     good = [r for r, reason in zip(rows, reasons) if reason is None]
     aside = [reason for reason in reasons if reason]
     problems = check_batch(good, len(rows), usual_count=10, usual_mean=14)
-    print(f"{day:<10}{'STOP ' + '; '.join(problems) if problems else f'load {len(good)} rows'}")
+    print(f"{day:<5}{'STOP ' + '; '.join(problems) if problems else f'load {len(good)} rows'}")
     for reason in aside:
-        print(f"          set aside: {reason}")` }, output: "Monday    load 10 rows\nTuesday   load 10 rows\n          set aside: days is not an integer\n          set aside: days is outside 1-60\nWednesday STOP only 3 rows, usually 10\nThursday  STOP average 2.1 days, usually 14" },
+        print(f"     aside: {reason}")` }, output: "Mon  load 10 rows\nTue  load 10 rows\n     aside: days is not an integer\n     aside: days is outside 1-60\nWed  STOP only 3 rows, usually 10\nThu  STOP average 2.1 days, usually 14" },
     { id: 'ops10-e-asof', title: '全部算進去，和只看當時', description: '每次借書都以借書那天當作「現在」，只看 90 天內已經登記的晚還紀錄。', code: { Python: code`from datetime import date
 
 RETURNS = [                         # 還書紀錄：誰、哪天還（當天就登記）、晚了幾天
@@ -211,9 +211,9 @@ def late_90d(member, at):           # 對的：只看借書那天之前 90 天�
     return sum(1 for who, day, late in RETURNS
                if who == member and late > 0 and 1 <= (at - day).days <= 90)
 
-print("member  borrowed    using everything  as of that day  late?")
+print("who  borrowed     all  as of  late?")
 for member, borrowed, label in LOANS:
-    print(f"{member:<8}{borrowed}  {late_all(member):>16}  {late_90d(member, borrowed):>14}  {label}")` }, output: "member  borrowed    using everything  as of that day  late?\nm1      2026-01-05                 3               1  True\nm1      2026-02-02                 3               2  False\nm1      2026-03-02                 3               1  True\nm2      2026-02-10                 0               0  False" },
+    print(f"{member:<5}{borrowed}  {late_all(member):>4}  {late_90d(member, borrowed):>5}  {label}")` }, output: "who  borrowed     all  as of  late?\nm1   2026-01-05     3      1  True\nm1   2026-02-02     3      2  False\nm1   2026-03-02     3      1  True\nm2   2026-02-10     0      0  False" },
     { id: 'ops10-e-store', title: '各寫一次，和從特徵庫拿', description: '每天清晨算一次並留下歷史，服務查最新的值，訓練查那一天的值。', code: { Python: code`from datetime import date, timedelta
 
 RETURNS = [("m1", date(2026, 1, 25), 6), ("m1", date(2026, 2, 10), 0), ("m1", date(2026, 3, 30), 14),
@@ -238,8 +238,9 @@ class FeatureStore:
         return [value for written, value in self.history[member] if written <= day][-1]
 
 today = date(2026, 4, 1)
-print("written twice:",
-      [(m, late_90d(m, today), service_version(m, today)) for m in ("m1", "m2", "m3")])
+print("written twice: training, service")
+for m in ("m1", "m2", "m3"):
+    print(f"  {m}: {late_90d(m, today)}, {service_version(m, today)}")
 
 store, seen = FeatureStore(late_90d), {}
 for offset in range(60):
@@ -247,11 +248,13 @@ for offset in range(60):
     store.refresh(["m1", "m2", "m3"], day)
     for member in ("m1", "m2", "m3"):
         seen[member, day] = store.latest(member)    # 服務在那一天真的用到的值
-print("from the store:", [(m, store.as_of(m, today), store.latest(m)) for m in ("m1", "m2", "m3")])
+print("from the store: training, service")
+for m in ("m1", "m2", "m3"):
+    print(f"  {m}: {store.as_of(m, today)}, {store.latest(m)}")
 differ = sum(store.as_of(m, d) != value for (m, d), value in seen.items())
 print("values that differ:", differ, "of", len(seen))
 print("m1 on 3/30 and 3/31:",
-      store.as_of("m1", date(2026, 3, 30)), store.as_of("m1", date(2026, 3, 31)))` }, output: "written twice: [('m1', 2, 3), ('m2', 1, 2), ('m3', 1, 1)]\nfrom the store: [('m1', 2, 2), ('m2', 1, 1), ('m3', 1, 1)]\nvalues that differ: 0 of 180\nm1 on 3/30 and 3/31: 1 2" },
+      store.as_of("m1", date(2026, 3, 30)), store.as_of("m1", date(2026, 3, 31)))` }, output: "written twice: training, service\n  m1: 2, 3\n  m2: 1, 2\n  m3: 1, 1\nfrom the store: training, service\n  m1: 2, 2\n  m2: 1, 1\n  m3: 1, 1\nvalues that differ: 0 of 180\nm1 on 3/30 and 3/31: 1 2" },
     { id: 'ops10-e-stream', title: '遲到的事件該算在哪裡？', description: '同樣的事件，照送到的時間數一次，再照借書的時間數一次。', code: { Python: code`# 自助借書機的事件：(送到的時間, 借書的時間)，單位是分鐘。有一台機器斷線，晚一點才把紀錄補送上來。
 EVENTS = [(2, 1), (5, 4), (9, 8), (12, 11), (13, 9), (18, 17), (24, 23), (25, 12), (27, 26),
           (36, 35), (38, 6)]
@@ -260,13 +263,14 @@ SIZE, WAIT = 10, 5                  # 每 10 分鐘數一次；願意多等 5 �
 by_arrival = {}
 for arrived, _ in EVENTS:
     by_arrival[arrived // SIZE] = by_arrival.get(arrived // SIZE, 0) + 1
-print("by arrival:", {f"{w * SIZE}-{w * SIZE + SIZE}": n for w, n in sorted(by_arrival.items())})
+for w, n in sorted(by_arrival.items()):
+    print(f"arrived in {w * SIZE}-{w * SIZE + SIZE}: {n}")
 
 open_windows, latest = {}, 0
 for arrived, happened in EVENTS:
     window = happened // SIZE
     if (window + 1) * SIZE + WAIT <= latest:         # 這一段早就該結算了
-        print(f"minute {arrived}: a loan from minute {happened} came too late")
+        print(f"minute {arrived}: loan of minute {happened} is too late")
         continue
     open_windows[window] = open_windows.get(window, 0) + 1
     latest = max(latest, happened)                   # 目前看過最晚的借書時間
@@ -274,7 +278,7 @@ for arrived, happened in EVENTS:
         if (w + 1) * SIZE + WAIT <= latest:          # 已經多等了 5 分鐘，可以結算
             print(f"minute {arrived}: window {w * SIZE}-{w * SIZE + SIZE}"
                   f" closed with {open_windows.pop(w)}")
-print("still open:", {f"{w * SIZE}-{w * SIZE + SIZE}": n for w, n in sorted(open_windows.items())})` }, output: "by arrival: {'0-10': 3, '10-20': 3, '20-30': 3, '30-40': 2}\nminute 18: window 0-10 closed with 4\nminute 27: window 10-20 closed with 3\nminute 36: window 20-30 closed with 2\nminute 38: a loan from minute 6 came too late\nstill open: {'30-40': 1}" },
+print("still open:", {f"{w * SIZE}-{w * SIZE + SIZE}": n for w, n in sorted(open_windows.items())})` }, output: "arrived in 0-10: 3\narrived in 10-20: 3\narrived in 20-30: 3\narrived in 30-40: 2\nminute 18: window 0-10 closed with 4\nminute 27: window 10-20 closed with 3\nminute 36: window 20-30 closed with 2\nminute 38: loan of minute 6 is too late\nstill open: {'30-40': 1}" },
     { id: 'ops10-e-rerun', title: '重跑之後，數字還對嗎？', description: '一天多跑了一次、一天補資料後重跑，比較往後加與先清再寫；最後檢查資料是不是最新的。', code: { Python: code`SOURCE = {"03-01": [14, 7, 21], "03-02": [14, 14], "03-03": [7, 28, 14, 7]}      # 每天借出的天數
 
 def append(table, day):             # 直接往後面加
@@ -283,10 +287,10 @@ def append(table, day):             # 直接往後面加
 def replace(table, day):            # 先清掉這一天，再寫入這一天
     table[:] = [row for row in table if row[0] != day] + [(day, days) for days in SOURCE[day]]
 
-def counts(table):
-    days = sorted({row[0] for row in table})
-    return {day: sum(1 for row in table if row[0] == day) for day in days}
+def show(name, table):              # 每一天各有幾筆
+    print(f"{name:<9}", *(f"{sum(row[0] == day for row in table):>5}" for day in SOURCE))
 
+print(" " * 9, *SOURCE)
 for write in (append, replace):
     SOURCE["03-02"] = [14, 14]
     table = []
@@ -295,15 +299,15 @@ for write in (append, replace):
     write(table, "03-03")           # 排程以為 03-03 失敗了，又跑一次
     SOURCE["03-02"] = [14, 14, 21]  # 03-02 補進一筆遲到的資料，重跑那一天
     write(table, "03-02")
-    print(f"{write.__name__:<8}{counts(table)}")
-
-print("expected", {day: len(rows) for day, rows in SOURCE.items()})
+    show(write.__name__, table)
+show("expected", [(day, days) for day, rows in SOURCE.items() for days in rows])
 
 def freshness(table, yesterday):    # 資料有沒有停在某一天
     newest = max(row[0] for row in table)
-    return "fresh" if newest == yesterday else f"stale: newest is {newest}, expected {yesterday}"
+    return "fresh" if newest == yesterday else f"stale, newest is {newest}"
 
-print(freshness(table, "03-03"), "/", freshness(table, "03-04"))` }, output: "append  {'03-01': 3, '03-02': 5, '03-03': 8}\nreplace {'03-01': 3, '03-02': 3, '03-03': 4}\nexpected {'03-01': 3, '03-02': 3, '03-03': 4}\nfresh / stale: newest is 03-03, expected 03-04" },
+print("on 03-04:", freshness(table, "03-03"))
+print("on 03-05:", freshness(table, "03-04"))` }, output: "          03-01 03-02 03-03\nappend        3     5     8\nreplace       3     3     4\nexpected      3     3     4\non 03-04: fresh\non 03-05: stale, newest is 03-03" },
   ],
   exercises: [
     {
