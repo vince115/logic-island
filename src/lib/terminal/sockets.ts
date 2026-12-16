@@ -3,6 +3,7 @@ import { accountsOf, findUser } from './accounts';
 import { commOf, tableOf, type Proc } from './processes';
 import { sha256, type RemoteHost } from './ssh';
 import { decideIn, decideOut, ifaceOf, type Verdict } from './firewall';
+import { leadsTo, lets } from './egret-reach';
 
 /*
  * Engine stage E10 (docs/curriculum/SRV0_SERVER_CAPABILITY.md §6): sockets. A machine of the sockets profile has network
@@ -170,14 +171,23 @@ export const listenersOf = (state: FsState) => socketsOf(state).filter(s => s.pe
 /** Whether a listener accepts a connection made to this address of its machine. */
 const accepts = (s: Socket, address: string) => s.local.address === '0.0.0.0' || s.local.address === address;
 
+/** The host of the lesson's network that has an address, as seen from `state` (-1: none). */
+export function hostWith(state: FsState, address: string): number {
+  // E41: a cloud VM's interface (private) addresses only from a machine with an interface on their subnet; E44: or, when
+  // one of the two is in a subnet of a network, from a VM of the same network.
+  const near = () => interfacesOf(state).some(o => o.name !== 'lo' && inSubnet(address, o.address, o.prefix));
+  return (state.net?.hosts ?? []).findIndex(h => h.address === address || ((h.state.sockets?.interfaces ?? []).some(x => x.address === address) && (!h.subnetOnly || (leadsTo(state, h.vm) ?? near()))));
+}
 /** The machine an address leads to from `state`: the machine itself, or a host of its network (E7), or none. */
 export function machineAt(state: FsState, address: string): { at: 'self' | number; state: FsState } | undefined {
   if (ownsAddress(state, address)) return { at: 'self', state };
-  const hosts = state.net?.hosts ?? [];
-  // E41: a cloud VM's interface (private) addresses only from a machine with an interface on their subnet.
-  const near = () => interfacesOf(state).some(o => o.name !== 'lo' && inSubnet(address, o.address, o.prefix));
-  const i = hosts.findIndex(h => h.address === address || (interfacesOf(h.state).some(x => x.address === address) && (!h.subnetOnly || near())));
-  return i < 0 ? undefined : { at: i, state: hosts[i].state };
+  const i = hostWith(state, address);
+  return i < 0 ? undefined : { at: i, state: state.net!.hosts[i].state };
+}
+/** E44: whether the security groups of a cloud VM in a subnet drop what comes to it (their rules are for TCP ports only). */
+export function droppedByGroups(state: FsState, at: 'self' | number, address: string, port: number, proto: string): boolean {
+  const vm = at === 'self' ? undefined : state.net!.hosts[at].vm;
+  return vm !== undefined && !(proto === 'tcp' && lets(state, vm, address, port));
 }
 /** channel (E17): the tunnel accepted the connection but could not open it at the other end (ssh prints `channel N: open failed: …`). */
 export type Reached = { result: 'ok'; at: 'self' | number; host: FsState; socket: Socket; channel?: string } | { result: 'refused'; at: 'self' | number; host: FsState } | { result: 'timeout' };
@@ -210,7 +220,7 @@ export function sourceAddress(state: FsState, dest: string): string {
 function gateOf(state: FsState, m: { at: 'self' | number; state: FsState }, address: string, port: number, proto: Proto): Verdict {
   if (m.at === 'self') return state.firewall ? decideIn(state, { proto, src: address.startsWith('127.') ? '127.0.0.1' : address, dst: address, port, iface: 'lo', state: 'new' }) : 'accept';
   const only = m.state.sockets?.onlyFrom;
-  if (only && !only.includes(nameOf(state))) return 'drop';
+  if ((only && !only.includes(nameOf(state))) || droppedByGroups(state, m.at, address, port, proto)) return 'drop';
   const src = sourceAddress(state, address);
   const out = state.firewall ? decideOut(state, { proto, src, dst: address, port, iface: ifaceOf(state, src), state: 'new' }) : 'accept';
   if (out !== 'accept') return out;

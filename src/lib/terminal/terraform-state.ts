@@ -2,7 +2,7 @@ import type { FsState } from './fs';
 import type { Diag } from './hcl-lex';
 import type { Config } from './tf-config';
 import { partsOf, placedResources } from './tf-graph';
-import { RESOURCES } from './tf-provider';
+import { resourcesIn } from './tf-network';
 import { post, storeState, type Store } from './tf-backend';
 import { STATE_FILE, stateText, writable, write, type StateResource, type TfState } from './tf-state';
 import { Stop, stop, type Workspace } from './tf-workspace';
@@ -145,7 +145,7 @@ function bring(s: FsState, w: Workspace, config: Config, a: ReturnType<typeof re
   [`Importing from ID "${id}"...`, 'Import prepared!'].forEach(l => io.out(`${a.address}: ${l}`));
   io.out(`  Prepared ${a.type} for import`);
   io.out(`${a.address}: Refreshing state... [id=${id}]`);
-  const attrs = RESOURCES[a.type].read(s, { id });
+  const attrs = resourcesIn(s)[a.type].read(s, { id });
   if (!attrs) return stop('Cannot import non-existent remote object', `While attempting to import an existing object to "${a.address}", the provider detected that no object exists with the given id. Only pre-existing objects can be imported; check that the id is correct and that it is associated with the provider's configured region or endpoint, or use "terraform apply" to create a new remote object for this resource.`);
   if (store.type === 'local') for (const name of [STATE_FILE, `${STATE_FILE}.backup`]) if (!writable(s, name)) stop('Failed to save state', `open ${name}: permission denied`);
   const next = storeState(s, store, state, { outputs: state?.outputs ?? {}, ...state?.sensitive ? { sensitive: state.sensitive } : {}, resources: [...state?.resources ?? [], { address: a.address, type: a.type, name: a.name, attrs, dependencies: [] }] });

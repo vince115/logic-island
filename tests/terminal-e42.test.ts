@@ -17,7 +17,7 @@ describe('the terraform profile and its boundary', () => {
     expect([...TERRAFORM_PROFILE.commands].filter(c => !CLOUD_PROFILE.commands.includes(c))).toEqual(['terraform']);
     expect(TERRAFORM_PROFILE.features).toEqual([...CLOUD_PROFILE.features!, 'terraform']);
     expect(ALL_COMMANDS).toContain('terraform');
-    expect(Object.values(PROFILES).filter(p => (p.commands as readonly string[]).includes('terraform')).map(p => p.id)).toEqual(['terraform', 'tf-state']); // E43 is built on it
+    expect(Object.values(PROFILES).filter(p => (p.commands as readonly string[]).includes('terraform')).map(p => p.id)).toEqual(['terraform', 'tf-state', 'tf-network']); // E43 and E44 are built on it
   });
   it('is "command not found" below the profile; a lesson machine needs a 白鷺雲 account', () => {
     expect(session({ ...tfLab(), profile: 'cloud' }, CLOUD_PROFILE, 'terraform version').last.err[0]).toMatch(/^bash: terraform: command not found（模擬環境支援：/);

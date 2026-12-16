@@ -178,7 +178,7 @@ export function terraform(s0: FsState, args: readonly string[], io: TerraformIo)
             const now = w.state();
             if (o.vars.length) stop('Can\'t set variables when applying a saved plan', 'The -var and -var-file options cannot be used when applying a saved plan file, because a saved plan includes the variable values that were set when it was created.');
             if (now?.serial !== f.state?.serial || now?.lineage !== f.state?.lineage) stop('Saved plan is stale', 'The given plan file can no longer be applied because the state was changed by another operation after the plan was created.');
-            w.config = Workspace.configOf(f, modules);
+            w.config = Workspace.configOf(f, modules, !!s.cloud?.networks);
             return carryOut({ config: w.config, vars: new Map(Object.entries(f.vars)), state: now, plan: f.plan }, p => Object.hasOwn(f.read, p) ? { text: f.read[p] } : w.file(p), 'Apply');
           });
         }

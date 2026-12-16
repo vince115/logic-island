@@ -20,9 +20,11 @@ export interface Config {
   provider?: { source: string; constraint?: string }; region?: Attr; requiredVersion?: string;
   /** E43: the module blocks (undefined below the tf-state profile), where the state is kept, and whose module this configuration is. */
   modules?: Map<string, ModuleCall>; backend?: { type: string; block: Block }; within?: { parent: Config; call: ModuleCall; dir: string };
+  /** E44: the provider has networks, security groups, load balancers and databases (the tf-network profile). */
+  networks?: true;
 }
-/** What a configuration is read as: with what E43 adds, and as the module of a call. */
-export interface Reading { modules?: boolean; within?: Config['within'] }
+/** What a configuration is read as: with what E43 and E44 add, and as the module of a call. */
+export interface Reading { modules?: boolean; networks?: boolean; within?: Config['within'] }
 
 const META = ['count', 'for_each', 'provider'];
 const NOT_HERE = ['module', 'data', 'moved', 'import', 'removed', 'check', 'ephemeral', 'action'];
@@ -38,7 +40,7 @@ export const isConfigFile = (name: string) => /\.tf(\.json)?$/.test(name);
 /** Reads the .tf files (name → text, in name order). The first problem of each file or block is reported. */
 export function loadConfig(files: ReadonlyMap<string, string>, as: Reading = {}): { config: Config; diags: Diag[] } {
   const bodies = new Map<string, Body>(), diags: Diag[] = [];
-  const config: Config = { files, bodies, resources: new Map(), variables: new Map(), locals: new Map(), outputs: new Map(), ...as.modules ? { modules: new Map() } : {}, ...as.within ? { within: as.within } : {} };
+  const config: Config = { files, bodies, resources: new Map(), variables: new Map(), locals: new Map(), outputs: new Map(), ...as.modules ? { modules: new Map() } : {}, ...as.networks ? { networks: true } : {}, ...as.within ? { within: as.within } : {} };
   for (const [name, text] of files) {
     if (name.endsWith('.json')) { diags.push({ severity: 'error', summary: `模擬環境不支援 ${name}`, detail: '真正的 terraform 會把 .tf.json 和 .tf 一起當成設定讀取；模擬環境只讀 .tf。請改寫成 .tf 檔，或把它移出這個資料夾。' }); continue; }
     const r = parseHcl(name, text);

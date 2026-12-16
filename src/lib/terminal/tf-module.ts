@@ -35,7 +35,7 @@ function readModule(s: FsState, read: Reader, parent: Config, call: ModuleCall, 
     if ('error' in r) return [{ severity: 'error', summary: 'Failed to read file', detail: `The file "${dir}/${n}" could not be read.` }];
     files.set(`${dir}/${n}`, r.text);
   }
-  const { config, diags } = loadConfig(files, { modules: true, within: { parent, call, dir } });
+  const { config, diags } = loadConfig(files, { modules: true, networks: parent.networks, within: { parent, call, dir } });
   call.child = config;
   return diags;
 }
