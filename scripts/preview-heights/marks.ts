@@ -15,7 +15,7 @@ const hash = (text: string) => createHash('sha256').update(text).digest('hex').s
 const WEBCODE = 'src/lib/webcode/', VIEW = 'src/components/curriculum/';
 /** The files a preview is drawn by: its frame's document and what runs in it, and the parts of the lesson page around the frame. */
 export const DRAWING_FILES = [
-  ...['focus-frame', 'frame-page', 'harness', 'lesson', 'live-css', 'loop-guard', 'module-entries', 'modules-frame', 'next-frame', 'next-model', 'preview-heights', 'react-runtime', 'states-frame', 'stream-frame',
+  ...['focus-frame', 'frame-page', 'harness', 'lesson', 'live-css', 'loop-guard', 'module-entries', 'modules-frame', 'next-frame', 'next-model', 'preview-heights', 'react-runtime', 'script-policy', 'states-frame', 'stream-frame',
     'tests-frame', 'typescript', 'typescript-check', 'typescript-libs', 'typescript-modules-check', 'typescript-modules-libs', 'typescript-next-libs', 'typescript-tests-libs', 'widen-frame'].map(f => `${WEBCODE}${f}.ts`),
   ...['webcode-lesson.tsx', 'webcode-lesson.module.css', 'webcode-next.tsx', 'webcode-next.module.css', 'webcode-states.tsx', 'webcode-states.module.css', 'webcode-tests.tsx', 'webcode-tests.module.css'].map(f => VIEW + f),
 ];

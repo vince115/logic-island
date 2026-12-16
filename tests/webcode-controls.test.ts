@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { CONTROL_PROPERTIES, cssValue, designContentProblems, designCss, designExample, designExercise, fontStack, formatValue, isHtmlFragment, isPanel, KEYWORD_VALUES, keywordAllowed, rangeText, safeSelector, sameState } from '@/lib/webcode/controls';
 import { HARNESS_LIVE_CSS, LIVE_ANCHOR, withLiveCss } from '@/lib/webcode/live-css';
 import { HARNESS_SOURCE } from '@/lib/webcode/harness';
-import { webContentProblems, webDocument, type WebControl, type WebDesignPanel, type WebDesignValue, type WebExercise, type WebLessonContent } from '@/lib/webcode/lesson';
+import { webContentProblems, type WebControl, type WebDesignPanel, type WebDesignValue, type WebExercise, type WebLessonContent } from '@/lib/webcode/lesson';
+import { plainDocument as webDocument } from './support/webcode-plain';
 import { actionToken, aliasExample, aliasExercise, aliasLesson, breakExercise, buyToken, challengeExercise, darkSurface, darkText, designLessons, fontExercise, hierarchyExample, hierarchyExercise, htmlFragmentExercise, htmlFragmentLesson, keywordLesson, spacingExercise, tokenExercise } from './support/webcode-design-fixture';
 
 /*

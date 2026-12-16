@@ -349,7 +349,7 @@ LLM04–LLM09 的規格見 §15。LLM-0 當時到此為止：**LLM04 需要 DL18
 - `prompt-lab` 新增為 `llm-explorer` 的活動。
 - LLM06 新增活動 `scaling-budget`，對照表註明藍圖是 `cost-calculator`，做法和 DL24 的 `inference-queue` 相同。**不登錄 `cost-calculator`**：OPS16、AG23、LLM23 也用這個名稱，要的是另一種計算；MIS 當時也是這樣決定。
 - **LLM-LAZY**（批次 141 之前的 +0 PR）：`llm-explorer.tsx` 原本是**每一頁課程都會一起下載**的程式，用到它的只有 6 堂（LLM01–LLM03、GEN01、GEN02、GEN08）。現在由 `llm-lazy.tsx` 在用到的課才載入，`tests/llm-lazy.test.ts` 會擋下直接引入。頁面的 HTML 照樣包含完整的探索器，所以還沒載入時課文與數字都看得到，只是欄位與按鈕還不能操作。
-- **LLM-ENTRY**（LLM10 之前的 +0 PR）：`llm-lazy.tsx` 在每一頁課程，原本每種探索器一行，每加一種就讓每一頁變大。現在只有一行，載入 `llm-entry.tsx`，由它決定要哪一個檔案。新的探索器加在 `llm-entry.tsx`，載入說明與預留高度加在 `llm-lesson.tsx` 的 `LLM_NOTES`；`tests/llm-lazy.test.ts` 會檢查。
+- **LLM-ENTRY**（LLM10 之前的 +0 PR）：`llm-lazy.tsx` 在每一頁課程，原本每種探索器一行，每加一種就讓每一頁變大。現在只有一行，載入 `llm-entry.tsx`，它直接帶著全部的語言模型探索器（不要在裡面再用 `dynamic()`：頁面不會先要求第二層的檔案，要多等一次來回）。新的探索器加在 `llm-entry.tsx`，載入說明與預留高度加在 `llm-lesson.tsx` 的 `LLM_NOTES`；`tests/llm-lazy.test.ts` 會檢查。
 - 之後的語言模型探索器（B、C）各用一個檔案；規模與預算（A）由 `ml-entry` 載入。每一批都逐頁比對初始 JavaScript。
 - 新的計算都用 `strict.ts` 的指數與對數，並納入禁用 `Math.exp`、`Math.log`、`Math.pow` 的掃描。既有的 `bpe.ts`、`sampling.ts` 使用 `Math` 的函數，只在顯示時四捨五入，這次不改。
 

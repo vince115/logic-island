@@ -1,21 +1,25 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import config from '../playwright.isolation.config';
+import { lacking, owed, UNSURE } from './support/webcode-isolation';
 
 // GOV-CI-02: the browser suite's workflow (.github/workflows/e2e.yml), read as text. It says nothing about a run.
 const file = (name: string) => readFileSync(path.join(__dirname, '..', '.github/workflows', name), 'utf8');
-const workflow = file('e2e.yml'), gates = file('trials-ci.yml');
-const uses = [...workflow.matchAll(/uses: (\S+) # (v[\d.]+)/g)].map(m => m[1]);
+const whole = file('e2e.yml'), gates = file('trials-ci.yml');
+// The suite, and the isolation tests in the engines it does not run in.
+const [workflow, isolation] = whole.split(/^(?= {2}# ISOLATION-BROWSERS)/m);
+const uses = [...whole.matchAll(/uses: (\S+) # (v[\d.]+)/g)].map(m => m[1]);
 
 describe('the browser suite on main', () => {
   it('reads only: no write scope, no secret, no token, no privileged trigger', () => {
     expect(workflow).toMatch(/^permissions:\n {2}contents: read\n\n/m);
-    expect(workflow.match(/^\s*permissions:/gm)).toHaveLength(1);
-    expect(workflow).not.toMatch(/:\s*write\b|secrets\.|GITHUB_TOKEN|github\.token|pull_request_target|workflow_run/);
-    expect(workflow).toContain('persist-credentials: false');
+    expect(whole.match(/^\s*permissions:/gm)).toHaveLength(1);
+    expect(whole).not.toMatch(/:\s*write\b|secrets\.|GITHUB_TOKEN|github\.token|pull_request_target|workflow_run/);
+    expect(whole.match(/persist-credentials: false/g)).toHaveLength(whole.match(/actions\/checkout@/g)!.length);
   });
   it('uses only the actions trials-ci pins', () => {
-    expect(uses).toHaveLength(workflow.match(/uses:/g)!.length);
+    expect(uses).toHaveLength(whole.match(/uses:/g)!.length);
     for (const u of uses) expect(gates, u).toContain(u);
   });
   it('runs every test exactly once, as it is: no retry, no ignored failure, and the one filter comes with its opposite', () => {
@@ -43,5 +47,47 @@ describe('the browser suite on main', () => {
     expect(workflow).toContain('group: e2e-${{ github.ref }}');
   });
   it('keeps the report of every run under its commit', () => expect(workflow).toMatch(/if: always\(\)\n.*upload-artifact.*\n {8}with:\n {10}name: e2e-\$\{\{ github\.sha \}\}-\$\{\{ matrix\.group \}\}\n/));
-  it('tests the site with the flags production has', () => expect(workflow).not.toMatch(/LOGIC_ISLAND_/));
+  it('tests the site with the flags production has', () => expect(whole).not.toMatch(/LOGIC_ISLAND_/));
+});
+
+// ISOLATION-BROWSERS: each engine keeps a learner's page in its frame by rules of its own, so Chromium's pass says nothing of the others'.
+describe('the isolation tests in WebKit and Firefox', () => {
+  it('is a job of its own with the same tests as Chromium has, in both engines', () => {
+    expect(isolation).toBeTruthy();
+    expect(config.testMatch).toEqual(['preview-isolation.spec.ts', 'engine-noise.spec.ts']);
+    for (const spec of config.testMatch as string[]) expect(existsSync(path.join(__dirname, '../e2e', spec)), spec).toBe(true);
+    expect(config.projects!.map(p => [p.name, p.use!.defaultBrowserType, p.use!.isMobile ?? false])).toEqual([['mobile-webkit', 'webkit', true], ['desktop-firefox', 'firefox', false]]);
+    expect(isolation).toContain('run: pnpm exec playwright install --with-deps webkit firefox\n');
+    expect(isolation).toContain('run: pnpm exec playwright test --config=playwright.isolation.config.ts --workers=1 --reporter=list,json\n');
+  });
+  it('takes nothing from the suite, and no pull request waits for it', () => {
+    expect(workflow).not.toMatch(/isolation|webkit|firefox/i);
+    expect(gates).not.toMatch(/isolation|e2e\.yml/);
+    expect(isolation).not.toMatch(/^ {4}(?:if|needs):/m);
+  });
+  it('the controls ask for every attempt, but for three that Firefox now and then begins and cuts off', () => {
+    expect(UNSURE).toEqual({ firefox: ['child-blank: form', 'child-blank: form-post', 'child-blank: link'] });
+    const three = UNSURE.firefox, one = ['child-blank: link'];
+    expect(owed('firefox', three, three)).toEqual([]);
+    // Not without the browser's own word for it, and in no other browser.
+    expect(owed('firefox', three, one)).toEqual(['child-blank: form', 'child-blank: form-post']);
+    expect(owed('firefox', three, [])).toEqual(three);
+    for (const browser of ['webkit', 'chromium']) expect(owed(browser, one, one), browser).toEqual(one);
+    // The same three of any other document, and anything else of that one, fail in Firefox too.
+    for (const other of ['child-srcdoc: form', 'child-written: form-post', 'written: link', 'child-blank: fetch', 'child-blank: beacon']) expect(owed('firefox', [...three, other], [...three, other])).toEqual([other]);
+  });
+  it('WebTransport is let off in WebKit alone, and only where the page has no such function', () => {
+    const t = (page: string[], nested = page) => ({ page: { can: { globals: page } }, nested: { can: { globals: nested } } });
+    expect(lacking('webkit', t(['WebTransport']))).toEqual([]);
+    expect(lacking('webkit', t([]))).toEqual(['page: webtransport', 'nested: webtransport']);
+    expect(lacking('webkit', t(['WebTransport'], []))).toEqual(['nested: webtransport']);
+    for (const browser of ['chromium', 'firefox']) expect(lacking(browser, t([])), browser).toEqual([]);
+  });
+  it('a failure is a failure: no retry, none ignored, and a test that skips itself is not a pass', () => {
+    expect(config.retries).toBe(0);
+    expect(isolation).not.toMatch(/continue-on-error|--retries|--pass-with-no-tests|\|\| true/);
+    // Both engines, each with all of its tests, and every one passed: an engine or a test that is not there is no pass either.
+    expect(isolation).toContain(`jq -e '[.. | objects | select(has("projectName") and has("results"))] | group_by(.projectName) | length == 2 and all(length >= 26 and all(.status == "expected"))' test-results/report.json\n`);
+    expect(isolation).toMatch(/if: always\(\)\n.*upload-artifact.*\n {8}with:\n {10}name: e2e-\$\{\{ github\.sha \}\}-isolation\n/);
+  });
 });

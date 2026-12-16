@@ -30,6 +30,8 @@
 | D-27 | MILESTONE-90 的最後六堂：方案 A（2026-12-15） | **LLM04–LLM09 取代 OPS15–OPS20**。保留 OPS15 對 LLM20 的必要先修，不改課程總數、順序與課綱；OPS15–OPS20 移到 90% 之後。LLM04–LLM09 的規格、教材與測試可以提前平行準備，正式發布仍要等 DL18 與各課的先修。LLM09 不呼叫真實付費 API。不新增第四條長期工作線，由 Coordinator 安排。沒有採用的方案 B 是把 LLM20 改成「建議先修」 | [PLAN-90](PLAN-90.md) §2；由 SA 線在 OPS14 之後接手 |
 | D-28 | 特殊版本的瀏覽器測試是發布前條件（2026-12-15） | 完整 E2E 略過的 265 項特殊版本測試，列為對應功能的發布前驗收條件：開啟相關 Feature Flag 之前，必須先以那個版本執行適用的瀏覽器測試。現在不需要全面開啟未發布的功能。56 項裝置適用性的略過維持原狀 | 清單見 [TEST-COVERAGE](TEST-COVERAGE.md) §3.1 |
 | D-26 | 兩步部署納入正式部署契約（2026-12-15） | Cloudflare 是唯一的主要正式平台；#232、#233、#236、#237 的兩步部署是正式契約；維持免費方案 | [MILESTONE-80](MILESTONE-80.md) §3 |
+| D-29 | 網頁預覽的 WebRTC（2026-12-16，使用者在 UX Session） | 不接受把 WebRTC 對外連線當成永久限制，另開獨立的安全工作處理；確認相關通道之前，不宣稱完全網路隔離；不放寬沙盒，重大架構改動先報告選項 | 完成（#323，隨 #327 合併）。**還要使用者決定**：`preconnect` 在 WebKit 與 Firefox 仍會連到指定的主機，三個選項見 [RELEASE_READINESS](../handoff/RELEASE_READINESS.md) §5 |
+| D-30 | iOS 模擬器驗收（2026-12-16，使用者在 UX Session） | 批准；大型執行環境或第三方工具要先報告；不擋課程開發；模擬器結果不寫成實機相容，Android 與 Windows 實機維持未驗證 | Xcode 與執行環境已備妥；步驟見 [IOS_SIMULATOR_RUNBOOK](../handoff/IOS_SIMULATOR_RUNBOOK.md) |
 
 ## 已批准決策明細
 

@@ -1914,6 +1914,36 @@
       "commit": "7fd42c44",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 OPS-7 一節。",
       "notes": "OPS-7：OPS10 資料與特徵管線（python-code，70 分，中級：取出、驗證、轉換、載入；逐筆與整批的驗證；只看借書當時已經登記的事；訓練與服務共用一份特徵定義；遲到的事件與水位線；可以放心重跑的寫入、回填與新鮮度；7 個範例、4 個練習，8 題），新單元「資料與特徵」。沒有新引擎。"
+    },
+    {
+      "id": 147,
+      "date": "2026-12-16",
+      "lessons": [
+        "OPS11"
+      ],
+      "commit": "c50b6cc9",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 OPS-8 一節。",
+      "notes": "OPS-8：OPS11 AI 系統的 CI／CD（pipeline-diagram，75 分，中級：提示改了而 CI 沒有反應；單元測試、提示回歸測試與評估，便宜的先做；評估沒有達標就不建映像、不部署；pull request 只檢查、main 才部署；外部的 pull request 拿不到金鑰；管線蓋掉結束碼；掃描、摘要與固定模型版本；4 個終端機範例、3 個 workflow 練習、1 個管線探索器與 1 個表格練習，8 題），新單元「檢查與交付」。終端機沒有新引擎；管線探索器多了 product 與「停在哪個階段」的問題。"
+    },
+    {
+      "id": 148,
+      "date": "2026-12-16",
+      "lessons": [
+        "OPS12"
+      ],
+      "commit": "7e84fe4e",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 OPS-9 一節。",
+      "notes": "OPS-9：OPS12 持續訓練與再訓練（pipeline-diagram，70 分，高級：模型停在訓練完的那一天；排程、資料量與效能下降三種觸發條件各漏掉什麼；同一個計畫換一個學期還有沒有用；冠軍與挑戰者、由人核准；標籤晚到；再訓練時混進答案；2 個再訓練時間軸、3 個 Python 範例、1 個程式練習、2 個探索練習，8 題），新單元「持續訓練」。管線引擎多了逐日的再訓練模擬；第一堂同時有 Python 與探索器的課。"
+    },
+    {
+      "id": 149,
+      "date": "2026-12-16",
+      "lessons": [
+        "OPS13"
+      ],
+      "commit": "1c7db68c",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 OPS-10 一節。",
+      "notes": "OPS-10：OPS13 AI 系統可觀測性（monitoring-dashboard，60 分，中級：同一次問答的指標、日誌與追蹤；每次呼叫要記的欄位；沒有部署卻換了模型版本；失敗過半時中位數反而變短；告警太敏感與太遲鈍；預設不記內容；2 個儀表板、2 份日誌、4 個追蹤、5 個探索練習，8 題），新單元「觀測」。日誌的分組表可以加總欄位，追蹤畫面列出 span 的屬性。"
     }
   ]
 }

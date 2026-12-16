@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
 import { getContent, lessons } from '../src/content/curriculum';
 import { WEB_FILE_LABELS } from '../src/lib/webcode/lesson';
 import { isolationTests, openIsolation, SECRETS } from '../tests/support/webcode-isolation';
@@ -17,7 +17,7 @@ isolationTests((name, fn) => test(name, async ({ page }) => {
   test.setTimeout(90_000);
   const isolation = await openIsolation(page);
   try { await fn(isolation); } finally { await isolation.close(); }
-}), expect);
+}), expect, text => test.info().annotations.push({ type: 'isolation', description: text }));
 
 test('課程頁本身：練習裡的程式讀不到網站的資料，印出的 HTML 只顯示成文字', async ({ page }) => {
   await page.goto(`/curriculum/${lessons.find(l => l.lessonId === 'WEB08')!.slug}`);
@@ -44,25 +44,36 @@ document.title = '<b id="pwned">title</b>';`);
   expect(page.url()).toBe(address);
 });
 
+/** The harness takes its nonce out of the page, so a test tells the page: that of the next run. */
+async function nextNonce(preview: Locator) {
+  const given = await preview.locator('iframe').evaluate(f => f.getAttribute('srcdoc') ?? decodeURIComponent((f as HTMLIFrameElement).src)), [, now] = /NONCE = '([^']+)'/.exec(given)!;
+  const nonce = now.replace(/r(\d+)(c\d+)$/, (_, run, cleared) => `r${Number(run) + 1}${cleared}`);
+  expect(nonce).not.toBe(now);
+  return nonce;
+}
+/** What the harness tells the lesson's page, as code. */
+const says = (title: string, li: string) => `{ li: '${li}', kind: 'update', title: '${title}', console: [], tree: [], height: 100, navigations: [], submissions: [], standards: true }`;
 test('課程頁本身：別的框冒用名義，或帶錯的代號，預覽都不採信', async ({ page }) => {
   await page.goto(`/curriculum/${lessons.find(l => l.lessonId === 'WEB08')!.slug}`);
   await settled(page);
   const x = page.locator('[data-web-exercise="web08-x-debug"]'), preview = x.locator('[data-web-preview]');
-  // The harness takes its nonce out of the page, so the page is told it here: that of the next run.
-  const given = await preview.locator('iframe').evaluate(f => f.getAttribute('srcdoc') ?? decodeURIComponent((f as HTMLIFrameElement).src)), [, now] = /NONCE = '([^']+)'/.exec(given)!;
-  const nonce = now.replace(/r(\d+)(c\d+)$/, (_, run, cleared) => `r${Number(run) + 1}${cleared}`);
-  expect(nonce).not.toBe(now);
-  const says = (title: string, li: string) => `{ li: '${li}', kind: 'update', title: '${title}', console: [], tree: [], height: 100, navigations: [], submissions: [], standards: true }`;
-  // One message for each click.
-  await x.getByRole('textbox', { name: `：${WEB_FILE_LABELS.js}` }).fill(`// This exercise's script runs before the body is there.
-addEventListener('DOMContentLoaded', () => {
-  const inner = document.createElement('iframe');
-  inner.srcdoc = ${JSON.stringify(`<script>addEventListener('message', () => top.postMessage(${says('forged by another frame', nonce)}, '*'));</`)} + 'script>';
-  inner.onload = () => console.log('ready to forge');
-  document.body.append(inner);
-  const send = [() => parent.postMessage(${says('forged with another nonce', 'wrong')}, '*'), () => inner.contentWindow.postMessage('go', '*'), () => parent.postMessage(${says('said by the page itself', nonce)}, '*')];
-  addEventListener('click', () => send.shift()());
-});`);
+  const nonce = await nextNonce(preview);
+  // One message for each click. The other frame has the page's own script: one that the page wrote for it would not run
+  // (script-policy.ts), and a frame that says nothing would pass here for one that is not believed.
+  await x.getByRole('textbox', { name: `：${WEB_FILE_LABELS.js}` }).fill(`if (parent !== top) {
+  addEventListener('message', () => top.postMessage(${says('forged by another frame', nonce)}, '*'));
+} else {
+  const own = document.currentScript.textContent;
+  // This exercise's script runs before the body is there.
+  addEventListener('DOMContentLoaded', () => {
+    const inner = document.createElement('iframe');
+    inner.srcdoc = '<script>' + own + '<' + '/script>';
+    inner.onload = () => console.log('ready to forge');
+    document.body.append(inner);
+    const send = [() => parent.postMessage(${says('forged with another nonce', 'wrong')}, '*'), () => inner.contentWindow.postMessage('go', '*'), () => parent.postMessage(${says('said by the page itself', nonce)}, '*')];
+    addEventListener('click', () => send.shift()());
+  });
+}`);
   await x.getByRole('button', { name: '執行' }).click();
   await expect(preview.locator('[data-kind="log"]')).toContainText(['ready to forge']);
   await settled(page);
@@ -92,27 +103,59 @@ async function outside(page: Page) {
   await page.route('https://outside.example/**', route => { asked.push(route.request().url()); return route.fulfill({ contentType: 'text/html', body: '<p>outside</p>' }); });
   return asked;
 }
+/** The site's answer, in an encoding that Playwright can read: some hosts send what the browser asks for and it cannot unpack. */
+const fetched = (route: Route) => route.fetch({ headers: { ...route.request().headers(), 'accept-encoding': 'gzip' } });
 /** The lesson's rule taken out of what the site sends: the document, and the page data of a link within the site. */
 const withoutRule = (page: Page) => page.route(url => url.pathname.startsWith(WEB08), async route => {
-  const response = await route.fetch();
+  const response = await fetched(route);
   await route.fulfill({ response, body: (await response.text()).replaceAll('Content-Security-Policy', 'x-nothing') });
 });
-/**
- * Every preview's page goes to the address outside before anything else in it runs: the earliest that a page can. The
- * lesson's page counts them (`__gone`).
- */
-const goAtOnce = (page: Page) => page.addInitScript(to => {
+/** Every preview's page with `to` in place of `from`, as it is given to its frame. */
+const rewritten = (page: Page, from: RegExp, to: string) => page.addInitScript(([source, to]) => {
   if (top !== window) return;
-  const w = window as unknown as { __gone: number }, set = Element.prototype.setAttribute;
-  w.__gone = 0;
-  addEventListener('message', e => { if (e.data === 'gone') w.__gone++; });
-  const first = (html: string) => html.replace(/<meta data-li-harness http-equiv="Content-Security-Policy"[^>]*>/, policy => `${policy}<script>parent.postMessage('gone', '*'); location.replace('${to}');</${'script'}>`);
-  const data = 'data:text/html;charset=utf-8,';
+  const set = Element.prototype.setAttribute, other = (html: string) => html.replace(new RegExp(source), to), data = 'data:text/html;charset=utf-8,';
   Element.prototype.setAttribute = function (name, value) {
     const text = String(value), of = this instanceof HTMLIFrameElement ? name.toLowerCase() : '';
-    set.call(this, name, of === 'srcdoc' ? first(text) : of === 'src' && text.startsWith(data) ? data + encodeURIComponent(first(decodeURIComponent(text.slice(data.length)))) : text);
+    set.call(this, name, of === 'srcdoc' ? other(text) : of === 'src' && text.startsWith(data) ? data + encodeURIComponent(other(decodeURIComponent(text.slice(data.length)))) : text);
   };
-}, OUTSIDE);
+}, [from.source, to]);
+/**
+ * Every preview's page goes to the address outside before anything else in it runs, even before its own policy, which no
+ * page can. The lesson's page counts them (`__gone`).
+ */
+async function goAtOnce(page: Page) {
+  await page.addInitScript(() => {
+    if (top !== window) return;
+    const w = window as unknown as { __gone: number }; w.__gone = 0;
+    addEventListener('message', e => { if (e.data === 'gone') w.__gone++; });
+  });
+  await rewritten(page, /<meta data-li-harness http-equiv="Content-Security-Policy"[^>]*>/, `<script>parent.postMessage('gone', '*'); location.replace('${OUTSIDE}');</script>$&`);
+}
+for (const listed of [true, false]) {
+  test(listed ? '課程頁本身：子框架裡新寫的冒充程式不執行，課程頁收不到它的訊息' : '對照：拿掉預覽的程式清單，子框架裡同一段程式就送得出訊息', async ({ page }) => {
+    await page.addInitScript(() => {
+      if (top !== window) return;
+      const w = window as unknown as { __said: string[] }; w.__said = [];
+      addEventListener('message', e => w.__said.push((e.data as { title?: string } | null)?.title ?? ''));
+    });
+    if (!listed) await rewritten(page, /(<meta data-li-harness http-equiv="Content-Security-Policy"[^>]* script-src )[^;]*/, "$1'unsafe-inline'");
+    await page.goto(WEB08);
+    await settled(page);
+    const x = page.locator('[data-web-exercise="web08-x-debug"]'), nonce = await nextNonce(x.locator('[data-web-preview]'));
+    // The page speaks when that frame has loaded, so whatever the script in it had to say was said before.
+    await x.getByRole('textbox', { name: `：${WEB_FILE_LABELS.js}` }).fill(`addEventListener('DOMContentLoaded', () => {
+  const inner = document.createElement('iframe');
+  inner.srcdoc = ${JSON.stringify(`<script>top.postMessage(${says('forged by a new script', nonce)}, '*');</`)} + 'script>';
+  inner.onload = () => parent.postMessage(${says('said after it by the page', nonce)}, '*');
+  document.body.append(inner);
+});`);
+    await x.getByRole('button', { name: '執行' }).click();
+    const said = () => page.evaluate(() => (window as unknown as { __said: string[] }).__said);
+    await expect.poll(said).toContain('said after it by the page');
+    expect((await said()).filter(title => /^forged/.test(title))).toEqual(listed ? [] : ['forged by a new script']);
+  });
+}
+
 /** All of the lesson's previews have gone, and a request of the test's own, asked for after that, is through. */
 async function allGone(page: Page) {
   await expect.poll(() => page.evaluate(() => { const all = document.querySelectorAll('[data-web-preview]').length; return all > 0 && (window as unknown as { __gone: number }).__gone >= all; }), { timeout: 30_000 }).toBe(true);
@@ -190,7 +233,7 @@ test('網站如果加上不含 data: 的 frame-src：預覽照樣執行（WebKit
   // A data: page takes over the site's policy, and may be refused its frame by it. The site has none today (INFRA-CF-01).
   await page.route('**/curriculum/*', async route => {
     if (route.request().resourceType() !== 'document') return route.continue();
-    const response = await route.fetch();
+    const response = await fetched(route);
     expect(response.headers()['content-security-policy'], '網站目前沒有 CSP').toBeUndefined();
     await route.fulfill({ response, headers: { ...response.headers(), 'content-security-policy': "frame-src 'self'" } });
   });

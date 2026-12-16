@@ -21,6 +21,32 @@
 ul.facts {
   padding-left: 20px;
 }
+/* The attributes of the chosen span: name and value, as many to a line as fit. */
+.attributes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 6px 0 10px;
+  font-size: var(--text-xs);
+}
+.attributes > div {
+  min-width: 0;
+}
+.attributes dt,
+.attributes dd {
+  display: inline;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.attributes dt {
+  color: var(--muted);
+}
+.attributes dt::after {
+  content: "：";
+}
+.attributes dd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
 
 /* The DORA metrics and the rollout totals: cards that wrap on any width. */
 .metrics {
@@ -279,6 +305,9 @@ g[data-selected] .deploy {
 .table td.wrap {
   white-space: normal;
   min-width: 12em;
+}
+.table td.long {
+  min-width: 26em;
 }
 /* An exercise's table: the names wrap, heading too, so a long one does not push the answer box beside it out of a phone's sight (e2e/answer-boxes.spec.ts). */
 .table:has(th label) th:first-child {

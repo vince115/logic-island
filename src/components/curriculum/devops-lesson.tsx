@@ -11,8 +11,9 @@ import { sampleForTask, samplingConstraintTexts } from '@/lib/devops/sampling-ch
 import { burnConditionText, evaluateBurn } from '@/lib/devops/burn';
 import { inMinutes, sloById } from '@/lib/devops/slo-check';
 import { pipelineById, pipelineChecks, promotionText, tryPromotion } from '@/lib/devops/pipeline-check';
+import { outcomeOf, planText as retrainText, retrainChecks, retrainingById, simulateRetraining } from '@/lib/devops/retrain-check';
 import { ruleText, scalingChecks, simulateDays } from '@/lib/devops/scaling-check';
-import { DeploymentHistoryView, DevopsExerciseBox, LogViewer, MonitoringDashboardView, PipelineExerciseBox, PipelineRunsView, RolloutSimulatorView, ScalingExerciseBox, ScalingSimulatorView, SloExplorerView, TracesExplorerView } from './devops-lazy';
+import { DeploymentHistoryView, DevopsExerciseBox, LogViewer, MonitoringDashboardView, PipelineExerciseBox, PipelineRunsView, RetrainExerciseBox, RetrainingTimelineView, RolloutSimulatorView, ScalingExerciseBox, ScalingSimulatorView, SloExplorerView, TracesExplorerView } from './devops-lazy';
 import { Rich } from './rich';
 import styles from './curriculum.module.css';
 
@@ -22,7 +23,7 @@ import styles from './curriculum.module.css';
  */
 
 /** The checks of every stage: this page is drawn on the server, so nobody downloads them for it. */
-const CHECKS = { ...scalingChecks, ...pipelineChecks };
+const CHECKS = { ...scalingChecks, ...pipelineChecks, ...retrainChecks };
 
 export function devopsExamples(content: LessonContent): [string, React.ReactNode][] {
   const devops = content.devops;
@@ -36,6 +37,7 @@ export function devopsExamples(content: LessonContent): [string, React.ReactNode
     ...(devops.slos ?? []).map(x => [x.id, <SloExplorerView key={x.id} explorer={x}/>] as [string, React.ReactNode]),
     ...(devops.scalings ?? []).map(x => [x.id, <ScalingSimulatorView key={x.id} explorer={x}/>] as [string, React.ReactNode]),
     ...(devops.pipelines ?? []).map(x => [x.id, <PipelineRunsView key={x.id} explorer={x}/>] as [string, React.ReactNode]),
+    ...(devops.retrainings ?? []).map(x => [x.id, <RetrainingTimelineView key={x.id} explorer={x}/>] as [string, React.ReactNode]),
   ];
 }
 
@@ -51,7 +53,11 @@ export const DEVOPS_SLO_NOTICE = 'DevOps 練習的答案由課內的示意資料
 export const DEVOPS_SCALING_NOTICE = '這些練習的答案由課內的模擬算出（逐分鐘的流量、佇列與擴展），再和你的答案比對：數字要完全相同，時間以分鐘計；設計題會用你的設定把每一天重新模擬一次。全部是模擬值，不是任何服務的量測。';
 /** D7: the notice of a lesson with a pipeline (OPS09). */
 export const DEVOPS_PIPELINE_NOTICE = '這些練習的答案由課內的示意資料算出（哪些階段重跑、模型的來源、同一份題目的評估），再和你的答案比對：數字要完全相同，時間以分鐘計；設計題會用你的規則逐一判斷每個挑戰者。全部是模擬值，不是任何服務的紀錄。';
-export const devopsExerciseNotice = (c: DevopsLessonContent) => c.pipelines?.length ? DEVOPS_PIPELINE_NOTICE : c.scalings?.length ? DEVOPS_SCALING_NOTICE : c.slos?.length ? DEVOPS_SLO_NOTICE : c.traces?.length ? DEVOPS_TRACES_NOTICE : c.logs?.length ? DEVOPS_LOGS_NOTICE : DEVOPS_EXERCISE_NOTICE;
+/** OPS11: of a pipeline without a promotion rule to write: where a change stops, and after how long. */
+export const DEVOPS_DELIVERY_NOTICE = '這些練習的答案由課內的示意資料算出（每次執行停在哪個階段、花了幾分鐘），再和你的答案比對：數字要完全相同，時間以分鐘計。全部是模擬值，不是任何服務的紀錄。';
+/** OPS12: the notice of a lesson with a retraining: the days are simulated. */
+export const DEVOPS_RETRAIN_NOTICE = '這些練習的答案由課內的示意資料算出（每天有沒有新資料、觸發了沒有、正式環境的分數），再和你的答案比對：數字要完全相同；設計題會用你的計畫把每個學期重新模擬一次。全部是模擬值，不是任何服務的紀錄。';
+export const devopsExerciseNotice = (c: DevopsLessonContent) => c.retrainings?.length ? DEVOPS_RETRAIN_NOTICE : c.pipelines?.length ? c.pipelines.every(p => p.product) ? DEVOPS_DELIVERY_NOTICE : DEVOPS_PIPELINE_NOTICE : c.scalings?.length ? DEVOPS_SCALING_NOTICE : c.slos?.length ? DEVOPS_SLO_NOTICE : c.traces?.length ? DEVOPS_TRACES_NOTICE : c.logs?.length ? DEVOPS_LOGS_NOTICE : DEVOPS_EXERCISE_NOTICE;
 
 function Reference({ exercise, content }: { exercise: DevopsExercise; content: DevopsLessonContent }) {
   if (exercise.kind === 'choice') return <p>答案：<Rich text={exercise.options[correctOption(exercise, content, CHECKS)].label}/></p>;
@@ -86,20 +92,25 @@ function Reference({ exercise, content }: { exercise: DevopsExercise; content: D
     const { promotion: task } = exercise;
     return <p>其中一種規則：{promotionText(pipelineById(content, task.pipeline).pipeline, task.reference)}。結果：{tryPromotion(task, content, task.reference).map(t => `${t.model} ${t.verdict.pass ? '晉升' : '擋下'}`).join('、')}。</p>;
   }
+  if (exercise.kind === 'retrain-plan') {
+    const { retrain: task } = exercise;
+    return <p>其中一種計畫：{retrainText(retrainingById(content, task.terms[0].retraining), task.reference)}。結果：{task.terms.map(t => { const x = retrainingById(content, t.retraining), o = outcomeOf(x, simulateRetraining(x, task.reference)); return `${t.label}再訓練 ${o.retrains} 次、低於門檻 ${o.below} 天、最後是 ${o.live} 的模型`; }).join('；')}。</p>;
+  }
   const blanks = exercise.kind === 'table' ? exercise.blanks : [exercise.blank];
   return <ul>{blanks.map(b => <li key={b.id}><Rich text={b.label}/>：<code>{formatDevopsValue(devopsQueryValue(b.query, content, CHECKS))}</code></li>)}</ul>;
 }
 
 /** The stage whose checks an exercise needs in the browser (none: those that every box has). */
-function stageOf(e: DevopsExercise): 'scaling' | 'pipeline' | 'none' {
+function stageOf(e: DevopsExercise): 'scaling' | 'pipeline' | 'retrain' | 'none' {
   if (e.kind === 'scaling-plan') return 'scaling';
   if (e.kind === 'promotion-rule') return 'pipeline';
+  if (e.kind === 'retrain-plan') return 'retrain';
   const tasks = e.kind === 'choice' ? [e.query.task] : blanksOf(e).map(b => b.query.task);
-  return tasks.includes('pipeline') ? 'pipeline' : tasks.includes('scaling') ? 'scaling' : 'none';
+  return tasks.includes('retrain') ? 'retrain' : tasks.includes('pipeline') ? 'pipeline' : tasks.includes('scaling') ? 'scaling' : 'none';
 }
 
 export function DevopsExerciseView({ exercise, content }: { exercise: DevopsExercise; content: DevopsLessonContent }) {
-  const Box = { scaling: ScalingExerciseBox, pipeline: PipelineExerciseBox, none: DevopsExerciseBox }[stageOf(exercise)];
+  const Box = { scaling: ScalingExerciseBox, pipeline: PipelineExerciseBox, retrain: RetrainExerciseBox, none: DevopsExerciseBox }[stageOf(exercise)];
   return <article className={styles.exercise} aria-labelledby={`${exercise.id}-title`}>
     <h3 id={`${exercise.id}-title`}>{exercise.title}</h3>
     <p><Rich text={exercise.statement}/></p>

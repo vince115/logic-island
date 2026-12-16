@@ -1,5 +1,5 @@
 import { test as base, expect, type Page } from '@playwright/test';
-import { engineOf, isSiteConsoleError, isSitePageError, notCovered, trackNavigation } from './browser-input';
+import { engineOf, isSiteConsoleError, isSitePageError, notCovered, requestsDone, trackNavigation } from './browser-input';
 import { openLists } from './support/catalog';
 import { curriculum, lessons } from '@/content/curriculum';
 import { blanksOf, decisionBlanks, scenarioOf } from '@/lib/case/check';
@@ -100,7 +100,7 @@ test('課綱目錄：二十八座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   await expect(cld.locator('ol a')).toHaveCount(openOn('cloud-infrastructure'));
   for (const l of lessons.filter(l => l.islandId === 'cloud-infrastructure')) await expect(cld.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
   await expect(cld.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(15 - openOn('cloud-infrastructure'));
-  // OPS-1: AI 工程與 MLOps 島 lists its 20 lessons: the published ones (OPS01–OPS10 since OPS-7) are links, the others are marked 規劃中 and not linked.
+  // OPS-1: AI 工程與 MLOps 島 lists its 20 lessons: the published ones (OPS01–OPS13 since OPS-10) are links, the others are marked 規劃中 and not linked.
   const ops = page.getByRole('region', { name: /AI 工程與 MLOps 島/ });
   await expect(ops.getByRole('listitem')).toHaveCount(20);
   await expect(ops.locator('ol a')).toHaveCount(openOn('ai-engineering'));
@@ -573,6 +573,8 @@ for (let from = 0; from < sweepLessons.length; from += SWEEP) test(`所有完整
   // WebKit took up to 300 s for the 318 lessons with one worker and nothing else running (iPhone 13; 80 s on desktop),
   // Chromium about 80 s (CROSS_BROWSER_ACCEPTANCE §6.4). Chromium keeps 180 s; other engines get twice the slowest run.
   test.setTimeout(engineOf(page) === 'chromium' ? 180_000 : 600_000);
+  // WebKit and Firefox report what leaving a page cuts off as an error, Chromium does not: there the next page waits.
+  const done = engineOf(page) === 'chromium' ? null : requestsDone(page);
   for (const lesson of sweepLessons.slice(from, from + SWEEP)) {
     await page.goto(`/curriculum/${lesson.slug}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(lesson.title);
@@ -580,6 +582,7 @@ for (let from = 0; from < sweepLessons.length; from += SWEEP) test(`所有完整
     // Code blocks that are wider than the screen scroll inside themselves.
     const wide = await page.locator('pre, [class*="dsScroll"], figure[class*="cells"]').evaluateAll(els => els.filter(p => p.scrollWidth > p.clientWidth + 1).map(p => getComputedStyle(p).overflowX));
     for (const overflow of wide) expect(['auto', 'scroll'], lesson.lessonId).toContain(overflow);
+    await done?.();
   }
 });
 

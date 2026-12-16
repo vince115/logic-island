@@ -1,24 +1,23 @@
 'use client';
 
-import dynamic from 'next/dynamic';
 import type { ServiceExplorer } from '@/lib/llm/call';
 import type { ContextExplorer } from '@/lib/llm/context';
 import type { EvalExplorer } from '@/lib/llm/evals';
 import type { DecoderExplorer, EmbeddingExplorer, LlmExercise, SamplingExplorer, TokenizerExplorer } from '@/lib/llm/lesson';
 import type { ChatExplorer } from '@/lib/llm/prompt';
+import { CallExplorerView } from './call-explorer';
+import { ChatExplorerView } from './chat-explorer';
+import { ContextExplorerView } from './context-explorer';
+import { DecoderExplorerView } from './decoder-explorer';
+import { EvalsExplorerView } from './evals-explorer';
 import { EmbeddingSpaceView, LlmExerciseBox, SamplingExplorerView, TokenExplorerView } from './llm-explorer';
 import type { OnItsWay } from './part-alone';
 
 /*
- * LLM-ENTRY: what llm-lazy.tsx loads. Only the lessons with a language explorer get here. The exercise box, which every one of them has,
- * and the first three explorers are one file, which comes with this one; each kind after them is a file of its own, loaded by the lessons
- * that have one, once this file is there.
+ * LLM-ENTRY: what llm-lazy.tsx loads. Only the lessons with a language explorer get here, and they get all of the explorers: no dynamic()
+ * here. The first version had one for each kind from the decoder on. A page's HTML asks for this file and what it imports, but not for what
+ * its dynamic() calls load, so those lessons waited for one more round trip: 0.2 to 0.3 s on a slow network (TESTING_STATUS, LLM-ENTRY).
  */
-const DecoderExplorerView = dynamic(() => import('./decoder-explorer').then(m => m.DecoderExplorerView));
-const ChatExplorerView = dynamic(() => import('./chat-explorer').then(m => m.ChatExplorerView));
-const CallExplorerView = dynamic(() => import('./call-explorer').then(m => m.CallExplorerView));
-const EvalsExplorerView = dynamic(() => import('./evals-explorer').then(m => m.EvalsExplorerView));
-const ContextExplorerView = dynamic(() => import('./context-explorer').then(m => m.ContextExplorerView));
 
 export type LlmPartProps = { /** What stands in its place while its files are on their way. */ note: OnItsWay } & (
   | { kind: 'token'; explorer: TokenizerExplorer } | { kind: 'sampling'; explorer: SamplingExplorer } | { kind: 'embedding'; explorer: EmbeddingExplorer }

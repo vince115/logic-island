@@ -31,4 +31,15 @@ export const promotionExercise = (): DevopsExercise & { kind: 'promotion-rule' }
   promotion: { pipeline: 'library', champion: 'm1', on: e1, approval: '漏掉緊急問題會影響讀者的安全。', reference: { metric: 'accuracy', by: 10, floors: { urgent: 930 }, mode: 'approval' }, cases: [
     { model: 'm2', promote: false, because: '只多一點，分不出是不是進步' }, { model: 'm4', promote: false, because: '緊急問題漏掉更多' }, { model: 'm5', promote: true, because: '兩個指標都比較好' }] },
   mistakes: [{ answer: { metric: 'accuracy', by: '1', floor: '80', mode: 'approval' }, why: '只看正確率' }] });
+/** OPS11: a service's delivery, with a gate at two stages and a deployment; what a run makes is an image. */
+const CHECKS: [prompt: string, model: string, regress: number, pass: number][] = [['p1', 'v1', 1000, 925], ['p1', 'v2', 1000, 880], ['p2', 'v1', 917, 855], ['p2', 'v2', 1000, 900]];
+export const delivery: Pipeline = {
+  sources: [{ id: 'prompt', label: '提示', kind: 'prompt', versions: ['p1', 'p2'] }, { id: 'model', label: '模型', kind: 'config', versions: ['v1', 'v2'] }],
+  metrics: [{ id: 'regress', label: '答對' }, { id: 'pass', label: '通過' }],
+  stages: [{ id: 'regress', label: '提示回歸', kind: 'validate', minutes: 1, needs: [], uses: ['prompt', 'model'], gate: { metric: 'regress', min: 1000 } }, { id: 'evaluate', label: '評估', kind: 'evaluate', minutes: 4, needs: ['regress'], uses: [], gate: { metric: 'pass', min: 900 } },
+    { id: 'image', label: '建置映像', kind: 'register', minutes: 3, needs: ['evaluate'], uses: [] }, { id: 'deploy', label: '部署', kind: 'deploy', minutes: 2, needs: ['image'], uses: [] }],
+  results: CHECKS.map(([prompt, model, regress, pass]) => ({ when: { prompt, model }, metrics: { regress, pass } })), events: [], days: 1,
+};
+export const deliveryExplorer = (over: Partial<PipelineExplorer> = {}): PipelineExplorer => ({ id: 'delivery', title: '客服問答的交付', description: '四次推送。', pipeline: delivery, views: ['runs'], product: '映像',
+  runs: [{ label: '現在', change: {} }, { label: '換模型', change: { model: 'v2' } }, { label: '換提示', change: { prompt: 'p2', model: 'v1' } }, { label: '都換', change: { model: 'v2' } }], ...over });
 export const pipelineContent = (): DevopsLessonContent => ({ pipelines: [pipelineExplorer()], exercises: [rerunExercise(), fairExercise(), promotionExercise()] });
