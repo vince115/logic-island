@@ -24,7 +24,7 @@ describe('PipelineRunsView: the runs', () => {
   });
   it('any other run, and all of them in a table', () => {
     show(); set('看哪一次執行', '1'); expect(stages()).toEqual(['cached', 'cached', 'ran', 'ran', 'ran']); expect(said()).toContain('第 2 次「換程式」重跑 3 個階段，共 71 分鐘');
-    set('看哪一次執行', '0'); expect(screen.getByRole('list', { name: /階段/ }).textContent).toContain('第一次執行');
+    set('看哪一次執行', '0'); expect(screen.getByRole('list', { name: /階段/ }).textContent).toContain('第一次執行'); expect(said()).toContain('第 1 次「第一版」執行 5 個階段，共 78 分鐘');
     expect(cells(screen.getByRole('table', { name: /每一次執行/ })).map(r => r.slice(1))).toEqual([['d1', 'c1', 'e1', '78', 'm1'], ['d1', 'c2', 'e1', '71', 'm2'], ['d2', 'c1', 'e1', '78', 'm3'], ['d2', 'c2', 'e1', '71', 'm4'], ['d3', 'c2', 'e1', '78', 'm5'], ['d3', 'c2', 'e2', '11', 'm5']]);
   });
   it('one more run with other versions: what is there already costs nothing; then back to the lesson\'s runs', () => {

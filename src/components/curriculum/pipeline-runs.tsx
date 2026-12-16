@@ -61,7 +61,7 @@ export function PipelineRunsView({ explorer: x }: { explorer: PipelineExplorer }
     runs: () => <>
       <div className={styles.controls}><Choice id={`${id}-run`} name="看哪一次執行" value={String(n)} set={v => setAt(Number(v))} options={runs.map((r, i) => [String(i), `第 ${i + 1} 次：${labels[i]}（${only(r.versions)}）`])}/></div>
       <div aria-live="polite">
-        <p className={styles.facts}><strong>第 {n + 1} 次「{labels[n]}」重跑 {ran} 個階段，共 {run.minutes} 分鐘</strong>。{run.again && `其中 ${run.again.minutes} 分鐘用來以 ${only(run.again.on)} 重新評估正式環境的 ${run.again.model}，兩個模型才用同一份題目比較。`}{runs.length} 次加起來 {runs.reduce((t, r) => t + r.minutes, 0)} 分鐘。</p>
+        <p className={styles.facts}><strong>第 {n + 1} 次「{labels[n]}」{n ? '重跑' : '執行'} {ran} 個階段，共 {run.minutes} 分鐘</strong>。{run.again && `其中 ${run.again.minutes} 分鐘用來以 ${only(run.again.on)} 重新評估正式環境的 ${run.again.model}，兩個模型才用同一份題目比較。`}{runs.length} 次加起來 {runs.reduce((t, r) => t + r.minutes, 0)} 分鐘。</p>
       </div>
       <ol className={styles.stages} aria-label={`第 ${n + 1} 次執行的階段`}>{run.stages.map((s, i) => <li key={s.id} data-state={s.state}>
         <strong>{i + 1}. {p.stages[i].label}</strong><span>{STATE[s.state](s)}</span><small>{why(p, run, s, n === 0)}</small>

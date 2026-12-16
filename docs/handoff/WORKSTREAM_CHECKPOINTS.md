@@ -398,6 +398,16 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - `e2e/terminal-files.spec.ts`：ML 線的 LLM-LAZY 也會改這個檔，由後合併的一方同步。
 - 下一步：OPS09（規格已同意，含 D7 引擎的一項修正）、TERMINAL-PREFETCH。
 
+### OPS-6：OPS09 模型註冊與版本管理（批次 145）
+
+- 負責 Session：SA 線；由 coordinator 合併。課數 **＋1**：AI 工程與 MLOps 島 9／20。
+- 共用檔案：`lessons.ts`、`units.ts`、`index.ts`、`schema.ts`（活動 `pipeline-diagram`）、`world/activities.ts`、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照。
+- D7 引擎的修正：兩個模型只用同一份題目比較（`OPS5_ENGINES.md` §5）。題目沒有換過的管線，結果不變。
+- `check.ts` 的 `StageChecks` 改成每個階段一個名字（`scaling`、`pipeline`）；以後的階段加一個名字就好，既有的呼叫不用改。
+- 兩課共用：`promotion-form.tsx` 與 `pipeline-check.ts` 的晉升規則，OPS12 直接用。
+- D7 的第二項修正（獨立的 commit）：核准不再沿用；以前核准過的模型要再上線，得重新比較、重新核准。已上線的課沒有用到核准階段，OPS09 也沒有；OPS12 會用到。
+- 下一步：OPS10（只用 `python-code`）、TERMINAL-PREFETCH。
+
 ### OPS-4：OPS07 GPU 推論與批次處理（批次 139，453 → 454）
 
 - 負責 Session：SA 線；由 coordinator 合併。

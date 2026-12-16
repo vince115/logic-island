@@ -54,7 +54,9 @@ describe('registration: the design-systems island (DSY-1)', () => {
   it('adds no capability, activity or stage: W18d extends W18 without a stage id', () => {
     expect(WEB_STAGES_BUILT).toEqual(['W1', 'W2', 'W3', 'W4', 'W5', 'W7', 'W8', 'W9', 'W10', 'W11', 'W12', 'W13', 'W14', 'W15', 'W16', 'W17', 'W18']);
     expect(CASE_STAGES_BUILT).toEqual(['CA1', 'CA2', 'CA3', 'CA4', 'CA6', 'CA7', 'CA8', 'CA9', 'CA10', 'CA11']); // MIS-4a (#143) built CA10, MIS-4b (batch 104) CA11
-    for (const a of ['design-token-board', 'case-study-board', 'a11y-checker', 'pipeline-diagram']) expect(LESSON_ACTIVITIES, a).not.toContain(a);
+    for (const a of ['design-token-board', 'case-study-board', 'a11y-checker']) expect(LESSON_ACTIVITIES, a).not.toContain(a);
+    // pipeline-diagram is the devops-explorer's since OPS09 (D7), for machine-learning pipelines: no lesson of this island uses it.
+    expect(lessons.filter(l => l.islandId === 'design-systems' && l.activity === 'pipeline-diagram')).toEqual([]);
   });
   it('is recorded in island-capabilities.json as ready (DSY-4: complete, 12 of 12, as IXD after IXD-4)', () => {
     const data = JSON.parse(readFileSync('docs/curriculum/data/island-capabilities.json', 'utf8')) as { islands: Record<string, { status: string; note?: string }> };

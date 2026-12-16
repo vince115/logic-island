@@ -3,7 +3,7 @@ import type { DevopsExercise, DevopsLessonContent, PipelineExplorer } from '@/li
 
 /*
  * OPS09, D7's screen and exercises. The library's questions, urgent or not: three versions of the data, two of the code and
- * two sets of questions. Its numbers are the lesson's; those of the engine itself are asserted in devops-pipeline.test.ts.
+ * two sets of questions. Its numbers are near the lesson's (its m2 is worse in the urgent ones); the lesson's own are asserted in ops09-numbers.test.ts, the engine's in devops-pipeline.test.ts.
  */
 const SCORES: [string, string, number, number, number, number][] = [ // data, code; on e1 and on e2: accuracy, urgent (‰)
   ['d1', 'c1', 880, 940, 838, 925], ['d1', 'c2', 886, 935, 845, 920], ['d2', 'c1', 904, 905, 860, 880], ['d2', 'c2', 912, 895, 866, 870], ['d3', 'c1', 899, 944, 856, 930], ['d3', 'c2', 906, 946, 863, 932]];
