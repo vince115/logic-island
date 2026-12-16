@@ -403,6 +403,13 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - `terraform` 練習要檢查「套用之後的值」時，用 `tf-plan` 的 `planned`；只比較新增、修改、刪除的數量，變數寫錯也會通過。
 - 下一步：CLICK-LOST-B（[方案](../planning/CLICK_LOST_B_PLAN.md)）。CLD11 起（state 與模組、監控與成本）還沒有排程。
 
+### REDUCED-MOTION：減少動態效果的轉場（+0）
+
+- 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。
+- 分支與 worktree：`fix/reduced-motion`，worktree `dsy`，接在 LEGEND-NARROW 之後。課數不變。
+- 共用檔案：`globals.css` 一條規則；`lesson-page.tsx`、課綱、區域頁、`/learn` 兩個元件與工具實驗室的 `<main>` 各多一個類別。首頁、地圖與考試頁的內容沒有動，只有 `<html>` 在所有頁面都不轉場。
+- 以後新增的閱讀頁要在 `<main>` 加 `reading-page`；有 3D 地圖名牌的頁面不要加。不要改用 `:has()` 選取整頁（見 TESTING_STATUS〈REDUCED-MOTION〉）。
+
 ### LEGEND-NARROW：WebKit 變窄之後的題目標題（+0）
 
 - 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。
