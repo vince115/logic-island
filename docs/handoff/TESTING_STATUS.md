@@ -25,7 +25,7 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 | | 修正前（main） | 修正後 |
 |---|---|---|
 | 桌機 Chromium 與 WebKit，共 58 項 | 52 項失敗；通過的 6 項是「位置不能改變」 | 全部通過 |
-| 桌機 Firefox，29 項 | 沒有跑 | 全部通過 |
+| 桌機 Firefox，29 項 | 沒有跑 | 全部通過。途中失敗過一次：標題停在 85.5 px，正好在四捨五入的邊界（main 也是 85.5），所以位置的測試改成容許 1 px；故意拿掉選單列的高度時，三種瀏覽器都差約 57 px，仍然會失敗 |
 | 手機 Chromium、手機 WebKit，各 29 項 | 沒有跑 | 全部通過 |
 
 - 內容：五堂課（F04、DB01、WEB08、LNX07、CLD12）的每一個「本課內容」連結，一般文字與 200%；課綱頁的島嶼連結位置不變；往回按 Tab 時，焦點不會完全在選單列後面；頁首在 268–1280 px 共 7 種寬度包得住自己的內容。
@@ -37,7 +37,7 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 
 **回歸**（修正版的正式建置）：28 份測試，手機 Chromium 671 項、桌機 Chromium 673 項全部通過（其餘依尺寸略過）。手機 WebKit 11 份測試，387 項通過、7 項失敗，正好是 P1-43 原本列出的 7 項，MOB09 不在其中。
 
-**其他檢查**：TypeScript 與改動檔案的 ESLint 0 錯誤。相關單元測試 @@UNIT@@。完整 Vitest 與完整 E2E 由 GitHub 跑。
+**其他檢查**：TypeScript 與 ESLint 0 錯誤（12 個原有的警告）。合併 main `40ce9904` 之後，`page-bars.spec.ts` 在五種瀏覽器設定共 145 項全部通過，其中位置的測試在 Firefox 與手機 WebKit 各重複 8 次，48 項全部通過；相關單元測試 32 個檔案、386 項全部通過；發布前檢查（preflight）的建置與執行兩步都通過。`route-contract.test.ts` 與 `world-review.test.tsx` 在電腦忙碌時，第一次載入頁面會超過 10 秒的上限；沒有改動的 main 也一樣，時間上限沒有改。完整 Vitest 與完整 E2E 由 GitHub 跑。
 
 **不能證明**：iPhone 17 模擬器用本機建置複查了 A、B、F，不是 iPhone 實機。沒有處理的發現在 KNOWN_ISSUES P1-45 到 P1-49。
 
