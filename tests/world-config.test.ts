@@ -35,8 +35,8 @@ describe('island configuration (F.0)', () => {
     expect(getIslandRecord('foundations')?.counts).toEqual({ lessons: 20, complete: 20, planned: 0 });
     expect(getIslandRecord('foundations')?.prerequisites).toEqual([]);
     expect(getIslandRecord('algorithms')?.prerequisites).toEqual(['foundations', 'structures']);
-    // LLM-1 published LLM01–LLM03 (LLM-2a: LLM04, LLM05; LLM-2b: LLM06, LLM07; LLM-2c: LLM08, LLM09; LLM-3a: LLM10, LLM11; LLM-3b: LLM12, LLM13; LLM-3c: LLM14, LLM15; LLM-3d: LLM16, LLM17; LLM-3e: LLM18, LLM19; LLM-3f: LLM20; LLM-4a: LLM21; LLM-4b: LLM22, LLM23) of the large-language-models island's 25 outlined lessons.
-    expect(getIslandRecord('large-language-models')?.counts).toEqual({ lessons: 25, complete: 23, planned: 2 });
+    // LLM-1 published LLM01–LLM03 (LLM-2a: LLM04, LLM05; LLM-2b: LLM06, LLM07; LLM-2c: LLM08, LLM09; LLM-3a: LLM10, LLM11; LLM-3b: LLM12, LLM13; LLM-3c: LLM14, LLM15; LLM-3d: LLM16, LLM17; LLM-3e: LLM18, LLM19; LLM-3f: LLM20; LLM-4a: LLM21; LLM-4b: LLM22, LLM23; LLM-4c: LLM24) of the large-language-models island's 25 outlined lessons.
+    expect(getIslandRecord('large-language-models')?.counts).toEqual({ lessons: 25, complete: 24, planned: 1 });
     expect(getIslandRecord('large-language-models')?.activities).toEqual(expect.arrayContaining(['sampling-explorer', 'token-explorer', 'embedding-space']));
     const db = getIslandRecord('databases')!;
     // F.1d: all 20 database lessons are written, so the island is complete (derived, not declared).

@@ -92,6 +92,7 @@ const LESSONS = [
   'LLM21', // adapter explorers
   'LLM22', // inference explorers
   'LLM23', // quantisation explorers
+  'LLM24', // golden questions and requests
   'CICD11', // devops explorer (alert rules)
   'KUB13',
 ] as const;

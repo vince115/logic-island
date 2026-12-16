@@ -1736,6 +1736,8 @@ const largeLanguageModels: Outline[] = [
   // LLM-4b: what happens while a model writes.
   llmFromBlueprint('LLM22', '為什麼第一個字要等很久，後面的字卻很順？一步一步看模型讀提示、逐字寫出，數一數 KV cache 省下多少計算，又要占多少記憶體。再比較靜態批次與連續批次的空位，並親手檢查小模型先寫的草稿，看推測解碼為什麼變快卻不改變結果。句子與機率由課程撰寫。', 55),
   llmFromBlueprint('LLM23', '同一個模型，為什麼有的檔案 14 GB，有的不到 4 GB？看一個數字在 FP16、BF16、INT8、INT4 變成什麼，把 64 個權重放上格子，找出一個特別大的權重怎麼拖累整組，分組又怎麼補救。再算出含係數的記憶體，用同一組題目分類比較量化前後。題目的回答由課程撰寫。', 55),
+  // LLM-4c: golden questions, and what is watched once people use it.
+  llmFromBlueprint('LLM24', '圖書館小幫手改版後總分沒變，卻有人被多收罰款。把「沒找到」「沒照資料」「資料有問題」三種錯誤分開，用十二題黃金題目逐題比較改版前後，看平均值藏起了什麼；再用二十個請求算 p95、拒答率和每答對一題的成本，排出先修哪一個。段落與回答由課程撰寫。', 55),
 ];
 
 /** GEN-1 (2026-11-23): the generative-ai island's first lessons, on the llm-explorer capability (GEN02 with python-code too). */
