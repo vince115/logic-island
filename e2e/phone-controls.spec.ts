@@ -64,6 +64,7 @@ const LESSONS = [
   'DL22', // the clinic explorer
   'DL23', // the heatmap explorer
   'DL24', // the serving explorer
+  'DL25', // the capstone: four explorers of the lessons before, beside PyTorch
   'GEN03', // latent explorer
   'GEN04', // duel explorer
   'GEN05', // diffusion explorer

@@ -63,8 +63,8 @@ describe('the deep environment', () => {
   });
 });
 
-/** The files of the dl-python job's two groups, two and two. */
-const DEEP_FILES = ['tests/python-deep.test.ts', 'tests/python-deep-order.test.ts', 'tests/python-deep-lessons-1.test.ts', 'tests/python-deep-lessons-2.test.ts'];
+/** The files of the dl-python job's three groups, two in each. */
+const DEEP_FILES = ['tests/python-deep.test.ts', 'tests/python-deep-order.test.ts', 'tests/python-deep-lessons-1.test.ts', 'tests/python-deep-lessons-2.test.ts', 'tests/python-deep-lessons-3.test.ts', 'tests/python-deep-lessons-4.test.ts'];
 
 describe('the dl-python job', () => {
   const workflow = readFileSync(join(root, '.github/workflows/trials-ci.yml'), 'utf8');
@@ -84,16 +84,21 @@ describe('the dl-python job', () => {
     expect(job).toContain('torch.version.cuda is None');
     expect(job).toContain('run: LOGIC_ISLAND_DEEP_PYTHON="$RUNNER_TEMP/deep/bin/python" pnpm exec vitest run ${{ matrix.files }} --maxWorkers=2\n');
   });
-  it('in two fixed groups, each file in one of them, and neither may fail, stop the other or be left out quietly', () => {
+  it('in three fixed groups, each file in one of them, and none may fail, stop another or be left out quietly', () => {
     // The whole of `strategy`: no exclude, no max-parallel, nothing worked out while it runs. `needs` reports success when the groups that ran did; that none is missing, gates asks by name (tests/ci-gates.test.ts).
     expect(/^ {4}strategy:\n((?: {6}.*\n)+)/m.exec(job)?.[1]).toBe(`      fail-fast: false
       matrix:
         include:
           - group: engines
             files: ${DEEP_FILES[0]} ${DEEP_FILES[1]}
-          - group: lessons
+          - group: lessons-1
             files: ${DEEP_FILES[2]} ${DEEP_FILES[3]}
+          - group: lessons-2
+            files: ${DEEP_FILES[4]} ${DEEP_FILES[5]}
 `);
+    // Each file in one group, once; and the full run leaves out these and no other file of the kind.
+    expect([...job.matchAll(/^ {12}files: (.+)$/gm)].flatMap(m => m[1].split(' '))).toEqual(DEEP_FILES);
+    expect([...(jobs.get('unit') ?? '').matchAll(/--exclude (tests\/python-deep\S*)/g)].map(m => m[1]).sort()).toEqual([...DEEP_FILES].sort());
     expect(job).not.toMatch(/continue-on-error|^ {4}if:/m);
     expect(job.match(/matrix\.\w+/g)).toEqual(['matrix.files', 'matrix.group']);
   });
@@ -101,7 +106,7 @@ describe('the dl-python job', () => {
     for (const [id, text] of jobs) if (id !== 'dl-python') expect(text, id).not.toMatch(/environments\/deep|LOGIC_ISLAND_DEEP_PYTHON/);
     for (const file of DEEP_FILES) expect(jobs.get('unit')).toContain(`--exclude ${file} `);
   });
-  it('only those four run PyTorch, and between them every lesson\'s program and everything else once', () => {
+  it('only those six run PyTorch, and between them every lesson\'s program and everything else once', () => {
     const read = (file: string) => readFileSync(join(__dirname, file), 'utf8'), asks = (text: string) => /from '\.\/support\/deep-(?:python|programs)'/.test(text) || text.includes('LOGIC_ISLAND_DEEP_PYTHON');
     const users = readdirSync(__dirname).filter(f => /\.test\.tsx?$/.test(f) && asks(read(f)));
     expect(users.sort()).toEqual(['deep-environment.test.ts', ...DEEP_FILES.map(f => f.slice('tests/'.length))].sort());
@@ -111,6 +116,7 @@ describe('the dl-python job', () => {
     // The same list straight from the lessons' content, not by way of the function that also registers the tests: a new lesson has to be in it.
     const written = lessons.filter(l => l.pythonEnvironment === 'deep').flatMap(l => { const c = curriculum.contents[l.lessonId]!; return [...c.examples, ...c.exercises].map(x => `${l.lessonId} ${x.id}`); });
     expect([...parts.flat()].sort()).toEqual([...written].sort());
+    expect(DEEP_FILES.filter(f => f.includes('-lessons-'))).toEqual(parts.map((_, i) => `tests/python-deep-lessons-${i + 1}.test.ts`)); expect(Math.min(...parts.map(p => p.length))).toBeGreaterThan(0);
     parts.forEach((_, i) => { const text = read(`python-deep-lessons-${i + 1}.test.ts`); expect(text.match(/describeDeepPrograms\((\d+)\)/g)).toEqual([`describeDeepPrograms(${i + 1})`]); expect(text).not.toMatch(/\.(?:skip|only|todo)/); });
     expect(read('python-deep-order.test.ts')).toContain("environmentPrograms('deep').filter(p => p.example).reverse()"); expect(read('python-deep.test.ts')).not.toContain('for (const p of programs');
   });
