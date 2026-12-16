@@ -1,4 +1,5 @@
 import type { LessonMeta } from '@/content/curriculum/schema';
+import type { PlanExplorer } from '@/lib/agent/plan';
 import planning from '@/content/world/planning-data.json';
 import type { CallsExplorer } from '@/lib/agent/calls';
 import type { LoopExplorer } from '@/lib/agent/loop';
@@ -124,8 +125,22 @@ export const LOOPS: LoopExplorer = {
   ],
 };
 
+/** AE2 `plan`: E needs B and C; C comes from A by `c`, or by itself from the slower `d`. */
+export const PLAN: PlanExplorer = {
+  view: 'plan', id: 'pl', title: 't', description: 'd', case: 'smooth', settings: { way: 'plan', fail: 'stop', together: true }, switches: ['way', 'fail', 'together'], request: 'get E', goal: 'E',
+  jobs: [
+    { id: 'a', label: 'do a', gives: 'A', needs: [], seconds: 10, tokens: 100 }, { id: 'b', label: 'do b', gives: 'B', needs: [], seconds: 20, tokens: 50 }, { id: 'c', label: 'do c', gives: 'C', needs: ['A'], seconds: 30, tokens: 80 },
+    { id: 'd', label: 'do d', gives: 'C', needs: [], seconds: 50, tokens: 60 }, { id: 'e', label: 'do e', gives: 'E', needs: ['B', 'C'], seconds: 10, tokens: 30 }, { id: 'u', label: 'do u', gives: 'U', needs: [], seconds: 5, tokens: 10 }, { id: 'x', label: 'do x', gives: 'X', needs: [], seconds: 5, tokens: 10, extra: true },
+  ],
+  cases: [
+    { id: 'smooth', label: 'smooth', trouble: [] }, { id: 'busy', label: 'busy', trouble: [{ job: 'c', kind: 'busy', error: 'try again' }] }, { id: 'gone', label: 'gone', trouble: [{ job: 'c', kind: 'gone', error: 'closed' }] },
+    { id: 'needs', label: 'needs', trouble: [{ job: 'c', kind: 'needs', needs: 'U', error: 'U is missing' }] }, { id: 'never', label: 'never', never: true, trouble: [{ job: 'e', kind: 'gone', error: 'no more' }] },
+  ],
+  model: { base: 200, choose: 40, line: 15, error: 25, seconds: 2 },
+};
+
 /** A lesson of the blueprint as it will be registered, for the facts tests of one that is not yet. */
-export function planned(lessonId: 'AG01' | 'AG02' | 'AG03' | 'AG04' | 'AG05' | 'AG06', activity: LessonMeta['activity'], python = false): LessonMeta {
+export function planned(lessonId: 'AG01' | 'AG02' | 'AG03' | 'AG04' | 'AG05' | 'AG06' | 'AG07' | 'AG08', activity: LessonMeta['activity'], python = false): LessonMeta {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId)!;
   return { lessonId, islandId: 'ai-agents', slug: b.slug, title: b.title, summary: 's', learningObjectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as LessonMeta['difficulty'], estimatedMinutes: 45,
     prerequisites: [], apcsRelevance: ['none'], supportedLanguages: python ? ['Python'] : [], visualizationType: 'none', lessonStatus: 'complete', version: '1.0.0', capabilities: python ? ['python-code', 'agent-explorer'] : ['agent-explorer'], activity };

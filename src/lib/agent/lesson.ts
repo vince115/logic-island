@@ -2,6 +2,7 @@ import { parseNumber } from '@/lib/number-answer';
 import { CALLS_END_WORDS, callsProblems, callsRun, GOT_WORDS, type CallsExplorer, type Settings } from './calls';
 import { choiceDataProblems, choicesProblems, longOf, outputDataProblems, outputOf, picked, rightOnes, wordingOf, type AnyChoiceExplorer, type ChoiceData, type OutputData, type Wordings } from './choice';
 import { fixedBy, LOOP_END_WORDS, loopDataProblems, loopProblems, loopRun, messagesOf, SAME_WORDS, SAMES, type AnyRunExplorer, type LoopData, type LoopSettings, type Same } from './loop';
+import { FAIL_WORDS, FAILS, PLAN_END_WORDS, planDataProblems, planProblems, planRun, scheduleOf, TODO_WORDS, todoAt, WAY_WORDS, type FlowExplorer, type PlanData, type PlanSettings } from './plan';
 import { chainOf, fewest, majority, repeatsProblems, VERDICT_WORDS, type ChainExplorer, type RepeatsExplorer, type VoteExplorer } from './repeats';
 import { BY_WORDS, compareProblems, DONE_WORDS, doneCases, END_WORDS, runOf, totals } from './run';
 
@@ -13,6 +14,7 @@ import { BY_WORDS, compareProblems, DONE_WORDS, doneCases, END_WORDS, runOf, tot
 interface OfCalls { explorer: string; case: string; settings?: Partial<Settings> }
 interface OfRun { explorer: string; /** A fixed flow's id, or 'agent'. */ way: string; case: string }
 interface OfLoop { explorer: string; case: string; settings?: Partial<LoopSettings> }
+interface OfPlan { explorer: string; case: string; settings?: Partial<PlanSettings> }
 export type AgentQuery =
   | ({ of: 'run-models' | 'run-tools' | 'run-tokens' | 'run-seconds' | 'run-done' | 'run-end' } & OfRun)
   /** Who does a step (counted from 1), and which tool it calls. */
@@ -39,7 +41,12 @@ export type AgentQuery =
   | ({ of: 'loop-reads'; round: number } & OfLoop)
   /** The round that is the wrong step. */
   | { of: 'loop-wrong'; explorer: string; case: string }
-  | { of: 'loop-cases'; explorer: string; settings?: Partial<LoopSettings> };
+  | { of: 'loop-cases'; explorer: string; settings?: Partial<LoopSettings> }
+  // AG-4: several jobs, planned at once or one by one.
+  | ({ of: 'plan-models' | 'plan-tries' | 'plan-tokens' | 'plan-seconds' | 'plan-wasted' | 'plan-done' | 'plan-end' } & OfPlan)
+  /** How a job stands in the list after so many events, and how many jobs the plan of an event has. */
+  | ({ of: 'plan-state'; job: string; after: number } & OfPlan) | ({ of: 'plan-length'; event: number } & OfPlan)
+  | { of: 'plan-cases'; explorer: string; settings?: Partial<PlanSettings> };
 
 export interface AgentBlank { id: string; label: string; query: AgentQuery; answer: string | number; /** For a number that is not whole. */ tolerance?: number; /** A text is chosen from these. */ options?: string[] }
 export type AgentExercise = {
@@ -52,18 +59,23 @@ export type AgentExercise = {
   | { kind: 'classify'; categories: string[]; items: { id: string; text: string; answer: number; why: string }[] }
   /** A design is tried out on its own data: any one that works passes. `answer` is one of them. */
   | { kind: 'design'; task: DesignTask; answer: Record<string, string> });
-/** Every request has to find its tool, in so many characters; every question its answer, in so many tokens; or the loop has to stop in time and not too soon: these cases are done, and all of them together take so many tokens. */
-export type DesignTask = { of: 'choice'; data: ChoiceData; set: string; long: number } | { of: 'output'; data: OutputData; tokens: number } | { of: 'loop'; data: LoopData; done: readonly string[]; tokens: number };
-export interface AgentLessonContent { runs?: AnyRunExplorer[]; repeats?: RepeatsExplorer[]; calls?: CallsExplorer[]; choices?: AnyChoiceExplorer[]; exercises: AgentExercise[] }
-export const agentExplorers = (c: AgentLessonContent) => [...c.runs ?? [], ...c.repeats ?? [], ...c.calls ?? [], ...c.choices ?? []];
+/** Every request has to find its tool, in so many characters; every question its answer, in so many tokens; or the loop has to stop in time and not too soon: these cases are done, and all of them together take so many tokens. A schedule puts every job that is needed, and no other, into one of `batches`, in so many seconds. */
+export type DesignTask = { of: 'choice'; data: ChoiceData; set: string; long: number } | { of: 'output'; data: OutputData; tokens: number } | { of: 'loop'; data: LoopData; done: readonly string[]; tokens: number }
+  | { of: 'schedule'; data: PlanData; batches: number; seconds: number } | { of: 'plan'; data: PlanData; done: readonly string[]; tokens: number; seconds: number };
+export interface AgentLessonContent { runs?: AnyRunExplorer[]; flows?: FlowExplorer[]; repeats?: RepeatsExplorer[]; calls?: CallsExplorer[]; choices?: AnyChoiceExplorer[]; exercises: AgentExercise[] }
+export const agentExplorers = (c: AgentLessonContent) => [...c.runs ?? [], ...c.flows ?? [], ...c.repeats ?? [], ...c.calls ?? [], ...c.choices ?? []];
 /** What the program does when the model says that it is done. */
 export const CHECK_WORDS = { yes: '先查資料表', no: '直接相信' } as const;
+/** A plan's two settings as one: what happens at a failure is only a question where there is a plan. */
+const strategies = () => [...FAILS.map(fail => ({ value: fail as string, label: `${WAY_WORDS.plan}，失敗時${FAIL_WORDS[fail]}`, set: { way: 'plan', fail } as const })), { value: 'steps', label: WAY_WORDS.steps, set: { way: 'steps' } as const }];
 /** What has to be chosen in a design, and from what. */
 export function designFields(t: DesignTask): { id: string; label: string; options: { value: string; label: string }[] }[] {
   if (t.of === 'choice') return t.data.tools.filter(k => t.data.sets.find(s => s.id === t.set)?.tools.includes(k.id)).map(k => ({ id: k.id, label: k.label, options: k.versions.map(v => ({ value: v.id, label: `\`${v.name}\`：${v.description}` })) }));
   if (t.of === 'loop') return [{ id: 'most', label: '最多問模型幾次', options: t.data.limits.map(n => ({ value: String(n), label: `${n} 次` })) }, { id: 'same', label: '重複偵測', options: SAMES.map(value => ({ value, label: SAME_WORDS[value] })) },
     // Only where the program has something to look at.
     ...t.data.cases.some(c => c.missing) ? [{ id: 'check', label: '說做完的時候', options: [{ value: 'yes', label: CHECK_WORDS.yes }, { value: 'no', label: CHECK_WORDS.no }] }] : []];
+  if (t.of === 'schedule') return t.data.jobs.map(j => ({ id: j.id, label: `${j.label}（${j.seconds} 秒）。需要：${j.needs.join('、') || '沒有'}；得到：${j.gives}`, options: [{ value: '0', label: '不做' }, ...Array.from({ length: t.batches }, (_, i) => ({ value: String(i + 1), label: `第 ${i + 1} 批` }))] }));
+  if (t.of === 'plan') return [{ id: 'way', label: '怎麼決定下一步', options: strategies().map(({ value, label }) => ({ value, label })) }, { id: 'together', label: '計畫裡互不相關的步驟', options: [{ value: 'yes', label: '同時做' }, { value: 'no', label: '一件一件做' }] }];
   return [...t.data.fields.map(f => ({ id: f.id, label: `\`${f.id}\`，例如 \`${f.sample}\`，每筆 ${f.tokens} 個 token`, options: [{ value: 'yes', label: '回傳' }, { value: 'no', label: '不回傳' }] })), { id: 'rows', label: '最多回傳幾筆', options: t.data.rows.map(n => ({ value: String(n), label: `${n} 筆` })) }];
 }
 function designFaults(t: DesignTask, said: (key: string) => string): string[] {
@@ -77,6 +89,16 @@ function designFaults(t: DesignTask, said: (key: string) => string): string[] {
     const missing = designFields(t).filter(f => !said(f.id)); if (missing.length) return missing.map(f => `還沒有選「${f.label}」。`);
     const set = { way: 'loop', most: Number(said('most')), same: said('same') as Same, check: said('check') === 'yes', fix: 0 } as const, runs = t.data.cases.map(c => ({ c, run: loopRun(t.data, c.id, set) })), tokens = runs.reduce((n, r) => n + r.run.tokens, 0);
     return [...runs.filter(r => t.done.includes(r.c.id) && !r.run.done).map(r => `「${r.c.label}」沒有做到。結束的原因：${LOOP_END_WORDS[r.run.end]}。`), ...tokens > t.tokens ? [`全部的情況共用 ${tokens.toLocaleString('en-US')} 個 token，超過 ${t.tokens.toLocaleString('en-US')} 個。`] : []];
+  }
+  if (t.of === 'schedule') {
+    const missing = t.data.jobs.filter(j => !said(j.id)); if (missing.length) return missing.map(j => `還沒有決定「${j.label}」要排在哪裡。`);
+    const label = (id: string) => `「${t.data.jobs.find(j => j.id === id)!.label}」`, r = scheduleOf(t.data, Object.fromEntries(t.data.jobs.flatMap(j => said(j.id) === '0' ? [] : [[j.id, Number(said(j.id))]])));
+    return [...r.early.map(e => `${label(e.id)}開始時，還沒有${e.missing.join('、')}。`), ...r.reached ? [] : [`最後沒有得到${t.data.goal}。`], ...r.unneeded.map(id => `${label(id)}的結果沒有人用到。`), ...r.seconds > t.seconds ? [`一共要 ${r.seconds} 秒，超過 ${t.seconds} 秒。`] : []];
+  }
+  if (t.of === 'plan') {
+    const missing = designFields(t).filter(f => !said(f.id)); if (missing.length) return missing.map(f => `還沒有選「${f.label}」。`);
+    const set = { ...strategies().find(k => k.value === said('way'))!.set, together: said('together') === 'yes' }, runs = t.data.cases.map(c => ({ c, run: planRun(t.data, c.id, set) })), sum = (of: 'tokens' | 'seconds') => runs.reduce((n, r) => n + r.run[of], 0);
+    return [...runs.filter(r => t.done.includes(r.c.id) && !r.run.done).map(r => `「${r.c.label}」沒有做到。結束的原因：${PLAN_END_WORDS[r.run.end]}。`), ...([['tokens', '個 token', '個'], ['seconds', '秒', '秒']] as const).flatMap(([of, unit, short]) => sum(of) > t[of] ? [`全部的情況共用 ${sum(of).toLocaleString('en-US')} ${unit}，超過 ${t[of].toLocaleString('en-US')} ${short}。`] : [])];
   }
   const missing = [...t.data.fields.filter(f => !said(f.id)).map(f => `還沒有決定「${f.id}」要不要回傳。`), ...said('rows') ? [] : ['還沒有選最多回傳幾筆。']]; if (missing.length) return missing;
   const { tokens, answers } = outputOf(t.data, t.data.fields.filter(f => said(f.id) === 'yes').map(f => f.id), Number(said('rows')));
@@ -109,6 +131,17 @@ export function agentValue(q: AgentQuery, c: AgentLessonContent): string | numbe
     if (of.of === 'loop-messages') return messagesOf(x, of.case, of.settings).length;
     if (of.of === 'loop-reads') { const round = run.rounds[of.round - 1]; if (!round) throw new Error(`no round ${of.round}`); return round.input; }
     return run[of.of.slice(5) as 'models' | 'tools' | 'tokens' | 'seconds'];
+  }
+  if (q.of.startsWith('plan-')) {
+    const of = q as Extract<AgentQuery, { of: `plan-${string}` }>, x = c.flows?.find(r => r.id === q.explorer); if (x?.view !== 'plan') throw new Error(`no plan ${q.explorer}`);
+    if (of.of === 'plan-cases') return x.cases.filter(k => planRun(x, k.id, of.settings).done).length;
+    const run = planRun(x, of.case, of.settings);
+    if (of.of === 'plan-done') return DONE_WORDS[run.done ? 1 : 0];
+    if (of.of === 'plan-end') return PLAN_END_WORDS[run.end];
+    if (of.of === 'plan-wasted') return run.wasted.length;
+    if (of.of === 'plan-state') { const job = todoAt(run, of.after).find(t => t.id === of.job); if (!job || of.after > run.events.length) throw new Error(`no job ${of.job} after ${of.after}`); return TODO_WORDS[job.state]; }
+    if (of.of === 'plan-length') { const e = run.events[of.event - 1]; if (e?.kind !== 'model' || !e.plan) throw new Error(`no plan in event ${of.event}`); return e.plan.length; }
+    return run[of.of.slice(5) as 'models' | 'tries' | 'tokens' | 'seconds'];
   }
   if (q.of.startsWith('calls-')) {
     const of = q as Extract<AgentQuery, { of: `calls-${string}` }>, x = c.calls?.find(r => r.id === q.explorer); if (!x) throw new Error(`no calls ${q.explorer}`);
@@ -178,6 +211,7 @@ export function agentContentProblems(c: AgentLessonContent): string[] {
   if (!agentExplorers(c).length) problems.push('an agent-explorer lesson needs at least one explorer');
   for (const x of agentExplorers(c)) { unique(x.id); if (!x.title.trim() || !x.description.trim()) problems.push(`explorer ${x.id} needs a title and a description`); }
   for (const x of c.runs ?? []) problems.push(...x.view === 'loop' ? loopProblems(x).map(p => `loop ${x.id}: ${p}`) : compareProblems(x).map(p => `run ${x.id}: ${p}`));
+  for (const x of c.flows ?? []) problems.push(...planProblems(x).map(p => `plan ${x.id}: ${p}`));
   for (const x of c.repeats ?? []) problems.push(...repeatsProblems(x).map(p => `${x.view} ${x.id}: ${p}`));
   for (const x of c.calls ?? []) problems.push(...callsProblems(x).map(p => `calls ${x.id}: ${p}`));
   for (const x of c.choices ?? []) problems.push(...choicesProblems(x).map(p => `${x.view} ${x.id}: ${p}`));
@@ -207,8 +241,8 @@ export function agentContentProblems(c: AgentLessonContent): string[] {
         for (const [k, category] of e.categories.entries()) if (!e.items.some(i => i.answer === k)) fail(`nothing belongs to ${category}`);
       }
       if (e.kind === 'design') {
-        for (const p of e.task.of === 'choice' ? choiceDataProblems(e.task.data) : e.task.of === 'output' ? outputDataProblems(e.task.data) : loopDataProblems(e.task.data)) fail(p);
-        if (e.task.of === 'loop') { const { done, data } = e.task; if (!done.length) fail('asks for no case'); for (const id of done) if (!data.cases.some(k => k.id === id)) fail(`no case ${id}`); }
+        for (const p of e.task.of === 'choice' ? choiceDataProblems(e.task.data) : e.task.of === 'output' ? outputDataProblems(e.task.data) : e.task.of === 'loop' ? loopDataProblems(e.task.data) : planDataProblems(e.task.data)) fail(p);
+        if (e.task.of === 'loop' || e.task.of === 'plan') { const { done, data } = e.task; if (!done.length) fail('asks for no case'); for (const id of done) if (!(data.cases as readonly { id: string }[]).some(k => k.id === id)) fail(`no case ${id}`); }
         const fields = new Map(designFields(e.task).map(f => [f.id, f.options.map(o => o.value)]));
         for (const a of [e.answer, ...e.mistakes.map(m => m.answer)]) for (const [k, v] of Object.entries(a)) if (fields.has(k) && !fields.get(k)!.includes(v)) fail(`${k} has no choice ${v}`);
       }

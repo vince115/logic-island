@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { agentContentProblems, agentExplorers, agentValue, answerKeys, checkAgentAnswer, referenceAnswer, type AgentExercise, type AgentLessonContent, type AgentQuery } from '@/lib/agent/lesson';
-import { CENTRE, LOOPS, OUTPUT, TOOLBOX } from './support/agent-fixture';
+import { CENTRE, LOOPS, OUTPUT, PLAN, TOOLBOX } from './support/agent-fixture';
 
 /* AG-1: content.agents: what an exercise may ask of the explorers, how an answer is checked, and what is refused. */
 const look = { tool: 'find', args: { name: { from: 'request', field: 'name' } } };
@@ -120,4 +120,27 @@ describe('AG-3: a loop of thinking, acting and looking', () => {
   });
   it('does not ask what to do with "done" where no table can tell', () => { const plain = { ...stop, task: { of: 'loop', data: { ...LOOPS, cases: LOOPS.cases.filter(k => !k.missing) }, done: ['sky'], tokens: 9000 } } as AgentExercise; expect(answerKeys(plain)).toEqual(['most', 'same']); });
   it('is refused when it asks for a case that is not there', () => { expect(agentContentProblems({ ...c, exercises: [{ ...stop, task: { of: 'loop', data: LOOPS, done: ['z'], tokens: 4000 } } as AgentExercise] }).join()).toContain('no case z'); });
+});
+describe('AG-4: several jobs, planned', () => {
+  const c: AgentLessonContent = { ...base, flows: [PLAN] }, at = { explorer: 'pl', case: 'gone' }, replan = { fail: 'replan' } as const;
+  it.each<[AgentQuery, string | number]>([
+    [{ of: 'plan-models', ...at, settings: replan }, 2], [{ of: 'plan-tries', ...at, settings: replan }, 5], [{ of: 'plan-tokens', explorer: 'pl', case: 'smooth' }, 260], [{ of: 'plan-seconds', explorer: 'pl', case: 'smooth', settings: { together: false } }, 72], [{ of: 'plan-wasted', ...at, settings: replan }, 1],
+    [{ of: 'plan-done', ...at }, '沒有做到'], [{ of: 'plan-done', ...at, settings: replan }, '有做到'], [{ of: 'plan-end', ...at }, '有一步失敗，程式停下來'], [{ of: 'plan-state', ...at, settings: replan, job: 'c', after: 3 }, '失敗'], [{ of: 'plan-length', ...at, settings: replan, event: 4 }, 2], [{ of: 'plan-cases', explorer: 'pl', settings: replan }, 4], [{ of: 'plan-cases', explorer: 'pl' }, 1],
+  ])('%j is %s', (q, value) => { expect(agentValue(q, c)).toBe(value); });
+  it('says what is not there', () => {
+    expect(() => agentValue({ of: 'plan-models', explorer: 'r', case: 'gone' }, c)).toThrow('no plan r'); expect(() => agentValue({ of: 'plan-state', ...at, job: 'z', after: 1 }, c)).toThrow('no job z after 1'); expect(() => agentValue({ of: 'plan-state', ...at, job: 'a', after: 99 }, c)).toThrow('no job a after 99'); expect(() => agentValue({ of: 'plan-length', ...at, event: 2 }, c)).toThrow('no plan in event 2');
+  });
+  it('is checked with the rest', () => { expect(agentExplorers(c).map(x => x.id)).toContain('pl'); expect(agentContentProblems({ ...c, flows: [{ ...PLAN, case: 'z' }] }).join()).toContain('plan pl: no case z'); });
+  const own: AgentExercise = { ...words, id: 'x10', kind: 'design', task: { of: 'schedule', data: PLAN, batches: 4, seconds: 60 }, answer: { a: '1', b: '1', c: '2', d: '0', e: '3', u: '0', x: '0' }, mistakes: [{ answer: { a: '1', b: '1', c: '1', d: '0', e: '2', u: '0', x: '0' }, why: 'too early' }] };
+  it('tries a schedule out: any that works passes', () => {
+    expect(agentContentProblems({ ...c, exercises: [own] })).toEqual([]); const say = (v: Record<string, string>) => checkAgentAnswer(own, { ...(own as { answer: Record<string, string> }).answer, ...v }).messages;
+    expect(say({ b: '2' })).toEqual([]); expect(say({ b: '4', e: '4' })).toEqual(['「do e」開始時，還沒有B。', '最後沒有得到E。', '一共要 70 秒，超過 60 秒。'].filter(m => !m.includes('70'))); expect(say({ c: '3', b: '2', e: '4' })).toEqual(['一共要 70 秒，超過 60 秒。']); expect(say({ x: '1' })).toEqual(['「do x」的結果沒有人用到。']); expect(say({ x: '' })).toEqual(['還沒有決定「do x」要排在哪裡。']);
+  });
+  const way: AgentExercise = { ...words, id: 'x11', kind: 'design', task: { of: 'plan', data: PLAN, done: ['smooth', 'busy', 'gone', 'needs'], tokens: 3500, seconds: 600 }, answer: { way: 'replan', together: 'yes' }, mistakes: [{ answer: { way: 'retry', together: 'yes' }, why: 'tried the same' }] };
+  it('tries a way of planning out on every case', () => {
+    expect(agentContentProblems({ ...c, exercises: [way] })).toEqual([]); const say = (v: Record<string, string>) => checkAgentAnswer(way, { way: 'replan', together: 'yes', ...v }).messages;
+    expect(say({ way: 'stop' })).toEqual(['busy', 'gone', 'needs'].map(k => `「${k}」沒有做到。結束的原因：有一步失敗，程式停下來。`)); expect(say({ way: 'steps' }).join()).toMatch(/^全部的情況共用 [\d,]+ 個 token，超過 3,500 個。$/); expect(say({ way: '' })).toEqual(['還沒有選「怎麼決定下一步」。']);
+    expect(checkAgentAnswer({ ...way, task: { ...way.task, seconds: 100 } } as AgentExercise, { way: 'replan', together: 'yes' }).messages.join()).toMatch(/秒，超過 100 秒。$/);
+    expect(agentContentProblems({ ...c, exercises: [{ ...way, task: { ...way.task, done: ['z'] } } as AgentExercise] }).join()).toContain('no case z'); expect(agentContentProblems({ ...c, exercises: [{ ...way, task: { ...way.task, data: { ...PLAN, goal: 'Z' } } } as AgentExercise] }).join()).toContain('nothing gives Z');
+  });
 });

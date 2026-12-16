@@ -5,11 +5,12 @@ import { AgentExerciseBox } from '@/components/curriculum/agent-exercise';
 import { AgentExerciseView } from '@/components/curriculum/agent-lesson';
 import { CallsExplorerView } from '@/components/curriculum/calls-explorer';
 import { ChoicesExplorerView } from '@/components/curriculum/choice-explorer';
+import { PlanExplorerView } from '@/components/curriculum/plan-explorer';
 import { LoopExplorerView } from '@/components/curriculum/loop-explorer';
 import { RepeatsExplorerView } from '@/components/curriculum/repeats-explorer';
 import { RunExplorerView } from '@/components/curriculum/run-explorer';
 import type { AgentExercise } from '@/lib/agent/lesson';
-import { CENTRE, CHAIN, LIBRARY, LOOPS, OUTPUT, TOOLBOX, VOTE } from './support/agent-fixture';
+import { CENTRE, CHAIN, LIBRARY, LOOPS, OUTPUT, PLAN, TOOLBOX, VOTE } from './support/agent-fixture';
 
 /* AG-1: what a learner can do with the agent explorers and their exercise box, and what they are told. */
 afterEach(cleanup);
@@ -166,4 +167,18 @@ describe('AG-3: thinking, acting and looking in turns', () => {
     fireEvent.click(button('下一輪')); expect(steps(c)).toHaveLength(2); fireEvent.click(button('下一輪')); expect(live(c)).toContain('有做到'); fireEvent.click(button('上一輪')); expect(steps(c)).toHaveLength(2); fireEvent.click(button('恢復預設設定')); expect(c.innerHTML).toBe(start);
   });
   it('a round that is no longer there is not put right', () => { render(<LoopExplorerView explorer={LOOPS}/>); press('問題', 'lost'); press('改正哪一輪', '第 4 輪'); press('問題', 'sky'); expect(within(screen.getByRole('group', { name: '改正哪一輪' })).getByRole('button', { name: '不改' }).getAttribute('aria-pressed')).toBe('true'); });
+});
+describe('PlanExplorerView', () => {
+  const items = (c: HTMLElement) => [...c.querySelectorAll('[data-agent-explorer] > ul > li')].map(l => l.textContent), rows = (c: HTMLElement) => [...c.querySelectorAll('table tbody tr')].map(r => [...r.children].map(d => d.textContent).join(' | '));
+  it('shows the whole run: the list, what happened when, and what it took', () => {
+    const c = render(<PlanExplorerView explorer={PLAN}/>).container; expect(c.textContent).toContain('真的模型不一定找得到最好的計畫'); expect(items(c)).toEqual(['完成：do a', '完成：do b', '完成：do c', '完成：do e']); expect(rows(c)).toHaveLength(4); expect(rows(c)[0]).toContain('1 | 0–2 | 模型 | 寫出計畫：do a → do b → do c → do e。'); expect(rows(c)[1]).toBe('2 | 2–22 | 工具 | do a：完成do b：完成'); expect(live(c)).toContain('問模型 1 次，動手 4 次，共 260 個 token、62 秒');
+  });
+  it('a failure, a new plan and what was done for nothing', () => {
+    const c = render(<PlanExplorerView explorer={PLAN}/>).container; press('狀況', 'gone'); expect(live(c)).toContain('有一步失敗，程式停下來'); press('有一步失敗時', '重新規劃'); expect(items(c)).toEqual(['完成：do a', '完成：do b', '失敗：do c', '完成：do d', '完成：do e']); expect(rows(c)[2]).toContain('do c：失敗。「closed」'); expect(live(c)).toContain('做了卻沒有用到：「do a」。'); press('狀況', 'never'); expect(rows(c).at(-1)).toContain('重新規劃：沒有別的辦法了。');
+  });
+  it('goes through it one step at a time, with the list as it is then', () => {
+    const c = render(<PlanExplorerView explorer={PLAN}/>).container, start = c.innerHTML; resets(c); fireEvent.click(button('從頭看')); expect(items(c)).toEqual(['還沒做：do a', '還沒做：do b', '還沒做：do c', '還沒做：do e']); expect(live(c)).toBe('第 1 步，共 4 步。完成 0 件，清單上共 4 件。');
+    fireEvent.click(button('下一步')); expect(live(c)).toContain('完成 2 件'); expect(rows(c)).toHaveLength(2); fireEvent.click(button('上一步')); expect(rows(c)).toHaveLength(1); fireEvent.click(button('全部顯示')); expect(rows(c)).toHaveLength(4); press('互不相關的步驟', '一件一件做'); expect(rows(c)).toHaveLength(5); fireEvent.click(button('恢復預設設定')); expect(c.innerHTML).toBe(start);
+  });
+  it('step by step there is no list, and nothing to say about a failure', () => { const c = render(<PlanExplorerView explorer={PLAN}/>).container; press('怎麼決定下一步', '一步一步決定'); expect(c.textContent).toContain('做過的事'); expect(screen.queryByRole('group', { name: '有一步失敗時' })).toBeNull(); expect(rows(c)[0]).toContain('決定下一步：do a。'); expect(rows(c).at(-1)).toContain('確認做完了。'); fireEvent.click(button('從頭看')); expect(items(c)).toEqual([]); });
 });
