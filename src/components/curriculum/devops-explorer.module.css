@@ -280,6 +280,12 @@ g[data-selected] .deploy {
   white-space: normal;
   min-width: 12em;
 }
+/* An exercise's table: the names wrap, heading too, so a long one does not push the answer box beside it out of a phone's sight (e2e/answer-boxes.spec.ts). */
+.table:has(th label) th:first-child {
+  width: 60%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .table tr[data-current] th,
 .table tr[data-current] td {
   background: var(--soft);

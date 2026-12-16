@@ -390,6 +390,12 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - `terraform` 練習要檢查「套用之後的值」時，用 `tf-plan` 的 `planned`；只比較新增、修改、刪除的數量，變數寫錯也會通過。
 - 下一步：CLICK-LOST-B（[方案](../planning/CLICK_LOST_B_PLAN.md)）。CLD11 起（state 與模組、監控與成本）還沒有排程。
 
+### ANSWER-BOXES：手機上練習表格的答案格（+0）
+
+- 負責 Session：SA 線；由 coordinator 合併。課數不變。
+- 共用檔案：`devops-explorer.module.css`（加一條規則）。新檔 `e2e/answer-boxes.spec.ts`。
+- 新的 DevOps 課若有表格練習，這個測試會自動檢查；標題仍以短為好。
+
 ### OPS-5：OPS08 自動擴展與負載管理（批次 140，454 → 455）
 
 - 負責 Session：SA 線；由 coordinator 合併。課數 **＋1**：AI 工程與 MLOps 島 8／20。
