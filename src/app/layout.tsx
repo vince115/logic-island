@@ -7,7 +7,7 @@ import { siteOrigin } from '@/lib/deploy/env';
 import { p9SharedCanvasEnabled } from '@/lib/p9/flag';
 import { P9SharedStageSlot } from '@/components/p9/shared-stage-slot';
 import './globals.css';
-const siteDescription='Logic Island 程式邏輯島：透過互動視覺化學習資料結構與演算法。支援 C++、Java、Python、JavaScript。Think · Visualize · Code。';
+const siteDescription='Logic Island 程式邏輯島：在瀏覽器裡動手學程式設計、AI、介面設計、網頁開發與系統維運。每一堂都能操作、練習並當場檢查。Think · Visualize · Code。';
 const origin=siteOrigin();
 // './' is the page itself: the same page on another address (an old host, a test site) names this one.
 // The icons are plain files in public/: Next.js makes a route handler of an icon in src/app, and the release preflight allows none.
