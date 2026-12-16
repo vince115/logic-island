@@ -435,13 +435,14 @@ export const LLM_ISLANDS = ['large-language-models', 'generative-ai'] as const;
 export function llmFromBlueprint(lessonId: string, summary: string, minutes: number, python?: boolean): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
   if (!b || !(LLM_ISLANDS as readonly string[]).includes(b.islandId)) throw new Error(`${lessonId} is not a large-language-models or generative-ai lesson of the blueprint`);
+  const capstone = b.activity === 'challenge-stages';
   const onMl = LLM_ON_ML[lessonId], renamed = LLM_RENAMED[lessonId], named = onMl ?? renamed;
-  if (named ? b.activity !== (named.blueprint ?? named.activity) : !(LLM_ACTIVITIES as readonly string[]).includes(b.activity)) throw new Error(`${lessonId}: no llm-explorer lesson shape for the blueprint activity ${b.activity}`);
+  if (named ? b.activity !== (named.blueprint ?? named.activity) : !capstone && !(LLM_ACTIVITIES as readonly string[]).includes(b.activity)) throw new Error(`${lessonId}: no llm-explorer lesson shape for the blueprint activity ${b.activity}`);
   const withPython = python ?? b.exerciseType === 'code-python';
   return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
-    minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: 'none',
+    minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: capstone ? 'challenge-stages' : 'none',
     status: 'complete', version: '1.0.0', activity: named?.activity ?? b.activity as LessonActivity,
-    capabilities: [...withPython ? ['python-code' as const] : [], onMl ? 'ml-explorer' : 'llm-explorer'], ...(onMl && withPython ? { pythonEnvironment: 'science' as const } : {}), blueprintId: lessonId };
+    capabilities: [...withPython ? ['python-code' as const] : [], onMl ? 'ml-explorer' : 'llm-explorer', ...capstone ? ['visualization' as const] : []], ...(onMl && withPython ? { pythonEnvironment: 'science' as const } : {}), blueprintId: lessonId };
 }
 /**
  * ML-1 (2026-12-11): a lesson of the machine-learning island written from its blueprint outline (slug, title, objectives,
@@ -1738,6 +1739,8 @@ const largeLanguageModels: Outline[] = [
   llmFromBlueprint('LLM23', '同一個模型，為什麼有的檔案 14 GB，有的不到 4 GB？看一個數字在 FP16、BF16、INT8、INT4 變成什麼，把 64 個權重放上格子，找出一個特別大的權重怎麼拖累整組，分組又怎麼補救。再算出含係數的記憶體，用同一組題目分類比較量化前後。題目的回答由課程撰寫。', 55),
   // LLM-4c: golden questions, and what is watched once people use it.
   llmFromBlueprint('LLM24', '圖書館小幫手改版後總分沒變，卻有人被多收罰款。把「沒找到」「沒照資料」「資料有問題」三種錯誤分開，用十二題黃金題目逐題比較改版前後，看平均值藏起了什麼；再用二十個請求算 p95、拒答率和每答對一題的成本，排出先修哪一個。段落與回答由課程撰寫。', 55),
+  // LLM-4d: the capstone, with its stages beside Python and the explorers.
+  llmFromBlueprint('LLM25', '圖書館想要一個小幫手：照館內規定回答，還能幫讀者續借。把整座島走一遍：先寫規格與及格線；切塊、檢索、附上出處，找不到就不問模型；續借要本人確認，執行前再檢查；用十題黃金題目跑三個版本，看出分數變高也可能不能發布；最後交出成績、成本、安全措施與限制。模型的回答是錄好的，不連網路。', 90),
 ];
 
 /** GEN-1 (2026-11-23): the generative-ai island's first lessons, on the llm-explorer capability (GEN02 with python-code too). */

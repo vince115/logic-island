@@ -259,7 +259,7 @@ export type LessonActivity = typeof LESSON_ACTIVITIES[number];
  * ENG-ML1a adds ml-explorer: small illustrative datasets with data explorers (table, statistics, charts, preparation and
  * simple scores) and exercises whose answers are computed from the data (`content.ml`, src/lib/ml). Like llm-explorer it
  * stands alone or beside python-code. ML-7c: the island's capstone (activity challenge-stages) adds visualization for its
- * stages, and may use any of the island's explorers.
+ * stages, and may use any of the island's explorers. LLM-4d: so does the language-model island's (LLM25).
  */
 export const LESSON_CAPABILITIES = ['program-code', 'sql', 'er-diagram', 'normalization', 'query-plan', 'transaction-timeline',
   'driver-code', 'protocol-sequence', 'architecture-diagram', 'visualization', 'network-protocol', 'python-code', 'terminal', 'llm-explorer', 'web-code',
@@ -808,8 +808,10 @@ export function validateCurriculum({ islands, lessons, contents, visualizations,
     // LLM-0, ENG-ML1a: python-code keeps standing alone, except beside one kind of explorer (PYTHON_COMPANIONS).
     // ML-7c: the machine-learning capstone has the stages of challenge-stages beside them.
     const mlCapstone = capabilities.includes('ml-explorer') && capabilities.includes('visualization') && lesson.activity === 'challenge-stages';
-    if (python && !(mlCapstone && capabilities.length === 3) && (capabilities.length > 2 || capabilities.some(c => c !== 'python-code' && !PYTHON_COMPANIONS.includes(c)))) fail(at, `python-code stands alone (${PYTHON_COMPANIONS.join(' or ')} is its only companion)`);
-    if (llm && !(LLM_ACTIVITIES as readonly string[]).includes(lesson.activity ?? '')) fail(at, `an llm-explorer lesson names one of ${LLM_ACTIVITIES.join(', ')} as its activity`);
+    // LLM-4d: so does the language-model capstone, LLM25 (the coordinator's condition: for challenge-stages alone; every other lesson stays at two).
+    const llmCapstone = llm && capabilities.includes('visualization') && lesson.activity === 'challenge-stages';
+    if (python && !((mlCapstone || llmCapstone) && capabilities.length === 3) && (capabilities.length > 2 || capabilities.some(c => c !== 'python-code' && !PYTHON_COMPANIONS.includes(c)))) fail(at, `python-code stands alone (${PYTHON_COMPANIONS.join(' or ')} is its only companion)`);
+    if (llm && !llmCapstone && !(LLM_ACTIVITIES as readonly string[]).includes(lesson.activity ?? '')) fail(at, `an llm-explorer lesson names one of ${LLM_ACTIVITIES.join(', ')} as its activity`);
     // ENG-ML1a: ml-explorer stands alone or beside python-code, and its activity is its own (or, in the capstone, the stages').
     if (capabilities.includes('ml-explorer')) {
       if (capabilities.some(c => c !== 'ml-explorer' && c !== 'python-code' && !(mlCapstone && c === 'visualization'))) fail(at, 'ml-explorer is combined with python-code only');

@@ -140,7 +140,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'network-servers').map(l => l.lessonId)).toEqual(ids('SRV', SRV_DONE));
     expect(DKR_DONE).toBeGreaterThanOrEqual(4);
     expect(lessons.filter(l => l.islandId === 'docker-containers').map(l => l.lessonId)).toEqual(ids('DKR', DKR_DONE));
-    expect(LLM_DONE).toBeGreaterThanOrEqual(24); // LLM-1: LLM01–LLM03; LLM-2a: LLM04, LLM05; LLM-2b: LLM06, LLM07; LLM-2c: LLM08, LLM09; LLM-3a: LLM10, LLM11; LLM-3b: LLM12, LLM13; LLM-3c: LLM14, LLM15; LLM-3d: LLM16, LLM17; LLM-3e: LLM18, LLM19; LLM-3f: LLM20; LLM-4a: LLM21; LLM-4b: LLM22, LLM23; LLM-4c: LLM24
+    expect(LLM_DONE).toBe(25); // LLM-1: LLM01–LLM03; LLM-2a: LLM04, LLM05; LLM-2b: LLM06, LLM07; LLM-2c: LLM08, LLM09; LLM-3a: LLM10, LLM11; LLM-3b: LLM12, LLM13; LLM-3c: LLM14, LLM15; LLM-3d: LLM16, LLM17; LLM-3e: LLM18, LLM19; LLM-3f: LLM20; LLM-4a: LLM21; LLM-4b: LLM22, LLM23; LLM-4c: LLM24; LLM-4d: the capstone LLM25, the island's last
     expect(lessons.filter(l => l.islandId === 'large-language-models').map(l => l.lessonId)).toEqual(ids('LLM', LLM_DONE));
     expect(GEN_DONE).toBeGreaterThanOrEqual(12); // GEN-1: GEN01–GEN02; GEN-2: GEN03–GEN05; GEN-3: GEN06–GEN08; GEN-4: GEN09–GEN12
     expect(lessons.filter(l => l.islandId === 'generative-ai').map(l => l.lessonId)).toEqual(ids('GEN', GEN_DONE));
@@ -329,7 +329,7 @@ describe('curriculum (E.1)', () => {
       // LLM-2a: LLM05 has Python beside its calculations (cleaning a corpus is a program). LLM-3e: LLM19's activity is the course's own (LLM_RENAMED).
       const python = exerciseType.get(l.lessonId) === 'code-python' || l.lessonId === 'LLM05';
       expect([l.capabilities, l.activity, l.supportedLanguages, !!curriculum.contents[l.lessonId]?.llm], l.lessonId)
-        .toEqual([python ? ['python-code', 'llm-explorer'] : ['llm-explorer'], LLM_RENAMED[l.lessonId]?.activity ?? blueprint.get(l.lessonId), python ? ['Python'] : [], true]);
+        .toEqual([[...python ? ['python-code'] : [], 'llm-explorer', ...l.lessonId === 'LLM25' ? ['visualization'] : []], LLM_RENAMED[l.lessonId]?.activity ?? blueprint.get(l.lessonId), python ? ['Python'] : [], true]);
     }
     expect(lessons.filter(l => hasCapability(l, 'llm-explorer')).map(l => l.lessonId)).toEqual([...ids('LLM', LLM_DONE).filter(id => !LLM_ON_ML[id]), ...ids('GEN', GEN_DONE).filter(id => !GEN_SHAPES[id])]);
     // LLM-2a: LLM04 stands on the ml-explorer capability: the attention and block explorers of DL16–DL18, with NumPy programs beside them.
@@ -367,11 +367,11 @@ describe('curriculum (E.1)', () => {
       else expect(!!shape.python, l.lessonId).toBe(exerciseType.get(l.lessonId) === 'code-python');
     }
     expect(lessons.filter(l => hasCapability(l, 'ml-explorer')).map(l => l.lessonId)).toEqual([...ids('ML', ML_DONE), ...ids('DL', DL_DONE).filter(id => !(id in DL_PROGRAMS_ONLY)), ...Object.keys(LLM_ON_ML), ...Object.keys(GEN_SHAPES)]);
-    // ML-7c, DL-6d: each island's capstone alone has stages, six of them, each naming lessons of the island.
-    for (const [islandId, id] of [['machine-learning', 'ML25'], ['deep-learning', 'DL25']] as const) {
+    // ML-7c, DL-6d, LLM-4d: each island's capstone alone has stages, six of them (LLM25: five), each naming lessons of the island.
+    for (const [islandId, id, count] of [['machine-learning', 'ML25', 6], ['deep-learning', 'DL25', 6], ['large-language-models', 'LLM25', 5]] as const) {
       const staged = lessons.filter(l => l.islandId === islandId && hasCapability(l, 'visualization')), stages = curriculum.contents[id]?.visualization;
       expect(staged.map(l => [l.lessonId, l.visualizationType])).toEqual([[id, 'challenge-stages']]);
-      expect(stages?.kind === 'challenge-stages' && stages.stages.map(s => s.concepts.every(c => new RegExp(`^${id.slice(0, 2)}\\d\\d$`).test(c) && c !== id))).toEqual(Array(6).fill(true));
+      expect(stages?.kind === 'challenge-stages' && stages.stages.map(s => s.concepts.every(c => new RegExp(`^${id.slice(0, -2)}\\d\\d$`).test(c) && c !== id))).toEqual(Array(count).fill(true));
     }
     // CN-1: network lessons are taught with network-protocol scenes; the blueprint's protocol-sequence is the
     // network-sequence activity there (protocol-sequence keeps meaning the database lessons' SQL round trips). CN-3: the
