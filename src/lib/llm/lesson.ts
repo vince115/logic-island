@@ -365,13 +365,13 @@ export function matchesValue(value: LlmValue, text: string, tolerance = 0): bool
 export type LlmShape = { type: 'number' } | { type: 'text'; token?: boolean } | { type: 'list'; ordered: boolean; separator: 'space' | 'bar' };
 export function shapeOf(q: LlmQuery): LlmShape {
   switch (q.of) {
-    case 'tokens': case 'generate': return { type: 'list', ordered: true, separator: 'bar' };
+    case 'tokens': case 'generate': case 'rag-passages': return { type: 'list', ordered: true, separator: 'bar' };
     case 'kept': case 'format-allowed': return { type: 'list', ordered: false, separator: 'bar' };
-    case 'token-ids': return { type: 'list', ordered: true, separator: 'space' };
+    case 'token-ids': case 'walk-found': return { type: 'list', ordered: true, separator: 'space' };
     case 'version-lost': case 'context-kept': case 'context-facts': case 'schema-wrong': case 'tool-refused': return { type: 'list', ordered: false, separator: 'space' };
     case 'nearest': return (q.k ?? 1) > 1 ? { type: 'list', ordered: true, separator: 'bar' } : { type: 'text' };
     case 'trained-merge': case 'greedy': return { type: 'text', token: true };
-    case 'decode': case 'beam-best': case 'repeat-text': case 'repeat-stop': case 'call-stop': case 'schema-first': return { type: 'text' };
+    case 'decode': case 'beam-best': case 'repeat-text': case 'repeat-stop': case 'call-stop': case 'schema-first': case 'rag-outcome': return { type: 'text' };
     // What a tool gave back may be a number, too: the written answer says which.
     case 'tool-result': return { type: 'text' };
     case 'token-count': case 'byte-count': case 'merge-steps': case 'cost': case 'cross-entropy': case 'perplexity': case 'probability':
@@ -379,6 +379,7 @@ export function shapeOf(q: LlmQuery): LlmShape {
     case 'rows-repeated': case 'rows-empty': case 'rows-left': case 'kind-share': case 'call-input': case 'call-output': case 'call-cost':
     case 'retry-attempts': case 'retry-waited': case 'retry-total': case 'version-passed': case 'version-better': case 'version-worse':
     case 'context-input': case 'context-total': case 'context-over': case 'cache-hit': case 'cache-cost': case 'schema-faults': case 'format-share':
+    case 'rag-rank': case 'rag-score': case 'walk-count': case 'walk-recall':
     case 'cosine': case 'dot': case 'norm': case 'projection': return { type: 'number' };
   }
 }
