@@ -46,7 +46,9 @@
 :global([data-theme='dark']) .error { color: #f2b8b5; }
 .wide { grid-column: 1 / -1; }
 .gridContainer { display: grid; padding: 10px; border: 2px dashed var(--border-strong); border-radius: 8px; background: var(--bg); min-height: 220px; }
-.placement { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px 14px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+/* The grid is inside the fieldset: WebKit keeps the legend of a grid at its old width when the page gets narrower. */
+.placement { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+.placementFields { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px 14px; }
 .placement legend { font-size: var(--text-sm); font-weight: 700; margin-bottom: 4px; }
 .check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: var(--text-sm); font-weight: 650; align-self: end; }
 .check input[type='checkbox'] { width: 18px; height: 18px; padding: 0; }

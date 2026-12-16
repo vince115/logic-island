@@ -111,8 +111,8 @@ function planProblems(task: ScalingPlanTask, c: DevopsLessonContent): string[] {
   return broken.length ? [`the reference plan fails: ${broken.join(' ')}`] : [];
 }
 
-export const scalingChecks: StageChecks = {
-  value, keys: Object.keys(SCALING_FIELDS), answer: scalingAnswer, planProblems,
+export const scalingChecks = { scaling: {
+  value, keys: Object.keys(SCALING_FIELDS), answer: task => scalingAnswer(task.reference), planProblems,
   check: (task, c, answer) => { const { plan, messages } = readPlan(task, answer), all = plan ? violations(task, c, plan) : messages; return { ok: !all.length, messages: all }; },
   explorerProblems: x => [...scalingProblems(x.scenario), ...(x.versus ?? []).flatMap(v => ruleIssues(v.rule).map(i => `${v.label}: ${i.en}`))].map(p => `scaling ${x.id}: ${p}`),
-};
+} } satisfies StageChecks;

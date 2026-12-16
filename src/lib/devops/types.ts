@@ -6,6 +6,7 @@ import type { LogFilter } from './log-query';
 import type { LogSet } from './logs';
 import type { Gate, RolloutScenario, Strategy, Shadow } from './rollout';
 import type { SamplingPolicy } from './sampling';
+import type { Pipeline, PromotionRule, Versions } from './pipeline';
 import type { ScalingRule, ScalingScenario } from './scaling';
 import type { BurnCondition, SloScenario } from './slo';
 import type { TraceSet } from './traces';
@@ -14,7 +15,7 @@ import type { TraceSet } from './traces';
  * CICD-0 (docs/curriculum/CICD0_DEVOPS_CAPABILITY.md): the shape of `content.devops`, the devops-explorer capability's
  * part of a lesson. Explorers are shown in the lesson's sections by id, like any example; exercises name what they ask
  * (a query on the lesson's explorers) and never write the answer: src/lib/devops/check.ts computes it from the data.
- * D1 (histories), D2 (rollouts), D3 (dashboards), D4 (logs), D5 (traces), D6 (SLOs) and D8 (scalings, OPS08) are built.
+ * D1 (histories), D2 (rollouts), D3 (dashboards), D4 (logs), D5 (traces), D6 (SLOs), D7 (pipelines, OPS09) and D8 (scalings, OPS08) are built.
  */
 
 /** D1: a service's deployment history, with its DORA metrics computed in the browser. 示意資料. */
@@ -45,6 +46,16 @@ export interface TracesExplorer {
  * burn-rate alerts (the scenario's `alerts`; the explorer starts from the first) and an optional SLA credit table.
  */
 export interface SloExplorer { id: string; title: string; description: string; slo: SloScenario }
+
+/**
+ * D7 (pipeline-diagram, docs/curriculum/OPS5_ENGINES.md §5): a machine-learning pipeline run several times, each with the
+ * versions that change from the run before (the first: from the first versions), and the models that those runs registered.
+ * `views` (default all): the runs and their stages, where a model comes from and what a version reached, two models side by
+ * side. `champion`: the model in production, which the others are compared with. 示意資料.
+ */
+export const PIPELINE_VIEWS = ['runs', 'lineage', 'compare'] as const;
+export type PipelineView = typeof PIPELINE_VIEWS[number];
+export interface PipelineExplorer { id: string; title: string; description: string; pipeline: Pipeline; runs: { label: string; change: Versions }[]; views?: PipelineView[]; champion?: string }
 
 /**
  * D8 (deployment-simulator, docs/curriculum/OPS5_ENGINES.md §6): load, a queue and automatic scaling, minute by minute.
@@ -80,6 +91,16 @@ export const SLO_METRICS = ['sli', 'slo-met', 'total-events', 'bad-events', 'bud
 export type SloMetric = typeof SLO_METRICS[number];
 export const BURN_METRICS = ['first-firing', 'first-resolved', 'notifications', 'false-alerts', 'missed', 'detected', 'detection-delay', 'firing-minutes', 'state-at'] as const;
 export type BurnMetric = typeof BURN_METRICS[number];
+export const PIPELINE_QUERY_METRICS = ['stages-run', 'minutes', 'model-version', 'affected', 'same-questions'] as const;
+export type PipelineQueryMetric = typeof PIPELINE_QUERY_METRICS[number];
+/** A result as somebody quotes it: this model, on these questions. */
+export interface QuotedResult { model: string; on: Versions }
+/**
+ * D7: a question about a pipeline explorer. `stages-run` and `minutes`: of the last run, after the first `after` runs of the
+ * explorer (default all) and one more with `change`, if there is one. `model-version`: the version of `source` that `model` was
+ * made from. `affected`: how many models `version` of `source` reached. `same-questions`: which of the pairs (1, 2…) can be compared.
+ */
+export type PipelineQuery = { task: 'pipeline'; pipeline: string; metric: PipelineQueryMetric; after?: number; change?: Versions; model?: string; source?: string; version?: string; pairs?: [QuotedResult, QuotedResult][] };
 export const SCALING_QUERY_METRICS = ['served', 'rejected', 'max-queue', 'waiting', 'longest-wait', 'peak-instances', 'instance-minutes', 'ready-at', 'running-at', 'queue-at'] as const;
 export type ScalingQueryMetric = typeof SCALING_QUERY_METRICS[number];
 /** D8: a number from a scaling scenario's simulation; `rule`, `queueMax` and `startSeconds` replace the scenario's. The …-at metrics need `minute`. */
@@ -147,7 +168,7 @@ export type DevopsQuery =
    * in the query. Times are in minutes; detection-delay needs `incident`, state-at needs `at` (a bucket).
    */
   | { task: 'burn'; slo: string; rule: string | BurnCondition; metric: BurnMetric; incident?: string; at?: number }
-  | ScalingQuery;
+  | ScalingQuery | PipelineQuery;
 
 export interface DevopsBlank { id: string; label: string; query: DevopsQuery }
 /** What a rollout plan must achieve (each limit inclusive); completeBy also needs the rollout to complete. */
@@ -209,6 +230,15 @@ export interface ScalingPlan { rule: ScalingRule; queueMax: number }
  */
 export interface ScalingPlanTask { scaling: string; maxInstances: number; queueLimit: number; days: ScalingDay[]; reference: ScalingPlan }
 
+/** A challenger, whether the rule must let it through, and why, in words. */
+export interface PromotionCase { model: string; promote: boolean; because: string }
+/**
+ * promotion-rule (D7): the learner sets when a model takes the place of `champion`: by which metric, by how much, the least of
+ * the other metric, and who decides. Any rule that gives every case its answer passes; `reference` is one. All are compared on
+ * the questions `on`. `approval`: the reason why a person must decide here, said above the fields; without it either will do.
+ */
+export interface PromotionTask { pipeline: string; champion: string; on: Versions; cases: PromotionCase[]; approval?: string; reference: PromotionRule }
+
 export type DevopsExercise = {
   id: string; title: string; statement: string; hints: string[]; explanation: string;
   /** Typical wrong answers, in the shape of the learner's (see answerKeys); each must fail the check. */
@@ -225,6 +255,7 @@ export type DevopsExercise = {
   | { kind: 'sampling-plan'; sampling: SamplingPlanTask }
   | { kind: 'burn-alert'; burn: BurnAlertTask }
   | { kind: 'scaling-plan'; scaling: ScalingPlanTask }
+  | { kind: 'promotion-rule'; promotion: PromotionTask }
 );
 
 export interface DevopsLessonContent {
@@ -235,6 +266,7 @@ export interface DevopsLessonContent {
   traces?: TracesExplorer[];
   slos?: SloExplorer[];
   scalings?: ScalingExplorer[];
+  pipelines?: PipelineExplorer[];
   exercises: DevopsExercise[];
 }
-export const devopsExplorers = (c: DevopsLessonContent) => [...c.histories ?? [], ...c.rollouts ?? [], ...c.dashboards ?? [], ...c.logs ?? [], ...c.traces ?? [], ...c.slos ?? [], ...c.scalings ?? []];
+export const devopsExplorers = (c: DevopsLessonContent) => [...c.histories ?? [], ...c.rollouts ?? [], ...c.dashboards ?? [], ...c.logs ?? [], ...c.traces ?? [], ...c.slos ?? [], ...c.scalings ?? [], ...c.pipelines ?? []];

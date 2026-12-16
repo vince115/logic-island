@@ -1883,6 +1883,16 @@
       "commit": "5232dfad",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 CLD-6（三）一節。",
       "notes": "CLD-6（三）：CLD15 雲端基礎設施島綜合專題（terminal、architecture-diagram 與 visualization，90 分，進階：二手書寄售平台 consign 從八條需求做到可以重建的架構，六關；6 個終端機練習、1 題選方案，8 題），新單元「綜合專題」。雲端基礎設施島 15 堂全部完成，系統與雲端工程群島 89／89。沒有新引擎（用 E41–E44 與 CLD14 的復原方案）。"
+    },
+    {
+      "id": 145,
+      "date": "2026-12-16",
+      "lessons": [
+        "OPS09"
+      ],
+      "commit": "aab25229",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 OPS-6 一節。",
+      "notes": "OPS-6：OPS09 模型註冊與版本管理（pipeline-diagram，60 分，中級：同一條訓練管線執行六次、哪些階段重跑、從模型找到資料與程式、階段與別名、同一份題目才能比較、多少才算進步、晉升規則；3 個管線探索器、4 個練習，8 題），新單元「模型的版本與晉升」。引擎：管線（D7）接上畫面、查詢與設計題 promotion-rule，並修正兩項計算（比較只用同一份題目；核准不再沿用）。"
     }
   ]
 }
