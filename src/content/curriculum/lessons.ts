@@ -709,7 +709,8 @@ export function kubeFromBlueprint(lessonId: string, summary: string, minutes: nu
  * inference (OPS07, deployment-simulator) is standard-library Python: memory is arithmetic, times come from a stated rule. OPS-5:
  * autoscaling (OPS08, deployment-simulator) is the devops-explorer's load, queue and scaling rule, minute by minute (D8). OPS-6:
  * the model registry (OPS09, pipeline-diagram) is the devops-explorer's pipelines (D7): the first lesson whose activity is the
- * blueprint's pipeline-diagram. The lessons after it are not mapped here yet: the builder refuses a lesson without a row.
+ * blueprint's pipeline-diagram. OPS-7: data and feature pipelines (OPS10, pipeline-diagram) are standard-library Python that really
+ * validates, joins and reruns small made-up tables. The lessons after it are not mapped here yet: the builder refuses a lesson without a row.
  */
 type OpsShape = { blueprint: string; activity?: LessonActivity; capabilities: LessonCapability[]; visualization: VisualizationType };
 export const OPS_SHAPES: Readonly<Record<string, OpsShape>> = {
@@ -722,6 +723,7 @@ export const OPS_SHAPES: Readonly<Record<string, OpsShape>> = {
   OPS07: { blueprint: 'deployment-simulator', capabilities: ['python-code'], visualization: 'none' },
   OPS08: { blueprint: 'deployment-simulator', activity: 'deployment-simulator', capabilities: ['devops-explorer'], visualization: 'none' },
   OPS09: { blueprint: 'pipeline-diagram', activity: 'pipeline-diagram', capabilities: ['devops-explorer'], visualization: 'none' },
+  OPS10: { blueprint: 'pipeline-diagram', capabilities: ['python-code'], visualization: 'none' },
 };
 export function opsFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
@@ -1693,6 +1695,9 @@ const largeLanguageModels: Outline[] = [
   // LLM-2b (2026-12-16, batch 142): a made-up scaling law with one budget for training and answers, and ways to choose from the probabilities.
   llmFromBlueprint('LLM06', '用「6 × 參數量 × token 數」粗估訓練的運算量，在一般座標與對數座標上看損失怎麼隨規模下降；同一份預算分給參數和文字，找出最低點，再把之後回答問題的運算量算進去，看最好的大小為什麼變小。圖上的係數是課程自訂的，用來說明道理，不是任何真實模型的結果。', 50),
   llmFromBlueprint('LLM07', '替翻譯、客服與說故事三件工作選解碼設定：看 beam search 怎麼找到 greedy 錯過的句子、總分為什麼偏愛短句，比較 top-k 與 top-p 在有把握和沒把握時留下幾個候選，用重複懲罰打斷迴圈，也看它怎麼把房號寫錯，最後用停止序列與停止的原因收尾。', 55),
+  // LLM-2c (2026-12-16, batch 143): from a base model to one that answers, and a program that calls one.
+  llmFromBlueprint('LLM08', '看基礎模型為什麼把問題接下去、不回答，再用監督式微調的示範把它教成聊天模型。把對話排成帶角色標記的一串 token，數出哪些位置計分；檢查一份 12 筆的指令資料，找出重複、空白和偏在一類的問題，最後用前後兩次考試發現災難性遺忘，並判斷到底需不需要微調。', 50),
+  llmFromBlueprint('LLM09', '用 Python 組出一次語言模型的呼叫，解析回應的文字、停止的原因與用量，算出費用；讀串流的事件並發現中途斷線，依狀態碼決定該不該重試、要等幾秒，從環境變數讀金鑰並在日誌裡遮住。伺服器是程式裡的假物件，不連網路，也不需要金鑰。', 60),
 ];
 
 /** GEN-1 (2026-11-23): the generative-ai island's first lessons, on the llm-explorer capability (GEN02 with python-code too). */
@@ -1733,6 +1738,8 @@ const aiEngineering: Outline[] = [
   opsFromBlueprint('OPS08', '圖書館的問答服務平常每分鐘 60 個問題，考試週變成 300 個，新機器卻要兩分半鐘才能用。逐分鐘模擬同一個尖峰，比較看使用率與看待處理的請求數兩種擴展規則；看懂冷啟動與縮放到零省下什麼、讓人多等多久；從「願意讓人等幾分鐘」推出佇列上限，並用 429 與 Retry-After 把壓力往回傳；看機器收得太快為什麼沒有比較省；最後設計一組設定，同時通過考試週、平常日與超量日。', 65),
   // OPS-6 (2026-12-16): OPS09, on the devops-explorer's pipelines (D7); every score and minute is made up, the rest computed.
   opsFromBlueprint('OPS09', '圖書館用模型把讀者的來訊分成緊急與一般，資料夾裡有好幾個模型，卻沒有人說得準線上用的是哪一個。看同一條訓練管線的六次執行，分辨哪些階段要重跑；把每個模型連回它的資料與程式，找出一批標錯的資料影響了誰；用同一份題目比較，看懂差 0.6 個百分點為什麼不算進步，準確率最高的模型又為什麼不該上線；認識階段與別名的差別；最後寫一條晉升規則，擋下兩個、放行一個，並留給人核准。', 60),
+  // OPS-7 (2026-12-16): OPS10, standard-library Python; no scheduler, stream platform or feature store runs.
+  opsFromBlueprint('OPS10', '圖書館的模型用「最近 90 天晚還幾次」猜哪本書會逾期，測試時很準，上線後卻像亂猜。把借還書紀錄變成特徵：一筆一筆驗證，也整批和平常比較；只用借書當時已經知道的事，避免把答案算進線索；用同一份定義供應訓練與服務；分辨批次與串流，決定遲到的事件要等多久；最後讓管線可以放心重跑，並找出今天清晨該跑哪幾天。', 70),
 ];
 
 /**
