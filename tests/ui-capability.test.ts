@@ -115,7 +115,7 @@ describe('registration: the ui-design island on web-code, with case-analysis bes
     // ai region's last curriculum island, so UI follows it. DSY-1 opened design-systems right after interaction-design.
     expect(PREPARED_ISLAND_IDS).toEqual([]);
     expect(REGION_IDS).toEqual(['cs', 'ai', 'design', 'web', 'sys']);
-    expect(ISLAND_IDS.slice(ISLAND_IDS.indexOf('generative-ai'), ISLAND_IDS.indexOf('generative-ai') + 7)).toEqual(['generative-ai', 'ai-engineering', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'web-foundations']);
+    expect(ISLAND_IDS.slice(ISLAND_IDS.indexOf('generative-ai'), ISLAND_IDS.indexOf('generative-ai') + 8)).toEqual(['generative-ai', 'ai-agents', 'ai-engineering', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'web-foundations']);
     expect(getIsland('ui-design')).toMatchObject({ regionId: 'design', order: 1 });
     expect(ISLAND_PREFIX['ui-design']).toBe('UI');
     expect(curriculum.islands.map(i => i.id)).toEqual([...ISLAND_IDS]);

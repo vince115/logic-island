@@ -13,7 +13,7 @@ const code = (file: string) => readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\
 const modules = (file: string) => [...code(file).matchAll(/(?:from|import\(|import)\s*'([^']+)'/g)].map(m => m[1]);
 const sheets = (file: string) => modules(file).filter(m => m.endsWith('.module.css'));
 const imported = () => [...code(ENTRY).matchAll(/import \{ (\w+) \} from '\.\/([\w-]+-explorer)';/g)].map(m => [`${DIR}${m[2]}.tsx`, m[1]]), explorers = () => imported().map(([file]) => file);
-const views = (file: string) => [...code(file).matchAll(/export function ([A-Z]\w+)/g)].map(m => m[1]);
+const views = (file: string) => [...code(file).matchAll(/export (?:function|const) ([A-Z]\w+)/g)].map(m => m[1]);
 
 describe('the agent explorers behind one lazy entry', () => {
   it('agent-lazy.tsx has one dynamic(), for agent-entry, and leaves the words to the lesson', () => {

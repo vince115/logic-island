@@ -31,8 +31,9 @@ GEN09–GEN12 用引擎階段 ENG-GEN4（`assemble.ts` 與 `generate.ts` 的 `gu
 | GEN13 | 影片生成<br>`video-generation` | 高級 | 50 分 | GEN09 | 2 個影片探索器（一個不動的鏡頭，也會閃、一盞燈往哪裡走）、1 個管線探索器（影片越長，注意力越貴） | 6 段、3 個互動練習、6 題；沒有 Python | **完整 v1.0.0** |
 | GEN14 | 語音合成 TTS<br>`speech-synthesis-tts` | 中級 | 50 分 | GEN02 | 3 個管線探索器（一句話走過三站、聲音變成幾個 token、開口之前要算多少） | 6 段、3 個互動練習、6 題；沒有 Python | **完整 v1.0.0** |
 | GEN15 | 音樂與音訊生成<br>`music-and-audio-generation` | 高級 | 55 分 | GEN05、GEN14 | 2 個旋律探索器（一次接一個音、給一個條件，或給開頭）、1 個擴散探索器（一次畫出整張頻譜） | 6 段、3 個互動練習、6 題；沒有 Python | **完整 v1.0.0** |
+| GEN16 | 視覺語言模型<br>`vision-language-models` | 中級 | 55 分 | GEN08、LLM10 | 1 個管線探索器（圖像走過四站）、1 個圖像 token 探索器（一張圖用掉幾個 token） | 5 段、3 支 Python 範例（估算圖像 token、把圖放進請求、存進帳本之前的檢查；只用標準函式庫，不連線）、2 題程式練習、3 個互動練習、6 題 | **完整 v1.0.0** |
 
-藍圖建議但尚未發布的 DL08（GEN03–GEN05）、DL18（GEN08、GEN09、GEN13）與 LLM10（GEN09），各課都不需要；課文沒有假設學過，也沒有連過去。
+GEN16 的建議先修 LLM12 還沒發布；課文不需要它，也沒有連過去。
 
 ## 單元
 
@@ -43,9 +44,10 @@ GEN09–GEN12 用引擎階段 ENG-GEN4（`assemble.ts` 與 `generate.ts` 的 `gu
 | 流模型、取樣與圖文對齊 | GEN06–GEN08 |
 | 文字生圖、控制與編輯 | GEN09–GEN12 |
 | 影片、語音與音訊 | GEN13–GEN15 |
+| 看圖回答的模型 | GEN16 |
 
 ## 後續批次
 
-GEN01–GEN15 已撰寫。GEN16 的先修 LLM10 還沒發布，之後的課照編號順序等它；還沒排定批次。
+GEN01–GEN16 已撰寫。GEN17–GEN20 的規格在 [AG0_AGENT_CAPABILITY](AG0_AGENT_CAPABILITY.md)，照編號順序製作。
 
 課程狀態與 3D 地景分離：生成式 AI 島的 `mapState` 仍是 `'planned'`。

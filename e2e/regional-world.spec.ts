@@ -87,7 +87,7 @@ test.describe('regional world: flag on', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   });
 
-  test('AI region: seven islands (AI 基礎島 open since AIF-1, 大型語言模型島 since LLM-1, 生成式 AI 島 since GEN-1, AI 工程與 MLOps 島 since OPS-1, 機器學習島 since ML-1, 深度學習島 since DL-1, AI 代理島 planned), labels clear, islands at least 180 px wide on desktop', async ({ page }) => {
+  test('AI region: seven islands (AI 基礎島 open since AIF-1, 大型語言模型島 since LLM-1, 生成式 AI 島 since GEN-1, AI 工程與 MLOps 島 since OPS-1, 機器學習島 since ML-1, 深度學習島 since DL-1, AI 代理島 since AG-1), labels clear, islands at least 180 px wide on desktop', async ({ page }) => {
     await openRegion(page, '/world/ai');
     await expect(page.getByRole('button', { name: '聚焦AI 基礎島', exact: true })).toBeVisible();
     // LLM-1: its label is a written island's, while its landscape stays the planned-island one (mapState).
@@ -208,18 +208,12 @@ test.describe('regional world: flag on', () => {
     await expect.poll(() => mapContents(page), { timeout: 60_000 }).not.toBe(plain);
   });
 
-  test('a planned island: its description and「規劃中」, no lesson link, no progress, no「已開放」', async ({ page }) => {
-    // The AI region: UX-1 opened UX 研究島, the design region's last planned island and the example before (UI 設計島 was,
-    // until UI-1), and DL-1 深度學習島, the next one: AI 代理島, still an outline, stands in for it.
+  // AG-1 opened AI 代理島, the last planned island; what a planned island's panel says is checked in tests/outline-island-dom.test.tsx.
+  test('AG-1: AI 代理島 is open: its subjects panel lists its written lessons, no planned outline link', async ({ page }) => {
     await openRegion(page, '/world/ai?island=ai-agents');
-    const detail = page.getByRole('region', { name: 'AI 代理島教材入口' });
-    await expect(detail).toContainText('規劃中預計 25 堂，尚未開放課程');
-    // P8.2 (D4): its one link is its outline on the region's 2D overview; no lesson page exists to link to.
-    await expect(detail.getByRole('link')).toHaveCount(1);
-    await expect(detail.getByRole('link', { name: '查看課程大綱' })).toHaveAttribute('href', '/regions/ai#island-ai-agents');
-    for (const text of ['已開放', '已完成', '進行中']) await expect(page.getByText(text)).toHaveCount(0);
-    // (The site header's 開始學習 links F01; the map and its list link nothing.)
-    await expect(page.locator('main a[href^="/curriculum/"]')).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'AI 代理島教材入口' })).not.toContainText('規劃中');
+    await expect(page.getByRole('link', { name: '查看課程大綱' })).toHaveCount(0);
+    await expect(page.locator('main a[href="/curriculum/agent-architecture"]')).toHaveCount(1);
   });
 
   test('keyboard: a label takes focus and Enter focuses its island', async ({ page }) => {
@@ -231,12 +225,12 @@ test.describe('regional world: flag on', () => {
     await expect(page).toHaveURL(/island=information-systems$/);
     await expect(page.getByRole('region', { name: '管理資訊系統島教材入口' })).toBeAttached();
     await expect(page.getByRole('region', { name: '管理資訊系統島教材入口' })).not.toContainText('規劃中');
-    // A planned island, in the AI region (AI 代理島, still an outline; CLD-1 opened 雲端基礎設施島, the systems region's last).
+    // The same in the AI region, on the last island to open (AI 代理島, AG-1).
     await openRegion(page, '/world/ai');
-    await page.getByRole('button', { name: '聚焦AI 代理島（規劃中）', exact: true }).focus();
+    await page.getByRole('button', { name: '聚焦AI 代理島', exact: true }).focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/island=ai-agents$/);
-    await expect(page.getByRole('region', { name: 'AI 代理島教材入口' })).toContainText('規劃中');
+    await expect(page.getByRole('region', { name: 'AI 代理島教材入口' })).not.toContainText('規劃中');
   });
 
   test('mouse hover over an island lights its label', async ({ page }) => {
@@ -398,7 +392,7 @@ test.describe('regional world: flag on', () => {
     await expect(page).toHaveURL(/\/world\/cs$/);
     await expect(page.getByRole('status').filter({ hasText: '此裝置的 3D 場景無法使用' })).toBeVisible({ timeout: 20_000 });
     // MIS-1 opened 管理資訊系統島, the CS region's planned example before (SA-1 opened 系統分析與設計島, the one before
-    // that): it is listed as open now, and a planned island is checked in the systems region below.
+    // that): it is listed as open now, as every island of every region is since AG-1.
     await chooseIsland(page, '管理資訊系統島').click();
     await expect(page.getByRole('region', { name: '管理資訊系統島教材入口' })).toBeVisible();
     await expect(page.getByRole('region', { name: '管理資訊系統島教材入口' })).not.toContainText('規劃中');
@@ -416,14 +410,12 @@ test.describe('regional world: flag on', () => {
     await page.keyboard.press('Escape');
     await expect(page).toHaveURL(/\/world\/cs$/);
     await expect(chooseIsland(page, '資料庫應用島')).toBeFocused();
-    // A planned island (MIS-1 left the CS region without one, CLD-1 the systems region): AI 代理島 in the AI region says so,
-    // and its one link is its outline, never a lesson page.
+    // AI 代理島, the last island to open (AG-1), is reached from the AI region's list as well.
     await page.goto('/world/ai');
     await expect(page.getByRole('status').filter({ hasText: '此裝置的 3D 場景無法使用' })).toBeVisible({ timeout: 20_000 });
     await chooseIsland(page, 'AI 代理島').click();
-    await expect(page.getByRole('region', { name: 'AI 代理島教材入口' })).toContainText('規劃中');
-    await expect(page.getByRole('region', { name: 'AI 代理島教材入口' }).getByRole('link')).toHaveCount(1);
-    await expect(page.getByRole('region', { name: 'AI 代理島教材入口' }).locator('a[href^="/curriculum/"]')).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'AI 代理島教材入口' })).not.toContainText('規劃中');
+    await expect(page.locator('main a[href="/curriculum/agent-architecture"]')).toHaveCount(1);
   });
 
   // P1-38: the central hub stands for all of /learn, so the number it states is the number of labs /learn offers.

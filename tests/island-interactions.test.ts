@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { withOutlineIsland } from './support/outline-island';
 import { getIsland, worldIslands } from '@/content/world';
 import { catalogLessons } from '@/content/world/catalog';
 import { worldPages } from '@/content/world/records';
@@ -134,20 +135,19 @@ describe('island interaction specs (P9 S1)', () => {
   });
 
   it('a planned island offers information only: routes are refused by validation and dropped by the page', () => {
-    const planned = worldIslands.filter(i => i.status === 'planned');
-    // 29 subject islands: F, DS, AL, DB, PL, CN, AIF, LNX, SRV, WEB, RWD, MOB, DKR, CICD and KUB complete (KUB-5: KUB15, 15 of 15), LLM open since LLM-1, GEN open since GEN-1, FE open since FE-1, SA open since SA-1, MIS open since MIS-1, UI open since UI-1, IXD open since IXD-1a (complete since IXD-4: IXD14, 14 of 14), OPS open since OPS-1, DSY open since DSY-1, CLD open since CLD-1, ML open since ML-1, UX open since UX-1, DL open since DL-1, the other 1 (ai-agents) planned.
-    expect(planned.length).toBe(1); // DL-1: − deep-learning (2 → 1); UI-1: − ui-design (9 → 8); IXD-1a: − interaction-design (8 → 7); OPS-1: − ai-engineering (7 → 6); DSY-1: − design-systems (6 → 5); CLD-1: − cloud-infrastructure (5 → 4); ML-1: − machine-learning (4 → 3); UX-1: − ux-research (3 → 2)
-    for (const island of planned) {
-      const routed: IslandInteractionSpec = { islandId: island.id, targets: [
-        { interactionId: 'gate', label: '入口', action: { type: 'route', to: { kind: 'syllabus', islandId: island.id } } },
-        { interactionId: 'sign', label: '告示', action: { type: 'info', title: island.name, text: '規劃中' } },
-      ] };
-      expect(validateInteractionSpec(routed), island.id).toEqual([expect.stringMatching(/planned \(info only\)/)]);
+    // No island is all outlines since AG-1 opened ai-agents, the last one; the rule is tested on an island of the test's own.
+    expect(worldIslands.filter(i => i.status === 'planned')).toEqual([]);
+    const spec = (islandId: string): IslandInteractionSpec => ({ islandId, targets: [
+      { interactionId: 'gate', label: '入口', action: { type: 'route', to: { kind: 'syllabus', islandId } } },
+      { interactionId: 'sign', label: '告示', action: { type: 'info', title: '告示', text: '規劃中' } },
+    ] });
+    expect(validateInteractionSpec(spec('ai-agents')), 'the same targets are fine on an open island').toEqual([]);
+    withOutlineIsland(island => {
+      const routed = spec(island.id);
+      expect(validateInteractionSpec(routed)).toEqual([expect.stringMatching(/planned \(info only\)/)]);
       expect(infoOnly(routed).targets.map(t => t.interactionId)).toEqual(['sign']);
       expect(pageInteractions({ id: island.id, interactions: routed, planned: { lessonCount: island.lessonCount } })!.targets.map(t => t.action.type)).toEqual(['info']);
-      // Nothing in the registry gives a planned island a route today.
-      for (const t of ISLAND_INTERACTIONS[island.id]?.targets ?? []) expect(t.action.type, `${island.id} ${t.interactionId}`).toBe('info');
-    }
+    });
   });
 
   it('region pages hand every island the registry\'s interactions; planned islands get none with a route', () => {

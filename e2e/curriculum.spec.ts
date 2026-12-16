@@ -44,7 +44,7 @@ const plannedEntries = (page: Page) => page.locator('main ol').getByText('規劃
 // island's own lesson-id tests, and the loops below check every published lesson's link. Island totals stay literal.
 const openOn = (islandId: string) => catalogLessons.filter(l => l.islandId === islandId && l.lessonStatus === 'complete').length;
 
-test('課綱目錄：二十八座島，F／D／A／PL／DB／CN／AIF 各 20 堂、Linux 系統島 15 堂、網路與伺服器島 14 堂、網頁基礎島 15 堂、響應式設計島 12 堂、行動應用島 13 堂、Docker 容器島 15 堂、DevOps 與 CI/CD 島 15 堂、Kubernetes 與可靠性工程島 15 堂全部可點，機器學習島 25 堂、深度學習島 25 堂、大型語言模型島 25 堂、生成式 AI 島 20 堂、前端開發島 15 堂、系統分析與設計島 20 堂、管理資訊系統島 20 堂、UI 設計島 15 堂、UX 研究島 15 堂與互動設計島 14 堂中已開放的可點、其餘標示規劃中', async ({ page }) => {
+test('課綱目錄：二十九座島，F／D／A／PL／DB／CN／AIF 各 20 堂、Linux 系統島 15 堂、網路與伺服器島 14 堂、網頁基礎島 15 堂、響應式設計島 12 堂、行動應用島 13 堂、Docker 容器島 15 堂、DevOps 與 CI/CD 島 15 堂、Kubernetes 與可靠性工程島 15 堂全部可點，機器學習島 25 堂、深度學習島 25 堂、大型語言模型島 25 堂、生成式 AI 島 20 堂、前端開發島 15 堂、系統分析與設計島 20 堂、管理資訊系統島 20 堂、UI 設計島 15 堂、UX 研究島 15 堂與互動設計島 14 堂中已開放的可點、其餘標示規劃中', async ({ page }) => {
   await page.goto('/curriculum');
   // Course production added 程式語言島 in five batches (PL01–PL20, all written by batch 5), 計算機網路島 from CN-1 and
   // AI 基礎島 from AIF-1, Linux 系統島 from LNX-1, 網路與伺服器島 from SRV-1, 大型語言模型島 from LLM-1, 生成式 AI 島 from
@@ -59,7 +59,8 @@ test('課綱目錄：二十八座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   // ML-1: 機器學習島 joins with ML01–ML04 (the ai region's fifth open island), the twenty-sixth.
   // UX-1: UX 研究島 joins with UX01–UX04 (every island of the design region open), the twenty-seventh.
   // DL-1: 深度學習島 joins with DL01–DL03 (the ai region's sixth open island), the twenty-eighth.
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${lessons.length} 堂課，二十八座島。`);
+  // AG-1: AI 代理島 joins with AG01, AG02 (every island of every region open), the twenty-ninth and last.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${lessons.length} 堂課，二十九座島。`);
   await openLists(page);
   for (const island of ['基礎程式島', '資料結構島', '演算法島', '程式語言島', '資料庫應用島', '計算機網路島', 'AI 基礎島']) {
     const list = page.getByRole('region', { name: new RegExp(island) }).getByRole('listitem');
@@ -93,6 +94,12 @@ test('課綱目錄：二十八座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   await expect(gen.locator('ol a')).toHaveCount(openOn('generative-ai'));
   for (const l of lessons.filter(l => l.islandId === 'generative-ai')) await expect(gen.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
   await expect(gen.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(20 - openOn('generative-ai'));
+  // AG-1: AI 代理島 lists its 25 lessons the same way.
+  const ag = page.getByRole('region', { name: /AI 代理島/ });
+  await expect(ag.getByRole('listitem')).toHaveCount(25);
+  await expect(ag.locator('ol a')).toHaveCount(openOn('ai-agents'));
+  for (const l of lessons.filter(l => l.islandId === 'ai-agents')) await expect(ag.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
+  await expect(ag.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(25 - openOn('ai-agents'));
   // CLD-1: 雲端基礎設施島 lists its 15 lessons: the published ones (CLD01–CLD02 at CLD-1, CLD01–CLD05 at CLD-2, CLD01–CLD07 at CLD-3a, + CLD08 at CLD-3b, CLD09–CLD10 at CLD-4, CLD11–CLD13 at CLD-5, CLD14–CLD15 at CLD-6, counted from the catalog) are links,
   // the rest are marked 規劃中 and not linked.
   const cld = page.getByRole('region', { name: /雲端基礎設施島/ });
