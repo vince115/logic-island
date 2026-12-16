@@ -418,22 +418,24 @@ export function dockerFromBlueprint(lessonId: string, summary: string, minutes: 
  * (Python examples and exercises beside the explorers, e.g. BPE merges or cosine similarity with the standard library);
  * `python` overrides that. LLM-2a: a lesson of LLM_ON_ML stands on the ml-explorer capability instead, beside python-code in
  * the science environment (LLM04: DL16–DL18's attention and block explorers, and NumPy programs). Other blueprint activities
- * (guardrail-sim, eval-dashboard…) are not built: their lessons cannot be written with this builder yet.
+ * (eval-dashboard…) are not built: their lessons cannot be written with this builder yet.
  */
 export const LLM_ON_ML: Readonly<Record<string, { activity: 'attention-explorer' | 'scaling-budget'; /** The blueprint's name for it, when it is another: cost-calculator is also what OPS16, AG23 and LLM23 call a different sum. */ blueprint?: string }>> = {
   LLM04: { activity: 'attention-explorer' },
   LLM06: { activity: 'scaling-budget', blueprint: 'cost-calculator' }, // LLM-2b
 };
+/** LLM-3e: an llm-explorer activity the blueprint calls by another name: pipeline-diagram is devops-explorer's, and LLM19 needs sums, not a drawing. */
+export const LLM_RENAMED: Readonly<Record<string, { activity: 'preference-lab'; blueprint: string }>> = { LLM19: { activity: 'preference-lab', blueprint: 'pipeline-diagram' } };
 export const LLM_ISLANDS = ['large-language-models', 'generative-ai'] as const;
 export function llmFromBlueprint(lessonId: string, summary: string, minutes: number, python?: boolean): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
   if (!b || !(LLM_ISLANDS as readonly string[]).includes(b.islandId)) throw new Error(`${lessonId} is not a large-language-models or generative-ai lesson of the blueprint`);
-  const onMl = LLM_ON_ML[lessonId];
-  if (onMl ? b.activity !== (onMl.blueprint ?? onMl.activity) : !(LLM_ACTIVITIES as readonly string[]).includes(b.activity)) throw new Error(`${lessonId}: no llm-explorer lesson shape for the blueprint activity ${b.activity}`);
+  const onMl = LLM_ON_ML[lessonId], renamed = LLM_RENAMED[lessonId], named = onMl ?? renamed;
+  if (named ? b.activity !== (named.blueprint ?? named.activity) : !(LLM_ACTIVITIES as readonly string[]).includes(b.activity)) throw new Error(`${lessonId}: no llm-explorer lesson shape for the blueprint activity ${b.activity}`);
   const withPython = python ?? b.exerciseType === 'code-python';
   return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
     minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: 'none',
-    status: 'complete', version: '1.0.0', activity: onMl?.activity ?? b.activity as LessonActivity,
+    status: 'complete', version: '1.0.0', activity: named?.activity ?? b.activity as LessonActivity,
     capabilities: [...withPython ? ['python-code' as const] : [], onMl ? 'ml-explorer' : 'llm-explorer'], ...(onMl && withPython ? { pythonEnvironment: 'science' as const } : {}), blueprintId: lessonId };
 }
 /**

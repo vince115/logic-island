@@ -12,6 +12,8 @@ import type { Json } from './schema-check';
 import { candidates, DONE, judge, structuredProblems, switchesOf, written, type ConstrainExplorer, type SchemaExplorer, type StructuredExplorer, type Switches } from './structured';
 import { chunkProblems, chunkRun, type ChunkExplorer, type ChunkSettings } from './chunking';
 import { answerRank, hybridProblems, hybridRun, meanReciprocal, type HybridExplorer, type HybridWay } from './hybrid';
+import { GUARD_WORDS, guardCount, guardProblems, guardRun, type GuardExplorer, type GuardSettings } from './guard';
+import { bestBeta, labelCount, preferenceProblems, push, type LabelExplorer, type PreferenceExplorer, type PushExplorer } from './preference';
 import { meanRecall, nearestProblems, nearestRun, type NearestExplorer } from './graph-search';
 import { OUTCOMES, ragProblems, ragRun, type RagExplorer } from './retrieval';
 import { runCase, toolProblems, type ToolExplorer } from './tool';
@@ -132,6 +134,15 @@ export type LlmQuery =
   | { of: 'hybrid-top'; explorer: string; question: string; way: HybridWay; k: number; rewritten?: boolean }
   | { of: 'hybrid-score'; explorer: string; question: string; way: HybridWay; passage: string; rewritten?: boolean }
   | { of: 'hybrid-mean'; explorer: string; way: HybridWay; rewritten?: boolean }
+  /** Of messages on their way past the checks: how many are stopped, wrongly stopped, missed, or bring personal data to the model; the name of the check one stops at; what the model is given of it. */
+  | { of: 'guard-stopped' | 'guard-wrongly' | 'guard-missed' | 'guard-leaked'; explorer: string; settings: GuardSettings }
+  | { of: 'guard-stop' | 'guard-sent'; explorer: string; message: string; settings: GuardSettings }
+  /** Of answers pushed by a reward: one's probability (0 to 1), the mean reward, the mean of the real quality, the β where that is best. */
+  | { of: 'push-probability'; explorer: string; answer: string; beta: number }
+  | { of: 'push-reward' | 'push-quality'; explorer: string; beta: number }
+  | { of: 'push-best'; explorer: string }
+  /** Of pairs that two people chose from: how many they agree on, and in how many of those they took the longer answer. */
+  | { of: 'label-agreed' | 'label-longer'; explorer: string }
   | { of: 'cosine' | 'dot'; explorer: string; a: string; b: string }
   | { of: 'norm'; explorer: string; item: string }
   /** The label of the item most similar to `item` (k = 1), or the k most similar in order. */
@@ -172,9 +183,11 @@ export interface LlmLessonContent {
   graphs?: NearestExplorer[];
   chunkings?: ChunkExplorer[];
   hybrids?: HybridExplorer[];
+  guards?: GuardExplorer[];
+  preferences?: PreferenceExplorer[];
   exercises: LlmExercise[];
 }
-export const llmExplorers = (c: LlmLessonContent) => [...c.tokenizers ?? [], ...c.samplers ?? [], ...c.embeddings ?? [], ...c.decoders ?? [], ...c.chats ?? [], ...c.calls ?? [], ...c.evals ?? [], ...c.contexts ?? [], ...c.structured ?? [], ...c.tools ?? [], ...c.passages ?? [], ...c.graphs ?? [], ...c.chunkings ?? [], ...c.hybrids ?? []];
+export const llmExplorers = (c: LlmLessonContent) => [...c.tokenizers ?? [], ...c.samplers ?? [], ...c.embeddings ?? [], ...c.decoders ?? [], ...c.chats ?? [], ...c.calls ?? [], ...c.evals ?? [], ...c.contexts ?? [], ...c.structured ?? [], ...c.tools ?? [], ...c.passages ?? [], ...c.graphs ?? [], ...c.chunkings ?? [], ...c.hybrids ?? [], ...c.guards ?? [], ...c.preferences ?? []];
 /** The keys of a learner's answer: `value` (field, number), `choice` (an option's index), or each blank's id (table). */
 export const answerKeys = (e: LlmExercise): string[] => e.kind === 'table' ? e.blanks.map(b => b.id) : e.kind === 'choice' ? ['choice'] : ['value'];
 export const blanksOf = (e: LlmExercise): LlmBlank[] => e.kind === 'table' ? e.blanks : e.kind === 'choice' ? [] : [e.blank];
@@ -184,6 +197,14 @@ const byId = <T extends { id: string }>(list: readonly T[] | undefined, id: stri
   if (!found) throw new Error(`no ${what} ${id}`);
   return found;
 };
+
+/** The checks of a question about settings that the explorer can really be put to. */
+function guardOf(c: LlmLessonContent, q: { explorer: string; settings: GuardSettings }): GuardExplorer {
+  const x = byId(c.guards, q.explorer, 'set of checks'); if (!x.thresholds.includes(q.settings.threshold)) throw new Error(`the explorer has no threshold ${q.settings.threshold}`); return x;
+}
+const pushOf = (c: LlmLessonContent, id: string): PushExplorer => { const x = byId(c.preferences, id, 'reward'); if (x.view !== 'push') throw new Error(`${id} has no reward to push with`); return x; };
+const labelsOf = (c: LlmLessonContent, id: string): LabelExplorer => { const x = byId(c.preferences, id, 'set of pairs'); if (x.view !== 'labels') throw new Error(`${id} has no pairs`); return x; };
+const betaOf = (x: PushExplorer, beta: number) => { if (!x.betas.includes(beta)) throw new Error(`the explorer has no β ${beta}`); return beta; };
 
 /** A query's value, computed from the lesson's explorers; throws when it names something they do not have. */
 export function llmQueryValue(q: LlmQuery, c: LlmLessonContent): LlmValue {
@@ -344,6 +365,15 @@ export function llmQueryValue(q: LlmQuery, c: LlmLessonContent): LlmValue {
     case 'hybrid-top': return { type: 'list', items: hybridRun(byId(c.hybrids, q.explorer, 'hybrid search'), q.question, !!q.rewritten).order(q.way).slice(0, q.k).map(r => r.passage.title), ordered: true, separator: 'bar' };
     case 'hybrid-score': { const r = hybridRun(byId(c.hybrids, q.explorer, 'hybrid search'), q.question, !!q.rewritten).rows.find(r => r.passage.id === q.passage); if (!r) throw new Error(`no passage ${q.passage}`); const s = r[q.way]; if (s === undefined) throw new Error(`the reranker does not see ${q.passage}`); return num(s); }
     case 'hybrid-mean': return num(meanReciprocal(byId(c.hybrids, q.explorer, 'hybrid search'), q.way, q.rewritten));
+    case 'guard-stopped': case 'guard-wrongly': case 'guard-missed': case 'guard-leaked': return num(guardCount(guardOf(c, q), q.settings)[({ 'guard-stopped': 'stopped', 'guard-wrongly': 'wrongly', 'guard-missed': 'missed', 'guard-leaked': 'leaked' } as const)[q.of]]);
+    case 'guard-stop': { const at = guardRun(guardOf(c, q), q.message, q.settings).stoppedAt; return { type: 'text', value: at ? GUARD_WORDS[at] : '沒有停下' }; }
+    case 'guard-sent': { const sent = guardRun(guardOf(c, q), q.message, q.settings).sent; if (sent === undefined) throw new Error(`${q.message} is never sent`); return { type: 'text', value: sent }; }
+    case 'push-probability': { const x = pushOf(c, q.explorer), i = x.answers.findIndex(a => a.id === q.answer); if (i < 0) throw new Error(`no answer ${q.answer}`); return num(push(x, betaOf(x, q.beta)).probabilities[i]); }
+    case 'push-reward': { const x = pushOf(c, q.explorer); return num(push(x, betaOf(x, q.beta)).reward); }
+    case 'push-quality': { const x = pushOf(c, q.explorer); return num(push(x, betaOf(x, q.beta)).quality); }
+    case 'push-best': return num(bestBeta(pushOf(c, q.explorer)));
+    case 'label-agreed': return num(labelCount(labelsOf(c, q.explorer).pairs).agreed);
+    case 'label-longer': return num(labelCount(labelsOf(c, q.explorer).pairs).longer);
     case 'cosine': case 'dot': case 'norm': case 'nearest': case 'projection': {
       const space = byId(c.embeddings, q.explorer, 'embedding space').space;
       if (q.of === 'norm') return num(norm(findVector(space, q.item).vector));
@@ -390,7 +420,7 @@ export function shapeOf(q: LlmQuery): LlmShape {
     case 'version-lost': case 'context-kept': case 'context-facts': case 'schema-wrong': case 'tool-refused': return { type: 'list', ordered: false, separator: 'space' };
     case 'nearest': return (q.k ?? 1) > 1 ? { type: 'list', ordered: true, separator: 'bar' } : { type: 'text' };
     case 'trained-merge': case 'greedy': return { type: 'text', token: true };
-    case 'decode': case 'beam-best': case 'repeat-text': case 'repeat-stop': case 'call-stop': case 'schema-first': case 'rag-outcome': return { type: 'text' };
+    case 'decode': case 'beam-best': case 'repeat-text': case 'repeat-stop': case 'call-stop': case 'schema-first': case 'rag-outcome': case 'guard-stop': case 'guard-sent': return { type: 'text' };
     // What a tool gave back may be a number, too: the written answer says which.
     case 'tool-result': return { type: 'text' };
     case 'token-count': case 'byte-count': case 'merge-steps': case 'cost': case 'cross-entropy': case 'perplexity': case 'probability':
@@ -400,6 +430,7 @@ export function shapeOf(q: LlmQuery): LlmShape {
     case 'context-input': case 'context-total': case 'context-over': case 'cache-hit': case 'cache-cost': case 'schema-faults': case 'format-share':
     case 'rag-rank': case 'rag-score': case 'walk-count': case 'walk-recall':
     case 'chunk-count': case 'chunk-rank': case 'chunk-sent': case 'chunk-best': case 'hybrid-rank': case 'hybrid-score': case 'hybrid-mean':
+    case 'guard-stopped': case 'guard-wrongly': case 'guard-missed': case 'guard-leaked': case 'push-probability': case 'push-reward': case 'push-quality': case 'push-best': case 'label-agreed': case 'label-longer':
     case 'cosine': case 'dot': case 'norm': case 'projection': return { type: 'number' };
   }
 }
@@ -521,6 +552,8 @@ export function llmContentProblems(c: LlmLessonContent): string[] {
   for (const x of c.graphs ?? []) problems.push(...nearestProblems(x).map(p => `graph ${x.id}: ${p}`));
   for (const x of c.chunkings ?? []) problems.push(...chunkProblems(x).map(p => `document ${x.id}: ${p}`));
   for (const x of c.hybrids ?? []) problems.push(...hybridProblems(x).map(p => `hybrid search ${x.id}: ${p}`));
+  for (const x of c.guards ?? []) problems.push(...guardProblems(x).map(p => `checks ${x.id}: ${p}`));
+  for (const x of c.preferences ?? []) problems.push(...preferenceProblems(x).map(p => `preference ${x.id}: ${p}`));
   if (problems.length) return problems;
 
   for (const e of c.exercises) {
