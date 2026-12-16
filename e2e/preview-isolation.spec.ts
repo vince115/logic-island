@@ -53,16 +53,22 @@ test('課程頁本身：別的框冒用名義，或帶錯的代號，預覽都�
   const nonce = now.replace(/r(\d+)(c\d+)$/, (_, run, cleared) => `r${Number(run) + 1}${cleared}`);
   expect(nonce).not.toBe(now);
   const says = (title: string, li: string) => `{ li: '${li}', kind: 'update', title: '${title}', console: [], tree: [], height: 100, navigations: [], submissions: [], standards: true }`;
-  // One message for each click.
-  await x.getByRole('textbox', { name: `：${WEB_FILE_LABELS.js}` }).fill(`// This exercise's script runs before the body is there.
-addEventListener('DOMContentLoaded', () => {
-  const inner = document.createElement('iframe');
-  inner.srcdoc = ${JSON.stringify(`<script>addEventListener('message', () => top.postMessage(${says('forged by another frame', nonce)}, '*'));</`)} + 'script>';
-  inner.onload = () => console.log('ready to forge');
-  document.body.append(inner);
-  const send = [() => parent.postMessage(${says('forged with another nonce', 'wrong')}, '*'), () => inner.contentWindow.postMessage('go', '*'), () => parent.postMessage(${says('said by the page itself', nonce)}, '*')];
-  addEventListener('click', () => send.shift()());
-});`);
+  // One message for each click. The other frame has the page's own script: one that the page wrote for it would not run
+  // (script-policy.ts), and a frame that says nothing would pass here for one that is not believed.
+  await x.getByRole('textbox', { name: `：${WEB_FILE_LABELS.js}` }).fill(`if (parent !== top) {
+  addEventListener('message', () => top.postMessage(${says('forged by another frame', nonce)}, '*'));
+} else {
+  const own = document.currentScript.textContent;
+  // This exercise's script runs before the body is there.
+  addEventListener('DOMContentLoaded', () => {
+    const inner = document.createElement('iframe');
+    inner.srcdoc = '<script>' + own + '<' + '/script>';
+    inner.onload = () => console.log('ready to forge');
+    document.body.append(inner);
+    const send = [() => parent.postMessage(${says('forged with another nonce', 'wrong')}, '*'), () => inner.contentWindow.postMessage('go', '*'), () => parent.postMessage(${says('said by the page itself', nonce)}, '*')];
+    addEventListener('click', () => send.shift()());
+  });
+}`);
   await x.getByRole('button', { name: '執行' }).click();
   await expect(preview.locator('[data-kind="log"]')).toContainText(['ready to forge']);
   await settled(page);

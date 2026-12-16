@@ -19,7 +19,7 @@ beforeAll(async () => { browser = await openWebBrowser(); if (browser) classic =
 afterAll(async () => { await browser?.close(); await classic?.close(); });
 /** What a preview's console says when a page's script was kept from running (harness.ts, P1-44): no lesson's page may need one. */
 const KEPT = /沒有執行：預覽只執行檔案裡/;
-const problemsOf = async (id: string, { run }: WebBrowser) => {
+const problemsOf = async (id: typeof lessons[number]['lessonId'], { run }: WebBrowser) => {
   const kept = new Set<string>();
   const problems = await webBehaviourProblems(curriculum.contents[id]!.webCode!, async job => {
     const result = await run(job);
