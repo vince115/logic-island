@@ -299,9 +299,11 @@ export function DatabaseLessonBody({ lesson, content, renderSection }: {
       {er?.exercises.map(e => <ErExerciseView key={e.id} exercise={e}/>)}
       {normalization?.exercises.map(e => <NfExerciseView key={e.id} exercise={e}/>)}
       {transactions?.exercises.map(e => <TxExerciseView key={e.id} exercise={e}/>)}
-      {ops?.exercises.map(e => <OpsExerciseView key={e.id} exercise={e}/>)}
+      {!terminal && ops?.exercises.map(e => <OpsExerciseView key={e.id} exercise={e}/>)}
       {network?.exercises.map(e => <NetworkExerciseView key={e.id} exercise={e} scenes={network.scenes}/>)}
       {terminal?.exercises.map(e => <TerminalExerciseView key={e.id} exercise={e} machines={terminal.machines}/>)}
+      {/* CLD15: the choice of a recovery plan is the second half of the last stage, so it follows the terminal exercises. */}
+      {terminal && ops?.exercises.map(e => <OpsExerciseView key={e.id} exercise={e}/>)}
       {llm?.exercises.map(e => <LlmExerciseView key={e.id} exercise={e}/>)}
       {ml?.exercises.map(e => <MlExerciseView key={e.id} exercise={e}/>)}
       {webCode?.exercises.map(e => <WebExerciseView key={e.id} exercise={e}/>)}

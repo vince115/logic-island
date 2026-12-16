@@ -135,7 +135,7 @@ describe('region overview', () => {
   });
 
   it('entries for the home page and /curriculum: every region in order, each to its own overview', () => {
-    expect(regionEntries().map(r => [r.id, r.href, r.status])).toEqual([['cs', '/regions/cs', 'complete'], ['ai', '/regions/ai', 'available'], ['design', '/regions/design', 'complete'], ['web', '/regions/web', 'complete'], ['sys', '/regions/sys', 'available']]); // UI-1: design planned → available; MIS-5: cs complete; UX-4: design complete
+    expect(regionEntries().map(r => [r.id, r.href, r.status])).toEqual([['cs', '/regions/cs', 'complete'], ['ai', '/regions/ai', 'available'], ['design', '/regions/design', 'complete'], ['web', '/regions/web', 'complete'], ['sys', '/regions/sys', 'complete']]); // UI-1: design planned → available; MIS-5: cs complete; UX-4: design complete
     expect(regionHref('ai')).toBe('/regions/ai');
     expect(isRegionId('ai')).toBe(true);
     expect(isRegionId('labs')).toBe(false);
