@@ -152,7 +152,7 @@ describe('activity registry (F.0)', () => {
     // Multi-archipelago v2 (P4): color-contrast is implemented by its standalone lab (/learn/color-contrast).
     // P7: terminal-sim likewise, by /learn/linux-terminal (R7: flexbox-playground by its own page).
     // R8.1: grid-playground by /learn/css-grid-playground.
-    // LLM-1: the llm-explorer activities (token-explorer, sampling-explorer, embedding-space) by LLM01–LLM03; LLM-2a: attention-explorer by LLM04 too, token-explorer by LLM05; LLM-2b: the ml-explorer capability's scaling-budget by LLM06, sampling-explorer by LLM07; LLM-2c: prompt-lab by LLM08 and LLM09.
+    // LLM-1: the llm-explorer activities (token-explorer, sampling-explorer, embedding-space) by LLM01–LLM03; LLM-2a: attention-explorer by LLM04 too, token-explorer by LLM05; LLM-2b: the ml-explorer capability's scaling-budget by LLM06, sampling-explorer by LLM07; LLM-2c: prompt-lab by LLM08 and LLM09; LLM-3a: prompt-lab by LLM10 and token-explorer by LLM11 too.
     // CICD-1: deployment-simulator by CICD01; CICD-5: monitoring-dashboard by CICD11 (both devops-explorer).
     // CICD-1: the devops-explorer's deployment-simulator by CICD01 (its deployment histories, D1).
     // SA-1: the case-analysis capability's two activities, case-analysis by SA01–SA03 and requirements-board by SA04–SA05.

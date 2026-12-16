@@ -38,7 +38,7 @@ describe('LLM-LAZY：語言模型探索器的程式只給用到的課', () => {
     expect(modules).toEqual(['next/dynamic', './part-boundary', './db-activities.module.css', './llm-explorer.module.css', './llm-entry']);
     expect([...code(LAZY).matchAll(/\bdynamic\(/g)]).toHaveLength(1); expect(code(LAZY)).not.toContain('正在載入');
     // Nobody goes past it, but for the types (import type), which are gone when the page is built.
-    for (const name of ['lesson-page.tsx', 'database-lesson.tsx', 'llm-lesson.tsx']) expect(code(`${DIR}${name}`), name).not.toMatch(/import (?!type )[^;]*'\.\/(llm-entry|(llm|decoder|chat|call)-explorer)'/);
+    for (const name of ['lesson-page.tsx', 'database-lesson.tsx', 'llm-lesson.tsx']) expect(code(`${DIR}${name}`), name).not.toMatch(/import (?!type )[^;]*'\.\/(llm-entry|(llm|decoder|chat|call|evals|context)-explorer)'/);
   });
   it('入口直接帶著每一種探索器，沒有漏掉的，也沒有第二層 dynamic()：頁面只會先要求入口帶著的檔案，第二層要多等一次來回', () => {
     const entry = code(`${DIR}llm-entry.tsx`), views = (file: string) => [...code(file).matchAll(/export function ([A-Z]\w+)/g)].map(m => m[1]);

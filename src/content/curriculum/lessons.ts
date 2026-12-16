@@ -1705,6 +1705,9 @@ const largeLanguageModels: Outline[] = [
   // LLM-2c (2026-12-16, batch 143): from a base model to one that answers, and a program that calls one.
   llmFromBlueprint('LLM08', '看基礎模型為什麼把問題接下去、不回答，再用監督式微調的示範把它教成聊天模型。把對話排成帶角色標記的一串 token，數出哪些位置計分；檢查一份 12 筆的指令資料，找出重複、空白和偏在一類的問題，最後用前後兩次考試發現災難性遺忘，並判斷到底需不需要微調。', 50),
   llmFromBlueprint('LLM09', '用 Python 組出一次語言模型的呼叫，解析回應的文字、停止的原因與用量，算出費用；讀串流的事件並發現中途斷線，依狀態碼決定該不該重試、要等幾秒，從環境變數讀金鑰並在日誌裡遮住。伺服器是程式裡的假物件，不連網路，也不需要金鑰。', 60),
+  // LLM-3a (2026-12-16, batch 151): better instructions, measured on a fixed set of situations, and what to send of a long conversation.
+  llmFromBlueprint('LLM10', '把「幫我分類這則留言」改成清楚的指示：角色、任務、限制、輸出格式與例子。用同樣的 8 則留言比較五個版本，算出誰通過、誰變好、誰變差，把複雜的任務拆成兩步，記下每一次修改，最後親手改寫一則提示並檢查結果。', 45),
+  llmFromBlueprint('LLM11', '聊天程式要自己保存對話。算出每一輪送出的 token，替回答留位置；比較截斷、摘要與檢索各留下什麼、忘了什麼；再看提示的排列順序怎樣影響快取命中與費用。用 Python 寫出保留最近幾輪與計算命中長度的程式，不呼叫任何模型。', 55),
 ];
 
 /** GEN-1 (2026-11-23): the generative-ai island's first lessons, on the llm-explorer capability (GEN02 with python-code too). */
