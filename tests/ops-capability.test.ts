@@ -69,7 +69,7 @@ describe('opsFromBlueprint (OPS_SHAPES)', () => {
 
 describe('the ai-engineering island: published from OPS-1', () => {
   it('is a curriculum island after generative-ai with OPS01–OPS11 written in id order and in its units; the rest stay planned outlines without a page', () => {
-    expect(PREPARED_ISLAND_IDS).toEqual([]);
+    expect(PREPARED_ISLAND_IDS).toEqual(['ai-agents']); // AG-1, waiting for its first lesson
     expect(ISLAND_IDS.indexOf('ai-engineering')).toBe(ISLAND_IDS.indexOf('generative-ai') + 1);
     expect(ISLAND_PREFIX['ai-engineering']).toBe('OPS');
     const written = lessons.filter(l => l.islandId === 'ai-engineering');

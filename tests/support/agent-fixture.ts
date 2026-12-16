@@ -1,3 +1,5 @@
+import type { LessonMeta } from '@/content/curriculum/schema';
+import planning from '@/content/world/planning-data.json';
 import type { ChainExplorer, VoteExplorer } from '@/lib/agent/repeats';
 import type { CompareExplorer } from '@/lib/agent/run';
 
@@ -50,3 +52,10 @@ export const CHAIN: ChainExplorer = {
     { id: 'left-out', label: 'D', sure: 's', steps: [{ kind: 'take', text: 'b', fact: 'books', says: 3 }, { kind: 'take', text: 'f', fact: 'fee', says: 5 }, { kind: 'work', text: 'a day', a: 1, op: '×', b: 2, says: 15 }, { kind: 'take', text: 'd', fact: 'days', says: 12 }, { kind: 'work', text: 'all days', a: 3, op: '×', b: 4, says: 180 }] },
   ],
 };
+
+/** A lesson of the blueprint as it will be registered, for the facts tests of one that is not yet. */
+export function planned(lessonId: 'AG01' | 'AG02', activity: LessonMeta['activity']): LessonMeta {
+  const b = planning.plannedLessons.find(l => l.lessonId === lessonId)!;
+  return { lessonId, islandId: 'ai-agents', slug: b.slug, title: b.title, summary: 's', learningObjectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as LessonMeta['difficulty'], estimatedMinutes: 45,
+    prerequisites: [], apcsRelevance: ['none'], supportedLanguages: [], visualizationType: 'none', lessonStatus: 'complete', version: '1.0.0', capabilities: ['agent-explorer'], activity };
+}

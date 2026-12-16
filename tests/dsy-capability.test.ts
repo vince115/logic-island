@@ -43,7 +43,7 @@ const DSY = (n: number) => `DSY${String(n).padStart(2, '0')}`;
 
 describe('registration: the design-systems island (DSY-1)', () => {
   it('is a curriculum island right after interaction-design with the DSY prefix and its units; nothing is prepared; its world island is complete (DSY-4)', () => {
-    expect(PREPARED_ISLAND_IDS).toEqual([]);
+    expect(PREPARED_ISLAND_IDS).toEqual(['ai-agents']); // AG-1, waiting for its first lesson
     expect(ISLAND_IDS.indexOf('design-systems')).toBe(ISLAND_IDS.indexOf('interaction-design') + 1);
     expect(ISLAND_PREFIX['design-systems']).toBe('DSY');
     expect(UNITS['design-systems'].map(u => [u.title, u.lessonIds])).toEqual([['設計系統與 token', ['DSY01', 'DSY02', 'DSY03', 'DSY04']], ['元件：結構、API 與無障礙', ['DSY05', 'DSY06', 'DSY07']], ['文件、版本與輸出管線', ['DSY08', 'DSY09', 'DSY10']], ['治理與綜合專題', ['DSY11', 'DSY12']]]);

@@ -53,7 +53,7 @@ export const AG02: LessonContent = {
       ],
     },
     {
-      id: 'ag02-vote', title: '多問幾次，取最多的答案',
+      id: 'ag02-ask-again', title: '多問幾次，取最多的答案',
       blocks: [
         { type: 'p', text: 'temperature 大於 0 的時候，同一題問幾次，會得到不同的推理過程，答案也可能不同。把同一題問好幾次，再選出現最多次的答案，叫 self-consistency。原來的研究在一組小學數學題上，正確率比只問一次多了 17.9 個百分點。' },
         { type: 'p', text: '它有用的原因很簡單：錯的方法有很多種，答案常常不一樣；對的方法通常走到同一個答案。探索器把它再簡化一點：每次只有「對」和「錯」兩種，超過一半對才算對。' },
@@ -84,7 +84,10 @@ export const AG02: LessonContent = {
       blocks: [
         { type: 'p', text: '回到五份回答，把「誰做計算」改成「交給計算工具」。模型只寫算式，由程式算出結果。乙馬上變成 144 元，因為它的方法是對的，只有乘法算錯。' },
         { type: 'p', text: '其他三份沒有變。丙的規定還是沒有來源，丁還是忘了打折，戊還是 21 天。工具會照著做，不會知道你給錯了數字。計算工具修得好計算的錯，修不好理解的錯。' },
-        { type: 'p', text: '2022 年的一篇研究就是這樣做的：模型即使把題目拆對了，還是常常算錯，所以讓模型寫出程式，由 Python 直譯器去算。' },
+        { type: 'p', text: '換一題試試。小文的題目多了一個條件：他已經先付了 30 元。先猜哪一份會被計算工具修好，再切換看看。' },
+        { type: 'example', id: 'ag02-second' },
+        { type: 'p', text: '只有丁變成 50 元。乙忘了乘以兩本書，丙忘了減掉已經付的錢，算式本身都沒有算錯，工具幫不上忙。' },
+        { type: 'p', text: '把計算交給程式，2022 年就有研究這樣做：模型即使把題目拆對了，還是常常算錯，所以讓模型寫出 Python 程式，再由直譯器執行。' },
         { type: 'table', head: ['工作', '誰來做', '為什麼'], rows: [
           ['看懂「我上個月借的那幾本」是什麼意思', '模型', '要理解文字，沒有固定的規則'],
           ['把題目拆成幾個算式', '模型，再由人或程式檢查', '每題的寫法不同'],
@@ -182,6 +185,26 @@ export const AG02: LessonContent = {
           { id: 'e', label: '戊', sure: '算了兩次，確定是 252 元。', steps: [
             { kind: 'take', text: '借了 3 本', says: 3, fact: 'books' }, { kind: 'take', text: '每本每天 5 元', says: 5, fact: 'fee' }, { kind: 'work', text: '所有的書，一天的費用', a: 1, op: '×', b: 2, says: 15 },
             { kind: 'take', text: '逾期 21 天', says: 21, fact: 'days' }, { kind: 'work', text: '全部的天數', a: 3, op: '×', b: 4, says: 315 }, { kind: 'take', text: '會員打八折', says: 0.8, fact: 'member' }, { kind: 'work', text: '折扣以後', a: 5, op: '×', b: 6, says: 252 },
+          ] },
+        ],
+      },
+      {
+        view: 'chain', id: 'ag02-second', title: '換一題：小文還要付多少', chain: 'b',
+        description: '先讀完四份回答，猜哪一份交給計算工具就會變對。再切換「誰做計算」，看你猜得對不對。',
+        question: '逾期費每本書每天 5 元。小文借了 2 本書，逾期 8 天，已經先付了 30 元。小文還要付多少元？',
+        facts: [{ id: 'books', label: '借了幾本', value: 2 }, { id: 'fee', label: '每本每天幾元', value: 5 }, { id: 'days', label: '逾期幾天', value: 8 }, { id: 'paid', label: '已經付了幾元', value: 30 }],
+        chains: [
+          { id: 'a', label: '甲', sure: '還要付 50 元，確定。', steps: [
+            { kind: 'take', text: '借了 2 本', says: 2, fact: 'books' }, { kind: 'take', text: '每本每天 5 元', says: 5, fact: 'fee' }, { kind: 'work', text: '所有的書，一天的費用', a: 1, op: '×', b: 2, says: 10 }, { kind: 'take', text: '逾期 8 天', says: 8, fact: 'days' }, { kind: 'work', text: '全部的天數', a: 3, op: '×', b: 4, says: 80 }, { kind: 'take', text: '已經付了 30 元', says: 30, fact: 'paid' }, { kind: 'work', text: '還要付的', a: 5, op: '−', b: 6, says: 50 },
+          ] },
+          { id: 'b', label: '乙', sure: '只要再付 10 元，確定。', steps: [
+            { kind: 'take', text: '每本每天 5 元', says: 5, fact: 'fee' }, { kind: 'take', text: '逾期 8 天', says: 8, fact: 'days' }, { kind: 'work', text: '全部的天數', a: 1, op: '×', b: 2, says: 40 }, { kind: 'take', text: '已經付了 30 元', says: 30, fact: 'paid' }, { kind: 'work', text: '還要付的', a: 3, op: '−', b: 4, says: 10 },
+          ] },
+          { id: 'c', label: '丙', sure: '一共 80 元，確定。', steps: [
+            { kind: 'take', text: '借了 2 本', says: 2, fact: 'books' }, { kind: 'take', text: '每本每天 5 元', says: 5, fact: 'fee' }, { kind: 'work', text: '所有的書，一天的費用', a: 1, op: '×', b: 2, says: 10 }, { kind: 'take', text: '逾期 8 天', says: 8, fact: 'days' }, { kind: 'work', text: '全部的天數', a: 3, op: '×', b: 4, says: 80 },
+          ] },
+          { id: 'd', label: '丁', sure: '還要付 60 元，我重算過了。', steps: [
+            { kind: 'take', text: '借了 2 本', says: 2, fact: 'books' }, { kind: 'take', text: '每本每天 5 元', says: 5, fact: 'fee' }, { kind: 'work', text: '所有的書，一天的費用', a: 1, op: '×', b: 2, says: 10 }, { kind: 'take', text: '逾期 8 天', says: 8, fact: 'days' }, { kind: 'work', text: '全部的天數', a: 3, op: '×', b: 4, says: 80 }, { kind: 'take', text: '已經付了 30 元', says: 30, fact: 'paid' }, { kind: 'work', text: '還要付的', a: 5, op: '−', b: 6, says: 60 },
           ] },
         ],
       },

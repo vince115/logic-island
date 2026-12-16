@@ -27,7 +27,7 @@ function StepText({ step }: { step: Step }) {
 
 export function RunExplorerView({ explorer }: { explorer: RunExplorer }) {
   const [id, setId] = useState(explorer.case), [way, setWay] = useState(explorer.way), [at, setAt] = useState<number>();
-  const ways = useMemo(() => waysOf(explorer), [explorer]), runs = useMemo(() => new Map(ways.flatMap(w => explorer.cases.map(c => [`${w.id} ${c.id}`, runOf(explorer, w.id, c.id)] as const))), [explorer, ways]);
+  const ways = waysOf(explorer), runs = useMemo(() => new Map(waysOf(explorer).flatMap(w => explorer.cases.map(c => [`${w.id} ${c.id}`, runOf(explorer, w.id, c.id)] as const))), [explorer]);
   const task = explorer.cases.find(c => c.id === id)!, run = runs.get(`${way} ${id}`)!, label = ways.find(w => w.id === way)!.label, sum = totals(run), shown = at ?? run.steps.length, changed = changedRows(explorer.world, run.world);
   // Another case or way is another run: it is shown whole again.
   const choose = <T,>(set: (v: T) => void) => (v: T) => { set(v); setAt(undefined); };

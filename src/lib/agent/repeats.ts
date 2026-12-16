@@ -49,7 +49,7 @@ export function chainOf(x: ChainExplorer, id: string, tool: boolean): Checked {
     const a = steps[step.a - 1], b = steps[step.b - 1], real = plain(OPS[step.op](a.value, b.value)), value = tool ? real : step.says;
     steps.push({ step, value, sum: `${a.value} ${step.op} ${b.value}`, verdict: value !== real ? 'sum' : a.verdict === 'right' && b.verdict === 'right' ? 'right' : 'carried' });
   }
-  const at = steps.findIndex(s => s.verdict !== 'right' && s.verdict !== 'carried'), unused = x.facts.filter(f => !chain.steps.some(s => s.kind === 'take' && s.fact === f.id));
+  const at = steps.findIndex(s => s.verdict !== 'right'), unused = x.facts.filter(f => !chain.steps.some(s => s.kind === 'take' && s.fact === f.id));
   return { steps, answer: steps[steps.length - 1].value, ...at >= 0 && { first: at + 1 }, unused, right: at < 0 && !unused.length };
 }
 

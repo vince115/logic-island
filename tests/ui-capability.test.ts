@@ -113,7 +113,7 @@ describe('registration: the ui-design island on web-code, with case-analysis bes
     // interaction-design on the same panel and pairing (tests/ixd-capability.test.ts); IXD-1a moved it to ISLAND_IDS right
     // after ui-design (the design region's order is UI, UX, IXD, DSY; UX is not open). OPS-1 opened ai-engineering, now the
     // ai region's last curriculum island, so UI follows it. DSY-1 opened design-systems right after interaction-design.
-    expect(PREPARED_ISLAND_IDS).toEqual([]);
+    expect(PREPARED_ISLAND_IDS).toEqual(['ai-agents']); // AG-1, waiting for its first lesson
     expect(REGION_IDS).toEqual(['cs', 'ai', 'design', 'web', 'sys']);
     expect(ISLAND_IDS.slice(ISLAND_IDS.indexOf('generative-ai'), ISLAND_IDS.indexOf('generative-ai') + 7)).toEqual(['generative-ai', 'ai-engineering', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'web-foundations']);
     expect(getIsland('ui-design')).toMatchObject({ regionId: 'design', order: 1 });

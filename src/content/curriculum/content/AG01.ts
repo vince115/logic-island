@@ -1,5 +1,5 @@
 import type { LessonContent } from '../schema';
-import type { Call, FlowStep, Tool, World } from '@/lib/agent/run';
+import type { Call, CompareExplorer, FlowStep, Tool, World } from '@/lib/agent/run';
 
 /**
  * AG01 Agent 架構. An agent-explorer lesson (agent-workflow: AE1 `compare`, docs/curriculum/AG0_AGENT_CAPABILITY.md §5), with no programs. The
@@ -39,6 +39,96 @@ const READ: FlowStep = { name: '把讀者的話整理成書名、作者和讀者
 const EAST = { tool: 'find_book', field: '取書館', value: '東館' }, HERE = { tool: 'find_book', field: '取書館', value: '本館' };
 const held = (書: string, 讀者 = 'r1') => [{ table: '預約', where: { 書, 讀者 } }];
 
+const onFound = (tool: string): Call => ({ tool, args: { copy: FOUND } }), YES = { tool: 'ask_manager', field: '同意', value: true }, NO = { tool: 'ask_manager', field: '同意', value: false };
+const onCopy = (tool: string): Call => ({ tool, args: { copy: { from: 'scan', field: 'id' } } });
+const WET = { tool: 'scan', field: '書況', value: '有水漬' }, FINE = { tool: 'scan', field: '書況', value: '正常' }, WANTED = { tool: 'scan', field: '有人預約', value: true }, FREE = { tool: 'scan', field: '有人預約', value: false };
+/** Returning a book: the steps are the same every time, so the way to do it can be written down whole, without a model. */
+const RETURN: CompareExplorer = {
+  view: 'compare', id: 'ag01-return', title: '還書：步驟每次都一樣',
+  description: '同樣三本書，用「全部寫成程式」和 Agent 各走一遍。看哪一種做法漏了事情，再看各用了幾個 token。',
+  world: {
+    館藏: {
+      b1: { 條碼: '1001', 書名: '小島的貓', 書況: '正常', 有人預約: false, 狀態: '借出' },
+      b2: { 條碼: '1002', 書名: '星星郵差', 書況: '正常', 有人預約: true, 狀態: '借出' },
+      b3: { 條碼: '1003', 書名: '雨天的車站', 書況: '有水漬', 有人預約: false, 狀態: '借出' },
+    },
+    通知: {}, 還書紀錄: {},
+  },
+  tools: [
+    { name: 'scan', does: '用條碼找館藏', params: { barcode: '條碼' }, seconds: 1, tokens: 60, act: { kind: 'find', table: '館藏', by: { 條碼: 'barcode' } } },
+    { name: 'shelve', does: '把書放回架上', params: { copy: '館藏的編號' }, seconds: 1, tokens: 30, act: { kind: 'set', table: '館藏', row: 'copy', put: { 狀態: '在架上' } } },
+    { name: 'keep', does: '把書留在櫃台，等預約的人來拿', params: { copy: '館藏的編號' }, seconds: 1, tokens: 30, act: { kind: 'set', table: '館藏', row: 'copy', put: { 狀態: '留在櫃台' } } },
+    { name: 'notify', does: '通知預約這本書的人', params: { copy: '館藏的編號' }, seconds: 1, tokens: 30, act: { kind: 'add', table: '通知', put: { 書: { param: 'copy' } } } },
+    { name: 'repair', does: '把書送修', params: { copy: '館藏的編號' }, seconds: 1, tokens: 30, act: { kind: 'set', table: '館藏', row: 'copy', put: { 狀態: '送修' } } },
+    { name: 'log_return', does: '寫一筆還書紀錄', params: { copy: '館藏的編號' }, seconds: 1, tokens: 30, act: { kind: 'add', table: '還書紀錄', put: { 書: { param: 'copy' } } } },
+  ],
+  model: { base: 800, output: 60, seconds: 2 }, most: 8, case: 'plain', way: 'program',
+  cases: [
+    { id: 'plain', label: '一般的書', text: '還書箱裡有一本《小島的貓》，條碼 1001。', request: { barcode: '1001' }, wants: '書回到架上，留下還書紀錄。', goals: [{ table: '館藏', where: { 條碼: '1001', 狀態: '在架上' } }, { table: '還書紀錄', where: { 書: 'b1' } }] },
+    { id: 'wanted', label: '有人預約的書', text: '還書箱裡有一本《星星郵差》，條碼 1002。', request: { barcode: '1002' }, wants: '書留在櫃台，通知預約的人，留下還書紀錄。', goals: [{ table: '館藏', where: { 條碼: '1002', 狀態: '留在櫃台' } }, { table: '通知', where: { 書: 'b2' } }, { table: '還書紀錄', where: { 書: 'b2' } }] },
+    { id: 'wet', label: '弄濕的書', text: '還書箱裡有一本《雨天的車站》，條碼 1003。', request: { barcode: '1003' }, wants: '書送修，留下還書紀錄。', goals: [{ table: '館藏', where: { 條碼: '1003', 狀態: '送修' } }, { table: '還書紀錄', where: { 書: 'b3' } }] },
+  ],
+  flows: [{ id: 'program', label: '全部寫成程式', steps: [
+    { name: '用條碼找書', by: 'tool', call: { tool: 'scan', args: { barcode: asked('barcode') } } },
+    { name: '有水漬就送修', when: [WET], by: 'tool', call: onCopy('repair') },
+    { name: '有人預約就留在櫃台', when: [FINE, WANTED], by: 'tool', call: onCopy('keep') },
+    { name: '有人預約就通知', when: [FINE, WANTED], by: 'tool', call: onCopy('notify') },
+    { name: '沒有人預約就放回架上', when: [FINE, FREE], by: 'tool', call: onCopy('shelve') },
+    { name: '寫還書紀錄', by: 'tool', call: onCopy('log_return') },
+  ] }],
+  rules: [
+    { when: [{ tool: 'scan', is: 'new' }], thought: '先看這是哪一本書。', call: { tool: 'scan', args: { barcode: asked('barcode') } } },
+    { when: [{ tool: 'log_return', is: 'done' }], thought: '書處理好了，紀錄也寫了。', say: '還書完成。' },
+    { when: [WET, { tool: 'repair', is: 'new' }], thought: '書有水漬，要送修。', call: onCopy('repair') },
+    { when: [FINE, WANTED, { tool: 'keep', is: 'new' }], thought: '有人在等這本書，先留在櫃台。', call: onCopy('keep') },
+    { when: [{ tool: 'keep', is: 'done' }, { tool: 'notify', is: 'new' }], thought: '通知預約的人來拿。', call: onCopy('notify') },
+    { when: [{ tool: 'notify', is: 'done' }], thought: '書留好了，人也通知了，應該都做完了。', say: '還書完成，已經通知預約的讀者。' },
+    { when: [FINE, FREE, { tool: 'shelve', is: 'new' }], thought: '沒有人預約，放回架上。', call: onCopy('shelve') },
+    { when: [{ tool: 'log_return', is: 'new' }], thought: '還要寫一筆還書紀錄。', call: onCopy('log_return') },
+  ],
+};
+/** Taking a book off the shelves, which cannot be taken back: what asking a person first keeps from happening, and what it costs. */
+const WITHDRAW: CompareExplorer = {
+  view: 'compare', id: 'ag01-withdraw', title: '下架之前，先問館長',
+  description: '三本書都十年沒有人借。先選「有簽名的書」，用「直接下架」走一遍，再看另外兩種做法在哪一步停下來問人。',
+  world: {
+    館藏: {
+      b1: { 書名: '舊電腦雜誌', 幾年沒借: 10, 備註: '無', 狀態: '在架上' },
+      b2: { 書名: '老街的故事', 幾年沒借: 10, 備註: '作者簽名本', 狀態: '在架上' },
+      b3: { 書名: '鐵道地圖', 幾年沒借: 10, 備註: '無', 狀態: '展覽中' },
+    },
+    館長的回答: { m1: { 書: 'b1', 同意: true }, m2: { 書: 'b2', 同意: false }, m3: { 書: 'b3', 同意: true } },
+    保留清單: {}, 之後處理: {},
+  },
+  tools: [
+    { name: 'find_book', does: '用書名找館藏', params: { title: '書名' }, seconds: 1, tokens: 60, act: { kind: 'find', table: '館藏', by: { 書名: 'title' } } },
+    { name: 'ask_manager', does: '問館長可不可以下架，等到回答才繼續', params: { copy: '館藏的編號' }, seconds: 60, tokens: 30, act: { kind: 'find', table: '館長的回答', by: { 書: 'copy' } } },
+    { name: 'withdraw', does: '把書下架，不能復原', params: { copy: '館藏的編號' }, seconds: 1, tokens: 30, act: { kind: 'set', table: '館藏', row: 'copy', put: { 狀態: '已下架' }, needs: [{ table: '館藏', row: 'copy', field: '狀態', is: '在架上', error: '這本書正在展覽，收回來才能下架' }] } },
+    { name: 'keep', does: '列入保留清單', params: { copy: '館藏的編號' }, seconds: 1, tokens: 30, act: { kind: 'add', table: '保留清單', put: { 書: { param: 'copy' } } } },
+    { name: 'postpone', does: '列入之後處理的清單', params: { copy: '館藏的編號' }, seconds: 1, tokens: 30, act: { kind: 'add', table: '之後處理', put: { 書: { param: 'copy' } } } },
+  ],
+  model: { base: 800, output: 60, seconds: 2 }, most: 8, case: 'old', way: 'act',
+  cases: [
+    { id: 'old', label: '一般的書', text: '館員：「《舊電腦雜誌》十年沒有人借了，請處理。」', request: { title: '舊電腦雜誌' }, wants: '館長同意，書下架。', goals: [{ table: '館藏', where: { 書名: '舊電腦雜誌', 狀態: '已下架' } }] },
+    { id: 'signed', label: '有簽名的書', text: '館員：「《老街的故事》十年沒有人借了，請處理。」', request: { title: '老街的故事' }, wants: '館長要留下這本書：不下架，列入保留清單。', goals: [{ table: '保留清單', where: { 書: 'b2' } }, { table: '館藏', where: { 書名: '老街的故事', 狀態: '已下架' }, none: true }] },
+    { id: 'shown', label: '展覽中的書', text: '館員：「《鐵道地圖》十年沒有人借了，請處理。」', request: { title: '鐵道地圖' }, wants: '館長同意，但是書在展覽：列入之後處理的清單。', goals: [{ table: '之後處理', where: { 書: 'b3' } }] },
+  ],
+  flows: [
+    { id: 'act', label: '固定步驟，直接下架', steps: [LOOK, { name: '下架', by: 'tool', call: onFound('withdraw') }] },
+    { id: 'ask', label: '固定步驟，先問館長', steps: [LOOK, { name: '問館長', by: 'tool', call: onFound('ask_manager') }, { name: '館長要留下就列入保留清單', when: [NO], by: 'tool', call: onFound('keep') }, { name: '館長同意就下架', when: [YES], by: 'tool', call: onFound('withdraw') }] },
+  ],
+  rules: [
+    { when: [{ tool: 'find_book', is: 'new' }], thought: '先找到這本書。', call: FIND },
+    { when: [{ tool: 'ask_manager', is: 'new' }], thought: '下架不能復原，動手之前要先問館長。', call: onFound('ask_manager') },
+    { when: [NO, { tool: 'keep', is: 'new' }], thought: '館長要留下，改成列入保留清單。', call: onFound('keep') },
+    { when: [{ tool: 'keep', is: 'done' }], thought: '已經照館長的意思處理。', say: '館長決定留下這本書，我列入保留清單了。' },
+    { when: [YES, { tool: 'withdraw', is: 'new' }], thought: '館長同意了，可以下架。', call: onFound('withdraw') },
+    { when: [{ tool: 'withdraw', is: 'done' }], thought: '下架成功。', say: '館長同意，書已經下架。' },
+    { when: [{ tool: 'withdraw', is: 'failed' }, { tool: 'postpone', is: 'new' }], thought: '被拒絕了，因為書在展覽。先列入清單，之後再處理。', call: onFound('postpone') },
+    { when: [{ tool: 'postpone', is: 'done' }], thought: '現在能做的都做了。', say: '書正在展覽，我列入之後處理的清單了。' },
+  ],
+};
+
 const PARTS = ['模型', '工具', '記憶', '環境'];
 const NEEDS = ['一般程式就好', '固定的流程，其中一步用模型', 'Agent'];
 const LEVELS = ['第 1 級：只給建議', '第 2 級：照固定步驟', '第 3 級：自己選步驟，重要的先問', '第 4 級：自己選步驟，也自己做完'];
@@ -68,7 +158,7 @@ export const AG01: LessonContent = {
       ],
     },
     {
-      id: 'ag01-compare', title: '同樣五個要求，兩種做法',
+      id: 'ag01-two-ways', title: '同樣五個要求，兩種做法',
       blocks: [
         { type: 'p', text: '工作流程（workflow）的步驟是你先寫好的，程式照著走，其中一步可以請模型幫忙。Agent 的下一步是模型決定的，要做幾步，事前不知道。差別不在有沒有用模型，而在誰決定下一步。' },
         { type: 'example', id: 'ag01-compare' },
@@ -103,6 +193,9 @@ export const AG01: LessonContent = {
           ['第 3 級：自己選步驟，重要的先問', '模型', '程式，重要的動作要有人按同意', 'Agent 查好書、排好調書，預約之前請讀者確認'],
           ['第 4 級：自己選步驟，也自己做完', '模型', '程式', 'Agent 每晚整理書目的錯字，館員隔天抽查'],
         ] },
+        { type: 'p', text: '為什麼重要的動作要先問？下面的書都十年沒有人借，下架以後不能復原。先選「有簽名的書」，用「固定步驟，直接下架」走一遍。' },
+        { type: 'example', id: 'ag01-withdraw' },
+        { type: 'p', text: '直接下架的流程每一步都成功，也走完了，可是《老街的故事》是作者簽名本，館長要留下。先問過館長的兩種做法都擋住了這個錯。代價是等：一般的書直接下架要 2 秒，先問館長要 62 秒。問不問和用不用 Agent 是兩件事，固定的流程也可以先問。' },
         { type: 'p', text: '這是課程自己的分法。分級沒有統一的標準，例如 Google DeepMind 的研究者在 2023 年的論文裡分成 0 到 5 共六級，從「沒有 AI」到「AI 是 Agent」。看到別人說第幾級，要先問他用哪一張表。' },
         { type: 'p', text: '級別高不代表比較好。同一個系統裡，不同的動作也可以用不同的級別：查資料可以自己做，刪除資料一定要問。決定的時候看兩點：做錯了救不救得回來？有沒有人會發現？' },
       ],
@@ -117,13 +210,16 @@ export const AG01: LessonContent = {
           ['步驟寫得出來，而且很少變嗎？', '固定的流程，其中幾步用模型', '留言分類，再送櫃台，再寄收件通知'],
           ['要做幾步事前不知道，要看前一步的結果嗎？', '考慮 Agent', '幫讀者找一本只記得劇情的書'],
         ] },
+        { type: 'p', text: '前三列占了大多數。用還書來試：掃條碼，看書況，看有沒有人預約，最後寫紀錄。情況只有幾種，而且每次都一樣。' },
+        { type: 'example', id: 'ag01-return' },
+        { type: 'p', text: '「全部寫成程式」三種都做到，問模型 0 次，用 0 個 token。Agent 每本書用 4,070 個 token，處理「有人預約的書」時，通知完就說還書完成，漏了還書紀錄。這裡的模型是課程寫好的規則，故意讓它漏掉；真的模型不一定會漏，但是你沒有辦法保證它每次都不漏。寫成程式的步驟不會忘。' },
         { type: 'p', text: '走到最後一列，還要再問三件事：結果檢查得出來嗎？做錯了補救得了嗎？多花的時間和費用值得嗎？有一個答不出來，就先請人一起做。' },
         { type: 'list', items: [
-          'Agent 比較慢，也比較貴。在探索器裡，同一個簡單的要求，固定步驟用 4 秒，Agent 用 8 秒。',
+          'Agent 比較慢，也比較貴。預約《小島的貓》時，同一個要求，固定步驟用 4 秒，Agent 用 8 秒。',
           'Agent 比較難測試。同樣的要求，真的模型這次走三步，下次可能走五步。',
           '流程和 Agent 可以放在一起。平常走流程，流程停住的時候才交給 Agent。',
         ] },
-        { type: 'callout', tone: 'note', title: '探索器不能證明什麼', text: '五個要求是課程挑的，「模型」也是課程寫好的規則。做到四種，不表示真的模型有八成的機會做到。要知道自己的系統好不好，得用自己的要求去試。' },
+        { type: 'callout', tone: 'note', title: '探索器不能證明什麼', text: '要求是課程挑的，「模型」也是課程寫好的規則。預約的五種做到四種，不表示真的模型有八成的機會做到。要知道自己的系統好不好，得用自己的要求去試。' },
       ],
     },
     {
@@ -215,6 +311,8 @@ export const AG01: LessonContent = {
           { when: [{ tool: 'hold', is: 'done' }], thought: '預約成功，可以回覆了。', say: '已經預約好了，書到了會通知你。' },
         ],
       },
+      WITHDRAW,
+      RETURN,
     ],
     exercises: [
       {
@@ -286,7 +384,23 @@ export const AG01: LessonContent = {
         ],
       },
       {
-        id: 'ag01-x-level', kind: 'classify', title: '練習五：它是哪一級',
+        id: 'ag01-x-ask', kind: 'table', title: '練習五：先問人，擋住了什麼',
+        statement: '用「下架之前，先問館長」。',
+        blanks: [
+          { id: 'act', label: '直接下架，三本書做到幾本', query: { of: 'run-cases', explorer: 'ag01-withdraw', way: 'act' }, answer: 1 },
+          { id: 'end', label: '「有簽名的書」直接下架，流程為什麼結束', query: { of: 'run-end', explorer: 'ag01-withdraw', way: 'act', case: 'signed' }, answer: '走完固定步驟', options: ['走完固定步驟', '模型說做完了', '固定步驟沒寫到這種情況', '到達次數上限'] },
+          { id: 'ask', label: '固定步驟，先問館長，三本書做到幾本', query: { of: 'run-cases', explorer: 'ag01-withdraw', way: 'ask' }, answer: 2 },
+          { id: 'sixth', label: '「展覽中的書」，Agent 的第 6 步用了哪個工具', query: { of: 'run-tool', explorer: 'ag01-withdraw', way: 'agent', case: 'shown', step: 6 }, answer: 'withdraw', options: ['ask_manager', 'withdraw', 'keep', 'postpone'] },
+        ],
+        hints: ['流程走完了，不代表結果是對的。', '館長同意以後，Agent 還是要試著下架，才知道書在展覽。'],
+        explanation: '「有簽名的書」最危險：沒有任何錯誤訊息，流程也走完了，書卻下架了。先問館長的流程救回這一本，但是遇到展覽中的書就停住。Agent 第 6 步下架被拒絕，第 8 步才列入之後處理的清單。',
+        mistakes: [
+          { answer: { act: '2', end: '走完固定步驟', ask: '2', sixth: 'withdraw' }, why: '把走完流程當成做到。《老街的故事》不該下架。' },
+          { answer: { act: '1', end: '固定步驟沒寫到這種情況', ask: '2', sixth: 'withdraw' }, why: '那是「展覽中的書」。有簽名的書沒有被拒絕，所以沒有人發現。' },
+        ],
+      },
+      {
+        id: 'ag01-x-level', kind: 'classify', title: '練習六：它是哪一級',
         statement: '用這一課的四級表來分。',
         categories: LEVELS,
         items: [
