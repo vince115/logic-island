@@ -1,3 +1,5 @@
+import type { StoreExplorer } from './store';
+
 /*
  * AE4 `trim` (docs/curriculum/AG0_AGENT_CAPABILITY.md §5), AG08: a long task, request by request. The model remembers nothing, so each request sends
  * again what came before it. What may be done about that: clear old results, sum up, write notes, load only a part. The tokens, and which fact looks
@@ -20,7 +22,7 @@ export interface TrimData {
 }
 export interface TrimExplorer extends TrimData { view: 'trim'; id: string; title: string; description: string; switches: readonly TrimSwitch[] }
 /** What content.agents.memories holds. */
-export type MemoryExplorer = TrimExplorer;
+export type MemoryExplorer = TrimExplorer | StoreExplorer;
 
 export type Where = 'unread' | 'full' | 'note' | 'summary' | 'gone';
 export const WHERE_WORDS: Readonly<Record<Where, string>> = { unread: '還沒讀到', full: '原文還在', note: '在筆記裡', summary: '在摘要裡', gone: '不在了' };

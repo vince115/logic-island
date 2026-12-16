@@ -31,7 +31,7 @@ export type Verdict = 'right' | 'none' | 'old' | 'outside' | 'wrong';
 export const VERDICT_WORDS: Readonly<Record<Verdict, string>> = { right: '對', none: '該找到卻沒有', old: '過時', outside: '外來的內容', wrong: '不是要找的' };
 export interface Entry extends StoreEvent { /** Somebody who may say so has said something newer about it. */ old: boolean; outside: boolean }
 export interface StoreState { kept: Entry[]; fate: Record<string, Fate> }
-export interface StoreAnswer { question: string; found?: string; verdict: Verdict; /** Everything kept, the most alike first; only where that is how it is looked for. */ near: { id: string; score: number }[]; kept: number }
+export interface StoreAnswer { question: string; found?: string; /** What should have been found: the last thing that is true about it. A wish to forget means that nothing should be. */ wanted?: string; verdict: Verdict; /** Everything kept, the most alike first; only where that is how it is looked for. */ near: { id: string; score: number }[]; kept: number }
 export interface StoreRun { answers: StoreAnswer[]; right: number; /** The most entries at the time of a question. */ most: number }
 
 /** The last thing that is true about a key by a day. */
@@ -52,7 +52,7 @@ export function storeRun(x: StoreData, settings: Partial<StoreSettings> = {}): S
   const set = { ...x.settings, ...settings }, answers = x.questions.map((q): StoreAnswer => {
     const { kept } = storeAt(x, q.day, set), near = set.find === 'near' ? kept.map(e => ({ id: e.id, score: cosine(q.vector, e.vector) })).sort((a, b) => b.score - a.score) : [];
     const id = set.find === 'key' ? kept.findLast(e => e.key === q.ask)?.id : near[0]?.score >= x.floor ? near[0].id : undefined, found = kept.find(e => e.id === id), right = truth(x, q.about, q.day);
-    const verdict = !found ? !right || right.forget ? 'right' : 'none' : found.id === right?.id ? 'right' : found.outside ? 'outside' : found.key === q.about ? 'old' : 'wrong'; return { question: q.id, found: id, verdict, near, kept: kept.length };
+    const verdict = !found ? !right || right.forget ? 'right' : 'none' : found.id === right?.id ? 'right' : found.outside ? 'outside' : found.key === q.about ? 'old' : 'wrong'; return { question: q.id, found: id, wanted: right?.id, verdict, near, kept: kept.length };
   });
   return { answers, right: answers.filter(a => a.verdict === 'right').length, most: Math.max(...answers.map(a => a.kept)) };
 }

@@ -49,6 +49,7 @@ describe('what is found', () => {
     const late = patch({ questions: STORE.questions.map(q => ({ ...q, day: 60 })) }); expect(got('pay', { ...GOOD, keep: 'days' }, late)).toBe('- none'); expect(got('pay', GOOD, late)).toBe('card right'); expect(got('stay', GOOD)).toBe('hotel right'); expect(got('stay', { ...GOOD, keep: 'all' })).toBe('inn wrong');
   });
   it('the rules together find everything, and say how much is kept', () => { const r = storeRun(STORE, GOOD); expect(r.answers.map(a => a.verdict)).toEqual(['right', 'right', 'right', 'right']); expect(r).toMatchObject({ right: 4, most: 3 }); expect(storeRun(STORE)).toMatchObject({ most: 9 }); });
+  it('says which one it should have been, also where that is a wish to forget', () => { expect(storeRun(STORE).answers.map(a => a.wanted)).toEqual(['window', 'card', 'forget', 'hotel']); });
   it('two that are alike to the last digit: the one written first', () => { const twin = patch({ events: [...STORE.events, { ...STORE.events.at(-1)!, id: 'twin', key: 'stay-3', day: 36, vector: [0, 1, 0, 0] }] }); expect(ask('stay', {}, twin).near.slice(0, 2).map(n => n.id)).toEqual(['inn', 'twin']); });
 });
 

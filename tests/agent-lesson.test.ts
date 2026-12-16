@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { agentContentProblems, agentExplorers, agentValue, answerKeys, checkAgentAnswer, referenceAnswer, type AgentExercise, type AgentLessonContent, type AgentQuery } from '@/lib/agent/lesson';
-import { CENTRE, LOOPS, OUTPUT, PLAN, TOOLBOX, TRIM } from './support/agent-fixture';
+import { agentContentProblems, agentExplorers, agentValue, answerKeys, checkAgentAnswer, designFields, referenceAnswer, type AgentExercise, type AgentLessonContent, type AgentQuery } from '@/lib/agent/lesson';
+import { CENTRE, LOOPS, OUTPUT, PLAN, STORE, TOOLBOX, TRIM } from './support/agent-fixture';
 
 /* AG-1: content.agents: what an exercise may ask of the explorers, how an answer is checked, and what is refused. */
 const look = { tool: 'find', args: { name: { from: 'request', field: 'name' } } };
@@ -161,5 +161,25 @@ describe('AG-4: what a long task sends', () => {
     expect(say({ load: 'part' })).toEqual([]); expect(say({ notes: 'no' })).toEqual(['寫答案的時候，「the small print」已經不在了。', '寫答案的時候，「the sum」已經不在了。']); expect(say({ show: 'all' })).toEqual(['最長的一次請求有 750 個 token，超過 410 個。', expect.stringMatching(/^全部共用 [\d,]+ 個 token，超過 1,200 個。$/)]); expect(say({ load: '' })).toEqual(['還沒有選「讀資料的方式」。']);
     expect(say({ show: 'all', notes: 'no' }, { data: { ...TRIM, window: 600 } })).toEqual(['第 4 次請求要 680 個 token，模型一次最多讀 600 個，放不下。']); expect(say({ show: 'all', compact: 'yes', notes: 'no' })[0]).toBe('寫答案的時候，「the small print」已經不在了。');
     expect(agentContentProblems({ ...c, exercises: [{ ...own, task: { of: 'trim', data: { ...TRIM, facts: [] }, tokens: 1200, peak: 410 } } as AgentExercise] }).join()).toContain('there is no fact');
+  });
+});
+describe('what an assistant remembers', () => {
+  const c: AgentLessonContent = { ...base, memories: [STORE] }, at = { explorer: 'st' }, good = { write: 'lasting', trust: true, same: 'replace', keep: 'events' } as const;
+  it.each<[AgentQuery, string | number]>([
+    [{ of: 'store-count', ...at, question: 'stay' }, 9], [{ of: 'store-count', ...at, question: 'seat', settings: good }, 3], [{ of: 'store-old', ...at, question: 'seat' }, 2], [{ of: 'store-old', ...at, question: 'seat', settings: good }, 0], [{ of: 'store-right', ...at }, 0], [{ of: 'store-right', ...at, settings: good }, 4],
+    [{ of: 'store-found', ...at, question: 'seat' }, 'aisle seat'], [{ of: 'store-found', ...at, question: 'stay', settings: { find: 'key' } }, '沒有找到'], [{ of: 'store-verdict', ...at, question: 'pay' }, '外來的內容'], [{ of: 'store-verdict', ...at, question: 'seat' }, '過時'],
+    [{ of: 'store-fate', ...at, question: 'seat', event: 'room', settings: { same: 'replace' } }, '照使用者的要求刪除'], [{ of: 'store-fate', ...at, question: 'stay', event: 'inn', settings: good }, '過期刪除'],
+  ])('%o is %s', (query, value) => { expect(agentValue(query, c)).toBe(value); });
+  it('says what is missing', () => {
+    expect(() => agentValue({ of: 'store-right', explorer: 'r' }, c)).toThrow('no memory r'); expect(() => agentValue({ of: 'store-found', ...at, question: 'z' }, c)).toThrow('no question z'); expect(() => agentValue({ of: 'store-fate', ...at, question: 'seat', event: 'z' }, c)).toThrow('no event z');
+    expect(() => agentValue({ of: 'trim-models', explorer: 'st' }, c)).toThrow('no long task st'); expect(() => agentValue({ of: 'store-right', explorer: 'tr' }, { ...c, memories: [TRIM] })).toThrow('no memory tr');
+  });
+  it('is checked with the rest', () => { expect(agentExplorers(c).map(x => x.id)).toContain('st'); expect(agentContentProblems({ ...c, memories: [{ ...STORE, questions: [] }] }).join()).toContain('memory st: there is no question'); });
+  const own: AgentExercise = { ...words, id: 'x13', kind: 'design', task: { of: 'store', data: STORE, most: 3 }, answer: { write: 'lasting', trust: 'yes', same: 'replace', keep: 'events', find: 'near' }, mistakes: [{ answer: { write: 'lasting', trust: 'no', same: 'replace', keep: 'events', find: 'near' }, why: 'a page may say what the user wants' }] };
+  it('a design has to find everything, and to keep no more than it may', () => {
+    expect(agentContentProblems({ ...c, exercises: [own] })).toEqual([]); const say = (answer: Record<string, string>) => checkAgentAnswer(own, { ...own.answer as Record<string, string>, ...answer }).messages;
+    expect(say({})).toEqual([]); expect(say({ trust: 'no' })).toEqual(['「how to pay?」查到「pays in cash」：外來的內容。']); expect(say({ find: 'key' })).toEqual(['「where last time?」沒有找到。']); expect(say({ write: 'all' })).toEqual(['「which seat?」查到「the seat was cold」：不是要找的。', '記憶最多的時候有 4 筆，超過 3 筆。']);
+    expect(say({ keep: '' })).toEqual(['還沒有選「保留多久」。']); expect(designFields((own as { task: Parameters<typeof designFields>[0] }).task).find(f => f.id === 'keep')!.options.map(o => o.label)).toEqual(['一直留著', '全部只留 30 天', '發生過的事只留 30 天']);
+    expect(agentContentProblems({ ...c, exercises: [{ ...own, task: { of: 'store', data: { ...STORE, questions: [] }, most: 3 } } as AgentExercise] }).join()).toContain('there is no question');
   });
 });

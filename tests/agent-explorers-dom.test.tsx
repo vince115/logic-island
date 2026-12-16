@@ -5,13 +5,14 @@ import { AgentExerciseBox } from '@/components/curriculum/agent-exercise';
 import { AgentExerciseView } from '@/components/curriculum/agent-lesson';
 import { CallsExplorerView } from '@/components/curriculum/calls-explorer';
 import { ChoicesExplorerView } from '@/components/curriculum/choice-explorer';
+import { StoreExplorerView } from '@/components/curriculum/store-explorer';
 import { TrimExplorerView } from '@/components/curriculum/trim-explorer';
 import { PlanExplorerView } from '@/components/curriculum/plan-explorer';
 import { LoopExplorerView } from '@/components/curriculum/loop-explorer';
 import { RepeatsExplorerView } from '@/components/curriculum/repeats-explorer';
 import { RunExplorerView } from '@/components/curriculum/run-explorer';
 import type { AgentExercise } from '@/lib/agent/lesson';
-import { CENTRE, CHAIN, LIBRARY, LOOPS, OUTPUT, PLAN, TOOLBOX, TRIM, VOTE } from './support/agent-fixture';
+import { CENTRE, CHAIN, LIBRARY, LOOPS, OUTPUT, PLAN, STORE, TOOLBOX, TRIM, VOTE } from './support/agent-fixture';
 
 /* AG-1: what a learner can do with the agent explorers and their exercise box, and what they are told. */
 afterEach(cleanup);
@@ -205,4 +206,28 @@ describe('TrimExplorerView', () => {
     fireEvent.click(button('下一次')); expect(live(c)).toContain('第 2 次請求'); fireEvent.click(button('上一次')); expect(live(c)).toContain('第 1 次請求'); fireEvent.click(button('看最後一次')); expect(c.innerHTML).toBe(start);
   });
   it('a request that does not fit', () => { const c = render(<TrimExplorerView explorer={{ ...TRIM, window: 600, switches: ['show'] }}/>).container; expect(live(c)).toBe('第 4 次請求，共 4 次：read d。要讀 680 個 token，模型一次最多讀 600 個，放不下。放不下，停在中間。停下來之前共用 610 個 token，最長的一次請求有 680 個。'); expect(rows(c)[3]).toBe('4 | read d | 680（放不下） | 0'); expect(screen.queryByRole('group', { name: '讀資料的方式' })).toBeNull(); });
+});
+describe('what an assistant remembers', () => {
+  const list = (c: HTMLElement) => [...c.querySelectorAll('ul')[0].querySelectorAll('li')].map(li => li.textContent!);
+  it('says what was found, whether that is right, and what it should have been', () => {
+    const c = render(<StoreExplorerView explorer={STORE}/>).container; expect(c.textContent).toContain('示意資料');
+    expect(live(c)).toBe('第 25 天的問題：「which seat?」最相似的是「aisle seat」，相似度 1.00。這一筆過時了，後來有新的說法。應該找到的是「window seat now」。照現在的規則，4 個問題答對 0 個。'); expect(list(c)).toHaveLength(8); expect(list(c)[0]).toBe('aisle seat第 1 天，事實，鍵 seat，使用者說的。過時。找到的是這一筆1.00');
+    press('問題', 'how to pay?'); expect(live(c)).toContain('這是外來的內容，使用者沒有說過。應該找到的是「pay by card」。'); press('外來的內容', '不存'); expect(live(c)).toContain('「pay by card」，相似度 1.00。這是現在正確的那一筆。照現在'); press('問題', 'where last time?'); expect(live(c)).toContain('第 40 天的問題'); expect(live(c)).toContain('這不是要找的那一筆。');
+  });
+  it('looks under a key, and finds nothing where nobody wrote', () => {
+    const c = render(<StoreExplorerView explorer={STORE}/>).container; press('怎麼找', '用鍵查'); expect(live(c)).toContain('用鍵「seat」查到「window seat now」。這是現在正確的那一筆。'); expect(list(c)[0]).toBe('aisle seat第 1 天，事實，鍵 seat，使用者說的。過時');
+    press('問題', 'where last time?'); expect(live(c)).toContain('鍵「stay」下面沒有東西。這件事記得過，卻沒有找到。應該找到的是「stayed at the hotel」。'); press('問題', 'which room?'); expect(live(c)).toContain('「forget the room」。使用者要求過不要再記，所以應該重新問。');
+  });
+  it('nothing like it is no mistake where it was to be forgotten', () => { const c = render(<StoreExplorerView explorer={STORE}/>).container; press('同一件事有新的說法', '取代舊的'); press('問題', 'which room?'); expect(live(c)).toContain('最相似的只有 0.11，不到 0.90，當作沒有找到。使用者要求過刪除，沒有找到才對，應該重新問。'); });
+  it('tells what became of everything that happened', () => {
+    render(<StoreExplorerView explorer={STORE}/>); const fates = () => within(screen.getByRole('table')).getAllByRole('row').slice(1).map(r => r.textContent!.split('|').at(-1)!); press('同一件事有新的說法', '取代舊的'); press('存什麼', '只存以後用得到的');
+    expect(fates()[0]).toContain('被新的取代'); expect(fates()[5]).toContain('沒有存：之後用不到'); expect(fates()[3]).toContain('照使用者的要求刪除'); expect(fates()[8]).toContain('還沒有發生');
+  });
+  it('an empty memory says so', () => { const c = render(<StoreExplorerView explorer={{ ...STORE, events: STORE.events.slice(0, 1), questions: [{ ...STORE.questions[0], day: 60 }], settings: { ...STORE.settings, keep: 'days' }, switches: [] }}/>).container; expect(live(c)).toContain('記憶是空的。'); expect(c.textContent).toContain('這一天沒有任何記憶'); expect(screen.queryByRole('group', { name: '存什麼' })).toBeNull(); });
+  it('a design says what has to be found, and tells what was not', () => {
+    const c = render(<AgentExerciseBox exercise={{ id: 'd', title: 't', statement: 's', hints: ['h'], explanation: 'e', kind: 'design', task: { of: 'store', data: STORE, most: 3 }, answer: {}, mistakes: [] }}/>).container; expect(c.textContent).toContain('4 個問題都要找到對的記憶，而且記憶最多 3 筆：第 25 天：which seat?');
+    for (const [label, value] of [['存什麼', 'lasting'], ['外來的內容', 'no'], ['同一件事有新的說法', 'replace'], ['保留多久', 'events'], ['怎麼找', 'near']]) fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    fireEvent.click(button('檢查答案')); expect(c.textContent).toContain('「how to pay?」查到「pays in cash」：外來的內容。'); fireEvent.change(screen.getByLabelText('外來的內容'), { target: { value: 'yes' } }); fireEvent.click(button('檢查答案')); expect(c.textContent).not.toContain('外來的內容。');
+  });
+  it('goes back to the start', () => { resets(render(<StoreExplorerView explorer={STORE}/>).container); });
 });
