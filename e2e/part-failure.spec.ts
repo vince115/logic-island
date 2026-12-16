@@ -11,11 +11,11 @@ import { PART_FAILED } from '@/components/curriculum/part-boundary';
  *
  * A lesson for each way a part is loaded: ML07 the explorers behind ml-entry.tsx, and the file of ml-entry itself; DB05
  * the SQL checker, DB11 and DB14 the database explorers, SA06 the diagram editor, UI07 the design panel, IXD01 the
- * switcher of a preview's states.
+ * switcher of a preview's states, LLM03 the language explorers.
  *
  * A file can also fail late, when someone is already reading: the rest of the page stays as they had it.
  */
-const LESSONS = ['ML07', 'DB05', 'DB11', 'DB14', 'SA06', 'UI07', 'IXD01'].map(id => lessons.find(l => l.lessonId === id)!);
+const LESSONS = ['ML07', 'DB05', 'DB11', 'DB14', 'SA06', 'UI07', 'LLM03', 'IXD01'].map(id => lessons.find(l => l.lessonId === id)!);
 
 /** The page's scripts that its HTML does not name as its own: the files of its parts, and what comes later. */
 async function partFiles(page: Page, lesson: LessonMeta) {
