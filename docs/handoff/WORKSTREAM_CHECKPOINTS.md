@@ -477,6 +477,14 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - D7 的第二項修正（獨立的 commit）：核准不再沿用；以前核准過的模型要再上線，得重新比較、重新核准。已上線的課沒有用到核准階段，OPS09 也沒有；OPS12 會用到。
 - 下一步：OPS10（只用 `python-code`）、TERMINAL-PREFETCH。
 
+### ALERT-ALWAYS-ON：告警規則練習不再接受一直在觸發的規則（2026-12-16，+0）
+
+- 負責 Session：SA 線；由 coordinator 合併。排在 OPS12 之後、OPS13 之前；OPS13 以它為底。
+- 分支與 worktree：`fix/alert-always-on`，worktree `part-failure`，從 main `597c1074` 開始。
+- 共用檔案：`alerts.ts`（新增 `calmFiring`、`ringsWhenCalm`，原本的函式不變）、`dashboard-check.ts`（`checkAlertPlan`）、`devops-exercise.tsx`（一句說明）、CICD11 的一段說明。
+- 之後新增「寫一條告警規則」的題目，不論用哪一種資料，檢查都要包含 `ringsWhenCalm`；`tests/alert-always-on.test.ts` 會把它列進去。
+- 下一步：OPS13。
+
 ### PIPE-EXIT：推送映像失敗時，課程的 workflow 會停下來（2026-12-16，465 堂，+0）
 
 - 負責 Session：SA 線；由 coordinator 合併。排在 OPS12 之前。
