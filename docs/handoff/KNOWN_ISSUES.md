@@ -224,7 +224,7 @@ Firefox 要允許連到本機位址（`media.peerconnection.ice.loopback`）才�
   - 修正：全站沒有任何有標題的 `fieldset` 用 `grid`，見 [TESTING_STATUS](TESTING_STATUS.md)〈LEGEND-NARROW〉。
 - （2026-12-16，CLD15 的回歸測試發現，main `76cd7b93` 也一樣，**未修正**）`e2e/curriculum.spec.ts` 在 Chromium 以外有固定的失敗，CI 只跑 Chromium，所以沒有擋住：
   - WebKit 2 項（D05、A11 與 A12）：**瀏覽器的差異**。在 WebKit 用滑鼠按「下一步」之後，焦點不在按鈕上，接著按方向鍵不會換步驟；用 Tab 移到按鈕再按方向鍵就正常。
-  - WebKit 與 Firefox 各 1 項（第 301 堂起的整批檢查）：**測試環境的問題**。頁面還在載入就換到下一頁，瀏覽器把取消的請求寫成主控台錯誤；Firefox 另有一則是課程的沙盒擋下字幕檔。
+  - WebKit 與 Firefox 各 1 項（第 301 堂起的整批檢查；2026-12-16 再跑一次，WebKit 這項通過、Firefox 仍失敗）：**測試環境的問題**。頁面還在載入就換到下一頁，瀏覽器把取消的請求寫成主控台錯誤；Firefox 另有一則是課程的沙盒擋下字幕檔。
 - （2026-12-16，CLD14 發現，**已修正**，`fix/choice-width`，+0）**單選鈕或勾選框被拉寬**：`globals.css` 讓滑桿以外的每一個 `input` 寬 100%，沒有自己定寬度的單選鈕與勾選框跟著變寬。原本寫 49 堂，重新量是 **28 堂、147 個**（手機 37～235 px、桌機最多 703 px）；其他 19 堂只是高 35 px，寬度正常，另外 2 堂已在 CLD14 的 PR 修好。名單、修正前後的寬度與測試見 TESTING_STATUS〈WIDE-CHOICES〉。iOS、Windows 與 Android 未驗證。
 - （2026-12-12，#210 合併後 main 的 E2E 發現，`fix/check-turns`）（**2026-12-14 已解決**，coordinator 依 main 的完整 E2E〔run 49253604710，`afc47a72`〕與正式站驗收標記，見 TESTING_STATUS〈FIX-CHECK-TURNS〉）**FE15 第五關的「檢查」在 E2E 逾時，答案是正確的**（`preview-focus.spec.ts`，CPU 降速 6 倍，GitHub）。
   - 直接原因在測試：它用 `expect(…).toBeVisible()` 等結果，Playwright 1.64.1 在條件成立之前，每看一次就替整頁做一份無障礙快照，用的是檢查也需要的那條執行緒。GitHub 上改用 `waitFor` 的同一項測試，桌機與手機各 16 次全部通過，修正前的程式也是。證據在 TESTING_STATUS〈FIX-CHECK-TURNS〉。

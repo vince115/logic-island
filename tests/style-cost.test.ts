@@ -4,8 +4,9 @@ import { expect, test } from 'vitest';
 
 /*
  * REDUCED-MOTION (2026-12-16): no selector looks for something with :has() and then styles every element below it. The
- * browser works out the styles of all of them again whenever anything in the page changes: `html:has(.reading-page) *`
- * kept the page of FE15 busy for 12 s, and its first check got no answer in time (0.7 s without the rule; Chromium).
+ * browser works out the styles of all of them again whenever anything in the page changes. With `html:has(.reading-page) *`
+ * the first check of FE15 took ten times as long over its styles (0.28 s instead of 0.02 s; Chromium), and Playwright's
+ * copy of the page, made at every look of an `expect`, kept the page so busy that the answer came after 12 to 20 s.
  * To style everything on some pages, put a class on their own element: `.reading-page *`.
  */
 const SRC = resolve(__dirname, '../src');
