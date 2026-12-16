@@ -61,7 +61,7 @@ export interface TerminalZone { zone: string; text: string }
 export type TerminalListen = Listen;
 export type TerminalResponder = Responder;
 /** Which of the stages a machine's profile has. */
-export interface ServerLevels { sockets: boolean; dns: boolean; http: boolean; tls: boolean; nginx: boolean; proxy: boolean; firewall: boolean; tunnels: boolean; edge: boolean; diagnostics: boolean; containers: boolean; images: boolean; storageNet: boolean; compose?: boolean; runtime?: boolean; git?: boolean; forge?: boolean; workflows?: boolean; actions?: boolean; artifacts?: boolean; environments?: boolean; deployHosts?: boolean; cluster?: boolean; probes?: boolean; workloads?: boolean; kubeNet?: boolean; kubeConfig?: boolean; ingress?: boolean; kubeStorage?: boolean; helm?: boolean; autoscaling?: boolean; cloud?: boolean; terraform?: boolean; tfState?: boolean }
+export interface ServerLevels { sockets: boolean; dns: boolean; http: boolean; tls: boolean; nginx: boolean; proxy: boolean; firewall: boolean; tunnels: boolean; edge: boolean; diagnostics: boolean; containers: boolean; images: boolean; storageNet: boolean; compose?: boolean; runtime?: boolean; git?: boolean; forge?: boolean; workflows?: boolean; actions?: boolean; artifacts?: boolean; environments?: boolean; deployHosts?: boolean; cluster?: boolean; probes?: boolean; workloads?: boolean; kubeNet?: boolean; kubeConfig?: boolean; ingress?: boolean; kubeStorage?: boolean; helm?: boolean; autoscaling?: boolean; cloud?: boolean; terraform?: boolean; tfState?: boolean; tfNetwork?: boolean }
 
 /** E10–E12 (lesson checks). */
 export type ServerCheck =
@@ -362,7 +362,7 @@ export function serverCheckProblems(c: ServerCheck, lv: ServerLevels, known: (ho
     case 'helm-release': return helmCheckProblems(c, !!lv.helm);
     case 'kube-hpa': return hpaCheckProblems(c, !!lv.autoscaling);
     case 'cloud-vm': case 'cloud-disk': case 'cloud-key': return cloudCheckProblems(c, !!lv.cloud);
-    case 'tf-plan': case 'tf-resource': case 'tf-config': case 'tf-module': case 'tf-backend': case 'tf-lock': return terraformCheckProblems(c, !!lv.terraform, !!lv.tfState);
+    case 'tf-plan': case 'tf-resource': case 'tf-config': case 'tf-module': case 'tf-backend': case 'tf-lock': return terraformCheckProblems(c, !!lv.terraform, !!lv.tfState, !!lv.tfNetwork);
     case 'kube-service': return serviceCheckProblems(c, !!lv.kubeNet);
     case 'kube-config': return configCheckProblems(c, !!lv.kubeConfig);
     case 'secret': case 'variable': return artifactsCheckProblems(c, !!lv.artifacts);

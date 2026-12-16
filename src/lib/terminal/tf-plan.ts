@@ -3,8 +3,9 @@ import type { Diag } from './hcl-lex';
 import { evaluate, hasUnknown, refsOf, same, UNKNOWN, type Scope, type Value } from './hcl-eval';
 import type { Config } from './tf-config';
 import { graphOf, partsOf, placedResources, reached } from './tf-graph';
-import { changedArguments, RESOURCES, type Attrs } from './tf-provider';
-import { argumentsOf, leak, scopesOf } from './tf-scope';
+import { resourcesIn } from './tf-network';
+import { changedArguments, type Attrs } from './tf-provider';
+import { argumentsOf, leak, oneOf, scopesOf } from './tf-scope';
 import type { StateResource, TfState } from './tf-state';
 
 /*
@@ -29,7 +30,7 @@ export const countsOf = (p: Plan) => {
 
 /** The state's resources as the account has them now; the ones that are gone are left out. */
 export const refresh = (s: FsState, state: TfState | null): StateResource[] => (state?.resources ?? []).flatMap(r => {
-  const attrs = RESOURCES[r.type]?.read(s, r.attrs);
+  const attrs = resourcesIn(s)[r.type]?.read(s, r.attrs);
   return attrs ? [{ ...r, attrs }] : [];
 });
 
@@ -49,8 +50,9 @@ export function makePlan(s: FsState, c: Config, vars: ReadonlyMap<string, Value>
     return { plan: { destroy, changes: changes.sort(byAddress), outputs, drift: [], prior } };
   }
   for (const address of graphOf(c).order) {
-    const { config, resource: r } = placed.get(address)!, spec = RESOURCES[r.type], got = argumentsOf(r, scopes(config)), before = now.get(address) ?? null;
+    const { config, resource: r } = placed.get(address)!, spec = resourcesIn(s)[r.type], got = argumentsOf(spec, r, scopes(config)), before = now.get(address) ?? null, clash = 'attrs' in got && oneOf(spec, r, got.attrs);
     if ('error' in got) return got;
+    if (clash) return { error: clash };
     const fresh = { ...Object.fromEntries(Object.entries(spec.attributes).filter(([, a]) => a.use === 'computed').map(([k]) => [k, UNKNOWN])), ...got.attrs };
     const changed = before ? changedArguments(spec, before, got.attrs) : [], forced = changed.filter(k => spec.attributes[k].force);
     const remarked = !same([...was.get(address) ?? []], got.sensitive);

@@ -6,7 +6,7 @@ import type { Config } from './tf-config';
 import { placedResources } from './tf-graph';
 import { cleaned } from './tf-module';
 import { isEmpty, type Action, type Plan } from './tf-plan';
-import { RESOURCES } from './tf-provider';
+import { resourcesOf } from './tf-network';
 import { isoText } from './clock';
 import { LOCAL, loadState, sameSettings, savedBackend, settingsOf, storeOf } from './tf-backend';
 import { isStateAddress, keptAt, STATE_SERVER } from './tf-remote';
@@ -42,10 +42,10 @@ const COUNTS = ['add', 'change', 'replace', 'destroy'] as const;
 const WORD = { create: '新增', update: '修改', replace: '重建', delete: '刪除', noop: '' } as const satisfies Record<Action, string>;
 const TFVARS = /^[\w.-]+\.tfvars$/, REFERENCE = /^(?:var|local|module|egret_[a-z_]+)\.[A-Za-z_][\w-]*(?:\.[a-z_]+)*$/;
 const NAME = '[A-Za-z_][\\w-]*', RESOURCE = new RegExp(`^(module\\.${NAME}\\.)?(egret_[a-z_]+)\\.${NAME}$`), MODULE = new RegExp(`^module\\.${NAME}$`);
-const specOf = (address: string, modules: boolean) => { const m = RESOURCE.exec(address); return m && (modules || !m[1]) && Object.hasOwn(RESOURCES, m[2]) ? { type: m[2], spec: RESOURCES[m[2]] } : undefined; };
+const specOf = (address: string, modules: boolean, networks: boolean) => { const m = RESOURCE.exec(address), all = resourcesOf(networks); return m && (modules || !m[1]) && Object.hasOwn(all, m[2]) ? { type: m[2], spec: all[m[2]] } : undefined; };
 const isText = (v: unknown) => typeof v === 'string' && v.length <= 200;
 
-export function terraformCheckProblems(c: TerraformCheck, terraform: boolean, modules: boolean): string | null {
+export function terraformCheckProblems(c: TerraformCheck, terraform: boolean, modules: boolean, networks = false): string | null {
   const a = `a ${c.kind} check`;
   if (!terraform) return `${a} needs a terraform machine (engine stage E42)`;
   if (c.kind === 'tf-backend' || c.kind === 'tf-lock') {
@@ -61,18 +61,18 @@ export function terraformCheckProblems(c: TerraformCheck, terraform: boolean, mo
     case 'tf-plan': {
       if (c.varFile !== undefined && !TFVARS.test(c.varFile)) return `${a}'s varFile is a .tfvars file of the folder`;
       if (!COUNTS.every(k => c[k] === undefined || (Number.isInteger(c[k]) && c[k]! >= 0))) return `${a}'s add, change, replace and destroy are whole numbers`;
-      const of = c.planned && specOf(c.planned.address, modules);
+      const of = c.planned && specOf(c.planned.address, modules, networks);
       return !c.planned ? null : of ? wrong(of, c.planned.attributes) : `${a}'s planned needs the address of a resource, like egret_vm.web`;
     }
     case 'tf-resource': {
-      const of = specOf(c.address, modules);
+      const of = specOf(c.address, modules, networks);
       if (!of) return `${a} needs the address of a resource, like egret_vm.web`;
       if (c.absent && c.attributes !== undefined) return `${a} with absent checks nothing else`;
       return wrong(of, c.attributes);
     }
     case 'tf-config': {
       if (modules && MODULE.test(c.address)) return !new RegExp(`^${NAME}$`).test(c.argument) || ['source', 'depends_on'].includes(c.argument) ? `${a} needs the name of one of the module's variables` : REFERENCE.test(c.uses) ? null : `${a}'s uses is a reference, like var.type, local.name or egret_keypair.me.name`;
-      const of = specOf(c.address, modules), output = /^output\.[A-Za-z_][\w-]*$/.test(c.address);
+      const of = specOf(c.address, modules, networks), output = /^output\.[A-Za-z_][\w-]*$/.test(c.address);
       if (!of && !output) return `${a} needs the address of a resource or an output, like egret_vm.web or output.ip`;
       if (of ? !Object.hasOwn(of.spec.attributes, c.argument) || of.spec.attributes[c.argument].use === 'computed' : c.argument !== 'value') return `${a} needs an argument of the resource (value for an output)`;
       return REFERENCE.test(c.uses) ? null : `${a}'s uses is a reference, like var.type, local.name or egret_keypair.me.name`;

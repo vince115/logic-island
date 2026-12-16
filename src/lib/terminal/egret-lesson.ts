@@ -6,6 +6,7 @@ import type { PackageFile } from './packages';
 import type { TerminalFile, TerminalMachine, TerminalPackages, TerminalProcess, TerminalRemote, TerminalService } from './lesson';
 import type { ShellProfile } from './shell';
 import { allocateIp, attachIp, createVm, importKey, stopVm, terminateVm } from './egret-account';
+import { NO_NETWORKS } from './egret-network';
 import { userDataProblem } from './egret';
 import { parseTime } from './clock';
 import { isStateAddress, STATE_SERVER, type StateServer } from './tf-remote';
@@ -103,14 +104,14 @@ const keyText = (state: FsState, k: string) => k.startsWith('/') ? state.nodes.g
  * The machine's state with its account: the template (built by the caller from templateRemote and templatePackages),
  * then the seeded key pairs, VMs and static IPs through the same operations egret uses.
  */
-export function cloudState(m: TerminalMachine, state: FsState, template: FsState, profile: ShellProfile, tfState = false): FsState {
+export function cloudState(m: TerminalMachine, state: FsState, template: FsState, profile: ShellProfile, tfState = false, networks = false): FsState {
   const c = m.cloud;
   if (!c || cloudProblems(m, true, tfState).length) return state;
   const region = c.region ?? DEFAULT_REGION;
   const account: CloudState = {
     account: c.account, region, zone: c.zone ?? `${region}a`, types: c.types ?? DEFAULT_TYPES, images: c.images?.map(imageOf) ?? DEFAULT_IMAGES,
     keys: [], vms: [], disks: [], addresses: [], counters: { vm: 0, disk: 0, publicIp: 0, staticIp: 0 }, template,
-    ...c.states ? { states: serverStates(c.states) } : {},
+    ...c.states ? { states: serverStates(c.states) } : {}, ...networks ? { networks: NO_NETWORKS } : {},
   };
   let s: FsState = { ...state, cloud: account };
   const step = (r: { state: FsState } | { error: string }) => { if ('state' in r) s = r.state; };

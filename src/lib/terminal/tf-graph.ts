@@ -1,4 +1,4 @@
-import { isMap, isUnknown, refsOf, type Ref, type Value } from './hcl-eval';
+import { isList, isMap, isUnknown, refsOf, UNKNOWN, type Ref, type Value } from './hcl-eval';
 import type { Attr, Expr } from './hcl-parse';
 import type { Config, Resource } from './tf-config';
 
@@ -66,15 +66,22 @@ export function ancestorsOf(c: Config): Map<string, string[]> {
   return all;
 }
 
-const NEEDS: Readonly<Record<string, string>> = { string: 'string', number: 'a number', bool: 'a bool', map: 'map of string' };
+const NEEDS: Readonly<Record<string, string>> = { string: 'string', number: 'a number', bool: 'a bool', map: 'map of string', set: 'set of string' };
 /** A value as an argument's or variable's type has it (numbers and booleans become strings and back, as Terraform converts them). */
-export function convert(v: Value, type: 'string' | 'number' | 'bool' | 'map'): { value: Value } | { error: string } {
-  const bad = { error: type === 'string' || type === 'map' ? `${NEEDS[type]} required` : `${NEEDS[type]} is required` };
+export function convert(v: Value, type: 'string' | 'number' | 'bool' | 'map' | 'set'): { value: Value } | { error: string } {
+  const bad = { error: type === 'string' || type === 'map' || type === 'set' ? `${NEEDS[type]} required` : `${NEEDS[type]} is required` };
   if (v === null || isUnknown(v)) return { value: v };
   if (type === 'map') {
     if (!isMap(v)) return bad;
     const each = Object.entries(v).map(([k, x]) => [k, convert(x, 'string')] as const), wrong = each.find(([, x]) => 'error' in x);
     return wrong ? { error: `element "${wrong[0]}": string required` } : { value: Object.fromEntries(each.map(([k, x]) => [k, (x as { value: Value }).value])) };
+  }
+  if (type === 'set') { // E44: sorted, each once; a value that is not known yet leaves the whole set open
+    if (!isList(v)) return bad;
+    const each = v.map(x => convert(x, 'string')), wrong = each.findIndex(x => 'error' in x || x.value === null);
+    if (wrong >= 0) return { error: `element ${wrong}: string required` };
+    const values = each.map(x => (x as { value: Value }).value);
+    return { value: values.some(isUnknown) ? UNKNOWN : [...new Set(values as string[])].sort() };
   }
   if (typeof v === 'object') return bad;
   if (type === 'string') return { value: String(v) };

@@ -3,7 +3,7 @@ import { clockOf } from './processes';
 import { fields } from './clock';
 import { offsetAt, offsetText, toLocal, zoneOf } from './calendar';
 import { decideIn, decideOut, ifaceOf } from './firewall';
-import { hostsReverse, inSubnet, interfacesOf, isIPv4, machineAt, nameOf, ownsAddress, serviceName, sourceAddress, type NetIo, type NetResult } from './sockets';
+import { droppedByGroups, hostsReverse, inSubnet, interfacesOf, isIPv4, machineAt, nameOf, ownsAddress, serviceName, sourceAddress, type NetIo, type NetResult } from './sockets';
 import { sha256 } from './ssh';
 import { readAs } from './tls';
 import { openWrite, OPEN_TEXT } from './shell';
@@ -73,7 +73,7 @@ function gate(state: FsState, address: string, proto: 'icmp' | 'udp' | 'tcp', po
   if (!m) return 'accept';
   if (m.at === 'self') return state.firewall ? decideIn(state, { proto, src: address.startsWith('127.') ? '127.0.0.1' : address, dst: address, port, iface: 'lo', state: 'new' }) : 'accept';
   const only = m.state.sockets?.onlyFrom;
-  if (only && !only.includes(nameOf(state))) return 'drop';
+  if ((only && !only.includes(nameOf(state))) || droppedByGroups(state, m.at, address, port, proto)) return 'drop';
   const src = sourceAddress(state, address);
   const out = state.firewall ? decideOut(state, { proto, src, dst: address, port, iface: ifaceOf(state, src), state: 'new' }) : 'accept';
   if (out !== 'accept') return out;

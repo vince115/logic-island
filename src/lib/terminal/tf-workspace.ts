@@ -67,7 +67,7 @@ export class Workspace {
     if (this.sound) return this.config!;
     const files = new Map<string, string>();
     for (const n of this.names.filter(isConfigFile)) { const r = this.read(n); files.set(n, 'text' in r ? r.text : stop('Failed to read file', `The file "${n}" could not be read.`)); }
-    const { config, diags } = loadConfig(files, { modules: this.io.modules });
+    const { config, diags } = loadConfig(files, { modules: this.io.modules, networks: !!this.s.cloud?.networks });
     this.config = config;
     this.check(diags);
     this.sound = true;
@@ -136,9 +136,9 @@ export class Workspace {
     return { config, vars, state, plan: r.plan };
   }
   /** A saved plan's own configuration, with the modules as they were when it was made. */
-  static configOf(f: PlanFile, modules: boolean): Config {
-    const config = loadConfig(new Map(Object.entries(f.files)), { modules }).config;
-    for (const call of config.modules?.values() ?? []) { const m = f.modules![call.name]; call.child = loadConfig(new Map(Object.entries(m.files)), { modules: true, within: { parent: config, call, dir: m.dir } }).config; }
+  static configOf(f: PlanFile, modules: boolean, networks: boolean): Config {
+    const config = loadConfig(new Map(Object.entries(f.files)), { modules, networks }).config;
+    for (const call of config.modules?.values() ?? []) { const m = f.modules![call.name]; call.child = loadConfig(new Map(Object.entries(m.files)), { modules: true, networks, within: { parent: config, call, dir: m.dir } }).config; }
     return config;
   }
   saved(path: string): PlanFile {

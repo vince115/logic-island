@@ -18,8 +18,8 @@ describe('the cloud profile and its boundary', () => {
     expect([...CLOUD_PROFILE.commands].filter(c => !AUTOSCALING_PROFILE.commands.includes(c))).toEqual(['egret']);
     expect(CLOUD_PROFILE.features).toEqual([...AUTOSCALING_PROFILE.features!, 'cloud']);
     expect(ALL_COMMANDS).toContain('egret');
-    // E42 (CLD-4): the terraform profile is cloud with one more command; E43 (CLD-5): tf-state has the same commands.
-    expect(Object.values(PROFILES).filter(p => (p.commands as readonly string[]).includes('egret')).map(p => p.id)).toEqual(['cloud', 'terraform', 'tf-state']);
+    // E42 (CLD-4): the terraform profile is cloud with one more command; E43 (CLD-5) and E44 (CLD-6): tf-state and tf-network have the same commands.
+    expect(Object.values(PROFILES).filter(p => (p.commands as readonly string[]).includes('egret')).map(p => p.id)).toEqual(['cloud', 'terraform', 'tf-state', 'tf-network']);
   });
   it('is "command not found" below the cloud profile, and the data and checks name E41', () => {
     const below = session({ ...cloudLab, profile: 'autoscaling', cloud: undefined }, AUTOSCALING_PROFILE, 'egret vm list');
