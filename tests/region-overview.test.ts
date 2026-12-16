@@ -19,7 +19,7 @@ const openOnPath = (pathId: string) => getLearningPath(pathId)!.lessons.filter(i
 describe('region overview', () => {
   it('AI 人工智慧群島: seven islands under its three groups, 160 outlined lessons; AIF complete since AIF-5, LLM open since LLM-1, GEN open since GEN-1, OPS open since OPS-1, ML complete since ML-7c, DL complete since DL-6d, AG planned', () => {
     const ai = regionOverview('ai');
-    // AIF01–AIF20, since LLM-1 LLM01–LLM03, since GEN-1 GEN01–GEN02 since OPS-1 OPS01–OPS04 (OPS-2: and OPS05, OPS-3: OPS06, OPS-4: OPS07, OPS-5: OPS08, OPS-6: OPS09) and since ML-1 ML01–ML04; since DL-1 DL01–DL03 (DL-6d: all 25).
+    // AIF01–AIF20, since LLM-1 LLM01–LLM03 (LLM-2a: LLM04, LLM05), since GEN-1 GEN01–GEN02 since OPS-1 OPS01–OPS04 (OPS-2: and OPS05, OPS-3: OPS06, OPS-4: OPS07, OPS-5: OPS08, OPS-6: OPS09) and since ML-1 ML01–ML04; since DL-1 DL01–DL03 (DL-6d: all 25).
     expect(ai).toMatchObject({ name: 'AI 人工智慧群島', status: 'available', islandCount: 7, lessonCount: 160, published: openInRegion('ai'), ungrouped: [] });
     expect(ai.groups.map(g => [g.label, g.islands.map(i => i.code)])).toEqual([
       ['AI 原理與模型', ['AIF', 'ML', 'DL']], ['生成式 AI 與大型語言模型', ['LLM', 'GEN']], ['AI 應用與系統工程', ['AG', 'OPS']]]);
