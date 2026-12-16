@@ -14,12 +14,14 @@ import type { StructuredExplorer } from '@/lib/llm/structured';
 import type { NearestExplorer } from '@/lib/llm/graph-search';
 import type { InferenceExplorer } from '@/lib/llm/inference';
 import type { QuantizeExplorer } from '@/lib/llm/quantize';
+import type { GoldenExplorer } from '@/lib/llm/golden';
 import type { RagExplorer } from '@/lib/llm/retrieval';
 import type { ToolExplorer } from '@/lib/llm/tool';
 import type { PreferenceExplorer } from '@/lib/llm/preference';
 import { AdapterExplorerView } from './adapter-explorer';
 import { InferenceExplorerView } from './inference-explorer';
 import { QuantizeExplorerView } from './quantize-explorer';
+import { GoldenExplorerView } from './golden-explorer';
 import { CallExplorerView } from './call-explorer';
 import { ChatExplorerView } from './chat-explorer';
 import { ChunkExplorerView } from './chunk-explorer';
@@ -54,6 +56,7 @@ export type LlmPartProps = { /** What stands in its place while its files are on
   | { kind: 'adapter'; explorer: AdapterExplorer }
   | { kind: 'inference'; explorer: InferenceExplorer }
   | { kind: 'quantize'; explorer: QuantizeExplorer }
+  | { kind: 'golden'; explorer: GoldenExplorer }
   | { kind: 'exercise'; exercise: LlmExercise });
 
 export function LlmPart(props: LlmPartProps) {
@@ -78,6 +81,7 @@ export function LlmPart(props: LlmPartProps) {
     case 'adapter': return <AdapterExplorerView explorer={props.explorer}/>;
     case 'inference': return <InferenceExplorerView explorer={props.explorer}/>;
     case 'quantize': return <QuantizeExplorerView explorer={props.explorer}/>;
+    case 'golden': return <GoldenExplorerView explorer={props.explorer}/>;
     case 'exercise': return <LlmExerciseBox exercise={props.exercise}/>;
   }
 }

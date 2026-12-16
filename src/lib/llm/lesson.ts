@@ -15,6 +15,7 @@ import { answerRank, hybridProblems, hybridRun, meanReciprocal, type HybridExplo
 import { adapterProblems, inGb, methodsOf, roomOf, train, type AdapterExplorer, type MemoryExplorer, type Method, type RankExplorer, type TuningKind } from './adapter';
 import { bestLength, cacheRun, gain, inferenceProblems, keepChance, keptShare, positionBytes, slotsRun, wordsARound, type DraftExplorer, type InferenceExplorer, type Way } from './inference';
 import { bitsEach, FORMATS, gridRun, modelGb, packingOf, quantizeProblems, storedAs, FP16 as SIXTEEN, type Format, type QuantizeExplorer } from './quantize';
+import { goldenProblems, movedTo, regression, report, type Fault, type GoldenExplorer, type Move } from './golden';
 import { GUARD_WORDS, guardCount, guardProblems, guardRun, type GuardExplorer, type GuardSettings } from './guard';
 import { bestBeta, labelCount, preferenceProblems, push, type LabelExplorer, type PreferenceExplorer, type PushExplorer } from './preference';
 import { gradeProblems, judgeCount, scoresRun, SCORE_SETS, type GradeExplorer, type JudgeExplorer, type JudgeOrder, type ScoreSet, type ScoresExplorer } from './scores';
@@ -176,6 +177,12 @@ export type LlmQuery =
   /** How much so many weights take, in GB (10⁹ bytes), and the bits of one; without a group, 16 bits and no factor. */
   | { of: 'grid-gigabytes'; explorer: string; params: number; bits?: number; group?: number }
   | { of: 'grid-bits'; explorer: string; bits: number; group: number }
+  /** Of golden questions answered by a version: how many are right (of one kind), the two means, how many went wrong in one way. */
+  | { of: 'golden-right'; explorer: string; version: string; kind?: string }
+  | { of: 'golden-recall' | 'golden-faithful'; explorer: string; version: string; question?: string }
+  | { of: 'golden-faults'; explorer: string; version: string; fault: Fault }
+  /** From one version to another: how many questions are mended, broken, wrong or right in both. */
+  | { of: 'golden-moved'; explorer: string; from: string; to: string; move: Move }
   | { of: 'cosine' | 'dot'; explorer: string; a: string; b: string }
   | { of: 'norm'; explorer: string; item: string }
   /** The label of the item most similar to `item` (k = 1), or the k most similar in order. */
@@ -222,9 +229,10 @@ export interface LlmLessonContent {
   adapters?: AdapterExplorer[];
   inferences?: InferenceExplorer[];
   quantizers?: QuantizeExplorer[];
+  goldens?: GoldenExplorer[];
   exercises: LlmExercise[];
 }
-export const llmExplorers = (c: LlmLessonContent) => [...c.tokenizers ?? [], ...c.samplers ?? [], ...c.embeddings ?? [], ...c.decoders ?? [], ...c.chats ?? [], ...c.calls ?? [], ...c.evals ?? [], ...c.contexts ?? [], ...c.structured ?? [], ...c.tools ?? [], ...c.passages ?? [], ...c.graphs ?? [], ...c.chunkings ?? [], ...c.hybrids ?? [], ...c.guards ?? [], ...c.preferences ?? [], ...c.grades ?? [], ...c.adapters ?? [], ...c.inferences ?? [], ...c.quantizers ?? []];
+export const llmExplorers = (c: LlmLessonContent) => [...c.tokenizers ?? [], ...c.samplers ?? [], ...c.embeddings ?? [], ...c.decoders ?? [], ...c.chats ?? [], ...c.calls ?? [], ...c.evals ?? [], ...c.contexts ?? [], ...c.structured ?? [], ...c.tools ?? [], ...c.passages ?? [], ...c.graphs ?? [], ...c.chunkings ?? [], ...c.hybrids ?? [], ...c.guards ?? [], ...c.preferences ?? [], ...c.grades ?? [], ...c.adapters ?? [], ...c.inferences ?? [], ...c.quantizers ?? [], ...c.goldens ?? []];
 /** The keys of a learner's answer: `value` (field, number), `choice` (an option's index), or each blank's id (table). */
 export const answerKeys = (e: LlmExercise): string[] => e.kind === 'table' ? e.blanks.map(b => b.id) : e.kind === 'choice' ? ['choice'] : ['value'];
 export const blanksOf = (e: LlmExercise): LlmBlank[] => e.kind === 'table' ? e.blanks : e.kind === 'choice' ? [] : [e.blank];
@@ -440,6 +448,10 @@ export function llmQueryValue(q: LlmQuery, c: LlmLessonContent): LlmValue {
     case 'grid-off': case 'grid-used': case 'grid-zeros': { const r = gridRun(gridIn(c, q), q.bits, q.group, q.odd); return num(q.of === 'grid-off' ? r.off : q.of === 'grid-used' ? r.used : r.zeros); }
     case 'grid-gigabytes': gridIn(c, q); if ((q.bits === undefined) !== (q.group === undefined)) throw new Error('bits and their group belong together'); return num(modelGb(q.params, q.bits === undefined ? SIXTEEN : packingOf(q.bits, q.group!)));
     case 'grid-bits': gridIn(c, q); return num(bitsEach(packingOf(q.bits, q.group)));
+    case 'golden-right': { const r = report(byId(c.goldens, q.explorer, 'golden'), q.version), rows = r.rows.filter(x => q.kind === undefined || x.case.kind === q.kind); if (!rows.length) throw new Error(`${q.explorer} has no kind ${q.kind}`); return num(rows.filter(x => x.right).length); }
+    case 'golden-recall': case 'golden-faithful': { const part = q.of === 'golden-recall' ? 'recall' : 'faithful', r = report(byId(c.goldens, q.explorer, 'golden'), q.version); if (q.question === undefined) return num(r[part]); const v = r.rows.find(x => x.case.id === q.question)?.[part]; if (v === undefined) throw new Error(`${q.explorer} has no ${part} for question ${q.question}`); return num(v); }
+    case 'golden-faults': return num(report(byId(c.goldens, q.explorer, 'golden'), q.version).faults[q.fault]);
+    case 'golden-moved': return num(movedTo(regression(byId(c.goldens, q.explorer, 'golden'), q.from, q.to), q.move));
     case 'label-longer': return num(labelCount(labelsOf(c, q.explorer).pairs).longer);
     case 'cosine': case 'dot': case 'norm': case 'nearest': case 'projection': {
       const space = byId(c.embeddings, q.explorer, 'embedding space').space;
@@ -502,6 +514,7 @@ export function shapeOf(q: LlmQuery): LlmShape {
     case 'rank-learned': case 'rank-train': case 'rank-held': case 'tuning-total': case 'tuning-frozen': case 'tuning-millions':
     case 'cache-computed': case 'cache-megabytes': case 'slots-finish': case 'slots-steps': case 'slots-unused': case 'draft-chance': case 'draft-share': case 'speed-words': case 'speed-gain': case 'speed-best':
     case 'stored-value': case 'stored-off': case 'stored-whole': case 'grid-off': case 'grid-used': case 'grid-zeros': case 'grid-gigabytes': case 'grid-bits':
+    case 'golden-right': case 'golden-recall': case 'golden-faithful': case 'golden-faults': case 'golden-moved':
     case 'cosine': case 'dot': case 'norm': case 'projection': return { type: 'number' };
   }
 }
@@ -629,6 +642,7 @@ export function llmContentProblems(c: LlmLessonContent): string[] {
   for (const x of c.adapters ?? []) problems.push(...adapterProblems(x).map(p => `tuning ${x.id}: ${p}`));
   for (const x of c.inferences ?? []) problems.push(...inferenceProblems(x).map(p => `inference ${x.id}: ${p}`));
   for (const x of c.quantizers ?? []) problems.push(...quantizeProblems(x).map(p => `quantizer ${x.id}: ${p}`));
+  for (const x of c.goldens ?? []) problems.push(...goldenProblems(x).map(p => `golden ${x.id}: ${p}`));
   if (problems.length) return problems;
 
   for (const e of c.exercises) {
