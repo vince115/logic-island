@@ -14,7 +14,7 @@ const x = LLM12.llm!.structured![0] as SchemaExplorer, f = LLM12.llm!.structured
 const rows = (head: string) => { const t = LLM12.sections.flatMap(s => s.blocks).find(b => b.type === 'table' && b.head.includes(head)); if (t?.type !== 'table') throw new Error(head); return t.rows; };
 it('the five outputs stop where the lesson says', () => {
   expect(x.outputs.map(o => { const v = judge(x, o.id); return [v.json, v.fits, v.right]; })).toEqual([[false, false, false], [true, false, false], [true, true, false], [false, false, false], [true, true, true]]); says('下面五份輸出');
-  const loose = x.outputs.find(o => o.id === 'loose')!; expect(WAYS[loose.way]).toBe('JSON 模式'); const n = (required: boolean, closed: boolean) => judge(x, 'loose', { required, closed }).faults.length; says(`「JSON 模式」那一份的問題從 ${n(true, true)} 個變成 ${n(false, false)} 個`);
+  const loose = x.outputs.find(o => o.id === 'loose')!; expect(WAYS[loose.way]).toBe('JSON 模式'); const n = (required: boolean, closed: boolean) => judge(x, 'loose', { required, closed }).faults.length; says(`選「第 2 份」，再改成「都不必填」和「可以」，問題就從 ${n(true, true)} 個變成 ${n(false, false)} 個`);
   // The first output is right once the sentence before it is gone, as its note says.
   expect(checkSchema(x.schema, JSON.parse(x.outputs[0].text.slice(x.outputs[0].text.indexOf('{'))))).toEqual([]);
 });
