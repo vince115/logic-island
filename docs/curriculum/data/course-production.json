@@ -2009,6 +2009,16 @@
       "commit": "f3c3a5c3",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 LLM-3e 一節。",
       "notes": "LLM-3e：LLM18 幻覺與安全（guardrail-sim，50 分，中級：三種幻覺、四種減少幻覺的做法、四道檢查的誤擋與漏擋、個資、直接與間接提示注入、最小權限與人工確認；3 個探索器、3 個練習、8 題）、LLM19 偏好對齊（新活動 preference-lab，50 分，進階：偏好資料、RLHF 的三個階段、獎勵駭客、過度拒答、DPO 與前提、標註品質；3 個探索器、3 個練習、8 題），新單元「安全與對齊」。新引擎：guard.ts 與 preference.ts。訊息、分數、獎勵與標註由課程撰寫，沒有呼叫或訓練任何模型。"
+    },
+    {
+      "id": 156,
+      "date": "2026-12-17",
+      "lessons": [
+        "LLM20"
+      ],
+      "commit": "7262f526",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 LLM-3f 一節。",
+      "notes": "LLM-3f：LLM20 LLM 評估（eval-dashboard，50 分，中級：三種評估、建立評估集、95% 範圍、成對比較、基準污染、LLM-as-judge 的偏誤、翻轉率與一致率；3 個探索器、3 個練習、8 題），新單元「評估」。新引擎：scores.ts。只教離線評估；模型的回答與評審的選擇由課程撰寫，沒有呼叫任何模型。"
     }
   ]
 }
