@@ -19,9 +19,9 @@ const pass = (prompt: string, model = '2026-08-15') => p.results.find(r => r.whe
 
 describe('OPS11：課文的數字', () => {
   it('終端機與管線圖是同一份評估：每個比例都是 200 題裡的整數題，90% 是 180 題', () => {
-    const tool = machine('ops11-gate').actions!.tools!.find(y => y.command === 'python evaluate.py --min 90')!, said = tool.cases.flatMap(y => [...(y.stdout ?? '').matchAll(/(\d+) of 200 passed \((\d+\.\d)%\)/g)].map(m => [Number(m[1]), m[2], y.exit ?? 0]));
-    for (const [n, share, exit] of said) { expect(share).toBe((Number(n) / 2).toFixed(1)); expect(exit, String(n)).toBe(Number(n) < 180 ? 1 : 0); }
-    expect(said.map(s => s[0])).toEqual([171, 188, 176, 176, 185]);
+    const tool = machine('ops11-gate').actions!.tools!.find(y => y.command === 'python evaluate.py --min 90')!, said = tool.cases.flatMap(y => [...(y.stdout ?? '').matchAll(/(\d+) of 200 passed \((\d+\.\d)%\), minimum 90/g)].map(m => [Number(m[1]), m[2], y.exit ?? 0] as const));
+    for (const [n, share, exit] of said) { expect(share).toBe((n / 2).toFixed(1)); expect(exit, String(n)).toBe(n < 180 ? 1 : 0); }
+    expect(said.map(s => s[0])).toEqual([164, 171, 181, 188, 186, 176, 185]);
     expect([pass('p1').pass, pass('p2').pass, pass('p3').pass, pass('p1', '2026-11-10').pass]).toEqual([185, 171, 188, 176].map(n => n * 5));
     for (const r of p.results) expect((r.metrics.pass / 5) % 1).toBe(0);
     says('這個服務平常是 92.5%（185 題），門檻訂在 90%（180 題）', '到了評估只有 85.5%', '第三次的 p3 是改好的提示，94.0%', '新版本只有 88%');
@@ -43,6 +43,23 @@ describe('OPS11：課文的數字', () => {
     expect(pass('p4').pass).toBe(930); expect(pass('p4').known).toBe(Math.round(11 / 12 * 1000)); expect(pass('p3', '2026-11-10').pass - 900).toBe(5);
     expect(p.results.find(r => r.when.code === 'c2')!.metrics.tests).toBe(Math.round(13 / 14 * 1000));
     says('p4 的整體分數有 93.0%，比現在還高，但 12 題裡有 1 題', '1 + 1 + 4 = 6 分鐘', '1 + 1 + 4 + 1 + 1 = 8 分鐘', '90.5% 只比門檻多 1 題');
+  });
+});
+
+/** One run on main of the gate, with this prompt and this model in the files: what the twelve and the 200 questions say. */
+const PROMPT_EDIT: Record<string, string[]> = { p1: [], p2: ["sed -i '/I do not know/d' prompts/answer.txt"], p3: ['git merge -q origin/name-the-rule'], p4: ['git merge -q origin/friendlier-tone'] };
+describe('OPS11：終端機與管線圖對每一種組合說一樣的話', () => {
+  it.each(Object.keys(PROMPT_EDIT).flatMap(v => ['2026-08-15', '2026-11-10', 'latest'].map(m => [v, m] as const)))('提示 %s、模型 %s', (prompt, model) => {
+    const log = replay(machine('ops11-gate'), ['cd support-answers', ...PROMPT_EDIT[prompt], `sed -i 's/swiftlet-2-2026-08-15/swiftlet-2-${model}/' config/model.json`, "git commit -q --allow-empty -am 'Try'", 'git push -q', 'gh run watch 4100000001', 'gh run view 4100000001 --log']).steps.at(-1)!.output;
+    const version = model === 'latest' ? '2026-11-10' : model, run = at({ prompt, model: version }), expected = pass(prompt, version);
+    expect(log).toContain(`${Math.round(expected.known * 12 / 1000)} of 12 known questions`);
+    if (run.stoppedAt === 'regress') return expect(log).not.toContain('of 200 passed');
+    expect(log).toContain(`answered by swiftlet-2-${version}, questions support-qa-200`); expect(log).toContain(`${expected.pass / 5} of 200 passed (${(expected.pass / 10).toFixed(1)}%)`);
+    expect(log.includes('support-answers now runs ')).toBe(!run.stoppedAt);
+  });
+  it('p4 如果沒有回歸測試，評估 93.0% 就會通過', () => {
+    const log = replay(machine('ops11-gate'), ['cd support-answers', ...PROMPT_EDIT.p4, `sed -i '/regress.py/d' ${CI}`, ...push, 'gh run watch 4100000001', 'gh run view 4100000001 --log']).steps.at(-1)!.output;
+    expect(log).toContain('186 of 200 passed (93.0%)'); expect(pass('p4').pass).toBe(930); expect(log).toContain('support-answers now runs ');
   });
 });
 
@@ -72,13 +89,27 @@ describe('OPS11：workflow 做的事和課文說的相同', () => {
 
 describe('OPS11：練習接受課文說的每一種做法', () => {
   const evaluate = `cat >> ${CI} <<'EOF'\n  evaluate:\n    needs: test\n    runs-on: ubuntu-latest\n    env:\n      MODEL_API_KEY: \${{ secrets.MODEL_API_KEY }}\n    steps:\n      - uses: actions/checkout@v4\n      - run: python regress.py\n      - run: python evaluate.py --min 90\nEOF`;
-  const gate = (...edits: string[]) => ['cd support-answers', ...edits, "sed -i 's/needs: test/needs: evaluate/' " + CI, evaluate, ...push, 'gh run watch 4100000001', open('shorter-prompt'), 'gh run watch 4100000002', open('name-the-rule'), 'gh run watch 4100000003'];
+  const gateWith = (job: string, ...edits: string[]) => ['cd support-answers', ...edits, "sed -i 's/needs: test/needs: evaluate/' " + CI, job, ...push, 'gh run watch 4100000001', open('shorter-prompt'), 'gh run watch 4100000002', open('friendlier-tone'), 'gh run watch 4100000003', open('name-the-rule'), 'gh run watch 4100000004'], gate = (...edits: string[]) => gateWith(evaluate, ...edits);
   it('第一題：job 加在檔案最後；拿掉 paths，或列出每一個資料夾', () => {
     expect(evaluate.length).toBeLessThanOrEqual(500);
     expect(ok('ops11-x-gate', gate(`sed -i '/paths:/d' ${CI}`))).toBe(true);
     expect(ok('ops11-x-gate', gate(`sed -i "s|'src/\\*\\*'|'src/**', 'prompts/**', 'config/**', 'Dockerfile', '.github/workflows/ci.yml'|" ${CI}`))).toBe(true);
     expect(ok('ops11-x-gate', gate(`sed -i '/paths:/d' ${CI}`, `sed -i '/refs.heads.main/d' ${CI}`)), '每個事件都部署').toBe(false);
   });
+  it.each([
+    ['沒有回歸測試', (job: string) => job.replace('      - run: python regress.py\n', '')], ['回歸測試後面加 || true', (job: string) => job.replace('regress.py', 'regress.py || true')],
+    ['先評估才做回歸測試', (job: string) => job.replace('regress.py', 'SWAP').replace('evaluate.py --min 90', 'regress.py').replace('SWAP', 'evaluate.py --min 90')], ['金鑰直接寫在 workflow', (job: string) => job.replace('${{ secrets.MODEL_API_KEY }}', 'abc')],
+    ['門檻改成 92', (job: string) => job.replace('--min 90', '--min 92')],
+  ])('第一題不接受：%s', (_, change) => { expect(change(evaluate)).not.toBe(evaluate); expect(ok('ops11-x-gate', gateWith(change(evaluate), `sed -i '/paths:/d' ${CI}`))).toBe(false); });
+  it('第一題提示裡的 sed，在加入新的 job 之前或之後都可以', () => {
+    const hint = `sed -i '/^  image:/,/needs:/s/needs: test/needs: evaluate/' ${CI}`, [cd, ...rest] = gate(`sed -i '/paths:/d' ${CI}`), others = rest.filter(c => !c.includes('needs: test/needs')), after = others.indexOf(evaluate) + 1;
+    says(hint.replace(/'/g, "'")); expect(ok('ops11-x-gate', [cd, hint, ...others])).toBe(true); expect(ok('ops11-x-gate', [cd, ...others.slice(0, after), hint, ...others.slice(after)])).toBe(true);
+  });
+  const image = [`sed -i '/docker /s/:latest/:sha-\${{ github.sha }}/' ${CI}`, `sed -i '/deploy.sh/s/:latest/@\${{ needs.image.outputs.digest }}/' ${CI}`, `sed -i 's/^  image:/&\\n    outputs:\\n      digest: \${{ steps.push.outputs.digest }}/' ${CI}`];
+  it.each([
+    ['固定版本', ["sed -i 's/swiftlet-2-latest/swiftlet-2-2026-08-15/' config/model.json"], true], ['留著別名，只換成比較好的提示', ['git merge -q origin/name-the-rule'], false], ['沒有版本的名稱', ["sed -i 's/swiftlet-2-latest/swiftlet-2/' config/model.json"], false],
+    ['清空設定', ["echo '{}' > config/model.json"], false], ['固定版本，但降低門檻', ["sed -i 's/swiftlet-2-latest/swiftlet-2-2026-08-15/' config/model.json", `sed -i 's/--min 90/--min 85/' ${CI}`], false],
+  ])('第三題：%s', (_, edits, good) => { expect(ok('ops11-x-pin', ['cd support-answers', ...edits, ...image, ...push, 'gh run watch 4100000001'])).toBe(good); });
   const tee = (edit: string, before: string[] = [], id = 4100000002) => ['cd support-answers', ...before, edit, ...push, `gh run watch ${id - 1}`, ...before.length ? ['gh pr close 1'] : [], open('shorter-prompt'), `gh run watch ${id}`];
   it('第二題：三種修法都可以；先開了 pull request，也能照提示重開一個', () => {
     const shell = `sed -i 's/- name: Evaluate/&\\n        shell: bash/' ${CI}`;
