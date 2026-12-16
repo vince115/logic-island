@@ -570,6 +570,7 @@ export const WEB08: LessonContent = {
         ] },
         { type: 'example', id: 'web08-defer' },
         { type: 'p', text: '兩個範例的 script.js 一字不差，index.html 只多了 `defer` 這五個字母。這一次主控台的第一行是 `<p#hours>`，段落的文字換成「今天開放到 17:00。」，「文字換好了」也印出來了。有一點要說明：本站的預覽是用「把指令稿移到 `body` 的最後再執行」來做出 `defer` 的效果，所以這個範例的 DOM 樹裡，`script` 出現在 `body` 的最後；在一般的瀏覽器裡，它會留在 `head`，只是延後執行，結果相同。回到上一個出錯的範例，按「動手改這個範例」，把兩種修法都親手試一次。' },
+        { type: 'callout', tone: 'note', title: '本站的預覽只執行檔案裡的程式', text: '網頁也可以用程式建立一個 `<script>` 元素，再加進頁面，瀏覽器就會執行它。為了安全，本站的預覽不執行這種後來才加進去的 `<script>`，主控台會顯示一行說明。請把程式寫在 script.js，或直接寫在 index.html 的 `<script>` 裡。' },
       ],
     },
     {

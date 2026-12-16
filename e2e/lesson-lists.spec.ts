@@ -157,6 +157,7 @@ const KINDS: { kind: string; lesson: string; list: (page: Page) => Locator; open
   { kind: '可以用的樣式', lesson: 'CICD12', list: page => page.getByRole('list', { name: '可以用的樣式', exact: true }).first() },
   { kind: '遮蔽的結果', lesson: 'CICD12', list: page => page.getByRole('list', { name: '遮蔽的結果', exact: true }).first() },
   { kind: '發布的設定', lesson: 'CICD13', list: page => page.locator('main [data-devops-explorer="rollout"] ul').first() },
+  { kind: '有事情發生的日子', lesson: 'OPS12', list: page => page.locator('main [data-devops-explorer="retraining"] h4 + ul').first() },
   { kind: '模型圖的文字版', lesson: 'SA07', list: page => inCaption(page, '（文字版）') },
   { kind: 'ER 圖的文字版', lesson: 'DB08', list: page => inCaption(page, '實體「') },
   { kind: '決策表的文字版', lesson: 'SA16', list: page => inCaption(page, '表示執行這個動作') },

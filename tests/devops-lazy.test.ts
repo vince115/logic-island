@@ -8,7 +8,7 @@ import { clientParts, read, ROOT } from './support/client-parts';
  * of it. Each explorer, and the exercise box, is a file of its own now, loaded by the lessons that show it.
  */
 const engine = (file: string) => file.startsWith('src/lib/devops/'), PAGE = 'src/app/curriculum/[slug]/page.tsx', LAZY = 'src/components/curriculum/devops-lazy.tsx';
-const EXPLORERS = ['deployment-history', 'rollout-simulator', 'dashboard-view', 'log-viewer', 'trace-view', 'slo-view', 'scaling-simulator', 'pipeline-runs'].map(f => `src/components/curriculum/${f}.tsx`);
+const EXPLORERS = ['deployment-history', 'rollout-simulator', 'dashboard-view', 'log-viewer', 'trace-view', 'slo-view', 'scaling-simulator', 'pipeline-runs', 'retraining-timeline'].map(f => `src/components/curriculum/${f}.tsx`);
 
 /** Every file a file takes at run time, itself included. */
 const reach = (start: string) => { const been = new Set<string>(), walk = (f: string) => { if (been.has(f)) return; been.add(f); read(f).imports.forEach(walk); }; walk(join(ROOT, start)); return [...been].map(f => relative(ROOT, f)); };
@@ -30,11 +30,17 @@ describe('P0：devops-explorer 的程式只給用到的課', () => {
     expect(reach('src/components/curriculum/devops-exercise.tsx')).toContain(check);
   });
 
-  it.each([['擴展', 'scaling', 'scaling-simulator', 'scaling-exercise'], ['管線', 'pipeline', 'pipeline-runs', 'pipeline-exercise']])('%s的計算與檢查只給有它的課：共用的練習框與別的探索器不帶進它們，它自己的練習框才有', (_, stage, view, exercise) => {
+  it.each([['擴展', 'scaling', ['scaling-simulator'], 'scaling-exercise'], ['管線', 'pipeline', ['pipeline-runs', 'retraining-timeline'], 'pipeline-exercise']])('%s的計算與檢查只給有它的課：共用的練習框與別的探索器不帶進它們，它自己的練習框才有', (_, stage, views, exercise) => {
     const own = [`src/lib/devops/${stage}.ts`, `src/lib/devops/${stage}-check.ts`], box = 'src/components/curriculum/devops-exercise.tsx';
     expect(reach(box).filter(f => own.includes(f))).toEqual([]);
-    for (const one of EXPLORERS.filter(f => !f.endsWith(`/${view}.tsx`))) expect(reach(one).filter(f => own.includes(f)), one).toEqual([]);
+    for (const one of EXPLORERS.filter(f => !views.some(v => f.endsWith(`/${v}.tsx`)))) expect(reach(one).filter(f => own.includes(f)), one).toEqual([]);
     expect(reach(`src/components/curriculum/${exercise}.tsx`)).toEqual(expect.arrayContaining([...own, box]));
+  });
+
+  it('再訓練（OPS12）的檢查與欄位只給有它的課：管線的探索器與練習框不會因此變大', () => {
+    const own = (f: string) => /\/(retrain|retraining)-/.test(f), files = (f: string) => reach(`src/components/curriculum/${f}.tsx`).filter(own).map(y => y.split('/').at(-1)).sort();
+    for (const f of ['pipeline-runs', 'pipeline-exercise', 'scaling-simulator', 'scaling-exercise', 'devops-exercise']) expect(files(f), f).toEqual([]);
+    expect(files('retraining-timeline')).toEqual(['retrain-check.ts', 'retrain-form.tsx', 'retraining-timeline.tsx']); expect(files('retrain-exercise')).toEqual(['retrain-check.ts', 'retrain-exercise.tsx', 'retrain-form.tsx']);
   });
 
   it('一個階段的練習框不帶進另一個階段', () => {

@@ -6,7 +6,7 @@ import type { LogFilter } from './log-query';
 import type { LogSet } from './logs';
 import type { Gate, RolloutScenario, Strategy, Shadow } from './rollout';
 import type { SamplingPolicy } from './sampling';
-import type { Pipeline, PromotionRule, Versions } from './pipeline';
+import type { Pipeline, PipelineTrigger, PromotionRule, Versions } from './pipeline';
 import type { ScalingRule, ScalingScenario } from './scaling';
 import type { BurnCondition, SloScenario } from './slo';
 import type { TraceSet } from './traces';
@@ -15,7 +15,7 @@ import type { TraceSet } from './traces';
  * CICD-0 (docs/curriculum/CICD0_DEVOPS_CAPABILITY.md): the shape of `content.devops`, the devops-explorer capability's
  * part of a lesson. Explorers are shown in the lesson's sections by id, like any example; exercises name what they ask
  * (a query on the lesson's explorers) and never write the answer: src/lib/devops/check.ts computes it from the data.
- * D1 (histories), D2 (rollouts), D3 (dashboards), D4 (logs), D5 (traces), D6 (SLOs), D7 (pipelines, OPS09) and D8 (scalings, OPS08) are built.
+ * D1 (histories), D2 (rollouts), D3 (dashboards), D4 (logs), D5 (traces), D6 (SLOs), D7 (pipelines, OPS09; retrainings, OPS12) and D8 (scalings, OPS08) are built.
  */
 
 /** D1: a service's deployment history, with its DORA metrics computed in the browser. 示意資料. */
@@ -57,6 +57,13 @@ export interface SloExplorer { id: string; title: string; description: string; s
 export const PIPELINE_VIEWS = ['runs', 'lineage', 'compare'] as const;
 export type PipelineView = typeof PIPELINE_VIEWS[number];
 export interface PipelineExplorer { id: string; title: string; description: string; pipeline: Pipeline; runs: { label: string; change: Versions }[]; views?: PipelineView[]; champion?: string; product?: string }
+
+/**
+ * D7, over the days (OPS12): a pipeline's events, triggers and promotion rule, and what is in production on each of them. The
+ * learner sets the triggers and who decides; the pipeline's own are what the explorer starts with. `threshold`: a day on which
+ * production has less than `min` ‰ of this metric counts as a bad one, and it is the metric a trigger can watch. 示意資料.
+ */
+export interface RetrainingExplorer { id: string; title: string; description: string; pipeline: Pipeline; threshold: { metric: string; min: number } }
 
 /**
  * D8 (deployment-simulator, docs/curriculum/OPS5_ENGINES.md §6): load, a queue and automatic scaling, minute by minute.
@@ -102,6 +109,9 @@ export interface QuotedResult { model: string; on: Versions }
  * made from. `affected`: how many models `version` of `source` reached. `same-questions`: which of the pairs (1, 2…) can be compared.
  */
 export type PipelineQuery = { task: 'pipeline'; pipeline: string; metric: PipelineQueryMetric; after?: number; change?: Versions; model?: string; source?: string; version?: string; pairs?: [QuotedResult, QuotedResult][] };
+export const RETRAIN_QUERY_METRICS = ['retrains', 'days-below', 'live-at-end'] as const;
+/** D7 (OPS12): a retraining's days with these triggers, and with `mode` in place of its own: how many trainings after the first, how many bad days, the data of the model that is live at the end. */
+export type RetrainQuery = { task: 'retrain'; retraining: string; metric: typeof RETRAIN_QUERY_METRICS[number]; triggers: PipelineTrigger[]; mode?: PromotionRule['mode'] };
 export const SCALING_QUERY_METRICS = ['served', 'rejected', 'max-queue', 'waiting', 'longest-wait', 'peak-instances', 'instance-minutes', 'ready-at', 'running-at', 'queue-at'] as const;
 export type ScalingQueryMetric = typeof SCALING_QUERY_METRICS[number];
 /** D8: a number from a scaling scenario's simulation; `rule`, `queueMax` and `startSeconds` replace the scenario's. The …-at metrics need `minute`. */
@@ -169,7 +179,7 @@ export type DevopsQuery =
    * in the query. Times are in minutes; detection-delay needs `incident`, state-at needs `at` (a bucket).
    */
   | { task: 'burn'; slo: string; rule: string | BurnCondition; metric: BurnMetric; incident?: string; at?: number }
-  | ScalingQuery | PipelineQuery;
+  | ScalingQuery | PipelineQuery | RetrainQuery;
 
 export interface DevopsBlank { id: string; label: string; query: DevopsQuery }
 /** What a rollout plan must achieve (each limit inclusive); completeBy also needs the rollout to complete. */
@@ -240,6 +250,16 @@ export interface PromotionCase { model: string; promote: boolean; because: strin
  */
 export interface PromotionTask { pipeline: string; champion: string; on: Versions; cases: PromotionCase[]; approval?: string; reference: PromotionRule }
 
+/** What a retraining plan must achieve in a term (each limit inclusive). `endAtLeast`: ‰ of the threshold's metric on the last day. `never`: the data of which no model may go live, and why. */
+export interface RetrainLimits { maxRetrains: number; maxDaysBelow: number; endAtLeast?: number; never?: { version: string; because: string } }
+export interface RetrainPlan { triggers: PipelineTrigger[]; promotion: PromotionRule }
+/**
+ * retrain-plan (D7, OPS12): the learner sets one to three triggers and the promotion rule, and the checker simulates every term
+ * with them. Any plan that meets all the terms' limits passes; `reference` is one. No trigger may do it alone: validation tries
+ * every value that makes a difference. `approval`: as in a PromotionTask.
+ */
+export interface RetrainTask { terms: { label: string; retraining: string; limits: RetrainLimits }[]; approval?: string; reference: RetrainPlan }
+
 export type DevopsExercise = {
   id: string; title: string; statement: string; hints: string[]; explanation: string;
   /** Typical wrong answers, in the shape of the learner's (see answerKeys); each must fail the check. */
@@ -257,6 +277,7 @@ export type DevopsExercise = {
   | { kind: 'burn-alert'; burn: BurnAlertTask }
   | { kind: 'scaling-plan'; scaling: ScalingPlanTask }
   | { kind: 'promotion-rule'; promotion: PromotionTask }
+  | { kind: 'retrain-plan'; retrain: RetrainTask }
 );
 
 export interface DevopsLessonContent {
@@ -268,6 +289,7 @@ export interface DevopsLessonContent {
   slos?: SloExplorer[];
   scalings?: ScalingExplorer[];
   pipelines?: PipelineExplorer[];
+  retrainings?: RetrainingExplorer[];
   exercises: DevopsExercise[];
 }
-export const devopsExplorers = (c: DevopsLessonContent) => [...c.histories ?? [], ...c.rollouts ?? [], ...c.dashboards ?? [], ...c.logs ?? [], ...c.traces ?? [], ...c.slos ?? [], ...c.scalings ?? [], ...c.pipelines ?? []];
+export const devopsExplorers = (c: DevopsLessonContent) => [...c.histories ?? [], ...c.rollouts ?? [], ...c.dashboards ?? [], ...c.logs ?? [], ...c.traces ?? [], ...c.slos ?? [], ...c.scalings ?? [], ...c.pipelines ?? [], ...c.retrainings ?? []];
