@@ -1036,7 +1036,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **之後寫測試要注意**：用鍵盤操作前，先等 `toBeEnabled()` 或用 `e2e/browser-input.ts` 的 `focusReady()`。播放器的步驟按鈕從不停用，但準備好之前按了沒有作用，所以要等 `main fieldset[data-hydration-gate]:disabled` 的數量是 0。
 - **檢查**：PR 的 CI 不跑瀏覽器測試，所以在分支上手動執行完整 E2E（run 49682653924）。11 組全部通過：3,196 項通過、322 項略過、0 失敗，`next start`，Chromium 桌機與手機尺寸。原本失敗的「練習只用鍵盤」兩種尺寸都通過。
 
-### OPS-6：OPS09 模型註冊與版本管理（2026-12-16，批次 145，`ops/9-pipelines`，從 main `c2d01d56` 開始，同步 `9018916a`，456 → 457）
+### OPS-6：OPS09 模型註冊與版本管理（2026-12-16，批次 145，`ops/9-pipelines`，從 main `c2d01d56` 開始，同步 `9018916a` 與 `251fdfb8`，456 → 457）
 
 - **內容**：OPS09（新活動 `pipeline-diagram`，中級，60 分，7 段、3 個管線探索器、4 個練習、8 題）。圖書館把讀者的來訊分成緊急與一般，同一條訓練管線執行六次。分數、分鐘與版本都是示意資料，畫面旁都標。
 - **引擎（D7）的兩項修正，各自一個 commit**：
@@ -1053,7 +1053,8 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **大小**（靜態輸出，和 main `9018916a` 逐頁比 HTML 裡列出的檔案）：沒有任何一頁多載入檔案。443 堂課多 639 B（gzip 123 B），是新檔案的名稱與位置；有 DevOps 探索器的 13 堂多 852–1,262 B（gzip 200–386 B）；樣式多 677 B（gzip 79 B）。首頁、島嶼與區域的程式沒有變。OPS09 這一頁 18 個程式檔，gzip 331.6 KB（OPS08 是 330.2 KB）。
 - **兩項舊測試改了說法，沒有少檢查**：`dsy-capability` 與 `cloud-capability` 原本說 `pipeline-diagram` 不存在，現在改成那兩座島沒有一堂課用它。
 - **WebKit**（靜態站，桌機與模擬手機）：`curriculum`、`navigation`、`large-text`、`press-kept`、`part-failure` 共 1,091 項通過、27 項依螢幕大小略過、4 項失敗。失敗的是 D05 與 A11／A12 的方向鍵，桌機與手機各一次，是已記錄的 macOS 鍵盤慣例（`CROSS_BROWSER_ACCEPTANCE.md` §4.2）。
-- **單元測試**（本機，負載 30 到 55，同時有別的 Session 在跑）：第一次全部執行有 64 項失敗，其中 4 項是新活動與新頁面該更新的清單和快照，已更新；其餘是 5 秒時限。18 個有失敗的檔案重跑，剩 `dl12-facts`、`dl19-facts`、`dl23-facts` 的 7 項，錯誤全部是「Test timed out in 5000ms」，這個分支沒有改到它們。同步 `9018916a` 之後，`curriculum.test.ts` 的 DL25 在負載約 38 時仍有一次 8.0 秒。時限沒有改，以 CI 為準。
+- **單元測試**（本機，負載 30 到 55，同時有別的 Session 在跑）：第一次全部執行有 64 項失敗，其中 4 項是新活動與新頁面該更新的清單和快照，已更新；其餘是 5 秒時限。18 個有失敗的檔案重跑，剩 `dl12-facts`、`dl19-facts`、`dl23-facts` 的 7 項，錯誤全部是「Test timed out in 5000ms」，這個分支沒有改到它們。同步 `9018916a` 之後，`curriculum.test.ts` 的 DL25 在負載約 38 時仍有一次 8.0 秒。負載降到約 9 之後重跑，全部通過。時限沒有改。
+- **同步 `251fdfb8`（課程清單預設收合）之後**（`b54f68f5`，從乾淨的複本）：靜態輸出建置、TypeScript、ESLint（0 errors，12 個既有警告）、兩份進度文件、preflight 通過；相關的 37 個單元測試檔 1,117 項一次通過，包含 DL25；頁面檢查 12 次載入全部通過，從課綱進入時先按「全部展開」；Chromium 桌機與手機的 `model-registry`、`terminal-files`、`catalog-accordion`、`answer-boxes` 共 244 項通過。上面的大小與 WebKit 是這次同步之前量的。
 - **還沒做**：分支的完整 E2E（`next start`，Chromium）等 coordinator 安排；慢速網路的紀錄等安靜的時段。Firefox 沒有執行（本機無法啟動）；模擬手機不是真機，WebKit 不是安裝版 Safari。
 
 ### ANSWER-BOXES：手機上練習表格的答案格不用先滑動（2026-12-16，+0，`fix/answer-boxes`，從 main `a4785842` 開始，同步 `c2d01d56`）
