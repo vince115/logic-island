@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { curriculum, lessons } from '@/content/curriculum';
 import type { LessonMeta } from '@/content/curriculum/schema';
+import { drawn } from './browser-input';
 import { enlargeText } from './large-text';
 
 /*
@@ -28,6 +29,11 @@ for (const l of LESSONS) test(`${l.lessonId}：手機上，練習表格的每一
   await expect(page.locator('fieldset[data-hydration-gate]:disabled')).toHaveCount(0);
   for (const text of ['一般', '200%']) {
     if (text === '200%') await enlargeText(page);
-    for (const width of [320, 375, 390]) { await page.setViewportSize({ width, height: 844 }); expect(await amiss(page), `${width} px，文字 ${text}`).toEqual([]); }
+    for (const width of [320, 375, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      // For a frame after the change the page still has the room around the table of the width before: boxes 56 px wide instead of 72.
+      await drawn(page);
+      expect(await amiss(page), `${width} px，文字 ${text}`).toEqual([]);
+    }
   }
 });
