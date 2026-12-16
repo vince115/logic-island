@@ -182,6 +182,8 @@ const IMPLEMENTED_TEXT: Record<string, string> = {
   // UI-0c: the UI design island's pages with W18's control panel and W15/W16's checks (webcode-controls.tsx), described
   // once a complete lesson uses the activity (UI02, UI03); until then it stays planned, like every planned one.
   'visual-hierarchy': '頁面在沙盒框架裡；每個控制項是有標籤的原生表單欄位（數字欄與滑桿、選單、色彩選擇器配十六進位文字欄），產生的 CSS 以唯讀文字顯示；每項檢查以文字標出分類（A 標準、B 本課規範、C 設計指引），結果逐項寫出量到的值（字級、字重、對比率、間距、欄線的位置）並以 aria-live 宣告',
+  // OPS-6 (OPS09): the devops-explorer's pipelines (D7, pipeline-runs.tsx).
+  'pipeline-diagram': '管線的階段是有順序的清單，每個階段以文字寫出是執行、用之前的結果還是沒有通過，以及分鐘數與原因；每次執行的版本、登錄的模型與評估紀錄都是表格；選到的執行、模型的來源、受影響的模型與兩個模型的比較以 aria-live 宣告，沒有共同題目時說明不能比較；全部用有標籤的選單與按鈕操作，不需要拖曳',
   'deployment-simulator': '每張圖都有等效的表格：部署紀錄逐筆列出（變更數、前置時間、是否失敗、偵測與復原時間），DORA 指標與其算式以文字寫出；部署模擬逐分鐘列出各版本的執行個體、承接的請求、錯誤與丟棄，閘門的判定與總計以表格呈現，目前這一分鐘的說明以 aria-live 宣告',
 };
 /** The requirement a planned activity carries instead of a description of its text equivalent. */

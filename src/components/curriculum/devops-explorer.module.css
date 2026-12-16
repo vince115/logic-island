@@ -509,6 +509,44 @@ g[data-selected] .deploy {
   font-weight: 700;
 }
 
+/* D7 pipelines: the stages in their order, side by side where there is room, and the tables whose names wrap. */
+.stages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5em), 1fr));
+  gap: 8px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+.stages li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+.stages li[data-state='ran'] {
+  border-left-color: var(--accent);
+  background: var(--soft);
+}
+.stages li[data-state='failed'] {
+  border-left-color: var(--cur-bad);
+}
+.stages small {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.records th,
+.records td {
+  white-space: normal;
+}
+
 @media (max-width: 560px) {
   .controls {
     grid-template-columns: minmax(0, 1fr);

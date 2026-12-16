@@ -1,6 +1,6 @@
 # 專案狀態總入口（PROJECT-STATUS）
 
-> 更新日期：2026-12-16（Asia/Taipei）｜驗證基準：`origin/main` `251fdfb8`（456／520；下一個里程碑 468，見 [PLAN-90](PLAN-90.md)；[80% 里程碑驗收](MILESTONE-80.md)在 `97e6c246`；[75% 里程碑驗收](MILESTONE-75.md)在 `16c8c42f`，392 堂；[CS 區結案](CS-REGION-CLOSURE.md)）｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
+> 更新日期：2026-12-16（Asia/Taipei）｜驗證基準：`origin/main` `faa8168c` 加上這次的 OPS09（459／520；下一個里程碑 468，見 [PLAN-90](PLAN-90.md)；[80% 里程碑驗收](MILESTONE-80.md)在 `97e6c246`；[75% 里程碑驗收](MILESTONE-75.md)在 `16c8c42f`，392 堂；[CS 區結案](CS-REGION-CLOSURE.md)）｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
 >
 > 資訊來源：`git fetch --prune` 後的 `git for-each-ref`／`git cherry`／`git merge-base`、`git worktree list --porcelain`、`gh pr list --state all`、GitHub commit status、`scripts/curriculum-queue.ts --check` 與 `scripts/course-progress.ts --check`（PR 的測試都會檢查）、`src/content/curriculum` 與 `src/content/trials` 的登錄表、Production 路由探測、各開發 Session 的 Production 驗收回報。即時數字用 `scripts/status-report.ts`（在 main 上執行）。本檔是**索引**：數字以登錄表與 Git 為準，過期時重跑上述指令。
 
@@ -19,11 +19,11 @@
 | 區域 | 規劃 | 已實作＝可互動＝已合併＝已部署 | 尚未完成 | 完成% | 缺的引擎與依賴 |
 |---|---|---|---|---|---|
 | 程式與資訊群島（CS） | 160 | 160 | 0 | 100% | —（2026-12-12 結案；限制見 [CS-REGION-CLOSURE](CS-REGION-CLOSURE.md) §4） |
-| AI 人工智慧群島（AI） | 160 | 96 | 64 | 60.0% | OPS09–OPS12 用到的管線能力由 OPS-ENGINES 擴充；LLM04 的先修 DL18 已合併；OPS15 需 LLM20（D-27）；GEN16 與 AG01 需 LLM10 |
+| AI 人工智慧群島（AI） | 160 | 99 | 61 | 61.9% | OPS09–OPS12 用到的管線能力由 OPS-ENGINES 擴充；LLM04 的先修 DL18 已合併；OPS15 需 LLM20（D-27）；GEN16 與 AG01 需 LLM10 |
 | 數位設計群島（Design） | 56 | 56 | 0 | 100% | —（2026-12-14 結案；限制見 §2.1） |
 | 網頁與應用開發群島（Web） | 55 | 55 | 0 | 100% | — |
-| 系統與雲端工程群島（SYS） | 89 | 89 | 0 | 100% | —（CLD15 已上線；全區正式站驗收進行中） |
-| **合計** | **520** | **456** | **64** | **87.7%** | 80%（416 堂）在 `06d35c77`（#234）達到 |
+| 系統與雲端工程群島（SYS） | 89 | 89 | 0 | 100% | —（2026-12-16 結案；限制見 §2.1） |
+| **合計** | **520** | **459** | **61** | **88.3%** | 80%（416 堂）在 `06d35c77`（#234）達到 |
 
 ### 島嶼數的計法
 
@@ -39,10 +39,10 @@
 | AI | AI 基礎（AIF） | 20／20 | 0 | 全島完成 |
 | AI | 機器學習（ML） | 25／25 | 0 | 全島完成，2026-12-14 結案（§2.1） |
 | AI | 深度學習（DL） | 25／25 | 0 | 全島完成（DL25 為 #289）；DL25 正式站驗收通過，5 種瀏覽器設定（Chromium、WebKit、Firefox，真機未測） |
-| AI | 大型語言模型（LLM） | 3／25 | 22 | llm-explorer 已備妥；LLM04 的先修 DL18 已合併。LLM04–LLM09 是 90% 的最後六堂（D-27），2026-12-16 起由 ML 線負責；LLM04、LLM05（批次 141）已寫好，等合併 |
+| AI | 大型語言模型（LLM） | 5／25 | 20 | LLM04、LLM05（#304）已合併。LLM04–LLM09 是 90% 的最後六堂（D-27），由 ML 線負責；LLM06、LLM07（批次 142）製作中 |
 | AI | 生成式 AI（GEN） | 15／20 | GEN16–GEN20（5） | GEN13、GEN14（#248）、GEN15（#256）已發布；GEN16 需 LLM10 |
 | AI | AI 代理（AG） | 0／25 | 25 | 缺 agent trace；AG01 需 LLM10 |
-| AI | AI 工程與 MLOps（OPS） | 8／20 | 12 | OPS06（#286）、OPS07（#292）、OPS08（#297）已發布；OPS09 進行中；OPS15 需 LLM20，移到 90% 之後（D-27） |
+| AI | AI 工程與 MLOps（OPS） | 9／20 | 11 | OPS06（#286）、OPS07（#292）、OPS08（#297）、OPS09（#305）已發布；OPS15 需 LLM20，移到 90% 之後（D-27） |
 | Design | UI 設計（UI） | 15／15 | 0 | 全島完成 |
 | Design | UX 研究（UX） | 15／15 | 0 | 全島完成，2026-12-14 結案（§2.1） |
 | Design | 互動設計（IXD） | 14／14 | 0 | 全島完成 |
@@ -53,14 +53,19 @@
 
 學習路線：可完整學完 6／12 條（APCS／資訊科學基礎、軟體工程、網路與系統、企業資訊系統、前端工程、全端部署）。尚未完成的課號與阻礙以 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md)〈島嶼狀態〉與〈能力缺口〉為準（產生的，`--check` 通過）。
 
-### 2.1 2026-12-14 的結案
+### 2.1 機器學習島、UX 研究島、Design 區與 SYS 區的結案
 
 | 範圍 | 驗收版本 | 證據 | 沒有測 |
 |---|---|---|---|
 | 機器學習島 25 堂 | `69d909b5`；反引號修正在 `97794a28` | 正式站 25／25 通過（桌機與手機尺寸 Chromium；5 堂另跑 WebKit 與 Firefox）；反引號修正抽查 35 堂 72 項通過；main 完整 E2E 1,345 通過、0 失敗 | 真機、螢幕閱讀器、專業審閱 |
 | UX 研究島 15 堂、數位設計群島 56 堂 | `57e098fd` | 正式站 224 次頁面檢查通過（桌機與手機尺寸、淺色與深色）；練習、鍵盤與完成狀態 252 通過、0 失敗；抽 16 堂跑桌機 Firefox 與手機尺寸 WebKit：68 通過、4 失敗；main 完整 E2E 1,383 通過、0 失敗（有 1 份因安裝問題補跑，TEST-COVERAGE §4） | 真機、正式版 Safari 與 Firefox、螢幕閱讀器、專業審閱 |
+| 系統與雲端工程群島 89 堂（2026-12-16） | `251fdfb8`（Firefox 重跑時是 `faa8168c`） | 正式站每堂以淺色與深色各開一次，並核對課綱、`/regions/sys`、側欄與進度的數字：Chromium 與 WebKit（桌機、手機模擬）各 14 項通過；Firefox 桌機第一輪 1 項失敗，之後三輪各 14 項通過 | 真機、正式版 Safari、Windows、Android、螢幕閱讀器、專業審閱；沒有在正式站逐題作答（由 Vitest 檢查） |
 
-- 那 4 項失敗都是 WebKit 的鍵盤操作：IXD14、DSY12、UX15（Shift＋Tab 移到「重來」）與 UI12（方向鍵切換狀態）。前三項中的兩項與 UI12 早有紀錄（CROSS_BROWSER_ACCEPTANCE），UX15 同一類。
+- **SYS 區**：由網站檢查的練習 422 題、觀念測驗 702 題（Coordinator 從登錄表重算，和 UX 線的素材相同）。各島：LNX 59／119、SRV 76／112、DKR 62／114、CICD 76／115、KUB 75／118、CLD 74／124。
+- SYS 的引擎依賴（改動共用引擎時要重測的課數）：終端機 74、網路協定 17、DevOps 探索器 11、個案分析 7、視覺化 6、架構圖與維運模擬 3。
+- Firefox 那一次是 CLD03 的主控台訊息（側欄封面「Image corrupt or truncated」）。圖檔下載 40 次都和原始檔相同；可能是檢查換頁太快，**原因未證實**。
+- SYS 的限制：終端機、雲端與費用都是模擬，Terraform 沒有和真實執行檔逐字比對；CLD01、06、08、12、13 在手機 WebKit 由 390 縮到 320 px 時寬出 9 px（LEGEND-NARROW 處理）。
+- UX 區那 4 項失敗都是 WebKit 的鍵盤操作：IXD14、DSY12、UX15（Shift＋Tab 移到「重來」）與 UI12（方向鍵切換狀態）。前三項中的兩項與 UI12 早有紀錄（CROSS_BROWSER_ACCEPTANCE），UX15 同一類。
 - 結案時仍未解決的手機表格窄欄，已由 #230 修正（TEXT-TABLES）。
 
 ## 3. 共用平台
@@ -215,9 +220,11 @@
 | #289 | DL25；`dl-python` 分成三組。深度學習島 25／25 | 453 | `2908a92c` | success | 停用 | 通過；E2E 3,264，0 失敗 |
 | #295 | E44：終端機的網路、安全群組與資料庫 | 453 | `325b2ba0` | success | 停用 | 部署後檢查通過；E2E 沒有完整結果：`rest-1` 超過 45 分鐘被取消，原因不明，紀錄沒有留下 |
 | #292（含 #293） | OPS07（批次 139）；首頁地圖的等待文字 | 454 | `a4785842` | success | 停用 | 通過（8 輪，桌機與模擬手機，Chromium 與 WebKit）；E2E 被較新的 main 取代 |
-| #297 | OPS08（批次 140） | 455 | `c2d01d56` | success | 停用 | 部署後檢查通過；合併前在分支 `12bd36bf`（檔案內容相同）跑完整 E2E：3,280，0 失敗 |
-| #303（含 #294、#296、#298、#300、#302） | CLD15（批次 144）；整份課綱只驗證一次；語言模型探索器按需下載；手機的答案格 | 456 | `9018916a` | success | 停用 | 部署後檢查通過；E2E 3,324，0 失敗 |
-| #299 | CURRICULUM-ACCORDION：課綱頁的課程清單預設收合 | 456 | `251fdfb8` | 見 GitHub | 停用 | 合併前在分支跑完整 E2E：3,342，0 失敗；部署進行中 |
+| #297 | OPS08（批次 140） | 455 | `c2d01d56` | success | 停用 | 部署後檢查通過；合併前在分支 `12bd36bf`（檔案內容相同）跑完整 E2E：3,280，0 失敗；正式站驗收通過 |
+| #303（含 #294、#296、#298、#300、#302） | CLD15（批次 144）；整份課綱只驗證一次；語言模型探索器按需下載；手機的答案格 | 456 | `9018916a` | success | 停用 | 部署後檢查通過；E2E 3,324，0 失敗；語言模型按需下載與答案格的正式站驗收通過 |
+| #299 | CURRICULUM-ACCORDION：課綱頁的課程清單預設收合 | 456 | `251fdfb8` | success | 停用 | 部署後檢查通過；正式站驗收 18 項中 1 項失敗（上一頁）；E2E 3,341，**1 失敗**（TEST-COVERAGE §4） |
+| #304 | LLM04、LLM05（批次 141） | 458 | `faa8168c` | success | 停用 | 部署後檢查通過；E2E 3,354，0 失敗；正式站逐項驗收進行中 |
+| #305、#306 | OPS09（批次 145）；LEGEND-NARROW：WebKit 視窗變窄後題目標題跟著變窄 | 459 | 見 GitHub | 見 GitHub | 停用 | 兩個分支各自跑過完整 E2E；OPS09 那一輪 2 項失敗（清單名單漏登記，已補） |
 
 #250 起的 E2E 欄只算真正通過的項目；每次另有 321 項略過，到 #267 為止每次還有 12 項預期失敗（#268 修正）；非預期失敗除了表中寫明的都是 0（[TEST-COVERAGE](TEST-COVERAGE.md) §3.1、§4）。
 

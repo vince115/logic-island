@@ -73,6 +73,7 @@ export function GridLab() {
       </div>
       <fieldset className={styles.placement}>
         <legend>指定項目位置</legend>
+        <div className={styles.placementFields}>
         <label className={styles.field}>項目
           <select value={item} onChange={e => setSelected(Number(e.target.value))}>
             {Array.from({ length: s.items }, (_, i) => <option key={i + 1} value={i + 1}>第 {i + 1} 個{s.placements[i + 1] ? '（已指定）' : ''}</option>)}
@@ -80,6 +81,7 @@ export function GridLab() {
         </label>
         <PlaceField key={`c${item}`} id="grid-column" label="grid-column" value={place.column} onValid={column => placeItem({ column })}/>
         <PlaceField key={`r${item}`} id="grid-row" label="grid-row" value={place.row} onValid={row => placeItem({ row })}/>
+        </div>
       </fieldset>
       <div className={styles.presets} role="group" aria-label="常見版面">
         {GRID_PRESETS.map(p => <button key={p.id} type="button" onClick={() => { setState(p.state); setLinked(p.state.rowGap === p.state.columnGap); setSelected(1); }}>{p.label}</button>)}
