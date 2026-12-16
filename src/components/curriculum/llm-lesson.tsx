@@ -19,6 +19,7 @@ export const LLM_NOTES: Readonly<Record<LlmPartProps['kind'], OnItsWay>> = {
   context: { words: '上下文探索器正在載入…', height: 820 },
   structured: { words: '結構化輸出正在載入…', height: 680 }, tool: { words: '工具呼叫正在載入…', height: 900 },
   passage: { words: '檢索探索器正在載入…', height: 1040 }, nearest: { words: '鄰近圖正在載入…', height: 1440 },
+  chunk: { words: '切塊探索器正在載入…', height: 900 }, hybrid: { words: '混合檢索正在載入…', height: 900 },
   exercise: { words: '練習正在載入…', height: 180 },
 };
 
@@ -38,6 +39,8 @@ export function llmExamples(content: LessonContent): [string, React.ReactNode][]
     ...(llm.tools ?? []).map(x => [x.id, <LlmPart key={x.id} kind="tool" note={LLM_NOTES.tool} explorer={x}/>] as [string, React.ReactNode]),
     ...(llm.passages ?? []).map(x => [x.id, <LlmPart key={x.id} kind="passage" note={LLM_NOTES.passage} explorer={x}/>] as [string, React.ReactNode]),
     ...(llm.graphs ?? []).map(x => [x.id, <LlmPart key={x.id} kind="nearest" note={LLM_NOTES.nearest} explorer={x}/>] as [string, React.ReactNode]),
+    ...(llm.chunkings ?? []).map(x => [x.id, <LlmPart key={x.id} kind="chunk" note={LLM_NOTES.chunk} explorer={x}/>] as [string, React.ReactNode]),
+    ...(llm.hybrids ?? []).map(x => [x.id, <LlmPart key={x.id} kind="hybrid" note={LLM_NOTES.hybrid} explorer={x}/>] as [string, React.ReactNode]),
   ];
 }
 

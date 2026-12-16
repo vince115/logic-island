@@ -10,6 +10,8 @@ import { isSeed } from './prng';
 import { contextFor, distribution, generate, settingsProblems, toyModelProblems, type DecodeSettings, type ToyModel } from './sampling';
 import type { Json } from './schema-check';
 import { candidates, DONE, judge, structuredProblems, switchesOf, written, type ConstrainExplorer, type SchemaExplorer, type StructuredExplorer, type Switches } from './structured';
+import { chunkProblems, chunkRun, type ChunkExplorer, type ChunkSettings } from './chunking';
+import { answerRank, hybridProblems, hybridRun, meanReciprocal, type HybridExplorer, type HybridWay } from './hybrid';
 import { meanRecall, nearestProblems, nearestRun, type NearestExplorer } from './graph-search';
 import { OUTCOMES, ragProblems, ragRun, type RagExplorer } from './retrieval';
 import { runCase, toolProblems, type ToolExplorer } from './tool';
@@ -123,6 +125,13 @@ export type LlmQuery =
   /** Of a walk over the graph of neighbours: the distances worked out, the recall, the points found in order; or the mean of the first two over all the queries. */
   | { of: 'walk-count' | 'walk-recall'; explorer: string; width: number; /** Without it, the mean. */ query?: string }
   | { of: 'walk-found'; explorer: string; width: number; query: string }
+  /** Of a document cut one way: how many chunks, where the first with the whole answer stands (0: the answer was cut in two), the characters sent, the best score. */
+  | { of: 'chunk-count' | 'chunk-rank' | 'chunk-sent' | 'chunk-best'; explorer: string; question: string; settings: ChunkSettings }
+  /** Of passages ranked one way: where the one with the answer stands (0: not found), the titles of the first `k`, a passage's score, or the mean over the questions of 1 / the answer's rank. */
+  | { of: 'hybrid-rank'; explorer: string; question: string; way: HybridWay; rewritten?: boolean }
+  | { of: 'hybrid-top'; explorer: string; question: string; way: HybridWay; k: number; rewritten?: boolean }
+  | { of: 'hybrid-score'; explorer: string; question: string; way: HybridWay; passage: string; rewritten?: boolean }
+  | { of: 'hybrid-mean'; explorer: string; way: HybridWay; rewritten?: boolean }
   | { of: 'cosine' | 'dot'; explorer: string; a: string; b: string }
   | { of: 'norm'; explorer: string; item: string }
   /** The label of the item most similar to `item` (k = 1), or the k most similar in order. */
@@ -161,9 +170,11 @@ export interface LlmLessonContent {
   tools?: ToolExplorer[];
   passages?: RagExplorer[];
   graphs?: NearestExplorer[];
+  chunkings?: ChunkExplorer[];
+  hybrids?: HybridExplorer[];
   exercises: LlmExercise[];
 }
-export const llmExplorers = (c: LlmLessonContent) => [...c.tokenizers ?? [], ...c.samplers ?? [], ...c.embeddings ?? [], ...c.decoders ?? [], ...c.chats ?? [], ...c.calls ?? [], ...c.evals ?? [], ...c.contexts ?? [], ...c.structured ?? [], ...c.tools ?? [], ...c.passages ?? [], ...c.graphs ?? []];
+export const llmExplorers = (c: LlmLessonContent) => [...c.tokenizers ?? [], ...c.samplers ?? [], ...c.embeddings ?? [], ...c.decoders ?? [], ...c.chats ?? [], ...c.calls ?? [], ...c.evals ?? [], ...c.contexts ?? [], ...c.structured ?? [], ...c.tools ?? [], ...c.passages ?? [], ...c.graphs ?? [], ...c.chunkings ?? [], ...c.hybrids ?? []];
 /** The keys of a learner's answer: `value` (field, number), `choice` (an option's index), or each blank's id (table). */
 export const answerKeys = (e: LlmExercise): string[] => e.kind === 'table' ? e.blanks.map(b => b.id) : e.kind === 'choice' ? ['choice'] : ['value'];
 export const blanksOf = (e: LlmExercise): LlmBlank[] => e.kind === 'table' ? e.blanks : e.kind === 'choice' ? [] : [e.blank];
@@ -325,6 +336,14 @@ export function llmQueryValue(q: LlmQuery, c: LlmLessonContent): LlmValue {
       const r = q.query === undefined ? meanRecall(x, q.width) : nearestRun(x, q.query, q.width);
       return num(q.of === 'walk-count' ? r.count : r.recall);
     }
+    case 'chunk-count': case 'chunk-rank': case 'chunk-sent': case 'chunk-best': {
+      const x = byId(c.chunkings, q.explorer, 'document'), s = q.settings; if (!x.ways.includes(s.way) || !x.sizes.includes(s.size) || !x.overlaps.includes(s.overlap)) throw new Error(`the explorer cannot be set to ${s.way} ${s.size}/${s.overlap}`);
+      const r = chunkRun(x, q.question, s); return num(q.of === 'chunk-count' ? r.chunks.length : q.of === 'chunk-rank' ? r.rank ?? 0 : q.of === 'chunk-sent' ? r.sent : r.all[0].score);
+    }
+    case 'hybrid-rank': return num(answerRank(byId(c.hybrids, q.explorer, 'hybrid search'), q.question, q.way, q.rewritten));
+    case 'hybrid-top': return { type: 'list', items: hybridRun(byId(c.hybrids, q.explorer, 'hybrid search'), q.question, !!q.rewritten).order(q.way).slice(0, q.k).map(r => r.passage.title), ordered: true, separator: 'bar' };
+    case 'hybrid-score': { const r = hybridRun(byId(c.hybrids, q.explorer, 'hybrid search'), q.question, !!q.rewritten).rows.find(r => r.passage.id === q.passage); if (!r) throw new Error(`no passage ${q.passage}`); const s = r[q.way]; if (s === undefined) throw new Error(`the reranker does not see ${q.passage}`); return num(s); }
+    case 'hybrid-mean': return num(meanReciprocal(byId(c.hybrids, q.explorer, 'hybrid search'), q.way, q.rewritten));
     case 'cosine': case 'dot': case 'norm': case 'nearest': case 'projection': {
       const space = byId(c.embeddings, q.explorer, 'embedding space').space;
       if (q.of === 'norm') return num(norm(findVector(space, q.item).vector));
@@ -365,7 +384,7 @@ export function matchesValue(value: LlmValue, text: string, tolerance = 0): bool
 export type LlmShape = { type: 'number' } | { type: 'text'; token?: boolean } | { type: 'list'; ordered: boolean; separator: 'space' | 'bar' };
 export function shapeOf(q: LlmQuery): LlmShape {
   switch (q.of) {
-    case 'tokens': case 'generate': case 'rag-passages': return { type: 'list', ordered: true, separator: 'bar' };
+    case 'tokens': case 'generate': case 'rag-passages': case 'hybrid-top': return { type: 'list', ordered: true, separator: 'bar' };
     case 'kept': case 'format-allowed': return { type: 'list', ordered: false, separator: 'bar' };
     case 'token-ids': case 'walk-found': return { type: 'list', ordered: true, separator: 'space' };
     case 'version-lost': case 'context-kept': case 'context-facts': case 'schema-wrong': case 'tool-refused': return { type: 'list', ordered: false, separator: 'space' };
@@ -380,6 +399,7 @@ export function shapeOf(q: LlmQuery): LlmShape {
     case 'retry-attempts': case 'retry-waited': case 'retry-total': case 'version-passed': case 'version-better': case 'version-worse':
     case 'context-input': case 'context-total': case 'context-over': case 'cache-hit': case 'cache-cost': case 'schema-faults': case 'format-share':
     case 'rag-rank': case 'rag-score': case 'walk-count': case 'walk-recall':
+    case 'chunk-count': case 'chunk-rank': case 'chunk-sent': case 'chunk-best': case 'hybrid-rank': case 'hybrid-score': case 'hybrid-mean':
     case 'cosine': case 'dot': case 'norm': case 'projection': return { type: 'number' };
   }
 }
@@ -499,6 +519,8 @@ export function llmContentProblems(c: LlmLessonContent): string[] {
   for (const x of c.tools ?? []) problems.push(...toolProblems(x).map(p => `tool ${x.id}: ${p}`));
   for (const x of c.passages ?? []) problems.push(...ragProblems(x).map(p => `passages ${x.id}: ${p}`));
   for (const x of c.graphs ?? []) problems.push(...nearestProblems(x).map(p => `graph ${x.id}: ${p}`));
+  for (const x of c.chunkings ?? []) problems.push(...chunkProblems(x).map(p => `document ${x.id}: ${p}`));
+  for (const x of c.hybrids ?? []) problems.push(...hybridProblems(x).map(p => `hybrid search ${x.id}: ${p}`));
   if (problems.length) return problems;
 
   for (const e of c.exercises) {

@@ -291,6 +291,10 @@
 .sentences td:not(:last-child) {
   white-space: nowrap;
 }
+/* A chunk as it was cut, its line breaks too. */
+.cut {
+  white-space: pre-wrap;
+}
 .sentences td:last-child {
   min-width: 6em;
 }
