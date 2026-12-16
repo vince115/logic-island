@@ -158,6 +158,8 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '把訓練管好', summary: '種子與實驗紀錄，訓練、驗證、測試的程式結構，檢查點與接著訓練，梯度累積與混合精度；從曲線、單一批次、梯度長度與停住的神經元找出訓練哪裡出錯，以及 NaN 的來源', lessonIds: ['DL21', 'DL22'] },
     // DL-6c (2026-12-16): DL23, DL24.
     { title: '看懂與交付', summary: '顯著圖、Grad-CAM、積分梯度與蓋住一塊，各自問的是什麼；用改過的考卷檢查網路有沒有靠捷徑，以及注意力權重當作理由的限制；把練好的網路匯出、包成推論函式，並調整批次與延遲', lessonIds: ['DL23', 'DL24'] },
+    // DL-6d (2026-12-16): DL25, the island's last.
+    { title: '專題：從問題到模型卡', summary: '一個專案六個關卡：定義問題與代價、照時間切段、先學會幾段、比較做法並調參、測試集只開一次並分組看錯誤、匯出模型與寫模型卡。', lessonIds: ['DL25'] },
   ],
   'large-language-models': [
     { title: '語言模型如何讀寫文字', summary: '逐一預測下一個 token、greedy、temperature、top-k 與 top-p 取樣、基礎模型、指令模型與推理模型、上下文視窗、知識截止與幻覺；BPE 子詞斷詞、UTF-8 位元組、token ID、特殊 token 與費用；embedding 向量、內積、餘弦相似度、最近鄰與 2D 投影', lessonIds: range('LLM', 1, 3) },

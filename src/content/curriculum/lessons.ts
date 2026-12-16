@@ -496,7 +496,7 @@ export function mlFromBlueprint(lessonId: string, summary: string, minutes: numb
  * and its blueprint's own activity; one with Python (`python`) pairs it with python-code in the environment it names. A
  * lesson without a row waits for its engine stage (DE1–DE7).
  */
-type DlShape = { activity: 'nn-forward' | 'gradient-descent' | 'backprop-graph' | 'training-curves' | 'conv-visualizer' | 'sequence-model' | 'attention-explorer' | 'inference-queue'; /** The blueprint's activity, where its name is already another capability's (as SA12, KUB02 and CLD02 state theirs). */ blueprint?: 'architecture-diagram' | 'pipeline-diagram' | 'deployment-simulator'; python: false | PythonEnvironmentId };
+type DlShape = { activity: 'nn-forward' | 'gradient-descent' | 'backprop-graph' | 'training-curves' | 'conv-visualizer' | 'sequence-model' | 'attention-explorer' | 'inference-queue' | 'challenge-stages'; /** The blueprint's activity, where its name is already another capability's (as SA12, KUB02 and CLD02 state theirs). */ blueprint?: 'architecture-diagram' | 'pipeline-diagram' | 'deployment-simulator'; python: false | PythonEnvironmentId };
 export const DL_SHAPES: Readonly<Record<string, DlShape>> = {
   DL01: { activity: 'nn-forward', python: false },
   DL02: { activity: 'nn-forward', python: false },
@@ -534,6 +534,8 @@ export const DL_SHAPES: Readonly<Record<string, DlShape>> = {
   // deployment-simulator for DL24 is the operations lessons': it puts a new version out step by step, which is another matter (§2.3).
   DL23: { activity: 'conv-visualizer', python: 'deep' },
   DL24: { activity: 'inference-queue', blueprint: 'deployment-simulator', python: 'deep' },
+  // DL-6d: the island's capstone, its explorers beside six stages, as ML25 (DL6D_CAPSTONE.md).
+  DL25: { activity: 'challenge-stages', python: 'deep' },
 };
 /**
  * The one lesson of the island without an explorer (DL4A_TRAINING_LOOP_OPTIMIZERS.md, approved 2026-12-15): DL10's
@@ -551,9 +553,10 @@ export function dlFromBlueprint(lessonId: string, summary: string, minutes: numb
   const activity = shape?.activity, python = shape ? shape.python : alone.python;
   const planned = shape ? shape.blueprint ?? shape.activity : alone.blueprint;
   if (b.activity !== planned) throw new Error(`${lessonId}: the blueprint's activity is ${b.activity}, not ${planned}`);
+  const capstone = activity === 'challenge-stages';
   return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
-    minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: 'none',
-    status: 'complete', version: '1.0.0', ...(activity ? { activity } : {}), capabilities: [...(python ? ['python-code' as const] : []), ...(activity ? ['ml-explorer' as const] : [])],
+    minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: capstone ? 'challenge-stages' : 'none',
+    status: 'complete', version: '1.0.0', ...(activity ? { activity } : {}), capabilities: [...(python ? ['python-code' as const] : []), ...(activity ? ['ml-explorer' as const] : []), ...(capstone ? ['visualization' as const] : [])],
     ...(python ? { pythonEnvironment: python } : {}), blueprintId: lessonId };
 }
 /**
@@ -1663,6 +1666,8 @@ const deepLearning: Outline[] = [
   // DL-6c (2026-12-16): DL23, DL24.
   dlFromBlueprint('DL23', '郵局用網路分揀急件，考試全對，上線第一天卻整車送錯：它認的不是章，是早上的陽光。用顯著圖、Grad-CAM、積分梯度和蓋住一塊，看分數從哪裡來；分清楚熱圖能說什麼、不能說什麼；再用一份只改了陽光的考卷確認，並看注意力權重為什麼不能直接當作理由。', 85),
   dlFromBlueprint('DL24', '山屋的相機要在黑熊靠近時響鈴，練好的網路裝上去卻一聲不響。分清楚 eval() 與 inference_mode 各管什麼；把前處理的平均存進模型；匯出成不需要原本程式碼的檔案，並比對答案；看批次大小與等待怎麼影響 p50、p95 和每秒幾張；最後包成一個會檢查輸入的推論函式。', 85),
+  // DL-6d (2026-12-16): DL25, the island's capstone.
+  dlFromBlueprint('DL25', '登山纜車換了新馬達，有標註的震動只有 20 段，站長想在出事前一分鐘收到通知。把整座島走一遍：先寫清楚漏報與誤報的代價和不用模型的及格線；切段時讓兩邊不重疊；只練 8 段，證明程式沒寫錯；四種做法都調過，用驗證資料的總代價選；測試集只開一次，再分組看錯誤；最後匯出、確認延遲，交出說得出限制的模型卡。', 90),
 ];
 
 /** LLM-1 (2026-11-22): the large-language-models island's first lessons, on the llm-explorer capability (LLM0_LANGUAGE_MODEL_CAPABILITY.md). */
