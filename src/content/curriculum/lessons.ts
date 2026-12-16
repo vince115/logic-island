@@ -700,7 +700,8 @@ export function kubeFromBlueprint(lessonId: string, summary: string, minutes: nu
  * blueprint's activities stay planned names (INTERACTIVE_LAB_ROADMAP). OPS-2 (AI_ENGINEERING_ISLAND.md): the model
  * artifact (OPS05, pipeline-diagram) is standard-library Python that really writes, hashes and checks the files. OPS-3: the
  * deployment patterns (OPS06) are the devops-explorer's rollouts with a shadow before them (D2a, OPS5_ENGINES.md). OPS-4: GPU
- * inference (OPS07, deployment-simulator) is standard-library Python: memory is arithmetic, times come from a stated rule. The lessons
+ * inference (OPS07, deployment-simulator) is standard-library Python: memory is arithmetic, times come from a stated rule. OPS-5:
+ * autoscaling (OPS08, deployment-simulator) is the devops-explorer's load, queue and scaling rule, minute by minute (D8). The lessons
  * after it are not mapped here yet: the builder refuses a lesson without a row.
  */
 type OpsShape = { blueprint: string; activity?: LessonActivity; capabilities: LessonCapability[]; visualization: VisualizationType };
@@ -712,6 +713,7 @@ export const OPS_SHAPES: Readonly<Record<string, OpsShape>> = {
   OPS05: { blueprint: 'pipeline-diagram', capabilities: ['python-code'], visualization: 'none' },
   OPS06: { blueprint: 'deployment-simulator', activity: 'deployment-simulator', capabilities: ['devops-explorer'], visualization: 'none' },
   OPS07: { blueprint: 'deployment-simulator', capabilities: ['python-code'], visualization: 'none' },
+  OPS08: { blueprint: 'deployment-simulator', activity: 'deployment-simulator', capabilities: ['devops-explorer'], visualization: 'none' },
 };
 export function opsFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
@@ -1713,6 +1715,8 @@ const aiEngineering: Outline[] = [
   opsFromBlueprint('OPS06', '包裹客服要把模型 A 換成模型 B，卻不知道它遇到真實流量會怎樣。讓同一個有問題的模型走過藍綠部署、金絲雀發布與影子部署，逐分鐘比較有多少客人碰到錯誤、多花多少機器與推論；看懂樣本不足為什麼連正常的模型也會擋下，以及影子看不到的事（內容對不對、工具呼叫、個人資料）；再替只改提示的發布設計一份兩種情況都成立的計畫，並分辨即時、批次與邊緣推論各適合什麼。', 60),
   // OPS-4 (2026-12-16): OPS07, standard-library Python with a made-up clock; no inference server runs.
   opsFromBlueprint('OPS07', '圖書館借到一張 24 GB 的顯示卡，跑 14 GB 的模型，第四個人一來記憶體就不夠了。用算式估出權重與 KV cache 各占多少、一張卡放得下幾個對話；用假時鐘比較靜態批次與連續批次，看吞吐量變高時每個人為什麼變慢；學會看 p50 與 p95，並在真的 GPU 上照步驟量測；比較張量平行與多副本；最後從幾種量化與顯示卡的設定裡，選出品質合格、達到服務目標而且總費用最低的一種。', 70),
+  // OPS-5 (2026-12-16): OPS08, on the devops-explorer's load, queue and scaling rule (D8); every number is simulated.
+  opsFromBlueprint('OPS08', '圖書館的問答服務平常每分鐘 60 個問題，考試週變成 300 個，新機器卻要兩分半鐘才能用。逐分鐘模擬同一個尖峰，比較看使用率與看待處理的請求數兩種擴展規則；看懂冷啟動與縮放到零省下什麼、讓人多等多久；從「願意讓人等幾分鐘」推出佇列上限，並用 429 與 Retry-After 把壓力往回傳；看機器收得太快為什麼沒有比較省；最後設計一組設定，同時通過考試週、平常日與超量日。', 65),
 ];
 
 /**
