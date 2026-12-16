@@ -1203,9 +1203,11 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **已知限制**（不是略過，都寫在 `tests/support/webcode-isolation.ts` 的清單裡，有變化測試就會失敗）：
   - 擋不住的連線（`LIMITS`，KNOWN_ISSUES P1-44）：WebKit 與 Firefox 的 STUN、TCP 預先連線，以及 TURN 可以帶出頁面自己的文字。
   - 瀏覽器在一般網頁上也不做的事（`NOT_IN`），對照組因此不要求：WebKit 的 `fetch-later`、`prefetch`，Firefox 的 `fetch-later`、`link-ping`。
-- **Firefox 的一個對照組不可靠**：「拿掉所有防護後，每種做法都送得出去」在負載重時 84 次中 5 次漏送表單、POST 表單與連結，原因未查明（KNOWN_ISSUES〈P1-44 的測試〉）。改成每種做法做兩次：立刻送（等待時間不變），以及目標框載入完成後再送（`-late`，另一個框、另一個網址）。封閉的框兩次都要擋住，而且 `-late` 必須真的做過；對照組的 `-late` 要全部送出，立刻送的要有四分之三以上，數字寫在報告的 `isolation` 註記。
-- **整批課程檢查（`curriculum.spec.ts`）在 Firefox 的失敗**：兩則訊息分開處理，見 KNOWN_ISSUES。Chromium 的執行方式不變。單元測試 `tests/engine-noise.test.ts` 40 項通過，新規則只認沙盒框、`tour.zh.vtt` 與這一種訊息。
-- **還沒做（等本機時段）**：對照組在 Firefox 重複 80 次；52 項完整一輪；反向驗證兩種（沙盒加上 `allow-same-origin`、拿掉預覽文件的 CSP），手機 WebKit、桌機 Firefox、Chromium 都要失敗，再還原比對；整批課程檢查在 Firefox 與 WebKit 各一輪。
+- **本機結果**（2026-12-16，macOS，Playwright 1.64.1）：
+  - 完整一輪 52 項通過、0 失敗、0 略過，4 分 43 秒（一次一項）。Chromium 的同一組 19 項通過。
+  - 反向驗證，只改測試副本，做完還原並比對檔案：沙盒加上 `allow-same-origin`，手機 WebKit、桌機 Firefox、Chromium 的「讀不到課程頁的資料」都失敗（`srcdoc` 與 `data` 各一項）；拿掉預覽文件的 CSP，三種瀏覽器的四項全部失敗。
+- **Firefox 的一個對照組有已知例外**：空白框裡的頁面偶爾不送出表單、POST 表單與連結，原因未查明，試過的等待都沒有用（KNOWN_ISSUES〈P1-44 的測試〉）。例外只有這三種、只在 Firefox，次數寫在報告的 `isolation` 註記；其餘照舊必須全部送出。
+- **整批課程檢查（`curriculum.spec.ts`）**：WebKit 8 組通過。Firefox 的字幕檔訊息已解決；`NS_BINDING_ABORTED` 仍偶爾出現（38 組中 3 組），見 KNOWN_ISSUES。Chromium 的執行方式不變。單元測試 `tests/engine-noise.test.ts` 40 項通過。
 
 ### STEADY-REQUESTS：一直輪詢的範例，「網路請求」有固定高度（2026-12-16，`fix/steady-requests`，接在 REDUCED-MOTION 之後，+0）
 
