@@ -9,7 +9,7 @@ import { clientParts } from './support/client-parts';
  * LLM-LAZY (docs/curriculum/LLM0_LANGUAGE_MODEL_CAPABILITY.md §15.5): six lessons had a language explorer, and every lesson downloaded them
  * all, with the engine behind them. Only the lessons that show one load them now; since LLM-ENTRY all together, behind one entry.
  */
-const PAGE = 'src/app/curriculum/[slug]/page.tsx', DIR = 'src/components/curriculum/', LAZY = `${DIR}llm-lazy.tsx`, EXPLORER = `${DIR}llm-explorer.tsx`, OTHERS = ['decoder', 'chat', 'call', 'evals', 'context', 'structured', 'tool'].map(kind => [kind, `${DIR}${kind}-explorer.tsx`] as const);
+const PAGE = 'src/app/curriculum/[slug]/page.tsx', DIR = 'src/components/curriculum/', LAZY = `${DIR}llm-lazy.tsx`, EXPLORER = `${DIR}llm-explorer.tsx`, OTHERS = ['decoder', 'chat', 'call', 'evals', 'context', 'structured', 'tool', 'passage', 'nearest'].map(kind => [kind, `${DIR}${kind}-explorer.tsx`] as const);
 const code = (file: string) => readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
 const sheets = (file: string) => [...code(file).matchAll(/import (?:\w+ from )?'(\.\/[\w-]+\.module\.css)'/g)].map(m => m[1]);
 
@@ -38,7 +38,7 @@ describe('LLM-LAZY：語言模型探索器的程式只給用到的課', () => {
     expect(modules).toEqual(['next/dynamic', './part-boundary', './db-activities.module.css', './llm-explorer.module.css', './llm-entry']);
     expect([...code(LAZY).matchAll(/\bdynamic\(/g)]).toHaveLength(1); expect(code(LAZY)).not.toContain('正在載入');
     // Nobody goes past it, but for the types (import type), which are gone when the page is built.
-    for (const name of ['lesson-page.tsx', 'database-lesson.tsx', 'llm-lesson.tsx']) expect(code(`${DIR}${name}`), name).not.toMatch(/import (?!type )[^;]*'\.\/(llm-entry|(llm|decoder|chat|call|evals|context|structured|tool)-explorer)'/);
+    for (const name of ['lesson-page.tsx', 'database-lesson.tsx', 'llm-lesson.tsx']) expect(code(`${DIR}${name}`), name).not.toMatch(/import (?!type )[^;]*'\.\/(llm-entry|(llm|decoder|chat|call|evals|context|structured|tool|passage|nearest)-explorer)'/);
   });
   it('入口直接帶著每一種探索器，沒有漏掉的，也沒有第二層 dynamic()：頁面只會先要求入口帶著的檔案，第二層要多等一次來回', () => {
     const entry = code(`${DIR}llm-entry.tsx`), views = (file: string) => [...code(file).matchAll(/export function ([A-Z]\w+)/g)].map(m => m[1]);

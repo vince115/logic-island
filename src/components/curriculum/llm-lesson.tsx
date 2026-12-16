@@ -18,6 +18,7 @@ export const LLM_NOTES: Readonly<Record<LlmPartProps['kind'], OnItsWay>> = {
   evals: { words: '提示比較正在載入…', height: 440 },
   context: { words: '上下文探索器正在載入…', height: 820 },
   structured: { words: '結構化輸出正在載入…', height: 680 }, tool: { words: '工具呼叫正在載入…', height: 900 },
+  passage: { words: '檢索探索器正在載入…', height: 900 }, nearest: { words: '鄰近圖正在載入…', height: 900 },
   exercise: { words: '練習正在載入…', height: 180 },
 };
 
@@ -35,6 +36,8 @@ export function llmExamples(content: LessonContent): [string, React.ReactNode][]
     ...(llm.contexts ?? []).map(x => [x.id, <LlmPart key={x.id} kind="context" note={LLM_NOTES.context} explorer={x}/>] as [string, React.ReactNode]),
     ...(llm.structured ?? []).map(x => [x.id, <LlmPart key={x.id} kind="structured" note={LLM_NOTES.structured} explorer={x}/>] as [string, React.ReactNode]),
     ...(llm.tools ?? []).map(x => [x.id, <LlmPart key={x.id} kind="tool" note={LLM_NOTES.tool} explorer={x}/>] as [string, React.ReactNode]),
+    ...(llm.passages ?? []).map(x => [x.id, <LlmPart key={x.id} kind="passage" note={LLM_NOTES.passage} explorer={x}/>] as [string, React.ReactNode]),
+    ...(llm.graphs ?? []).map(x => [x.id, <LlmPart key={x.id} kind="nearest" note={LLM_NOTES.nearest} explorer={x}/>] as [string, React.ReactNode]),
   ];
 }
 

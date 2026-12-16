@@ -10,6 +10,8 @@ import { isSeed } from './prng';
 import { contextFor, distribution, generate, settingsProblems, toyModelProblems, type DecodeSettings, type ToyModel } from './sampling';
 import type { Json } from './schema-check';
 import { candidates, DONE, judge, structuredProblems, switchesOf, written, type ConstrainExplorer, type SchemaExplorer, type StructuredExplorer, type Switches } from './structured';
+import { meanRecall, nearestProblems, nearestRun, type NearestExplorer } from './graph-search';
+import { OUTCOMES, ragProblems, ragRun, type RagExplorer } from './retrieval';
 import { runCase, toolProblems, type ToolExplorer } from './tool';
 
 /*
@@ -114,6 +116,13 @@ export type LlmQuery =
   /** Of a tool call: the parameters refused (a set of paths), and a value of what the tool gave back. */
   | { of: 'tool-refused'; explorer: string; case: string }
   | { of: 'tool-result'; explorer: string; case: string; field: string }
+  /** Of a question and the k passages looked up for it: their titles in order, where the one with the answer stands among all, a passage's score, and what became of the answer (its name). */
+  | { of: 'rag-passages' | 'rag-outcome'; explorer: string; question: string; k: number }
+  | { of: 'rag-rank'; explorer: string; question: string }
+  | { of: 'rag-score'; explorer: string; question: string; passage: string }
+  /** Of a walk over the graph of neighbours: the distances worked out, the recall, the points found in order; or the mean of the first two over all the queries. */
+  | { of: 'walk-count' | 'walk-recall'; explorer: string; width: number; /** Without it, the mean. */ query?: string }
+  | { of: 'walk-found'; explorer: string; width: number; query: string }
   | { of: 'cosine' | 'dot'; explorer: string; a: string; b: string }
   | { of: 'norm'; explorer: string; item: string }
   /** The label of the item most similar to `item` (k = 1), or the k most similar in order. */
@@ -150,9 +159,11 @@ export interface LlmLessonContent {
   contexts?: ContextExplorer[];
   structured?: StructuredExplorer[];
   tools?: ToolExplorer[];
+  passages?: RagExplorer[];
+  graphs?: NearestExplorer[];
   exercises: LlmExercise[];
 }
-export const llmExplorers = (c: LlmLessonContent) => [...c.tokenizers ?? [], ...c.samplers ?? [], ...c.embeddings ?? [], ...c.decoders ?? [], ...c.chats ?? [], ...c.calls ?? [], ...c.evals ?? [], ...c.contexts ?? [], ...c.structured ?? [], ...c.tools ?? []];
+export const llmExplorers = (c: LlmLessonContent) => [...c.tokenizers ?? [], ...c.samplers ?? [], ...c.embeddings ?? [], ...c.decoders ?? [], ...c.chats ?? [], ...c.calls ?? [], ...c.evals ?? [], ...c.contexts ?? [], ...c.structured ?? [], ...c.tools ?? [], ...c.passages ?? [], ...c.graphs ?? []];
 /** The keys of a learner's answer: `value` (field, number), `choice` (an option's index), or each blank's id (table). */
 export const answerKeys = (e: LlmExercise): string[] => e.kind === 'table' ? e.blanks.map(b => b.id) : e.kind === 'choice' ? ['choice'] : ['value'];
 export const blanksOf = (e: LlmExercise): LlmBlank[] => e.kind === 'table' ? e.blanks : e.kind === 'choice' ? [] : [e.blank];
@@ -299,6 +310,20 @@ export function llmQueryValue(q: LlmQuery, c: LlmLessonContent): LlmValue {
       const content = r.result.content as { [name: string]: Json }, value = Object.hasOwn(content, q.field) ? content[q.field] : undefined;
       if (typeof value === 'number') return num(value); if (typeof value === 'string') return { type: 'text', value };
       throw new Error(`the result of ${q.case} has no number or text ${q.field}`);
+    }
+    case 'rag-passages': case 'rag-outcome': case 'rag-rank': case 'rag-score': {
+      const x = byId(c.passages, q.explorer, 'passages'), r = ragRun(x, q.question, 'k' in q ? q.k : x.k);
+      if (q.of === 'rag-outcome') return { type: 'text', value: OUTCOMES[r.outcome].label };
+      if (q.of === 'rag-passages') return { type: 'list', items: r.hits.map(h => h.passage.title), ordered: true, separator: 'bar' };
+      if (q.of === 'rag-rank') { if (r.evidenceRank === undefined) throw new Error(`no passage has the answer of ${q.question}`); return num(r.evidenceRank); }
+      const { passage } = q as Extract<LlmQuery, { of: 'rag-score' }>, h = r.all.find(h => h.passage.id === passage); if (!h) throw new Error(`no passage ${passage}`);
+      return num(h.score);
+    }
+    case 'walk-count': case 'walk-recall': case 'walk-found': {
+      const x = byId(c.graphs, q.explorer, 'graph');
+      if (q.of === 'walk-found') return { type: 'list', items: nearestRun(x, q.query, q.width).found.map(f => f.id), ordered: true, separator: 'space' };
+      const r = q.query === undefined ? meanRecall(x, q.width) : nearestRun(x, q.query, q.width);
+      return num(q.of === 'walk-count' ? r.count : r.recall);
     }
     case 'cosine': case 'dot': case 'norm': case 'nearest': case 'projection': {
       const space = byId(c.embeddings, q.explorer, 'embedding space').space;
@@ -461,6 +486,8 @@ export function llmContentProblems(c: LlmLessonContent): string[] {
   for (const x of c.contexts ?? []) problems.push(...contextProblems(x).map(p => `context ${x.id}: ${p}`));
   for (const x of c.structured ?? []) problems.push(...structuredProblems(x).map(p => `structured ${x.id}: ${p}`));
   for (const x of c.tools ?? []) problems.push(...toolProblems(x).map(p => `tool ${x.id}: ${p}`));
+  for (const x of c.passages ?? []) problems.push(...ragProblems(x).map(p => `passages ${x.id}: ${p}`));
+  for (const x of c.graphs ?? []) problems.push(...nearestProblems(x).map(p => `graph ${x.id}: ${p}`));
   if (problems.length) return problems;
 
   for (const e of c.exercises) {
