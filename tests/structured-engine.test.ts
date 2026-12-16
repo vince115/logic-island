@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { checkSchema, readJson, schemaProblems, type Json, type Schema } from '@/lib/llm/schema-check';
 import { candidates, constrainProblems, DONE, greedyWritten, judge, sameJson, schemaExplorerProblems, withSwitches, written, type ConstrainExplorer, type SchemaExplorer } from '@/lib/llm/structured';
+import { FORMAT as C, SCHEMA as S } from './support/structured-fixture';
 
 /* ENG-LLM-F: a part of JSON Schema 2020-12, three levels of right, and decoding held to a format. */
 const keywords = (s: Schema, v: Json) => checkSchema(s, v).map(f => `${f.path}:${f.keyword}`);
@@ -31,10 +32,6 @@ describe('the schema', () => {
     expect(sameJson({ a: [1, { b: null }], c: 2 }, { c: 2, a: [1, { b: null }] })).toBe(true); for (const [a, b] of [[{ a: 1 }, { b: 1 }], [[1, 2], [2, 1]], [[], {}], [null, {}], [1, '1']] as [Json, Json][]) expect(sameJson(a, b)).toBe(false);
   });
 });
-const S: SchemaExplorer = {
-  view: 'schema', id: 's', title: 't', description: 'd', source: 'two cats', schema: { type: 'object', properties: { n: { type: 'integer' }, kind: { type: 'string', enum: ['cat', 'dog'] } }, required: ['n', 'kind'], additionalProperties: false }, expected: { n: 2, kind: 'cat' }, output: 'a',
-  outputs: [{ id: 'a', label: 'a', way: 'prompt', text: 'Sure: {"n":2}', note: 'n' }, { id: 'b', label: 'b', way: 'json', text: '{"n":"2","color":"red"}', note: 'n' }, { id: 'c', label: 'c', way: 'constrained', text: '{"n":3,"kind":"cat"}', note: 'n' }, { id: 'd', label: 'd', way: 'constrained', text: '{"kind":"cat","n":2}', note: 'n' }, { id: 'e', label: 'e', way: 'constrained', text: '{"n":2,"ki', note: 'n', broken: 'limit' }],
-};
 describe('an answer', () => {
   it('is JSON, then by the schema, then right', () => {
     expect(S.outputs.map(o => { const v = judge(S, o.id); return [v.json, v.fits, v.right, v.wrong.join()]; })).toEqual([[false, false, false, ''], [true, false, false, ''], [true, true, false, 'n'], [true, true, true, ''], [false, false, false, '']]);
@@ -50,10 +47,6 @@ describe('an answer', () => {
     expect(bad({ outputs: S.outputs.slice(0, 3) })).toContain('do not show all four'); expect(bad({ expected: { n: 2 } })).toContain('the right answer does not fit'); expect(bad({ output: 'z' })).toContain('no output z'); expect(bad({ schema: { ...S.schema, pattern: 'x' } as Schema })).toContain('not supported');
   });
 });
-const C: ConstrainExplorer = {
-  view: 'constrain', id: 'c', title: 't', description: 'd', prompt: 'p', schema: { type: 'object', properties: { kind: { type: 'string', enum: ['cat', 'dog'] } }, required: ['kind'] }, start: 'open',
-  states: { open: { chances: [{ token: 'Sure', p: 0.6 }, { token: '{"kind":"', p: 0.4 }], next: { '{"kind":"': 'value' } }, value: { chances: [{ token: 'unsure', p: 0.5 }, { token: 'dog', p: 0.3 }, { token: 'cat', p: 0.2 }], next: { dog: 'close', cat: 'close' } }, close: { chances: [{ token: '"}', p: 0.9 }, { token: '",', p: 0.1 }], next: { '"}': DONE } } },
-};
 describe('constrained decoding', () => {
   it('leaves out what the format does not allow, and shares its chance among the rest', () => {
     const list = candidates(C, 'value'); expect(list.map(c => c.allowed)).toEqual([false, true, true]); expect(list.map(c => c.after)[0]).toBe(0); expect(list[1].after).toBeCloseTo(0.6, 12); expect(list[2].after).toBeCloseTo(0.4, 12);

@@ -1,17 +1,8 @@
 import { expect, it, vi } from 'vitest';
 import { runCase, TOOL_STEPS, toolProblems, type ToolExplorer } from '@/lib/llm/tool';
+import { TOOL as x } from './support/structured-fixture';
 
 /* ENG-LLM-G: the model asks, the program decides. */
-const request = (id: string, args: string, name = 'find_book') => ({ id, name, arguments: args });
-const x: ToolExplorer = {
-  view: 'tool', id: 't', title: 't', description: 'd', key: 'code', rows: { A1: { title: 'Cats', left: 2 } }, case: 'ok',
-  tool: { name: 'find_book', description: 'd', parameters: { type: 'object', properties: { code: { type: 'string' }, days: { type: 'integer', minimum: 1, maximum: 14 } }, required: ['code'], additionalProperties: false } },
-  cases: [
-    { id: 'ok', label: 'ok', question: 'A1?', request: request('r1', '{"code":"A1"}'), answer: '2 left' }, { id: 'none', label: 'none', question: 'B7?', request: request('r2', '{"code":"B7"}'), answer: 'no B7' },
-    { id: 'far', label: 'far', question: 'A1, 90 days?', request: request('r3', '{"code":"A1","days":90}'), answer: 'at most 14 days' }, { id: 'kind', label: 'kind', question: 'q', request: request('r4', '{"code":5,"sort":"x"}'), answer: 'a' },
-    { id: 'cut', label: 'cut', question: 'q', request: request('r5', '{"code":"A'), answer: 'a' }, { id: 'other', label: 'other', question: 'q', request: request('r6', '{}', 'delete_book'), answer: 'a' }, { id: 'proto', label: 'proto', question: 'q', request: request('r7', '{"code":"toString"}'), answer: 'a' },
-  ],
-};
 it('finds a row, or says that there is none', () => {
   expect(runCase(x, 'ok')).toEqual({ input: { code: 'A1' }, ran: true, result: { id: 'r1', ok: true, content: { found: true, title: 'Cats', left: 2 } } });
   for (const id of ['none', 'proto']) expect(runCase(x, id)).toMatchObject({ ran: true, result: { ok: true, content: { found: false } } }); expect(() => runCase(x, 'z')).toThrow('no case z');

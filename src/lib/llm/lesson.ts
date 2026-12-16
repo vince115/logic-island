@@ -8,6 +8,9 @@ import { chatProblems, chatTokens, cleaned, kindsOf, lookOver, type ChatExplorer
 import { parseNumber } from '@/lib/number-answer';
 import { isSeed } from './prng';
 import { contextFor, distribution, generate, settingsProblems, toyModelProblems, type DecodeSettings, type ToyModel } from './sampling';
+import type { Json } from './schema-check';
+import { candidates, DONE, judge, structuredProblems, switchesOf, written, type ConstrainExplorer, type SchemaExplorer, type StructuredExplorer, type Switches } from './structured';
+import { runCase, toolProblems, type ToolExplorer } from './tool';
 
 /*
  * LLM-0 (2026-11-22, docs/curriculum/LLM0_LANGUAGE_MODEL_CAPABILITY.md): the llm-explorer lesson capability. A lesson of
@@ -103,6 +106,14 @@ export type LlmQuery =
   /** Of a prompt cache: the tokens read from it by one request, or the cost of all of them in tokens read without a cache. */
   | { of: 'cache-hit'; explorer: string; order: CacheOrder; turn: number }
   | { of: 'cache-cost'; explorer: string; order: CacheOrder }
+  /** Of one answer and a schema (with the explorer's switches, or these): how many things are wrong, where the first is, and the fields that fit but are not right (a set). */
+  | { of: 'schema-faults' | 'schema-first' | 'schema-wrong'; explorer: string; output: string; switches?: Partial<Switches> }
+  /** Of decoding held to a format, after these tokens: the tokens still allowed (a set), and a token's probability once the others are out. */
+  | { of: 'format-allowed'; explorer: string; tokens: string[] }
+  | { of: 'format-share'; explorer: string; tokens: string[]; token: string }
+  /** Of a tool call: the parameters refused (a set of paths), and a value of what the tool gave back. */
+  | { of: 'tool-refused'; explorer: string; case: string }
+  | { of: 'tool-result'; explorer: string; case: string; field: string }
   | { of: 'cosine' | 'dot'; explorer: string; a: string; b: string }
   | { of: 'norm'; explorer: string; item: string }
   /** The label of the item most similar to `item` (k = 1), or the k most similar in order. */
@@ -137,9 +148,11 @@ export interface LlmLessonContent {
   calls?: ServiceExplorer[];
   evals?: EvalExplorer[];
   contexts?: ContextExplorer[];
+  structured?: StructuredExplorer[];
+  tools?: ToolExplorer[];
   exercises: LlmExercise[];
 }
-export const llmExplorers = (c: LlmLessonContent) => [...c.tokenizers ?? [], ...c.samplers ?? [], ...c.embeddings ?? [], ...c.decoders ?? [], ...c.chats ?? [], ...c.calls ?? [], ...c.evals ?? [], ...c.contexts ?? []];
+export const llmExplorers = (c: LlmLessonContent) => [...c.tokenizers ?? [], ...c.samplers ?? [], ...c.embeddings ?? [], ...c.decoders ?? [], ...c.chats ?? [], ...c.calls ?? [], ...c.evals ?? [], ...c.contexts ?? [], ...c.structured ?? [], ...c.tools ?? []];
 /** The keys of a learner's answer: `value` (field, number), `choice` (an option's index), or each blank's id (table). */
 export const answerKeys = (e: LlmExercise): string[] => e.kind === 'table' ? e.blanks.map(b => b.id) : e.kind === 'choice' ? ['choice'] : ['value'];
 export const blanksOf = (e: LlmExercise): LlmBlank[] => e.kind === 'table' ? e.blanks : e.kind === 'choice' ? [] : [e.blank];
@@ -263,6 +276,29 @@ export function llmQueryValue(q: LlmQuery, c: LlmLessonContent): LlmValue {
       if (q.of === 'cache-cost') return num(runs.reduce((s, r) => s + r.cost, 0));
       const r = runs[q.turn - 1]; if (!r) throw new Error(`no request ${q.turn}`);
       return num(r.hit);
+    }
+    case 'schema-faults': case 'schema-first': case 'schema-wrong': {
+      const x = byId(c.structured?.filter((e): e is SchemaExplorer => e.view === 'schema'), q.explorer, 'schema'), v = judge(x, q.output, { ...switchesOf(x), ...q.switches });
+      if (!v.json) throw new Error(`output ${q.output} is not JSON, so no schema is asked`);
+      if (q.of === 'schema-faults') return num(v.faults.length);
+      if (q.of === 'schema-wrong') { if (!v.fits) throw new Error(`output ${q.output} is not by the schema`); return { type: 'list', items: v.wrong, ordered: false, separator: 'space' }; }
+      if (!v.faults.length) throw new Error(`output ${q.output} has no fault`);
+      return { type: 'text', value: v.faults[0].path };
+    }
+    case 'format-allowed': case 'format-share': {
+      const x = byId(c.structured?.filter((e): e is ConstrainExplorer => e.view === 'constrain'), q.explorer, 'format'), { state } = written(x, q.tokens);
+      if (state === undefined || state === DONE) throw new Error('nothing comes next');
+      const list = candidates(x, state);
+      if (q.of === 'format-allowed') return { type: 'list', items: list.filter(k => k.allowed).map(k => k.token), ordered: false, separator: 'bar' };
+      const k = list.find(k => k.token === q.token); if (!k) throw new Error(`${q.token} is not a candidate`);
+      return num(k.after);
+    }
+    case 'tool-refused': case 'tool-result': {
+      const r = runCase(byId(c.tools, q.explorer, 'tool'), q.case);
+      if (q.of === 'tool-refused') { if (r.refused?.why !== 'schema') throw new Error(`case ${q.case} is not refused by the schema`); return { type: 'list', items: [...new Set(r.refused.faults.map(f => f.path))], ordered: false, separator: 'space' }; }
+      const content = r.result.content as { [name: string]: Json }, value = Object.hasOwn(content, q.field) ? content[q.field] : undefined;
+      if (typeof value === 'number') return num(value); if (typeof value === 'string') return { type: 'text', value };
+      throw new Error(`the result of ${q.case} has no number or text ${q.field}`);
     }
     case 'cosine': case 'dot': case 'norm': case 'nearest': case 'projection': {
       const space = byId(c.embeddings, q.explorer, 'embedding space').space;
@@ -423,6 +459,8 @@ export function llmContentProblems(c: LlmLessonContent): string[] {
   for (const x of c.calls ?? []) problems.push(...serviceProblems(x).map(p => `call ${x.id}: ${p}`));
   for (const x of c.evals ?? []) problems.push(...evalProblems(x).map(p => `versions ${x.id}: ${p}`));
   for (const x of c.contexts ?? []) problems.push(...contextProblems(x).map(p => `context ${x.id}: ${p}`));
+  for (const x of c.structured ?? []) problems.push(...structuredProblems(x).map(p => `structured ${x.id}: ${p}`));
+  for (const x of c.tools ?? []) problems.push(...toolProblems(x).map(p => `tool ${x.id}: ${p}`));
   if (problems.length) return problems;
 
   for (const e of c.exercises) {

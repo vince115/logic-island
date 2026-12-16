@@ -17,6 +17,7 @@ export const LLM_NOTES: Readonly<Record<LlmPartProps['kind'], OnItsWay>> = {
   decoder: { words: '解碼探索器正在載入…', height: 490 }, chat: { words: '對話探索器正在載入…', height: 470 }, call: { words: '呼叫探索器正在載入…', height: 890 },
   evals: { words: '提示比較正在載入…', height: 900 },
   context: { words: '上下文探索器正在載入…', height: 900 },
+  structured: { words: '結構化輸出正在載入…', height: 900 }, tool: { words: '工具呼叫正在載入…', height: 900 },
   exercise: { words: '練習正在載入…', height: 180 },
 };
 
@@ -32,6 +33,8 @@ export function llmExamples(content: LessonContent): [string, React.ReactNode][]
     ...(llm.calls ?? []).map(x => [x.id, <LlmPart key={x.id} kind="call" note={LLM_NOTES.call} explorer={x}/>] as [string, React.ReactNode]),
     ...(llm.evals ?? []).map(x => [x.id, <LlmPart key={x.id} kind="evals" note={LLM_NOTES.evals} explorer={x}/>] as [string, React.ReactNode]),
     ...(llm.contexts ?? []).map(x => [x.id, <LlmPart key={x.id} kind="context" note={LLM_NOTES.context} explorer={x}/>] as [string, React.ReactNode]),
+    ...(llm.structured ?? []).map(x => [x.id, <LlmPart key={x.id} kind="structured" note={LLM_NOTES.structured} explorer={x}/>] as [string, React.ReactNode]),
+    ...(llm.tools ?? []).map(x => [x.id, <LlmPart key={x.id} kind="tool" note={LLM_NOTES.tool} explorer={x}/>] as [string, React.ReactNode]),
   ];
 }
 
