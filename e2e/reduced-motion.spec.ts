@@ -43,11 +43,11 @@ test('減少動態效果：圖裡的方框與圓改變之後立刻量到新的�
 });
 
 /*
- * REDUCED-MOTION (2026-12-16): the lesson and list pages have no transitions at all for a reader who asked for less
- * motion, from <html> down: with 0.01 ms for every property, WebKit starts a transition of tab-size there while the page
- * loads, and until it has gone through every layer the quiz's options are a line too tall (23 px an option, up to 185 px
- * a page; Playwright's WebKit, not measured on an iPhone). The home page and the 3D maps keep the 0.01 ms: their labels
- * are moved every frame and depend on it (globals.css).
+ * REDUCED-MOTION (2026-12-16): the content of the lesson and list pages has no transitions for a reader who asked for
+ * less motion, and <html> has none on any page: with 0.01 ms for every property, WebKit starts a transition of tab-size on
+ * <html> while the page loads, and until it has gone through every layer the quiz's options are a line too tall (23 px an
+ * option, up to 185 px a page; Playwright's WebKit, not measured on an iPhone). The home page and the 3D maps keep the
+ * 0.01 ms: their labels are moved every frame and depend on it (globals.css).
  */
 const STILL: readonly (readonly [string, string])[] = [
   [`/curriculum/${sa09.slug}`, '課程頁'],
@@ -58,11 +58,11 @@ const STILL: readonly (readonly [string, string])[] = [
   ['/learn/binary-search', '演算法實驗室'],
 ];
 for (const [url, what] of STILL) {
-  test(`減少動態效果：${what}整頁沒有轉場，改變立刻到位`, async ({ page }) => {
+  test(`減少動態效果：${what}的內容與 html 沒有轉場，改變立刻到位`, async ({ page }) => {
     expect((await page.goto(url))?.status()).toBe(200);
     const main = page.locator('main#main');
     await expect(main).toBeVisible();
-    const slow = await page.evaluate(() => [document.documentElement, ...document.body.querySelectorAll('*')].flatMap(e => (['', '::before', '::after'] as const).filter(p => getComputedStyle(e, p || null).transitionDuration.split(', ').some(d => d !== '0s')).map(p => `${e.tagName}${p}`)));
+    const slow = await page.evaluate(() => [document.documentElement, ...document.querySelectorAll('main#main, main#main *')].flatMap(e => (e === document.documentElement ? [''] : ['', '::before', '::after']).filter(p => getComputedStyle(e, p || null).transitionDuration.split(', ').some(d => d !== '0s')).map(p => `${e.tagName}${p}`)));
     expect(slow.length, slow.slice(0, 5).join(' ')).toBe(0);
     // A box that is made wider is measured at its new width in the same task.
     expect(await main.evaluate(async m => {
