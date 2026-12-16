@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WebExampleView, WebExerciseBox, WebSolution } from '@/components/curriculum/webcode-lesson';
 import { HIDDEN_TIMEOUT_MESSAGE, TS_UNAVAILABLE, WEB_SANDBOX, type TsCompiler, type WebExercise, type WebModulesLoader, type WebReport, type WebRun, type WebRunner, type WebTestReport } from '@/lib/webcode/lesson';
 import { moduleSupport } from '@/lib/webcode/modules-frame';
+import { FIRST_IN_MODULE } from '@/lib/webcode/script-policy';
 import { HARNESS_TESTS } from '@/lib/webcode/tests-frame';
 import { TEST_SUPPORT } from '@/components/curriculum/webcode-tests';
 import { NEXT_SUPPORT } from '@/components/curriculum/webcode-next';
@@ -656,7 +657,7 @@ describe('pages with modules (FE-2: W12)', () => {
     const srcdoc = first.getAttribute('srcdoc')!;
     expect(srcdoc).toContain('__liModule("App.tsx", function (require, module, exports) {\n/* App.tsx compiled */');
     expect(srcdoc).toContain('__liModule("react", function (require, module, exports, process) {\n/* react */');
-    expect(srcdoc).toContain('<script type="module" data-file="main.tsx">__liBoot("main.tsx");</script>');
+    expect(srcdoc).toContain(`<script type="module" data-file="main.tsx">${FIRST_IN_MODULE}__liBoot("main.tsx");</script>`);
     expect(srcdoc).not.toContain('<p>hi</p>');
     expect(status()).toBe('沒有型別錯誤。');
     expect(screen.getByText(/TypeScript 編譯器的檢查/).textContent).toBe('TypeScript 編譯器的檢查（頁面的模組；頁面執行的是轉譯出來的 JavaScript）');

@@ -1455,16 +1455,52 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **什麼時候跑**：main 的每次推送與手動執行；改到 `e2e.yml` 的 PR 也會跑。它**不是 `gates` 的必要項目**，先看一段時間是否穩定再決定。
 - **怎樣才算通過**：兩種瀏覽器都在、各至少 26 項、每一項都通過。失敗、略過、重試後才過、少一項、少一種瀏覽器、沒有報告，都判為失敗（用九種報告試過）。不重試。超過 20 分鐘也算失敗。
 - **瀏覽器版本**：跟著鎖定的 `@playwright/test` 1.64.1。Playwright 的 WebKit 不是 iPhone 的 Safari，也沒有實機的結果。
-- **為什麼只用一種 WebKit 尺寸**：桌機與手機的 WebKit 是同一個引擎，歷次結果相同；目標是 10 分鐘內。本機一次一項，每種瀏覽器約 2 分 15 秒。GitHub 上的時間還沒有量到。
+- **為什麼只用一種 WebKit 尺寸**：桌機與手機的 WebKit 是同一個引擎，歷次結果相同；目標是 10 分鐘內。本機一次一項，每種瀏覽器約 2 分 15 秒。GitHub 上整個工作 8.2 分鐘（2026-12-16，PR #317 的第一次執行，52 項、一次一項）。
 - **已知限制**（不是略過，都寫在 `tests/support/webcode-isolation.ts` 的清單裡，有變化測試就會失敗）：
-  - 擋不住的連線（`LIMITS`，KNOWN_ISSUES P1-44）：WebKit 與 Firefox 的 STUN、TCP 預先連線，以及 TURN 可以帶出頁面自己的文字。
+  - 擋不住的連線（`LIMITS`，KNOWN_ISSUES P1-44）：WebKit 與 Firefox 的 STUN、TCP 預先連線，以及 TURN 可以帶出頁面自己的文字。（WEBRTC-ISOLATION 之後只剩 TCP 預先連線。）
   - 瀏覽器在一般網頁上也不做的事（`NOT_IN`），對照組因此不要求：WebKit 的 `fetch-later`、`prefetch`，Firefox 的 `fetch-later`、`link-ping`。
   - 同一種瀏覽器有的版本沒有的功能，只有一項：WebKit 的 `webtransport`。對照組問頁面本身有沒有這個 API，沒有才不要求，並寫在測試結果上；有 API 卻送不出去仍是失敗。Chromium 與 Firefox 沒有這個例外。第一次在 GitHub 執行時，Linux 版 WebKit 的 `webtransport` 送不出去（macOS 版送得出去），對照組因此失敗，封閉的框沒有失敗。在本機把 API 拿掉，重現了同一個錯誤，修正後 WebKit 通過；換成「有 API 但永遠失敗」的版本，WebKit 照樣失敗。所以 GitHub 上的 WebKit 不能證明封閉的框擋得住 WebTransport，這一項在 WebKit 只有本機的 macOS 版測過。
 - **本機結果**（2026-12-16，macOS，Playwright 1.64.1）：
   - 完整一輪 52 項通過、0 失敗、0 略過，4 分 43 秒（一次一項）。Chromium 的同一組 19 項通過。
   - 反向驗證，只改測試副本，做完還原並比對檔案：沙盒加上 `allow-same-origin`，手機 WebKit、桌機 Firefox、Chromium 的「讀不到課程頁的資料」都失敗（`srcdoc` 與 `data` 各一項）；拿掉預覽文件的 CSP，三種瀏覽器的四項全部失敗。
 - **Firefox 的一個對照組有已知例外**：空白框裡的頁面偶爾不送出表單、POST 表單與連結，原因未查明，試過的等待都沒有用（KNOWN_ISSUES〈P1-44 的測試〉）。例外只有這三種、只在 Firefox，次數寫在報告的 `isolation` 註記；同樣三種做法從其他 12 種文件送出時，在 Firefox 也必須每次成功。名單由 `tests/e2e-workflow.test.ts` 固定。封閉的框沒有例外。
-- **整批課程檢查（`curriculum.spec.ts`）**：WebKit 8 組通過。Firefox 的字幕檔訊息已解決；`NS_BINDING_ABORTED` 改成等要求完成再換頁之後仍偶爾出現（38 組中 3 組），再加一條窄規則，見 KNOWN_ISSUES。加上之後 Firefox 4 輪（單一 worker，4 分 42 秒）32 組全部通過、沒有逾時：字幕檔的規則每輪用到 1 次，換頁的規則 0 次（訊息沒有出現，所以還沒有在瀏覽器裡驗證到）。Chromium 的執行方式不變。單元測試 `tests/engine-noise.test.ts` 與 `tests/e2e-workflow.test.ts` 共 60 項通過。
+- **整批課程檢查（`curriculum.spec.ts`）**：WebKit 8 組通過。Firefox 的字幕檔訊息已解決；`NS_BINDING_ABORTED` 改成等要求完成再換頁之後仍偶爾出現（38 組中 3 組），再加一條窄規則，見 KNOWN_ISSUES。加上之後 Firefox 4 輪（單一 worker，4 分 42 秒）32 組全部通過、沒有逾時：字幕檔的規則每輪用到 1 次，換頁的規則 0 次（訊息沒有出現；瀏覽器裡的驗證見 WEBRTC-ISOLATION）。Chromium 的執行方式不變。單元測試 `tests/engine-noise.test.ts` 與 `tests/e2e-workflow.test.ts` 共 60 項通過。
+
+### WEBRTC-ISOLATION：預覽頁不能再用 WebRTC（2026-12-16，`security/webrtc-isolation`，接在 ISOLATION-BROWSERS 之後，+0，PR 待合併）
+
+**可以說的是「試過的 33 種 WebRTC 做法都沒有送出」，不能說「完全不能連線」**：預先連線（`preconnect`）仍擋不住，範圍在 KNOWN_ISSUES〈P1-44 的預先連線〉。
+
+- **修正**：預覽的 CSP 用每段程式的雜湊取代 `'unsafe-inline'`，每段程式先移除 WebRTC（`src/lib/webcode/script-policy.ts`）。沙盒屬性沒有改。各種做法的比較在 KNOWN_ISSUES〈P1-44 的 WebRTC 評估〉。
+- **怎麼測**：只用本機的 TURN 伺服器與假資料，看伺服器收到什麼文字。
+
+  | | Chromium 156 | WebKit 27.2 | Firefox 157 |
+  |---|---|---|---|
+  | 修正前的封閉預覽（探測用的 27 種做法） | 26 種送出 | 24～25 種 | 24 種 |
+  | 修正後的封閉預覽（同樣 27 種） | 0 | 0 | 0 |
+  | 固定在測試裡的 33 種：沒有任何限制的對照組 | 33 | 33 | 33 |
+  | 同上：封閉預覽，`srcdoc` 與 `data:` | 0 | 0 | 0 |
+
+- **拿掉任何一條規則，測試就會看到文字送出**（寫在測試裡，每次都跑）：拿掉「先移除」，三種瀏覽器都有 23 種送出；拿掉雜湊清單，Chromium 有 4 種、WebKit 與 Firefox 各 3 種從衍生的頁面送出。其餘幾種，兩條規則各自都擋得住。
+- **對照組真的執行過**：沒有防護時，三種瀏覽器都是 33 種執行、33 種送出。檢查時發現一種做法在 Firefox 從來沒有執行過，原本是假性通過，已修正（KNOWN_ISSUES〈Firefox 有一種 WebRTC 做法曾經假性通過〉）。
+- **反向驗證**（只改測試副本，做完還原並比對檔案）：正式程式拿掉「先移除」，或把雜湊清單換回 `'unsafe-inline'`，三種瀏覽器的 `srcdoc` 與 `data:` 兩項都失敗。
+- **冒充檢查結果的測試**：第一次執行失敗，因為冒充的子框架用的是新寫的程式，新規則不讓它執行。改成兩項：用清單上的同一段程式冒充，訊息送到課程頁但不被採信；新寫的冒充程式不執行，課程頁收不到訊息，並有拿掉清單就收得到的對照。
+- **隔離測試重寫**（`tests/support/webcode-isolation.ts`）：修正後頁面新寫的程式不會執行，舊的測試頁因此什麼都試不到，會假性通過。現在攻擊來自清單上的程式，由它把自己原樣帶到 13 種衍生文件；另有一項確認新寫的程式在這些文件裡都不執行。`tests/support/webcode-frame-page.ts` 的慢速計時器也因為同樣原因失效過，已改正，並加一項檢查計時器真的在。
+- **已知限制的預期值**：Chromium 沒有；WebKit 與 Firefox 只剩 `TCP`（預先連線）。以前的 STUN 與 TURN 文字已移除。
+- **結果**（2026-12-16，macOS，Playwright 1.64.1，本機的建置，一次一項）：
+  - 隔離測試共 35 項。第一輪（當時 33 項）Chromium 與手機 WebKit 各失敗 1 項，桌機 Firefox 失敗 2 項，都是上面寫的測試問題。改好後只重跑改過的那一組（WebRTC 3 項、冒充 3 項），三種瀏覽器各 6 項通過；其餘 29 項在第一輪通過，之後沒有改。
+  - 95 堂網頁課的 `curriculum-webcode.test.ts`：191 項通過。
+  - 代表課的練習與 MOB09（WEB02、WEB08、WEB09、FE01、FE02、FE04、FE05、FE07、MOB09，共 10 項）：桌機 Firefox 10 項通過；手機 WebKit 9 項通過、**1 項失敗**（MOB09 的 Service Worker，P1-43 已記錄，main 停在同一個地方）。
+  - `preview-heights --all`：95 堂、手機 WebKit 與 Linux 各三種寬度，高度都和 main 相同。提交的檔案只換了「畫預覽的程式」的標記。量完之後，測試指出新檔案 `script-policy.ts` 沒有列進「畫預覽的程式」，已補上；被量的程式沒有再變，所以只重算標記，沒有重新量。
+  - 會列出檔案、或會讀網頁預覽程式的測試共 48 檔：2,332 項通過。
+- **在 GitHub 才跑**：完整 Vitest、完整 E2E（Chromium），以及隔離工作（三種瀏覽器，正式建置）。
+- **其他單元測試**：預覽引擎 `webcode-runner.test.ts` 其餘的 160 項、`webcode-script-policy.test.ts` 11 項（每課看兩頁；另外跑過一次所有網頁課的全部頁面，也通過）、預覽的 DOM 與文件組成測試通過。TypeScript、ESLint 0 錯誤。
+- **課程**：FE01 與 FE05 教的注入（`innerHTML` 裡的 `onerror`）在三種瀏覽器照樣執行。FE01、FE05、FE12、WEB08、WEB14、MOB13、RWD10 等代表課的範例、解答與典型錯誤在 Chromium 通過。
+- **效能**（這台電腦的 Node）：每頁多花的時間中位數 0.07 ms、最多 1 ms（MOB09）；React 的檔案第一次 9 ms，之後記住。
+- **Firefox 換頁訊息的規則，已在瀏覽器裡驗證**（`e2e/engine-noise.spec.ts`，隔離工作與 Chromium 都會跑）：
+  - 訊息 `NS_BINDING_ABORTED` 在一個沒有本站程式的頁面就能重現：背景程式剛啟動時換頁，約四分之一的機會出現。頁面自己停掉背景程式，探測 100 次都沒有出現。
+  - 規則只在換頁期間、只放過這一句。頁面沒有在換頁時，同樣的文字算錯誤；換頁期間的其他錯誤也照樣算。Chromium 與 WebKit 沒有這種訊息。
+- **Firefox 對照組的三個例外改成有證據才放過**：漏掉的表單、POST 表單與連結，Firefox 其實已開始載入，再自己取消。四個瀏覽器同時跑 229 輪，漏 9 次，9 次都有取消的訊息。現在沒有這個訊息就失敗；封閉的預覽則連「開始了又取消」都不能有。
+- **沒有涵蓋**：實機、Safari 本身、Windows 與 Android；DataChannel 的雙向傳輸沒有另外測。
 
 ### STEADY-REQUESTS：一直輪詢的範例，「網路請求」有固定高度（2026-12-16，`fix/steady-requests`，接在 REDUCED-MOTION 之後，+0）
 

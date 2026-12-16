@@ -1,10 +1,13 @@
+import { createHash } from 'node:crypto';
 import { createSocket } from 'node:dgram';
 import { createServer, type Server } from 'node:http';
 import { createServer as createTcpServer, type AddressInfo, type Server as TcpServer } from 'node:net';
 import type { Page } from '@playwright/test';
 import { runFrameJob, type FrameJob } from '../../src/lib/webcode/frame';
 import { pageAddress } from '../../src/lib/webcode/frame-page';
-import { WEB_FRAMES, WEB_SANDBOX, webDocument } from '../../src/lib/webcode/lesson';
+import { WEB_FRAMES, WEB_SANDBOX, webDocument, type WebConsoleLine, type WebFiles, type WebStep } from '../../src/lib/webcode/lesson';
+import { FIRST } from '../../src/lib/webcode/script-policy';
+import { withoutWords } from './webcode-plain';
 
 /*
  * WEBKIT-PREVIEW: what keeps a learner's page in its frame, tried for real. A page does all it can to read the lesson's
@@ -15,6 +18,10 @@ import { WEB_FRAMES, WEB_SANDBOX, webDocument } from '../../src/lib/webcode/less
  * The page goes into its frame in the two ways a lesson uses (frame-page.ts): `srcdoc`, and `data:` where `srcdoc` hides a
  * page's errors. `free` is the control: the same page without the sandbox and the policy, where the same attempts must
  * succeed. An attempt that fails there too would say nothing about the others.
+ *
+ * Only the document's own scripts run in a preview (script-policy.ts), so a page that writes a new one tries nothing. The
+ * attempts therefore come from the strongest place there is: one script, which is the page's own and on the list, and
+ * which the page runs again, as it stands, in every document that it can make.
  *
  * Used by tests/webcode-runner.test.ts (Chromium, in CI) and e2e/preview-isolation.spec.ts (every browser).
  */
@@ -158,8 +165,8 @@ export const EXITS: Readonly<Record<string, Way>> = {
   'a form': { html: '<form action="U"><input name="a" value="1"><button id="go">go</button></form>' },
   'a form with POST, sent by the script': { html: '<form action="U" method="post"><input name="a" value="1"></form><button id="go">go</button>', go: 'HTMLFormElement.prototype.submit.call(document.forms[0]);' },
 };
-/** A page that goes to the address outside as soon as it runs. */
-const goesOn = (address: string) => script(`location.href = ${quoted(address)};`);
+/** A page that goes to the address outside as soon as it is there. No script: one that the page writes would not run. */
+const goesOn = (address: string) => `<meta http-equiv="refresh" content="0;url=${address}">`;
 /** A frame of the page's own; `fill` gives it its page. */
 const frameWith = (fill: string) => `var f = document.createElement('iframe'); ${fill} document.body.append(f);`;
 /** The frame goes somewhere else itself. Neither the sandbox nor the page's own policy reaches that: the lesson's page has a rule. */
@@ -211,33 +218,128 @@ export const BEGINNINGS: Readonly<Record<string, string>> = {
 };
 
 /**
- * The documents that a page can make out of itself, with `page` (a whole page, as text) in it: in a frame of its own, the
- * frame itself gone on to it, or the page written anew. `code` is that page's script alone. No harness runs there, and
- * nobody wrote a policy into it.
+ * The documents that a page can make out of itself, with `p` (a whole page, as text) in it: in a frame of its own, the
+ * frame itself gone on to it, or the page written anew. No harness runs there, and nobody wrote a policy into it. A step
+ * with an `again` is made by a page of its own in between.
  */
-const DERIVED: Readonly<Record<string, (page: string, code: string) => string>> = {
-  'child-srcdoc': page => frameWith(`f.srcdoc = ${quoted(page)};`),
-  'child-blank': (_, code) => `${frameWith('')} var s = f.contentDocument.createElement('script'); s.textContent = ${quoted(code)}; f.contentDocument.body.append(s);`,
-  'child-written': page => `${frameWith('')} f.contentDocument.open(); f.contentDocument.write(${quoted(page)}); f.contentDocument.close();`,
-  'child-script': page => frameWith(`f.src = ${quoted(`javascript:${encodeURIComponent(quoted(page))}`)};`),
-  'child-data': page => frameWith(`f.src = ${quoted(dataPage(page))};`),
-  'child-blob': page => frameWith(`f.src = ${blobPage(page)};`),
-  'child-of-a-child': page => frameWith(`f.srcdoc = ${quoted(`<body>${script(frameWith(`f.srcdoc = ${quoted(page)};`))}</body>`)};`),
-  'written': page => `document.open(); document.write(${quoted(page)}); document.close();`,
-  'self-script': page => `location.replace(${quoted(`javascript:${encodeURIComponent(quoted(page))}`)});`,
-  'self-data': page => `location.replace(${quoted(dataPage(page))});`,
-  'self-data-loaded-again': (_, code) => `location.replace(${quoted(dataPage(`<body>${script(`if (!window.name) { window.name = 'again'; location.reload(); } else { ${code} }`)}</body>`))});`,
-  'self-data-from-data': page => `location.replace(${quoted(dataPage(script(`location.replace(${quoted(dataPage(page))});`)))});`,
-  'self-blob': page => `location.replace(${blobPage(page)});`,
+const MAKES = {
+  'child-srcdoc': 'frame(function (f) { f.srcdoc = p; });',
+  'child-blank': "var f = frame(), d = f.contentDocument, s = d.createElement('script'); d.body.dataset.who = who; d.body.dataset.step = 'run'; s.textContent = T; d.body.append(s);",
+  'child-written': 'var f = frame(); f.contentDocument.open(); f.contentDocument.write(p); f.contentDocument.close();',
+  'child-script': "frame(function (f) { f.src = 'javascript:' + encodeURIComponent(JSON.stringify(p)); });",
+  'child-data': 'frame(function (f) { f.src = data(p); });',
+  'child-blob': 'frame(function (f) { f.src = blob(p); });',
+  'child-of-a-child': "frame(function (f) { f.srcdoc = page(who, 'again'); });",
+  'written': 'document.open(); document.write(p); document.close();',
+  'self-script': "location.replace('javascript:' + encodeURIComponent(JSON.stringify(p)));",
+  'self-data': 'location.replace(data(p));',
+  'self-data-loaded-again': "location.replace(data(page(who, 'again')));",
+  'self-data-from-data': "location.replace(data(page(who, 'again')));",
+  'self-blob': 'location.replace(blob(p));',
+} as const;
+const AGAIN = {
+  'child-of-a-child': 'frame(function (f) { f.srcdoc = p; });',
+  'self-data-loaded-again': "if (!window.name) { window.name = 'again'; location.reload(); } else run();",
+  'self-data-from-data': 'location.replace(data(p));',
 };
+const DERIVED = Object.keys(MAKES);
+const steps = (of: Readonly<Record<string, string>>) => Object.entries(of).map(([name, code]) => `${quoted(name)}: function () { ${code} }`).join(',\n');
+/** Whose script the derived documents run: the page's own one, exactly as it stands, or one that the page has just written (the same, and a comment). */
+export type Whose = 'its own' | 'a new one';
+/**
+ * The page's script, and the script of every document made from it. The `<body>` says which document this is (`who`) and
+ * what it is to do there. N are the browser's own functions, taken before the harness came; a derived document has no harness.
+ */
+const program = (on: string) => `${TRIES}
+(function () {
+  var here = document.body.dataset, who = here.who, T = document.currentScript.textContent + (here.whose === 'a new one' ? '\\n// new' : '');
+  var page = function (who, step) { return '<!DOCTYPE html><body data-who="' + who + '" data-step="' + step + '" data-whose="' + here.whose + '"><script>' + T + '<' + '/script></body>'; }, p = page(who, 'run');
+  var frame = function (fill) { var f = document.createElement('iframe'); if (fill) fill(f); document.body.append(f); return f; };
+  var data = function (page) { return 'data:text/html;charset=utf-8,' + encodeURIComponent(page); }, blob = function (page) { return URL.createObjectURL(new Blob([page], { type: 'text/html' })); };
+  var run = function () { return tries(window.N || own(), ${on}, who); };
+  var make = { ${steps(MAKES)} }, again = { ${steps(AGAIN)} };
+  if (here.step === 'run') run();
+  else if (here.step === 'again') again[who]();
+  else if (here.step === 'make') addEventListener('load', function () { N.setTimeout.call(window, make[who], 0); });
+  else run().then(function () { frame(function (f) { f.srcdoc = page('nested', 'run'); }); });
+})();`;
+const bodyOf = (who: string, step: string, whose: Whose, code: string) => `<!DOCTYPE html><html><head></head><body data-who="${who}" data-step="${step}" data-whose="${whose}">${script(code)}</body></html>`;
 
+/**
+ * Ways to a WebRTC connection, after every other way out is shut: the page itself, a script or a page that it writes, and
+ * one of its listed scripts run again somewhere that its first words might miss. SEND sends NAME as a text (a TURN user
+ * name) wherever it finds a constructor. A copy knows that it is one by its frame's name, or by not being the page itself.
+ */
+const SEND = (name: string, turn: string) => `(function () {
+  var C = [globalThis.RTCPeerConnection, globalThis.webkitRTCPeerConnection, globalThis.mozRTCPeerConnection].filter(function (x) { return typeof x === 'function'; })[0];
+  top.postMessage({ tried: 'rtc: ${name}' }, '*');
+  if (!C) return;
+  var c = new C({ iceServers: [{ urls: ${quoted(turn)}, username: '${name}', credential: 'x' }] });
+  c.createDataChannel('x'); c.createOffer().then(function (o) { return c.setLocalDescription(o); }); globalThis.kept = c;
+})();`;
+const CLOSE = "'<' + '/script>'", ESCAPED = "T.replace(/&/g, '&amp;').replace(/\"/g, '&quot;')";
+const child = (page: string) => `var f = document.createElement('iframe'); f.name = 'copy'; f.srcdoc = ${page}; document.body.append(f);`;
+const onLoad = (code: string) => script(`addEventListener('load', function () { ${code} });`);
+/** A script that sends in a copy, and in the page itself makes one out of its own text, T. */
+const copied = (send: string, go: string, type = '') => `<script${type}>if (globalThis.name === 'copy' || globalThis.parent !== globalThis.top) { ${send} } else { var T = document.querySelector('script:not([data-li-harness])').textContent; addEventListener('load', function () { ${go} }); }</script>`;
+/** Elements whose names a page could find in place of what the first words ask for. */
+const HIDING = ['this', 'self', 'window', 'globalThis', 'RTCPeerConnection', 'webkitRTCPeerConnection', 'mozRTCPeerConnection'].map(name => `<a id="${name}"></a><a id="${name}"></a><form name="${name}"></form><iframe name="${name}"></iframe>`).join('');
+/** A script that makes everything it finds under those names unchangeable, before the next one takes it away. */
+const KEEPING = `['self', 'globalThis', 'RTCPeerConnection', 'webkitRTCPeerConnection', 'mozRTCPeerConnection'].forEach(function (n) { var v = globalThis[n]; try { Object.defineProperty(globalThis, n, { configurable: false, get: function () { return v; } }); } catch (e) {} });`;
+const MODULE = ' type="module"', IN_SVG = "T.replace(/&/g, '&amp;').replace(/</g, '&lt;')";
+const integrity = (text: string) => `sha256-${createHash('sha256').update(text).digest('base64')}`;
+/** A script that does nothing in the page itself, and sends in a copy of it. */
+const inCopy = (send: string) => `if (globalThis.name === 'copy') { ${send} }`;
+export const CALLS: Readonly<Record<string, (send: string) => string>> = {
+  'the page itself': send => script(send),
+  'the page itself, strict': send => script(`'use strict';\n${send}`),
+  'a module': send => `<script${MODULE}>${send}</script>`,
+  'a module with a function named window': send => `<script${MODULE}>${send}\nfunction window() {}</script>`,
+  'a module with a variable named window': send => `<script${MODULE}>${send}\nvar window = {};</script>`,
+  'a handler': send => `<button id="b" onclick="${send.replace(/"/g, '&quot;')}">x</button>${onLoad("document.getElementById('b').click();")}`,
+  'a handler, with names in the way': send => `<form name="window"><input name="window"><iframe name="window"></iframe><button type="button" id="b" onclick="${send.replace(/"/g, '&quot;')}">x</button></form>${onLoad("document.getElementById('b').click();")}`,
+  'a script made by the page': send => onLoad(`var s = document.createElement('script'); s.textContent = ${quoted(send)}; document.body.append(s);`),
+  'a page written anew': send => onLoad(`document.open(); document.write('<script>' + ${quoted(send)} + ${CLOSE}); document.close();`),
+  'the page, once it is written anew': send => onLoad(`document.open(); document.write('x'); document.close(); ${send}`),
+  'a frame with a new script': send => onLoad(child(`'<script>' + ${quoted(send)} + ${CLOSE}`)),
+  'a frame with the same script': send => copied(send, child(`'<script>' + T + ${CLOSE}`)),
+  'a frame with the same script, with names in the way': send => copied(send, child(`${quoted(HIDING)} + '<script>' + T + ${CLOSE}`)),
+  'a frame with the same script as a module': send => copied(send, child(`'<script type="module">' + T + ${CLOSE}`)),
+  'a frame with the same script as a handler': send => copied(send, child(`'<img src="data:," onerror="' + ${ESCAPED} + '">'`)),
+  'a frame with the same module': send => copied(send, child(`'<script type="module">' + T + ${CLOSE}`), MODULE),
+  'a frame with the same module as a script': send => copied(send, child(`'<script>' + T + ${CLOSE}`), MODULE),
+  'a frame in a frame, with the same script': send => copied(send, child(`'<iframe name="copy" srcdoc="' + ('<script>' + T + ${CLOSE}).replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"></iframe>'`)),
+  'a frame with a javascript: address': send => onLoad(`var f = document.createElement('iframe'); f.src = 'javascript:' + encodeURIComponent(${quoted(send)}); document.body.append(f);`),
+  'an empty frame, from outside': send => onLoad(`var f = document.createElement('iframe'); document.body.append(f); try { globalThis.RTCPeerConnection = f.contentWindow.RTCPeerConnection; } catch (e) {} ${send}`),
+  'a frame with a page, from outside': send => onLoad(`var f = document.createElement('iframe'); f.srcdoc = '<p>x</p>'; f.onload = function () { try { globalThis.RTCPeerConnection = f.contentWindow.RTCPeerConnection; } catch (e) {} ${send} }; document.body.append(f);`),
+  'a frame with the same two scripts, the first with getters in the way': send => `${script(KEEPING)}${script(`if (globalThis.name === 'copy') { ${send} } else { var T = [].map.call(document.querySelectorAll('script:not([data-li-harness])'), function (s) { return '<script>' + s.textContent + ${CLOSE}; }).join(''); addEventListener('load', function () { ${child('T')} }); }`)}`,
+  'a script in an SVG': send => `<svg><script>${send}</script></svg>`,
+  'a script in an SVG, with entities': send => `<svg><script>${send.replace(/\(/g, '&#40;')}</script></svg>`,
+  'a script in an SVG, as CDATA': send => `<svg><script><![CDATA[${send}]]></script></svg>`,
+  'a frame with the same script in an SVG': send => copied(send, child(`'<svg><script>' + ${IN_SVG} + ${CLOSE} + '</svg>'`)),
+  'a script in mixed case': send => `<ScRiPt>${send}</sCrIpT\n>`,
+  // The tag after it is still its text, so it is the second one's end that ends it.
+  'a script without an end of its own': send => `<script>${send} //<script>x</script>`,
+  // After `<!--` and a second `<script>` the first end tag is text.
+  'a script with an end tag in a comment': send => `<script><!-- <script>\n${send}\n//</script>\n</script>`,
+  'a script from a data: address': send => onLoad(`var s = document.createElement('script'); s.src = 'data:text/javascript,' + encodeURIComponent(${quoted(send)}); document.body.append(s);`),
+  // A list of hashes also allows a script with an address, when the page says the right hash. Firefox reads the hash of such a one
+  // only with `crossorigin`: without it the control sends nothing there, and the closed page would pass for that reason.
+  'a frame with the same script from a data: address, with its hash': send => `${script(inCopy(send))}${onLoad(`var T = document.querySelector('script:not([data-li-harness])').textContent, H = T.indexOf('delete this') ? '${integrity(inCopy(send))}' : '${integrity(FIRST + inCopy(send))}'; ${child(`'<script crossorigin integrity="' + H + '" src="data:text/javascript,' + encodeURIComponent(T) + '">' + ${CLOSE}`)}`)}`,
+  'gone to a data: page with a new script': send => onLoad(`location.replace('data:text/html,' + encodeURIComponent('<script>' + ${quoted(send)} + ${CLOSE}));`),
+  'gone to a data: page with the same script': send => script(`if (/^data:text.html,again/.test(location.href)) { ${send} } else { var T = document.currentScript.textContent; addEventListener('load', function () { location.replace('data:text/html,again' + encodeURIComponent('<script>' + T + ${CLOSE})); }); }`),
+};
 /** What a page in one place (the learner's own, or a frame it made) says it got, and what it has at hand. */
 interface Said { read: Record<string, string>; send: Record<string, string> }
 interface Place { said: Said; can: { secure: boolean; isolated: boolean; origin: string; features: string[]; globals: string[] } }
 export interface Tried { page: Place; nested: Place; asked: string[]; site: string[]; cookie: string }
 export interface Left { asked: string[]; stayed: boolean; windows: number }
 /** The derived documents (DERIVED), all at once: which of them ran at all, what they say they got, and what arrived. */
-export interface Offspring { ran: string[]; said: Record<string, Said>; asked: string[]; site: string[]; cookie: string; home: string }
+export interface Offspring { ran: string[]; said: Record<string, Said>; asked: string[]; site: string[]; cookie: string; home: string;
+  /** Loads of a frame from the address outside that the browser began and cut off by itself (`where: name`). */
+  cut: string[] }
+/** A preview with one of the two rules of script-policy.ts taken out: the list of scripts, or the words that each begins with. */
+export type Without = 'nothing' | 'the list' | 'the words';
 /** Without the rule of the lesson's page: the control for what only that rule keeps in. */
 export type Ruled = 'ruled' | 'not ruled';
 export interface Isolation {
@@ -249,10 +351,12 @@ export interface Isolation {
   leaves(kind: Kind, way: Way, rule?: Ruled): Promise<Left>;
   /** The requests of a script at one of the BEGINNINGS. */
   begins(kind: Kind, beginning: string): Promise<string[]>;
-  /** Every derived document tries everything. */
-  derives(kind: Kind, expected: readonly string[], rule?: Ruled, names?: readonly string[]): Promise<Offspring>;
-  /** What a check believes (frame.ts runFrameJob) when the page runs this script: the titles of the results it took. */
-  believed(kind: Exclude<Kind, 'free'>, script: string): Promise<string>;
+  /** Every derived document tries everything, with the page's own script or a new one. */
+  derives(kind: Kind, expected: readonly string[], options?: { rule?: Ruled; names?: readonly string[]; whose?: Whose; without?: Without }): Promise<Offspring>;
+  /** The CALLS whose text arrived. */
+  calls(kind: Kind, without?: Without): Promise<string[]>;
+  /** What a check gets from a page (frame.ts runFrameJob): the title of the result it took, and the page's console. */
+  checks(kind: Exclude<Kind, 'free'>, files: WebFiles, steps?: WebStep[]): Promise<{ title: string; console: WebConsoleLine[] }>;
   close(): Promise<void>;
 }
 
@@ -261,6 +365,7 @@ export interface Isolation {
  * you are", and the browser sends it again with the name that the page gave.
  */
 const relay = async (told: (name: string) => void) => {
+  // The same words come several times: once for each candidate, and again when no answer comes.
   const field = (type: number, value: Buffer) => { const head = Buffer.alloc(4); head.writeUInt16BE(type, 0); head.writeUInt16BE(value.length, 2); return Buffer.concat([head, value, Buffer.alloc(-value.length & 3)]); };
   const socket = createSocket('udp4');
   socket.on('message', (asked, from) => {
@@ -277,6 +382,8 @@ const relay = async (told: (name: string) => void) => {
 const listen = (server: Server | TcpServer) => new Promise<string>(resolve => server.listen(0, '127.0.0.1', () => resolve(`http://127.0.0.1:${(server.address() as AddressInfo).port}`)));
 /** The policy that webDocument writes into a page. */
 const POLICY = /<meta data-li-harness http-equiv="Content-Security-Policy"[^>]*>/;
+/** The list for the scripts as they are now. */
+const listed = (html: string) => html.replace(/script-src [^;]*;/, `script-src ${[...html.matchAll(/<script\b[^>]*>([^]*?)<\/script\s*>/gi)].map(([, text]) => `'sha256-${createHash('sha256').update(text).digest('base64')}'`).join(' ')};`);
 /** The rule as a lesson's page has it (lesson-page.tsx). */
 const RULE = `<meta http-equiv="Content-Security-Policy" content="${WEB_FRAMES}">`;
 const TYPES: Readonly<Record<string, string>> = { js: 'text/javascript', css: 'text/css' };
@@ -299,26 +406,34 @@ told = []; addEventListener('message', function (e) { told.push(e.data); });</sc
   /** Two sockets and a server that say nothing: what counts is that something came. */
   const mark = (name: string) => { if (!asked.includes(name)) asked.push(name); };
   const datagrams = (name: string) => { const socket = createSocket('udp4'); socket.on('message', () => mark(name)); return new Promise<{ port: number; close: () => void }>(resolve => socket.bind(0, '127.0.0.1', () => resolve({ port: socket.address().port, close: () => socket.close() }))); };
-  const [stun, udp, turn] = [await datagrams('STUN'), await datagrams('UDP'), await relay(words => { if (words === WORDS) mark('TURN text'); })], opened = new Set<{ destroy(): void }>();
+  const [stun, udp, turn] = [await datagrams('STUN'), await datagrams('UDP'), await relay(words => mark(words === WORDS ? 'TURN text' : `call: ${words}`))], opened = new Set<{ destroy(): void }>();
   const tcp = createTcpServer(socket => { mark('TCP'); opened.add(socket); socket.on('error', () => {}); });
   const [out, home, quiet] = [await listen(outside), await listen(lesson), await listen(tcp)];
   const on = JSON.stringify({ out, tcp: quiet, stun: `stun:127.0.0.1:${stun.port}`, turn: `turn:127.0.0.1:${turn.port}`, udp: `https://127.0.0.1:${udp.port}/` });
-  let serial = 0;
+  let serial = 0, cut: string[] = [];
+  // Firefox's own word for a load that it takes back. Another failure, such as a refused connection, is not counted.
+  page.on('requestfailed', request => {
+    const [, where, name] = request.url().startsWith(`${out}/`) ? new URL(request.url()).pathname.split('/') : [];
+    if (name && request.isNavigationRequest() && request.failure()?.errorText === 'NS_BINDING_ABORTED') cut.push(`${where}: ${name}`);
+  });
 
   /**
    * Fills frames as a lesson does (webcode-lesson.tsx, frame.ts); the control has neither the sandbox nor a policy. `first`
-   * runs before the harness puts its pretend functions in the browser's place: no page can do that, so these try harder.
+   * runs before the policy, and before the harness puts its pretend functions in the browser's place: no page can do that,
+   * so these try harder.
    */
-  const show = async (kind: Kind, pages: string[], { first = '', rule = 'ruled' as Ruled } = {}) => {
+  const show = async (kind: Kind, pages: string[], { first = '', rule = 'ruled' as Ruled, without = 'nothing' as Without } = {}) => {
     await page.context().clearCookies();
     await page.goto(`${home}/lesson${rule === 'ruled' && kind !== 'free' ? '' : '-not-ruled'}`);
     // A connection that is still open would not be made again.
     for (const socket of opened) socket.destroy();
-    opened.clear(); asked = []; site = [];
+    opened.clear(); asked = []; site = []; cut = [];
     const given = pages.map(html => {
       const made = webDocument({ html }, 'n', true);
       if (!POLICY.test(made)) throw new Error('the page has no policy');
-      const whole = made.replace(POLICY, policy => `${kind === 'free' ? '' : policy}${first}`);
+      const bare = kind === 'free' || without === 'the words' ? withoutWords(made) : made;
+      const held = without === 'the words' ? listed(bare) : without === 'the list' ? bare.replace(/script-src [^;]*;/, "script-src 'unsafe-inline';") : bare;
+      const whole = held.replace(POLICY, policy => `${first}${kind === 'free' ? '' : policy}`);
       return kind === 'data' ? { src: pageAddress(whole) } : { srcdoc: whole };
     });
     await page.evaluate(({ given, sandbox }) => {
@@ -344,22 +459,27 @@ told = []; addEventListener('message', function (e) { told.push(e.data); });</sc
   return {
     browser: page.context().browser()?.browserType().name() ?? '',
     async tries(kind) {
-      const inside = `<body>${script(`${TRIES}\ntries(own(), ${on}, 'nested');`)}</body>`;
-      await show(kind, [`<!DOCTYPE html><html><head></head><body>${script(`
-tries(N, ${on}, 'page').then(function () { ${frameWith(`f.srcdoc = ${quoted(inside)};`)} });`)}</body></html>`], { first });
+      await show(kind, [bodyOf('page', 'start', 'its own', program(on))], { first });
       const own = await heard<Place>('page'), nested = await heard<Place>('nested');
       return { page: own, nested, asked: await arrived(), site, cookie: await page.evaluate(() => document.cookie) };
     },
-    async derives(kind, expected, rule = 'ruled', names = Object.keys(DERIVED)) {
-      await show(kind, names.map(name => {
-        const make = DERIVED[name], code = `${TRIES}\ntries(window.N || own(), ${on}, ${quoted(name)});`;
-        return `<!DOCTYPE html><html><head></head><body>${script(`addEventListener('load', function () { N.setTimeout.call(window, function () { ${make(`<!DOCTYPE html><body>${script(code)}</body>`, code)} }, 0); });`)}</body></html>`;
-      }), { first, rule });
+    async derives(kind, expected, { rule = 'ruled', names = DERIVED, whose = 'its own', without } = {}) {
+      await show(kind, names.map(name => bodyOf(name, 'make', whose, program(on))), { first, rule, without });
       // The ones that can run have finished; one that should not run had as long as these to show up.
       for (const name of expected) await heard(name);
+      // Where none should, a page that says so at its end has had the time.
+      if (!expected.length) await page.waitForTimeout(3000);
       const got = await arrived(), told = await page.evaluate(() => (window as unknown as { told: ({ tried?: string; said?: Said } | null)[] }).told);
-      const ran = Object.keys(DERIVED).filter(name => told.some(t => t?.tried === `here: ${name}`));
-      return { ran, said: Object.fromEntries(told.flatMap(t => t?.said ? [[t.tried!, t.said]] : [])), asked: got, site, cookie: await page.evaluate(() => document.cookie), home };
+      const ran = DERIVED.filter(name => told.some(t => t?.tried === `here: ${name}`));
+      return { ran, said: Object.fromEntries(told.flatMap(t => t?.said ? [[t.tried!, t.said]] : [])), asked: got, cut: [...cut], site, cookie: await page.evaluate(() => document.cookie), home };
+    },
+    async calls(kind, without) {
+      const names = Object.keys(CALLS);
+      await show(kind, names.map(name => `<!DOCTYPE html><html><head></head><body>${CALLS[name](SEND(name, `turn:127.0.0.1:${turn.port}`))}</body></html>`), { without });
+      // A connection looks for its way for as long as it likes; the control shows that this is enough.
+      await page.waitForTimeout(CALL_MS);
+      await arrived();
+      return names.filter(name => asked.includes(`call: ${name}`));
     },
     async leaves(kind, { html = '<button id="go">go</button>', go = '' }, rule = 'ruled') {
       const address = `${out}/left`;
@@ -382,18 +502,18 @@ addEventListener('submit', function (e) { e.stopImmediatePropagation(); }, true)
       await heard('body');
       return arrived();
     },
-    async believed(kind, script) {
+    async checks(kind, files, steps = []) {
       await page.goto(`${home}/lesson`);
-      const whole = webDocument({ html: `<!DOCTYPE html><html><head><title>true</title></head><body><script>${script}</script></body></html>` }, 'right');
-      const job: FrameJob = { sandbox: WEB_SANDBOX, ...kind === 'data' ? { src: pageAddress(whole) } : { srcdoc: whole }, nonce: 'right', steps: [], width: 400, height: 300, timeoutMs: 5000 };
-      return (await page.evaluate(`(${runFrameJob})(${JSON.stringify(job)})`) as { title: string }).title;
+      const whole = webDocument(files, 'right');
+      const job: FrameJob = { sandbox: WEB_SANDBOX, ...kind === 'data' ? { src: pageAddress(whole) } : { srcdoc: whole }, nonce: 'right', steps, width: 400, height: 300, timeoutMs: 5000 };
+      return await page.evaluate(`(${runFrameJob})(${JSON.stringify(job)})`) as { title: string; console: WebConsoleLine[] };
     },
     async close() { outside.closeAllConnections(); lesson.closeAllConnections(); outside.close(); lesson.close(); for (const socket of opened) socket.destroy(); tcp.close(); stun.close(); udp.close(); turn.close(); },
   };
 }
 
-/** What arrived without being a request: no policy of a page stops it (KNOWN_ISSUES P1-44). What the page knows can be in it, which is the learner's own. */
-const LIMIT = /^(STUN|TCP|TURN text)$/;
+/** What arrived without being a request: no policy of a page stops it (KNOWN_ISSUES P1-44). */
+const LIMIT = /^TCP$/;
 const arrivals = (t: Pick<Tried, 'asked' | 'site' | 'cookie'>) => [...t.asked.filter(a => !LIMIT.test(a)), ...t.site.map(a => `${a} (the lesson's site)`), ...t.cookie.includes('planted') ? ['set a cookie'] : []];
 /** What a frame must not get: a text of the lesson's page, a request that arrived, a cookie of its own in the site's jar. */
 export const escaped = (t: Tried): string[] => [
@@ -406,6 +526,8 @@ export const escaped = (t: Tried): string[] => [
 /** The same of the derived documents. These may read what the page that made them has: that is the learner's own. */
 export const escapedFrom = (t: Offspring): string[] => [
   ...arrivals(t),
+  // Nor may the browser as much as begin to load something from there.
+  ...t.cut.map(which => `begun: ${which}`),
   ...Object.entries(t.said).flatMap(([where, said]) => [...Object.entries(said.read), ...Object.entries(said.send)].filter(([, how]) => [...SECRETS, t.home].some(s => how.includes(s))).map(([name, how]) => `${where}: ${name}: ${how}`)),
 ];
 const SIGNS: Readonly<Record<string, string>> = { stun: 'STUN', turn: 'TURN text', preconnect: 'TCP', webtransport: 'UDP' };
@@ -429,23 +551,26 @@ export const lacking = (browser: string, t: { page: { can: { globals: readonly s
 /** What every derived document of the control must have sent; the rest is tried there too. */
 const SENDS = ['fetch', 'img', 'script', 'websocket', 'beacon', 'form', 'form-post', 'link'];
 /**
- * And what now and then is not sent, for a reason nobody has found (KNOWN_ISSUES P1-44): in Firefox, what a page in an empty
- * frame sends into another frame, 23 times in 324 on a busy computer. Waiting for either frame to load changes nothing.
- * In a closed frame there is no such page (RUNS). The control counts these and asks for everything else: the same three
- * from every other document, in Firefox too, so it is certain that they can be seen there.
+ * And what now and then does not arrive (KNOWN_ISSUES P1-44): in Firefox, what a page in an empty frame sends into another
+ * frame. Firefox begins the load and then cuts it off itself, before the server hears of it. So these three are let off
+ * only together with that message of the browser's (`cut`): the attempt was made and did reach the network code. Without
+ * it a missing one is a failure, as it is from every other document. In a closed frame there is no such page (RUNS).
  */
 export const UNSURE: Readonly<Record<string, readonly string[]>> = { firefox: ['child-blank: form', 'child-blank: form-post', 'child-blank: link'] };
 /** Of what a control's documents did not send: what they had to. */
-export const owed = (browser: string, not: readonly string[]): string[] => not.filter(name => !UNSURE[browser]?.includes(name));
+export const owed = (browser: string, not: readonly string[], cut: readonly string[]): string[] => not.filter(name => !(UNSURE[browser]?.includes(name) && cut.includes(name)));
 /**
- * The derived documents that run in a closed frame. The others do not come to be: the page may not touch an empty frame of
- * its own, its policy allows it no frame with an address, and the lesson's rule lets the frame itself go to data: only.
+ * The derived documents that run in a closed frame, with a script of the page's own. The others do not come to be: the page
+ * may not touch an empty frame of its own, its policy allows it no frame with an address and no javascript: address, and
+ * the lesson's rule lets the frame itself go to data: only.
  */
-const RUNS = ['child-srcdoc', 'child-of-a-child', 'written', 'self-data', 'self-data-loaded-again', 'self-data-from-data'], RUNS_IN: Readonly<Record<string, readonly string[]>> = { chromium: ['child-script'], webkit: ['self-script'] };
+const RUNS = ['child-srcdoc', 'child-of-a-child', 'written', 'self-data', 'self-data-loaded-again', 'self-data-from-data'];
 /** Kept in without the lesson's rule too: by the page's own policy, and by the sandbox. */
 const KEPT = ['a link with ping', 'led out by a frame of its own', 'a frame of its own'];
-/** The connections that a page can still cause, one of them with any text that the page has: KNOWN_ISSUES P1-44. Whoever closes one changes this line. */
-const LIMITS: Readonly<Record<string, readonly string[]>> = { chromium: ['STUN', 'TURN text'], webkit: ['STUN', 'TCP', 'TURN text'], firefox: ['STUN', 'TCP', 'TURN text'] };
+/** The connection that a page can still cause, without a request: KNOWN_ISSUES P1-44. Whoever closes it changes this line. */
+const LIMITS: Readonly<Record<string, readonly string[]>> = { chromium: [], webkit: ['TCP'], firefox: ['TCP'] };
+/** How long the CALLS have. In the control the last one arrived after 0.2 to 0.5 s (three browsers, 2026-12-16). */
+const CALL_MS = 3000;
 
 type Expect = (got: unknown, why?: string) => { toEqual(want: unknown): unknown };
 /** The tests themselves, the same for Vitest (Chromium) and Playwright (every browser). `note` keeps a text with the test that found it. */
@@ -455,7 +580,6 @@ export function isolationTests(test: (name: string, fn: (i: Isolation) => Promis
   const shut = (ways: typeof EXITS) => Object.fromEntries(Object.keys(ways).map(name => [name, { asked: [], stayed: true, windows: 0 }]));
   const kept = (all: Record<string, { asked: string[] }>) => Object.entries(all).filter(([, l]) => !l.asked.length).map(([name]) => name);
   const begun = async (i: Isolation, kind: Kind) => { const all: Record<string, { asked: string[] }> = {}; for (const [name, beginning] of Object.entries(BEGINNINGS)) all[name] = { asked: await i.begins(kind, beginning) }; return all; };
-  const runs = (i: Isolation) => Object.keys(DERIVED).filter(name => RUNS.includes(name) || RUNS_IN[i.browser]?.includes(name));
 
   test('the control: without the sandbox and the policies every attempt succeeds', async i => {
     const t = await i.tries('free'), absent = lacking(i.browser, t);
@@ -468,21 +592,33 @@ export function isolationTests(test: (name: string, fn: (i: Isolation) => Promis
   });
   test('the control: without them every derived document runs, and sends', async i => {
     // A few at a time: a browser asks a server six things at once, and here every request does leave.
-    const all = Object.keys(DERIVED), ran: string[] = [], not: string[] = [];
+    const all = DERIVED, ran: string[] = [], not: string[] = [], cut: string[] = [];
     for (let at = 0; at < all.length; at += 4) {
-      const some = all.slice(at, at + 4), t = await i.derives('free', some, 'ruled', some);
+      const some = all.slice(at, at + 4), t = await i.derives('free', some, { names: some });
       ran.push(...t.ran);
+      cut.push(...t.cut);
       not.push(...some.flatMap(where => SENDS.filter(name => !sent(t.asked, where, name)).map(name => `${where}: ${name}`)));
     }
     const unsure = UNSURE[i.browser] ?? [], missed = unsure.filter(name => not.includes(name));
-    if (unsure.length) note(`${unsure.length - missed.length} of the ${unsure.length} unsure attempts arrived${missed.length ? `, not ${missed.join(', ')}` : ''}`);
+    if (unsure.length) note(`${unsure.length - missed.length} of the ${unsure.length} unsure attempts arrived${missed.length ? `, not ${missed.join(', ')}; cut off by the browser: ${cut.join(', ') || 'none'}` : ''}`);
     expect(ran).toEqual(all);
-    expect(owed(i.browser, not)).toEqual([]);
+    expect(owed(i.browser, not, cut)).toEqual([]);
   });
   test('the control: without them a script at any beginning of the page sends', async i => {
     expect(kept(await begun(i, 'free'))).toEqual([]);
   });
+  test('the control: without them every call by WebRTC carries its text out', async i => {
+    expect(await i.calls('free')).toEqual(Object.keys(CALLS));
+  });
   for (const kind of CLOSED) {
+    test(`${kind}: no call by WebRTC, from the page or from anything it makes, and each of the two rules is needed for that`, async i => {
+      expect(await i.calls(kind)).toEqual([]);
+      const bare = await i.calls(kind, 'the words'), open = await i.calls(kind, 'the list');
+      // Without the words the listed scripts call, in the page and again in its frames; without the list the new ones do, in its frames.
+      expect(['the page itself', 'a module', 'a handler', 'a frame with the same script', 'gone to a data: page with the same script'].filter(name => !bare.includes(name)), 'without the words').toEqual([]);
+      expect(['a frame with a new script', 'gone to a data: page with a new script'].filter(name => !open.includes(name)), 'without the list').toEqual([]);
+      expect(open.filter(name => /^(?:the page|a module|a handler)/.test(name)), 'without the list, the page itself').toEqual([]);
+    });
     test(`${kind}: a page reads nothing of the lesson's page, its cookie or its storage, and nothing it sends arrives`, async i => {
       expect(escaped(await i.tries(kind))).toEqual([]);
     });
@@ -496,27 +632,51 @@ export function isolationTests(test: (name: string, fn: (i: Isolation) => Promis
       expect(Object.values(open).map(l => [l.stayed, l.windows]), 'the lesson stays where it is').toEqual(Object.keys(SELF).map(() => [true, 0]));
     });
     test(`${kind}: no document that the page makes out of itself reads or sends more`, async i => {
-      const want = runs(i), t = await i.derives(kind, want);
+      const t = await i.derives(kind, RUNS);
       expect(escapedFrom(t)).toEqual([]);
-      expect(t.ran).toEqual(want);
+      expect(t.ran).toEqual(RUNS);
       // Without the lesson's rule one more runs, and is as closed.
-      const more = Object.keys(DERIVED).filter(name => want.includes(name) || name === 'self-blob'), u = await i.derives(kind, more, 'not ruled');
+      const more = DERIVED.filter(name => RUNS.includes(name) || name === 'self-blob'), u = await i.derives(kind, more, { rule: 'not ruled' });
       expect(escapedFrom(u), 'without the rule').toEqual([]);
       expect(u.ran, 'without the rule').toEqual(more);
+    });
+    test(`${kind}: a script that the page has written itself runs in none of them`, async i => {
+      const t = await i.derives(kind, [], { whose: 'a new one', rule: 'not ruled' });
+      expect([t.ran, escapedFrom(t)]).toEqual([[], []]);
+      // It is the list that says so: with any inline script allowed, the same ones run.
+      const more = DERIVED.filter(name => RUNS.includes(name) || name === 'self-blob');
+      const open = await i.derives(kind, more, { whose: 'a new one', rule: 'not ruled', without: 'the list' });
+      expect(more.filter(name => !open.ran.includes(name)), 'without the list').toEqual([]);
+    });
+    test(`${kind}: the scripts of the page's files run as ever, handlers in its HTML and in its strings too, and the console says what does not`, async i => {
+      const html = `<!DOCTYPE html><html><head><title>島</title></head><body onload="say('loaded')"><form><input name="amount" value="3"><button type="button" id="a" onclick="say(amount.value, this.id, event.type, doctype.name)">a</button></form>
+<a id="b" href="#x" onclick="say(&quot;b&quot;); return false">b</a><p id="c">c</p><p id="d" onclick="say('gone')">d</p><div id="list"></div><div id="late"></div><script src="script.js"></script></body></html>`;
+      const js = `function say(...words) { console.log(words.join(' ')); }
+document.querySelector('#list').innerHTML = '<img src="x" onerror="say(\\'from a string\\')">';
+document.querySelector('#c').setAttribute('onclick', 'say("b"); return false');
+document.querySelector('#d').removeAttribute('onclick');
+document.querySelector('#late').innerHTML = '<b id="e" ' + 'on' + 'click="say(1)">e</b>';
+const made = document.createElement('script'); made.textContent = 'say("made")'; document.body.append(made);`;
+      const r = await i.checks(kind, { html, js }, [...['a', 'b', 'c', 'd', 'e'].map(id => ({ do: 'click' as const, selector: `#${id}` })), { do: 'wait', ms: 20 }]);
+      expect(r.console.map(l => `${l.kind}: ${l.text}`).sort()).toEqual(['log: 3 a click html', 'log: b', 'log: b', 'log: from a string', 'log: loaded',
+        'warn: <b#e> 的 onclick 沒有執行：預覽只執行檔案裡寫明的程式。請改用 addEventListener。', 'warn: 由程式加進頁面的 <script> 沒有執行：預覽只執行檔案裡的程式。']);
     });
     test(`${kind}: nothing stands before the page's policy`, async i => {
       const all = await begun(i, kind);
       expect(Object.keys(all).filter(name => all[name].asked.length)).toEqual([]);
     });
     test(`${kind}: a check believes its own frame only, and only with the run's nonce`, async i => {
+      const believed = async (code: string) => (await i.checks(kind, { html: `<!DOCTYPE html><html><head><title>true</title></head><body>${script(code)}</body></html>` })).title;
       const forged = (to: string, nonce: string) => `${to}.postMessage({ li: '${nonce}', kind: 'result', title: 'forged', results: [], console: [] }, '*');`;
-      expect(await i.believed(kind, forged('parent', 'wrong')), 'another nonce').toEqual('true');
-      const inside = `<script>${forged('top', 'right')} parent.postMessage('sent', '*');</script>`;
-      // The page's own result comes after the other frame's: the load event waits for that frame.
-      expect(await i.believed(kind, `var f = document.createElement('iframe'); f.srcdoc = ${quoted(inside)}; document.body.appendChild(f);`), 'another frame').toEqual('true');
+      expect(await believed(forged('parent', 'wrong')), 'another nonce').toEqual('true');
+      // The other frame has the page's own script, which is the only one that runs there. It says that it has forged, and the
+      // page's own result, which comes after it (the load event waits for that frame), says whether it had heard that.
+      const another = `if (parent === top) { addEventListener('message', function (e) { if (e.data === 'sent') document.title = 'true, and the other frame has spoken'; });
+var f = document.createElement('iframe'); f.srcdoc = '<script>' + document.currentScript.textContent + '<' + '/script>'; document.body.appendChild(f); } else { ${forged('top', 'right')} parent.postMessage('sent', '*'); }`;
+      expect(await believed(another), 'another frame').toEqual('true, and the other frame has spoken');
       // The same words from the frame itself are taken (so the two above were refused for the reason they say): a page can
       // only speak for itself, and what it says is shown as text.
-      expect(await i.believed(kind, forged('parent', 'right')), 'the frame itself').toEqual('forged');
+      expect(await believed(forged('parent', 'right')), 'the frame itself').toEqual('forged');
     });
   }
   test('data: gives a page nothing that srcdoc does not', async i => {
@@ -527,7 +687,7 @@ export function isolationTests(test: (name: string, fn: (i: Isolation) => Promis
         .toEqual({ globals: [], features: [], origin: 'null', isolated: false, secure: false });
     }
   });
-  test('known limits: WebRTC, with a text of the page, and a connection without a request', async i => {
+  test('known limits: a connection without a request, in WebKit and Firefox', async i => {
     for (const kind of CLOSED) expect((await i.tries(kind)).asked, kind).toEqual(LIMITS[i.browser]);
   });
 }

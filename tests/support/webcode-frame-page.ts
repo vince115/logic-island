@@ -8,7 +8,7 @@ import type { WebBrowser } from './webcode-browser';
 import { checkModulesInNode } from './webcode-typescript';
 
 /** Every timer after the tenth takes a second, as WebKit has it for nested timers in a frame that is out of view. */
-const SLOW_TIMERS = '<script data-li-harness>(function () { var real = window.setTimeout, n = 0; window.setTimeout = function (fn, ms) { return real.call(window, fn, ++n > 10 ? 1000 : ms); }; })();</script>';
+const SLOW_TIMERS = '<script data-li-harness>(function () { var real = window.setTimeout, n = 0; window.setTimeout = function (fn, ms) { return real.call(window, fn, ++n > 10 ? 1000 : ms); }; window.slowed = function () { return n; }; })();</script>';
 
 /**
  * WEBKIT-PREVIEW, the part Chromium can show (e2e/preview-errors.spec.ts is for WebKit): a page that is its frame's
@@ -40,10 +40,24 @@ export function framePageTests(inBrowser: (name: string, fn: () => Promise<void>
     it('half a surrogate pair does not stop it', () => { expect(decodeURIComponent(pageAddress('<!doctype html>\ud83d!'))).toMatch(/<!doctype html>\ufffd!$/); });
   });
 
+  describe('what FE01 and FE05 warn of still happens: a handler in a text that is taken for HTML runs', () => {
+    const pageOf = (id: 'FE01' | 'FE05') => curriculum.contents[id]!.webCode!.examples.find(e => JSON.stringify(e.files).includes('onerror='))!.files;
+    const changed = (text: string, from: string, to: string) => { expect(text.split(from)).toHaveLength(2); return text.replace(from, () => to); };
+    for (const unsafe of [false, true]) inBrowser(unsafe ? 'with innerHTML, or dangerouslySetInnerHTML in React' : 'the pages as they are: only a text', async () => {
+      const dom = pageOf('FE01'), react = pageOf('FE05'), name = Object.keys(react.modules!).find(n => react.modules![n].includes('onerror='))!;
+      const js = unsafe ? changed(dom.js!, 'text.textContent = ', 'text.innerHTML = ') : dom.js!;
+      const modules = { ...react.modules!, [name]: unsafe ? changed(react.modules![name], '<blockquote>{review}</blockquote>', '<blockquote dangerouslySetInnerHTML={{ __html: review }} />') : react.modules![name] };
+      const { build } = await moduleSupport({ compile: checkModulesInNode, runtime: async () => reactRuntime() }).prepare(modules, []);
+      for (const doc of [webDocument({ ...dom, js }, 'p'), webDocument({ ...react, modules }, 'p', false, {}, build)]) for (const page of [{ srcdoc: doc }, { src: pageAddress(doc) }]) {
+        expect((await job(page, 'p', [{ do: 'wait', ms: 50 }])).console).toEqual(unsafe ? [{ kind: 'log', text: '被注入了' }] : []);
+      }
+    });
+  });
+
   describe('tests in a page whose timers are slow', () => {
     const slowly = async ({ files, setup }: Pick<WebExample, 'files' | 'setup'>, timers = SLOW_TIMERS) => {
       const { build } = await moduleSupport({ compile: checkModulesInNode, runtime: async () => reactRuntime() }).prepare(files.modules!, [], setup);
-      const page = webDocument(files, 'slow', true, setup, build), slow = page.replace('<script data-li-harness>', () => `${timers}<script data-li-harness>`);
+      const page = webDocument(files, 'slow', true, setup, build), slow = page.replace('<meta data-li-harness http-equiv', policy => `${timers}${policy}`); // Before the policy: after it no script of the test's own runs.
       expect(slow === page).toBe(!timers);
       // As both kinds of page: a `data:` page is where these waits are used (WebKit), and neither may go on for longer.
       const of = async (given: { srcdoc: string } | { src: string }) => (((await job(given, 'slow', [{ check: 'tests', pass: true, label: 'tests' }])).results[0]) as { report?: WebTestReport }).report!.files.flatMap(f => f.tests);
@@ -55,6 +69,11 @@ export function framePageTests(inBrowser: (name: string, fn: () => Promise<void>
       const tests = await slowly(curriculum.contents.FE12!.webCode!.examples.find(e => e.id === id)!);
       expect(tests.map(t => [t.name, t.state, t.message])).toEqual(tests.map(t => [t.name, 'pass', undefined]));
       expect(tests).toHaveLength(3);
+    });
+    inBrowser('the slow timers are there, and the harness waits with them', async () => {
+      const tests = (timers?: string) => slowly({ files: { html: '', modules: { 'a.test.ts': "import { expect, it } from 'vitest';\nit('is slow', () => { expect((window as any).slowed?.()).toBeGreaterThan(0); });" } } }, timers);
+      expect((await tests()).map(t => t.state)).toEqual(['pass']);
+      expect((await tests('')).map(t => t.state)).toEqual(['fail']);
     });
     inBrowser('a test that waits for what never happens still fails for that reason, and not for its time', async () => {
       const tests = await slowly({ files: { html: '', modules: { 'a.test.ts': "import { it } from 'vitest';\nit('waits', () => new Promise<void>(() => {}));\nit('runs after it', () => {});" } } });
