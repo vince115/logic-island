@@ -98,3 +98,30 @@ describe('the ai-engineering island: published from OPS-1', () => {
     expect(getIsland('ai-engineering')).toMatchObject({ status: 'available', mapState: 'planned' });
   });
 });
+
+describe('OPS10: which days to run again', () => {
+  const lesson = curriculum.contents.OPS10!, DAY = 86_400_000, iso = (d: number) => new Date(d).toISOString().slice(0, 10);
+  // The lesson's rule, worked out here apart from its programs: a day's value uses the 90 days before it, not the day itself.
+  const using = (fixed: string, window: number) => Array.from({ length: 400 }, (_, i) => Date.UTC(2026, 0, 1) + i * DAY).filter(d => { const ago = (d - Date.parse(fixed)) / DAY; return ago >= 1 && ago <= window; }).map(iso);
+
+  it('a record corrected on 2 March changes 90 days, 3 March to 31 May, in the text as in the program\'s output', () => {
+    const days = using('2026-03-02', 90);
+    expect([days.length, days[0], days.at(-1)]).toEqual([90, '2026-03-03', '2026-05-31']);
+    expect(lesson.examples.find(e => e.id === 'ops10-e-window')?.output).toBe(`per_day: 1 to run\n  2026-03-02 to 2026-03-02\nlast_90d: ${days.length} to run\n  ${days[0]} to ${days.at(-1)}`);
+    expect(JSON.stringify(lesson.sections.find(x => x.id === 'ops10-schedule'))).toContain('3 月 3 日起的 90 天，到 5 月 31 日為止');
+  });
+
+  it('exercise 4 asks for no gap, one, several in a row, a correction in and out of the window, and the same day run twice', () => {
+    const e = lesson.exercises!.find(x => x.id === 'ops10-x-schedule')!, cases = [...e.samples, ...e.tests].map(c => {
+      const [head, ...log] = c.input.trim().split('\n').map(l => l.split(' ')), days = c.output.split('\n').slice(0, -1).map(l => l.split(' '));
+      return { window: Number(head[2]), ran: log.filter(l => l[0] === 'ran').map(l => l[1]), fixed: log.filter(l => l[0] === 'fixed').map(l => l[1]), missing: days.filter(d => d[1] === 'missing').length, corrected: days.filter(d => d[1] === 'corrected').map(d => d[0]), fresh: c.output === 'fresh' };
+    });
+    const some = (what: string, f: (c: typeof cases[number]) => boolean) => expect(cases.some(f), what).toBe(true);
+    some('nothing missing, nothing corrected', c => c.fresh && !c.fixed.length && new Set(c.ran).size === c.ran.length);
+    some('one day missing', c => c.missing === 1 && c.ran.length > 1);
+    some('several days in a row missing', c => c.missing > 2);
+    some('late data for an old day, every day that uses it', c => c.fixed.length === 1 && c.corrected.join() === using(c.fixed[0], c.window).join());
+    some('a correction outside the window', c => c.fresh && c.fixed.length === 1 && using(c.fixed[0], c.window).every(d => !c.ran.includes(d)));
+    some('the same day run twice', c => c.fresh && !c.fixed.length && new Set(c.ran).size < c.ran.length);
+  });
+});

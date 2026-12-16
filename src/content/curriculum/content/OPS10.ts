@@ -94,9 +94,12 @@ export const OPS10: LessonContent = {
         { type: 'p', text: '管線每天都要跑，總有一天會失敗：網路斷了、來源晚到、程式有錯。修好之後要重跑，所以最重要的要求是：同一天跑一次和跑兩次，結果要一樣。下面比較兩種寫入的方法，資料是模擬的：' },
         { type: 'example', id: 'ops10-e-rerun' },
         { type: 'p', text: '直接往後加的做法，03-03 重跑一次就變成 8 筆，03-02 補資料後重跑也多算了舊的兩筆。先清掉那一天、再寫入那一天，不管跑幾次都對。這種性質叫冪等（idempotent）。把清除和寫入放在同一個交易（transaction：要嘛全部成功，要嘛全部不算）裡，中途失敗也不會只剩一半。' },
-        { type: 'p', text: '這樣做的前提，是資料依日期分開存，一次寫一天。那要重跑哪幾天？先看結果的每一天，用到來源的哪幾天；用到被改正那一天的，都要重跑：' },
+        { type: 'p', text: '這樣做的前提，是資料依日期分開存，每次執行只寫自己那一天的輸出。所以重跑是覆蓋，不會重複。' },
+        { type: 'p', text: '改正某一天的原始紀錄，是另一件事：凡是用到那一天的輸出，都要重算。下面在 3 月 2 日補進一筆遲到的晚還紀錄，看兩種表各有幾天的值會變。紀錄是模擬的：' },
+        { type: 'example', id: 'ops10-e-window' },
+        { type: 'p', text: '只用到當天紀錄的表，重跑 3 月 2 日一天就好。「90 天內晚還幾次」要重跑 90 天：它往前數 1 到 90 天，當天不算，所以 3 月 2 日的紀錄從 3 月 3 日開始用到，最後一次是 5 月 31 日。整理成表：' },
         { type: 'table', head: ['發生了什麼', '要重跑的日期'], rows: [
-          ['3 月 2 日的來源改正了，表只用到當天的資料，例如「每天借出幾本」', '3 月 2 日一天'],
+          ['3 月 2 日的來源改正了，表只用到當天的資料，例如「每天借出幾本」、「每天登記幾次晚還」', '3 月 2 日一天'],
           ['3 月 2 日的來源改正了，特徵是「90 天內晚還幾次」', '3 月 3 日起的 90 天，到 5 月 31 日為止。已經算過的都要重算'],
           ['特徵的算法改了', '需要的每一天都要重算'],
         ] },
@@ -106,7 +109,7 @@ export const OPS10: LessonContent = {
           '用資料的日期，不要用執行的日期。程式裡寫「今天」，隔天重跑就會算錯天。把日期當成參數傳進去。',
           '前一步成功了，才跑下一步。不要只靠「2 點取資料、3 點算特徵」，來源晚到一次，特徵就用了舊資料。',
           '檢查資料新不新鮮。範例的最後兩行就是這種檢查：最新的一天應該是昨天，停住了就要有人知道。排程顯示成功，不代表有新資料。',
-          '也要檢查中間有沒有缺。範例只看最新的一天，如果 03-02 的來源一直沒有到，03-03 卻有資料，它照樣說 `fresh`。練習 4 把「新不新」和「有沒有缺」合成一個檢查。',
+          '也要檢查中間有沒有缺。範例只看最新的一天，如果 03-02 的來源一直沒有到，03-03 卻有資料，它照樣說 `fresh`。練習 4 會從第一天檢查到今天。',
         ] },
         { type: 'p', text: '這一課的管線到特徵為止。OPS12 會把它接到訓練、評估與上線，看一整條管線怎麼排程、重跑，以及什麼時候該重新訓練。' },
       ],
@@ -279,6 +282,23 @@ for arrived, happened in EVENTS:
             print(f"minute {arrived}: window {w * SIZE}-{w * SIZE + SIZE}"
                   f" closed with {open_windows.pop(w)}")
 print("still open:", {f"{w * SIZE}-{w * SIZE + SIZE}": n for w, n in sorted(open_windows.items())})` }, output: "arrived in 0-10: 3\narrived in 10-20: 3\narrived in 20-30: 3\narrived in 30-40: 2\nminute 18: window 0-10 closed with 4\nminute 27: window 10-20 closed with 3\nminute 36: window 20-30 closed with 2\nminute 38: loan of minute 6 is too late\nstill open: {'30-40': 1}" },
+    { id: 'ops10-e-window', title: '改正一天的紀錄，要重跑幾天？', description: '在 3 月 2 日補進一筆晚還紀錄，比較補進前後，兩種表各有哪幾天的值不同。', code: { Python: code`from datetime import date, timedelta
+
+DAYS = [date(2026, 2, 1) + timedelta(days=n) for n in range(150)]     # 2 月 1 日到 6 月 30 日
+
+def per_day(late, day):             # 那一天登記了幾次晚還：只用到當天的紀錄
+    return sum(d == day for d in late)
+
+def last_90d(late, day):            # 90 天內晚還幾次：用到前 90 天的紀錄，當天不算
+    return sum(1 <= (day - d).days <= 90 for d in late)
+
+before = [date(2026, 1, 25), date(2026, 2, 10)]     # m1 晚還的日期
+after = before + [date(2026, 3, 2)]                 # 補進一筆遲到的紀錄
+
+for output in (per_day, last_90d):
+    changed = [day for day in DAYS if output(before, day) != output(after, day)]
+    print(f"{output.__name__}: {len(changed)} to run")
+    print(f"  {changed[0]} to {changed[-1]}")` }, output: "per_day: 1 to run\n  2026-03-02 to 2026-03-02\nlast_90d: 90 to run\n  2026-03-03 to 2026-05-31" },
     { id: 'ops10-e-rerun', title: '重跑之後，數字還對嗎？', description: '一天多跑了一次、一天補資料後重跑，比較往後加與先清再寫；最後檢查資料是不是最新的。', code: { Python: code`SOURCE = {"03-01": [14, 7, 21], "03-02": [14, 14], "03-03": [7, 28, 14, 7]}      # 每天借出的天數
 
 def append(table, day):             # 直接往後面加
@@ -455,52 +475,56 @@ print(f"too late: {too_late}")` },
     },
     {
       id: 'ops10-x-schedule', title: '今天清晨要跑哪幾天？',
-      statement: '每天有一張借閱表，只用到那一天的來源。來源每改一次，版本就加 1；版本是 0，或根本沒有那一天，代表來源還沒到。從第一天到昨天，由早到晚檢查每一天：來源還沒到就等；來源的版本和已載入的版本不同就要跑；相同就不用跑。最後假設要跑的都成功，檢查資料新不新鮮：從第一天到昨天，每一天都有來源才算。',
-      inputFormat: '第一行是第一天與昨天。接著每行一天 `日期 來源的版本 已載入的版本`，不一定照日期排，也不一定每天都有。日期的格式是 `YYYY-MM-DD`。版本是 0 或正整數；已載入的版本是 0，代表還沒有載入過。',
-      outputFormat: '要等的一天印 `日期 wait`，要跑的一天印 `日期 run`，不用跑的不印。最後一行是 `fresh`，或 `stale: complete up to 日期, expected 昨天`，前面的日期是從第一天起連續有來源的最後一天；第一天就缺的話，那個位置印 `nothing`。',
-      constraints: ['第一天不晚於昨天，列出的日期都在這個範圍內，每個日期最多一行', '已載入的版本不會比來源的版本新'],
+      statement: '每天清晨算一次特徵。每次執行只寫那一天的輸出，用到前 N 天的原始紀錄，當天不算。執行紀錄照發生的先後列出兩種事：`ran 日期` 是那一天的輸出寫好了，`fixed 日期` 是那一天的原始紀錄改正了，或補進遲到的資料。從第一天檢查到今天，找出要跑的日期：還沒有寫過的，以及寫好之後，用到的原始紀錄又改正過的。',
+      inputFormat: '第一行是第一天、今天與 N。接著每行一件事：`ran 日期` 或 `fixed 日期`，可能沒有任何一行。日期的格式是 `YYYY-MM-DD`。',
+      outputFormat: '要跑的日期由早到晚，每天一行：還沒有寫過印 `日期 missing`，紀錄改正過印 `日期 corrected`，不用跑的不印。最後一行：每一天都不用跑就印 `fresh`，否則印 `stale: complete up to 日期`，這個日期是從第一天起，連續不用跑的最後一天；第一天就要跑的話，那個位置印 `nothing`。',
+      constraints: ['第一天不晚於今天，N 是 1 到 90 的整數', '`ran` 的日期都在第一天與今天之間；`fixed` 的日期可能早於第一天，不會晚於今天', '同一天可能寫好或改正很多次'],
       errorPolicy: '輸入保證格式正確，不需要處理格式錯誤。',
       samples: [
-        { kind: 'normal', input: "2026-03-01 2026-03-04\n2026-03-01 1 1\n2026-03-02 2 1\n2026-03-03 1 0\n2026-03-04 1 1\n", output: "2026-03-02 run\n2026-03-03 run\nfresh", note: "3 月 2 日的來源後來改過，3 月 3 日還沒載入，只有這兩天要跑" },
-        { kind: 'error', input: "2026-03-01 2026-03-04\n2026-03-01 1 1\n2026-03-02 1 1\n2026-03-04 1 0\n", output: "2026-03-03 wait\n2026-03-04 run\nstale: complete up to 2026-03-02, expected 2026-03-04", note: "3 月 3 日的來源沒有到。3 月 4 日照樣可以跑，但資料只完整到 3 月 2 日" },
+        { kind: 'normal', input: "2026-03-01 2026-03-07 3\nran 2026-03-01\nran 2026-03-02\nran 2026-03-03\nran 2026-03-04\nran 2026-03-05\nran 2026-03-06\nran 2026-03-07\nfixed 2026-03-02\n", output: "2026-03-03 corrected\n2026-03-04 corrected\n2026-03-05 corrected\nstale: complete up to 2026-03-02", note: "3 月 2 日的紀錄改正了，用到它的是之後 3 天；3 月 2 日自己的輸出沒有用到它" },
+        { kind: 'error', input: "2026-03-01 2026-03-05 3\nran 2026-03-01\nran 2026-03-02\nran 2026-03-04\nran 2026-03-05\n", output: "2026-03-03 missing\nstale: complete up to 2026-03-02", note: "漏了 3 月 3 日。今天已經寫好，資料仍然只完整到 3 月 2 日" },
       ],
       tests: [
-        { kind: 'edge', input: "2024-02-28 2024-03-01\n2024-03-01 1 1\n2024-02-28 1 1\n2024-02-29 3 3\n", output: "fresh", note: "閏年，沒有照日期排，每一天都不用跑" },
-        { kind: 'edge', input: "2026-03-01 2026-03-01\n", output: "2026-03-01 wait\nstale: complete up to nothing, expected 2026-03-01", note: "只有一天，而且來源還沒到" },
-        { kind: 'error', input: "2026-03-01 2026-03-03\n2026-03-01 1 1\n2026-03-02 1 1\n2026-03-03 0 0\n", output: "2026-03-03 wait\nstale: complete up to 2026-03-02, expected 2026-03-03", note: "昨天那一列的版本是 0：還沒到，不是沒有改過" },
-        { kind: 'normal', input: "2026-12-30 2027-01-02\n2026-12-30 1 1\n2026-12-31 1 0\n2027-01-01 2 1\n2027-01-02 1 0\n", output: "2026-12-31 run\n2027-01-01 run\n2027-01-02 run\nfresh", note: "跨年" },
-        { kind: 'error', input: "2026-03-01 2026-03-05\n2026-03-01 1 0\n2026-03-03 2 1\n2026-03-05 1 1\n", output: "2026-03-01 run\n2026-03-02 wait\n2026-03-03 run\n2026-03-04 wait\nstale: complete up to 2026-03-01, expected 2026-03-05", note: "中間缺了兩天，昨天卻早就載入了：仍然不新鮮" },
+        { kind: 'normal', input: "2026-03-01 2026-03-04 3\nran 2026-03-01\nran 2026-03-02\nran 2026-03-03\nran 2026-03-04\n", output: "fresh", note: "沒有遺漏，也沒有改正" },
+        { kind: 'error', input: "2026-03-01 2026-03-06 3\nran 2026-03-01\nran 2026-03-02\n", output: "2026-03-03 missing\n2026-03-04 missing\n2026-03-05 missing\n2026-03-06 missing\nstale: complete up to 2026-03-02", note: "排程停了，連續漏了四天" },
+        { kind: 'edge', input: "2026-03-04 2026-03-08 3\nran 2026-03-04\nran 2026-03-05\nran 2026-03-06\nran 2026-03-07\nran 2026-03-08\nfixed 2026-02-28\n", output: "fresh", note: "改正的那天超出視窗：只影響到 3 月 3 日，這裡沒有一天用到它" },
+        { kind: 'edge', input: "2026-03-04 2026-03-08 3\nran 2026-03-04\nran 2026-03-05\nran 2026-03-06\nran 2026-03-07\nran 2026-03-08\nfixed 2026-03-01\nfixed 2026-03-08\n", output: "2026-03-04 corrected\nstale: complete up to nothing", note: "3 月 1 日剛好還在 3 月 4 日的視窗裡；今天的紀錄，明天才會用到" },
+        { kind: 'edge', input: "2026-03-01 2026-03-03 3\nran 2026-03-01\nran 2026-03-02\nran 2026-03-02\nran 2026-03-03\nran 2026-03-03\nran 2026-03-03\n", output: "fresh", note: "同一天跑了兩次、三次，結果和跑一次相同" },
+        { kind: 'normal', input: "2026-03-01 2026-03-05 3\nran 2026-03-01\nran 2026-03-02\nran 2026-03-03\nran 2026-03-04\nran 2026-03-05\nfixed 2026-03-01\nran 2026-03-02\nran 2026-03-03\n", output: "2026-03-04 corrected\nstale: complete up to 2026-03-03", note: "改正之後只重跑了兩天，還剩一天" },
+        { kind: 'edge', input: "2026-03-01 2026-03-04 3\nfixed 2026-03-01\nran 2026-03-04\nran 2026-03-03\nran 2026-03-02\nran 2026-03-01\n", output: "fresh", note: "先改正、後寫入，寫進去的就是對的；執行的先後不照日期" },
+        { kind: 'error', input: "2026-03-01 2026-03-01 90\n", output: "2026-03-01 missing\nstale: complete up to nothing", note: "只有一天，而且還沒有寫過" },
+        { kind: 'error', input: "2026-12-30 2027-01-03 2\nran 2026-12-30\nran 2026-12-31\nran 2027-01-02\nran 2027-01-03\nfixed 2026-12-31\n", output: "2027-01-01 missing\n2027-01-02 corrected\nstale: complete up to 2026-12-31", note: "跨年：一天是漏掉的，一天是紀錄改正過的" },
+        { kind: 'edge', input: "2024-02-28 2024-03-02 2\nran 2024-02-28\nran 2024-02-29\nran 2024-03-01\nran 2024-03-02\nfixed 2024-02-28\n", output: "2024-02-29 corrected\n2024-03-01 corrected\nstale: complete up to 2024-02-28", note: "閏年的 2 月 29 日也算一天" },
       ],
       hints: [
-        '從第一天開始，每次加 `timedelta(days=1)`，一直走到昨天。只看輸入裡有的日期，就不會發現缺了哪一天。',
-        '「連續有來源的最後一天」：遇到第一個要等的日子之後，就不再往後移。',
-        '常見錯誤（測資會抓到）：把還沒到的來源當成 0 筆載入；已載入過就不再跑，漏掉後來改過的來源；看到昨天有資料就說 `fresh`。',
+        '從第一天開始，每次加 `timedelta(days=1)`，一直走到今天。只看紀錄裡有的日期，就不會發現漏了哪一天。',
+        '記下每一天最後一次寫好、最後一次改正，各是紀錄裡的第幾件事。改正比寫好晚，那次寫好用的就是舊的紀錄。',
+        '常見錯誤（測資會抓到）：只重跑改正的那一天；把當天也算進前 N 天；不管先後，改正過就重跑；看到今天寫好了就說 `fresh`。',
       ],
       solution: { Python: code`import sys
 from datetime import date, timedelta
 
 lines = [line.split() for line in sys.stdin if line.strip()]
-first, yesterday = map(date.fromisoformat, lines[0])
-source, loaded = {}, {}
-for day, arrived, used in lines[1:]:
-    source[date.fromisoformat(day)] = int(arrived)
-    loaded[date.fromisoformat(day)] = int(used)
+first, today = map(date.fromisoformat, lines[0][:2])
+window = int(lines[0][2])
+ran, fixed = {}, {}                             # 每一天最後一次寫好、最後一次改正，是紀錄裡的第幾件事
+for n, (what, day) in enumerate(lines[1:]):
+    (ran if what == "ran" else fixed)[date.fromisoformat(day)] = n
 
-complete, broken, day = None, False, first      # complete：從第一天起，連續有來源到哪一天
-while day <= yesterday:
-    if source.get(day, 0) == 0:                 # 還沒到：不能跑，也不能當作 0 筆
-        print(f"{day} wait")
+complete, broken, day = "nothing", False, first     # complete：從第一天起，連續不用跑到哪一天
+while day <= today:
+    used = [day - timedelta(days=k) for k in range(1, window + 1)]      # 前 window 天，當天不算
+    if day not in ran:
+        print(day, "missing")
         broken = True
-    elif source[day] != loaded[day]:            # 沒載入過，或來源後來改過
-        print(f"{day} run")
+    elif any(fixed.get(source, -1) > ran[day] for source in used):      # 寫好之後，用到的紀錄又改正過
+        print(day, "corrected")
+        broken = True
     if not broken:
         complete = day
     day += timedelta(days=1)
 
-if complete == yesterday:
-    print("fresh")
-else:
-    print(f"stale: complete up to {complete or 'nothing'}, expected {yesterday}")` },
+print(f"stale: complete up to {complete}" if broken else "fresh")` },
       judge: 'none',
     },
   ],
