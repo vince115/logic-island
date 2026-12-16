@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { agentContentProblems, agentExplorers, agentValue, answerKeys, checkAgentAnswer, referenceAnswer, type AgentExercise, type AgentLessonContent, type AgentQuery } from '@/lib/agent/lesson';
-import { CENTRE, LOOPS, OUTPUT, PLAN, TOOLBOX } from './support/agent-fixture';
+import { CENTRE, LOOPS, OUTPUT, PLAN, TOOLBOX, TRIM } from './support/agent-fixture';
 
 /* AG-1: content.agents: what an exercise may ask of the explorers, how an answer is checked, and what is refused. */
 const look = { tool: 'find', args: { name: { from: 'request', field: 'name' } } };
@@ -142,5 +142,24 @@ describe('AG-4: several jobs, planned', () => {
     expect(say({ way: 'stop' })).toEqual(['busy', 'gone', 'needs'].map(k => `「${k}」沒有做到。結束的原因：有一步失敗，程式停下來。`)); expect(say({ way: 'steps' }).join()).toMatch(/^全部的情況共用 [\d,]+ 個 token，超過 3,500 個。$/); expect(say({ way: '' })).toEqual(['還沒有選「怎麼決定下一步」。']);
     expect(checkAgentAnswer({ ...way, task: { ...way.task, seconds: 100 } } as AgentExercise, { way: 'replan', together: 'yes' }).messages.join()).toMatch(/秒，超過 100 秒。$/);
     expect(agentContentProblems({ ...c, exercises: [{ ...way, task: { ...way.task, done: ['z'] } } as AgentExercise] }).join()).toContain('no case z'); expect(agentContentProblems({ ...c, exercises: [{ ...way, task: { ...way.task, data: { ...PLAN, goal: 'Z' } } } as AgentExercise] }).join()).toContain('nothing gives Z');
+  });
+});
+describe('AG-4: what a long task sends', () => {
+  const c: AgentLessonContent = { ...base, memories: [TRIM] }, at = { explorer: 'tr' };
+  it.each<[AgentQuery, string | number]>([
+    [{ of: 'trim-models', ...at, settings: { load: 'part' } }, 6], [{ of: 'trim-tokens', ...at }, 2080], [{ of: 'trim-peak', ...at }, 740], [{ of: 'trim-end', ...at }, '做完了'], [{ of: 'trim-input', ...at, request: 3 }, 370], [{ of: 'trim-input', ...at, request: 3, settings: { show: 1 } }, 275],
+    [{ of: 'trim-fact', ...at, fact: 'f', settings: { show: 2 } }, '不在了'], [{ of: 'trim-fact', ...at, fact: 'g', settings: { show: 2 } }, '原文還在'], [{ of: 'trim-sent', ...at, step: 'a' }, 4],
+  ])('%j is %s', (q, value) => { expect(agentValue(q, c)).toBe(value); });
+  it('says what is not there', () => {
+    expect(() => agentValue({ of: 'trim-models', explorer: 'r' }, c)).toThrow('no long task r'); expect(() => agentValue({ of: 'trim-input', ...at, request: 9 }, c)).toThrow('no request 9'); expect(() => agentValue({ of: 'trim-fact', ...at, fact: 'z' }, c)).toThrow('no answer with z'); expect(() => agentValue({ of: 'trim-sent', ...at, step: 'z' }, c)).toThrow('no step z');
+    expect(() => agentValue({ of: 'trim-fact', ...at, fact: 'f' }, { ...c, memories: [{ ...TRIM, window: 600 }] })).toThrow('no answer with f');
+  });
+  it('is checked with the rest', () => { expect(agentExplorers(c).map(x => x.id)).toContain('tr'); expect(agentContentProblems({ ...c, memories: [{ ...TRIM, facts: [] }] }).join()).toContain('long task tr: there is no fact'); });
+  const own: AgentExercise = { ...words, id: 'x12', kind: 'design', task: { of: 'trim', data: TRIM, tokens: 1200, peak: 410 }, answer: { show: '1', compact: 'no', notes: 'yes', load: 'whole' }, mistakes: [{ answer: { show: '1', compact: 'no', notes: 'no', load: 'whole' }, why: 'nothing was written down' }] };
+  it('tries a way of keeping it short out', () => {
+    expect(agentContentProblems({ ...c, exercises: [own] })).toEqual([]); const say = (v: Record<string, string>, task: object = {}) => checkAgentAnswer({ ...own, task: { ...(own as { task: object }).task, ...task } } as AgentExercise, { show: '1', compact: 'no', notes: 'yes', load: 'whole', ...v }).messages;
+    expect(say({ load: 'part' })).toEqual([]); expect(say({ notes: 'no' })).toEqual(['寫答案的時候，「the small print」已經不在了。', '寫答案的時候，「the sum」已經不在了。']); expect(say({ show: 'all' })).toEqual(['最長的一次請求有 750 個 token，超過 410 個。', expect.stringMatching(/^全部共用 [\d,]+ 個 token，超過 1,200 個。$/)]); expect(say({ load: '' })).toEqual(['還沒有選「讀資料的方式」。']);
+    expect(say({ show: 'all', notes: 'no' }, { data: { ...TRIM, window: 600 } })).toEqual(['第 4 次請求要 680 個 token，模型一次最多讀 600 個，放不下。']); expect(say({ show: 'all', compact: 'yes', notes: 'no' })[0]).toBe('寫答案的時候，「the small print」已經不在了。');
+    expect(agentContentProblems({ ...c, exercises: [{ ...own, task: { of: 'trim', data: { ...TRIM, facts: [] }, tokens: 1200, peak: 410 } } as AgentExercise] }).join()).toContain('there is no fact');
   });
 });

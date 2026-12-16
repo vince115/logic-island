@@ -14,6 +14,7 @@ function asked(t: DesignTask): { what: string; list: string[] } {
   if (t.of === 'choice') return { what: `每個要求都要選到對的工具，名稱和說明合計最多 ${t.long} 個字：`, list: t.data.requests.map(r => r.text) };
   if (t.of === 'output') return { what: `下面的事都要做得到，一次最多 ${t.tokens.toLocaleString('en-US')} 個 token（找到 ${t.data.found} 筆）：`, list: t.data.questions.map(r => r.text) };
   if (t.of === 'schedule') return { what: `要得到「${t.data.goal}」，一共最多 ${t.seconds} 秒。同一批的工作同時做，全部做完才開始下一批：`, list: ['每一件工作開始時，需要的東西都已經有了', '沒有人用到的工作不要做'] };
+  if (t.of === 'trim') return { what: `最長的一次請求最多 ${t.peak.toLocaleString('en-US')} 個 token，全部合起來最多 ${t.tokens.toLocaleString('en-US')} 個。寫答案的時候，這些事都還在：`, list: t.data.facts.map(f => f.label) };
   if (t.of === 'plan') return { what: `下面 ${t.data.cases.length} 種情況合起來，最多用 ${t.tokens.toLocaleString('en-US')} 個 token、${t.seconds.toLocaleString('en-US')} 秒：`, list: t.data.cases.map(c => `${c.label}：${t.done.includes(c.id) ? '一定要做到' : '做不到沒關係'}`) };
   return { what: `下面 ${t.data.cases.length} 種情況合起來，最多用 ${t.tokens.toLocaleString('en-US')} 個 token：`, list: t.data.cases.map(c => `${c.label}：${t.done.includes(c.id) ? '一定要做到' : '做不到沒關係，但是要停下來'}`) };
 }

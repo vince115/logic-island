@@ -5,12 +5,13 @@ import { AgentExerciseBox } from '@/components/curriculum/agent-exercise';
 import { AgentExerciseView } from '@/components/curriculum/agent-lesson';
 import { CallsExplorerView } from '@/components/curriculum/calls-explorer';
 import { ChoicesExplorerView } from '@/components/curriculum/choice-explorer';
+import { TrimExplorerView } from '@/components/curriculum/trim-explorer';
 import { PlanExplorerView } from '@/components/curriculum/plan-explorer';
 import { LoopExplorerView } from '@/components/curriculum/loop-explorer';
 import { RepeatsExplorerView } from '@/components/curriculum/repeats-explorer';
 import { RunExplorerView } from '@/components/curriculum/run-explorer';
 import type { AgentExercise } from '@/lib/agent/lesson';
-import { CENTRE, CHAIN, LIBRARY, LOOPS, OUTPUT, PLAN, TOOLBOX, VOTE } from './support/agent-fixture';
+import { CENTRE, CHAIN, LIBRARY, LOOPS, OUTPUT, PLAN, TOOLBOX, TRIM, VOTE } from './support/agent-fixture';
 
 /* AG-1: what a learner can do with the agent explorers and their exercise box, and what they are told. */
 afterEach(cleanup);
@@ -186,4 +187,21 @@ describe('PlanExplorerView', () => {
     fireEvent.click(button('下一步')); expect(live(c)).toContain('完成 2 件'); expect(rows(c)).toHaveLength(2); fireEvent.click(button('上一步')); expect(rows(c)).toHaveLength(1); fireEvent.click(button('全部顯示')); expect(rows(c)).toHaveLength(4); press('互不相關的步驟', '一件一件做'); expect(rows(c)).toHaveLength(5); fireEvent.click(button('恢復預設設定')); expect(c.innerHTML).toBe(start);
   });
   it('step by step there is no list, and nothing to say about a failure', () => { const c = render(<PlanExplorerView explorer={PLAN}/>).container; press('怎麼決定下一步', '一步一步決定'); expect(c.textContent).toContain('做過的事'); expect(screen.queryByRole('group', { name: '有一步失敗時' })).toBeNull(); expect(rows(c)[0]).toContain('決定下一步：do a。'); expect(rows(c).at(-1)).toContain('確認做完了。'); fireEvent.click(button('從頭看')); expect(items(c)).toEqual([]); });
+});
+describe('TrimExplorerView', () => {
+  const lists = (c: HTMLElement) => [...c.querySelectorAll('[data-agent-explorer] > ul')].map(u => [...u.children].map(l => l.textContent)), rows = (c: HTMLElement) => [...c.querySelectorAll('table tbody tr')].map(r => [...r.children].map(d => d.textContent).join(' | '));
+  it('shows the last request, what it took in all, and where the facts are', () => {
+    const c = render(<TrimExplorerView explorer={TRIM}/>).container; expect(c.textContent).toContain('不代表模型一定會用對'); expect(live(c)).toBe('第 5 次請求，共 5 次：寫出答案。讀 740 個 token，寫 40 個。做完了。整件事共用 2,080 個 token，最長的一次請求有 740 個。');
+    expect(lists(c)[0]).toEqual(['指示、工具定義與使用者的要求50 個 token', 'read a（完整）110 個 token', 'read b（完整）210 個 token', 'read c（完整）310 個 token', 'read d（完整）60 個 token']); expect(lists(c)[1]).toEqual(['the small print：原文還在', 'the sum：原文還在']); expect(rows(c)[4]).toBe('5 | 寫出答案 | 740 | 40');
+  });
+  it('a result that was cleared, notes and a summary are told apart', () => {
+    const c = render(<TrimExplorerView explorer={TRIM}/>).container; press('工具結果完整送幾次', '1 次'); expect(lists(c)[0][1]).toBe('read a（結果已裁掉，只剩請求與一句說明）15 個 token'); expect(lists(c)[1]).toEqual(['the small print：不在了', 'the sum：不在了']); press('把重點寫進筆記檔', '要'); expect(lists(c)[0].at(-1)).toBe('筆記檔的內容10 個 token'); expect(lists(c)[1][0]).toBe('the small print：在筆記裡');
+    press('把重點寫進筆記檔', '不要'); press('工具結果完整送幾次', '每一次都送'); press('超過 400 個 token 時，先整理成摘要', '要'); expect(rows(c)[3]).toBe('4 | 先把前面整理成摘要 | 680 | 30'); expect(lists(c)[0][1]).toBe('前面步驟的摘要30 個 token'); expect(lists(c)[1]).toEqual(['the small print：不在了', 'the sum：在摘要裡']);
+    press('讀資料的方式', '先搜尋，再讀需要的部分'); expect(rows(c).some(r => r.includes('search b'))).toBe(true);
+  });
+  it('request by request, and back', () => {
+    const c = render(<TrimExplorerView explorer={TRIM}/>).container, start = c.innerHTML; resets(c); fireEvent.click(button('看第一次請求')); expect(live(c)).toBe('第 1 次請求，共 5 次：read a。讀 50 個 token，寫 10 個。'); expect(lists(c)[1]).toEqual(['the small print：還沒讀到', 'the sum：還沒讀到']);
+    fireEvent.click(button('下一次')); expect(live(c)).toContain('第 2 次請求'); fireEvent.click(button('上一次')); expect(live(c)).toContain('第 1 次請求'); fireEvent.click(button('看最後一次')); expect(c.innerHTML).toBe(start);
+  });
+  it('a request that does not fit', () => { const c = render(<TrimExplorerView explorer={{ ...TRIM, window: 600, switches: ['show'] }}/>).container; expect(live(c)).toBe('第 4 次請求，共 4 次：read d。要讀 680 個 token，模型一次最多讀 600 個，放不下。放不下，停在中間。停下來之前共用 610 個 token，最長的一次請求有 680 個。'); expect(rows(c)[3]).toBe('4 | read d | 680（放不下） | 0'); expect(screen.queryByRole('group', { name: '讀資料的方式' })).toBeNull(); });
 });

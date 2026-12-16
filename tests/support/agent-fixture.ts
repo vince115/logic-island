@@ -1,3 +1,4 @@
+import type { TrimExplorer } from '@/lib/agent/trim';
 import type { LessonMeta } from '@/content/curriculum/schema';
 import type { PlanExplorer } from '@/lib/agent/plan';
 import planning from '@/content/world/planning-data.json';
@@ -137,6 +138,14 @@ export const PLAN: PlanExplorer = {
     { id: 'needs', label: 'needs', trouble: [{ job: 'c', kind: 'needs', needs: 'U', error: 'U is missing' }] }, { id: 'never', label: 'never', never: true, trouble: [{ job: 'e', kind: 'gone', error: 'no more' }] },
   ],
   model: { base: 200, choose: 40, line: 15, error: 25, seconds: 2 },
+};
+
+/** Four steps of a long task; the first holds something that only the whole text says. */
+export const TRIM: TrimExplorer = {
+  view: 'trim', id: 'tr', title: 't', description: 'd', switches: ['show', 'compact', 'notes', 'load'], settings: { show: 'all', compact: false, notes: false, load: 'whole' }, request: 'sum up',
+  steps: [{ id: 'a', label: 'read a', result: 100 }, { id: 'b', label: 'read b', result: 200, part: { find: { label: 'search b', result: 20 }, read: { label: 'read a page of b', result: 40 } } }, { id: 'c', label: 'read c', result: 300 }, { id: 'd', label: 'read d', result: 50 }],
+  facts: [{ id: 'f', label: 'the small print', from: 'a', summed: false, note: 4 }, { id: 'g', label: 'the sum', from: 'c', summed: true, note: 6 }],
+  model: { base: 50, call: 10, cleared: 5, summary: 30, answer: 40 }, limit: 400, window: 1000,
 };
 
 /** A lesson of the blueprint as it will be registered, for the facts tests of one that is not yet. */

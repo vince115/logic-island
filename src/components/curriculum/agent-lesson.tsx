@@ -11,7 +11,7 @@ import styles from './curriculum.module.css';
 export function agentExamples(content: LessonContent): [string, React.ReactNode][] {
   const agents = content.agents;
   if (!agents) return [];
-  return [...(agents.runs ?? []).map((x): [string, React.ReactNode] => [x.id, <AgentPart key={x.id} run={x}/>]), ...(agents.flows ?? []).map((x): [string, React.ReactNode] => [x.id, <AgentPart key={x.id} flow={x}/>]), ...(agents.repeats ?? []).map((x): [string, React.ReactNode] => [x.id, <AgentPart key={x.id} repeats={x}/>]),
+  return [...(agents.runs ?? []).map((x): [string, React.ReactNode] => [x.id, <AgentPart key={x.id} run={x}/>]), ...(agents.flows ?? []).map((x): [string, React.ReactNode] => [x.id, <AgentPart key={x.id} flow={x}/>]), ...(agents.memories ?? []).map((x): [string, React.ReactNode] => [x.id, <AgentPart key={x.id} memory={x}/>]), ...(agents.repeats ?? []).map((x): [string, React.ReactNode] => [x.id, <AgentPart key={x.id} repeats={x}/>]),
     ...(agents.calls ?? []).map((x): [string, React.ReactNode] => [x.id, <AgentPart key={x.id} calls={x}/>]), ...(agents.choices ?? []).map((x): [string, React.ReactNode] => [x.id, <AgentPart key={x.id} choice={x}/>])];
 }
 
