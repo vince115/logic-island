@@ -111,6 +111,12 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 
 課數的預估（從 318 起算，實際以合併當時的 main 為準）：OPS-1 ＋4（已合併，322）、MIS10–MIS14 ＋5、SA07 ＋1、轉接 ＋0、MIS04 與 MIS08 的 BPMN 加強 ＋0，合計 **328／520**。之後的 DSY（設計系統島，12 堂）由課程主 Session 負責，2026-12-09 與 MD2 的 Session 確認（UX 由 MD2 的 Session 負責，CLD 由 AI 工作流負責）。
 
+### LLM-3a：LLM10 提示工程、LLM11 上下文與對話管理（批次 151，468 → 470）
+
+- 負責 Session：ML 線；分支 `llm/5-batch-3a`，同步 main `40ce9904`；由 coordinator 合併。課數 **＋2**：大型語言模型島 11／25。
+- 共用檔案：`lessons.ts`、`units.ts`、`index.ts`、`schema.ts`（`token-explorer` 的新資料）、`src/lib/llm/lesson.ts`、`llm-entry.tsx`、`llm-lesson.tsx`、`llm-explorer.tsx`、`llm-explorer.module.css`、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照，以及四份 E2E 的課程清單或註解。另有 `ML13.ts`、`ML22.ts` 與它們的 Python 檢查。
+- 下一步：批次 152（LLM12、LLM13），分支 `llm/6-batch-3b` 已在本機完成。
+
 ### LLM-2c：LLM08 指令微調與聊天模型、LLM09 使用 LLM API（批次 143，461 → 463）
 
 - 負責 Session：ML 線；分支 `llm/3-batch-143`，從 main `24568b6b` 開始；由 coordinator 合併。課數 **＋2**：大型語言模型島 9／25。
