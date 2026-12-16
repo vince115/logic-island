@@ -383,7 +383,7 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 ### WEBRTC-ISOLATION：預覽頁不能再用 WebRTC
 
 - 負責 Session：課程主 Session（e6aa096c），UX 線；由 coordinator 合併。使用者 2026-12-16 指示另開安全分支。
-- 分支與 worktree：`security/webrtc-isolation`，接在 `ci/isolation-browsers`（#317）之後，worktree `dsy`。課數 **＋0**，沒有改任何課程內容。
+- 分支與 worktree：`security/webrtc-isolation`，接在 `ci/isolation-browsers`（#317）之後，worktree `dsy`。課數 **＋0**。課程只改一處：WEB08 加一則說明（程式加進頁面的 `<script>` 不會執行），版本 1.0.1。
 - 共用檔案：`src/lib/webcode/lesson.ts`（CSP 改成雜湊清單）、`harness.ts`（主控台說明哪些程式沒有執行）、新檔 `script-policy.ts`。測試：`tests/support/webcode-isolation.ts`、`webcode-frame-page.ts`、新檔 `webcode-plain.ts` 與 `tests/webcode-script-policy.test.ts`。
 - 其他工作線要注意：
   - **預覽文件組好之後不能再加 `<script>` 或改裡面的程式**：雜湊對不上就不會執行。要加的東西放進 `webDocument`，由它最後計算清單。
