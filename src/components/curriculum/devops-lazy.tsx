@@ -21,10 +21,13 @@ export const SloExplorerView = alone(dynamic(() => import('./slo-view').then(m =
 export const ScalingSimulatorView = alone(dynamic(() => import('./scaling-simulator').then(m => m.ScalingSimulatorView)), { words: '擴展模擬正在載入…', height: 1400 });
 export const PipelineRunsView = alone(dynamic(() => import('./pipeline-runs').then(m => m.PipelineRunsView)), { words: '管線紀錄正在載入…', height: 460 });
 export const RetrainingTimelineView = alone(dynamic(() => import('./retraining-timeline').then(m => m.RetrainingTimelineView)), { words: '再訓練的時間軸正在載入…', height: 1300 });
+export const DriftView = alone(dynamic(() => import('./drift-view').then(m => m.DriftView)), { words: '漂移圖表正在載入…', height: 1300 });
 export const DevopsExerciseBox = alone(dynamic(() => import('./devops-exercise').then(m => m.DevopsExerciseBox)), { words: '練習正在載入…', height: 180 });
 /** The same box with D8's checks, for a lesson with a scaling (OPS08): the others do not download them. */
 export const ScalingExerciseBox = alone(dynamic(() => import('./scaling-exercise').then(m => m.ScalingExerciseBox)), { words: '練習正在載入…', height: 180 });
 /** With D7's over the days, for an exercise about a retraining (OPS12). */
 export const RetrainExerciseBox = alone(dynamic(() => import('./retrain-exercise').then(m => m.RetrainExerciseBox)), { words: '練習正在載入…', height: 180 });
+/** With D9's, for an exercise about a drift (OPS14). */
+export const DriftExerciseBox = alone(dynamic(() => import('./drift-exercise').then(m => m.DriftExerciseBox)), { words: '練習正在載入…', height: 180 });
 /** And with D7's, for an exercise about a pipeline (OPS09). */
 export const PipelineExerciseBox = alone(dynamic(() => import('./pipeline-exercise').then(m => m.PipelineExerciseBox)), { words: '練習正在載入…', height: 180 });

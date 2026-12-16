@@ -148,9 +148,9 @@ export const ML13: LessonContent = {
           '深的樹：偏差小，變異大。它彎得出任何形狀，但換一批資料就變樣。bagging 讓很多棵深的樹各自作答再平均，晃動互相抵消，降低的是變異。',
           '矮的樹：偏差大。樹樁只能畫一階樓梯，很多個樹樁各自作答再平均，還是畫不出兩座山。boosting 讓後面的樹專門補前面沒猜到的部分，降低的是偏差。',
         ] },
-        { type: 'p', text: '這兩個數字算得出來，只要自己造資料，真正的曲線就是已知的。下面的 Python 範例產生 20 批訓練資料，每批 100 筆人數，五種模型各訓練 20 次。這裡的森林是 `RandomForestRegressor`，每棵樹猜一個數字，森林取平均；特徵只有一個，沒得抽，所以就是單純的 bagging。' },
+        { type: 'p', text: '這兩個數字算得出來，只要自己造資料，真正的曲線就是已知的。下面的 Python 範例產生 10 批訓練資料，每批 100 筆人數，五種模型各訓練 10 次。這裡的森林是 `RandomForestRegressor`，每棵樹猜一個數字，森林取平均；特徵只有一個，沒得抽，所以就是單純的 bagging。' },
         { type: 'example', id: 'ml13-e-bias' },
-        { type: 'p', text: '第一欄是偏差的平方，第二欄是變異。先看樹樁：一個樹樁的偏差平方是 63.6，100 個樹樁接力之後只剩 0.4，偏差幾乎被補光了。再看深樹：一棵深樹的偏差本來就小（0.9），毛病是變異 25.4；100 棵平均之後降到 12.2。最後比 100 與 500 個樹樁：偏差沒有更低，變異卻從 7.2 漲到 10.5，這就是 boosting 輪數太多的過擬合。' },
+        { type: 'p', text: '第一欄是偏差的平方，第二欄是變異。先看樹樁：一個樹樁的偏差平方是 65.2，100 個樹樁接力之後只剩 0.8，偏差幾乎被補光了。再看深樹：一棵深樹的偏差本來就小（1.6），毛病是變異 22.3；100 棵平均之後降到 10.1。最後比 100 與 500 個樹樁：偏差沒有更低，變異卻從 5.6 漲到 7.9，這就是 boosting 輪數太多的過擬合。' },
         { type: 'table', head: ['', 'bagging／隨機森林', 'boosting'], rows: [
           ['樹和樹的關係', '各自獨立，可以同時訓練', '一棵接一棵，後面的要等前面的'],
           ['每一棵樹', '深，自己就不差', '矮，弱學習器'],
@@ -292,7 +292,7 @@ final.fit(X_train, y_train)
 print(f"chosen: rate {rate}, {rounds} rounds")
 print(f"test MSE {mse(y_test, final.predict(X_test)):.1f}")
 print(f"mean only {mse(y_test, np.full(len(y_test), y_train.mean())):.1f}")` }, output: 'rate  best round  validation  at round 400\n0.02         390        49.2          49.2\n 0.1          75        48.8          57.6\n 0.3          32        50.6          70.6\n 1.0           9        59.2          93.0\nchosen: rate 0.1, 75 rounds\ntest MSE 36.4\nmean only 152.7' },
-    { id: 'ml13-e-bias', title: '量出偏差與變異', description: '20 批訓練資料，五種模型；偏差是 20 次的平均離真正曲線多遠，變異是 20 次之間晃多少。', code: { Python: code`import numpy as np
+    { id: 'ml13-e-bias', title: '量出偏差與變異', description: '10 批訓練資料，五種模型；偏差是 10 次的平均離真正曲線多遠，變異是 10 次之間晃多少。', code: { Python: code`import numpy as np
 from sklearn.ensemble import (GradientBoostingRegressor,
                               RandomForestRegressor)
 from sklearn.tree import DecisionTreeRegressor
@@ -315,7 +315,7 @@ models = {
 new = np.linspace(0.5, 11.5, 50).reshape(-1, 1)
 rng = np.random.default_rng(2)
 said = {name: [] for name in models}
-for batch in range(20):                     # 20 fresh training sets
+for batch in range(10):                     # 10 fresh training sets
     hour = rng.uniform(0, 12, 100)
     people = np.round(curve(hour) + rng.normal(0, 5, 100))
     for name, model in models.items():
@@ -324,10 +324,10 @@ for batch in range(20):                     # 20 fresh training sets
 
 print(f"{'model':24}bias^2  variance")
 for name, rows in said.items():
-    rows = np.array(rows)                   # 20 batches, 50 hours
+    rows = np.array(rows)                   # 10 batches, 50 hours
     bias2 = ((rows.mean(axis=0) - curve(new[:, 0])) ** 2).mean()
     variance = rows.var(axis=0).mean()
-    print(f"{name:24}{bias2:6.1f} {variance:9.1f}")` }, output: 'model                   bias^2  variance\none stump                 63.6      11.7\n100 stumps, boosted        0.4       7.2\n500 stumps, boosted        0.4      10.5\none deep tree              0.9      25.4\n100 deep trees, bagged     0.4      12.2' },
+    print(f"{name:24}{bias2:6.1f} {variance:9.1f}")` }, output: 'model                   bias^2  variance\none stump                 65.2      11.7\n100 stumps, boosted        0.8       5.6\n500 stumps, boosted        0.8       7.9\none deep tree              1.6      22.3\n100 deep trees, bagged     0.8      10.1' },
     { id: 'ml13-e-more', title: '樹加到 800 棵，會怎麼樣', description: '同一份訓練資料，森林與 boosting 各用 1 到 800 棵樹，看 1000 筆新資料的 MSE。', code: { Python: code`import numpy as np
 from sklearn.ensemble import (GradientBoostingRegressor,
                               RandomForestRegressor)
