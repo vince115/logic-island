@@ -2,8 +2,8 @@
 
 import { loadOf } from '@/lib/devops/scaling';
 import { readPlan, scalingById, scalingChecks, scalingConstraintTexts, simulateDays } from '@/lib/devops/scaling-check';
-import type { DevopsExercise, DevopsLessonContent, ScalingPlanTask } from '@/lib/devops/types';
-import { DevopsExerciseBox, type ExerciseStage } from './devops-exercise';
+import type { DevopsExercise, DevopsLessonContent } from '@/lib/devops/types';
+import { DevopsExerciseBox, type ExerciseStage, type StagePart } from './devops-exercise';
 import { RuleFields } from './scaling-form';
 import styles from './devops-explorer.module.css';
 
@@ -13,10 +13,10 @@ import styles from './devops-explorer.module.css';
  */
 const n0 = (x: number) => x.toLocaleString('en-US');
 const loadText = (load: number[]) => { const most = Math.max(...load); return load.every(x => x === most) ? `每分鐘都是 ${n0(most)} 個` : `尖峰每分鐘 ${n0(most)} 個`; };
-interface Part { task: ScalingPlanTask; content: DevopsLessonContent; values: Record<string, string> }
 
-function PlanFields({ id, task, content, values, set }: Part & { id: string; set: (key: string, value: string) => void }) {
-  const own = loadOf(scalingById(content, task.scaling).scenario);
+function PlanFields({ id, exercise: e, content, values, set }: StagePart & { id: string; set: (key: string, value: string) => void }) {
+  if (e.kind !== 'scaling-plan') return null;
+  const task = e.scaling, own = loadOf(scalingById(content, task.scaling).scenario);
   return <>
     <p className={styles.facts}>同一組設定會模擬 {task.days.length} 種日子，每一種的條件都要符合：</p>
     <ul className={styles.facts}>{task.days.map(d => <li key={d.label}>{d.label}（{loadText(d.load ?? own)}）：{scalingConstraintTexts(d.constraints).join('、')}。</li>)}</ul>
@@ -28,8 +28,9 @@ function PlanFields({ id, task, content, values, set }: Part & { id: string; set
   </>;
 }
 
-function PlanResults({ task, content, values }: Part) {
-  const { plan } = readPlan(task, values);
+function PlanResults({ exercise: e, content, values }: StagePart) {
+  if (e.kind !== 'scaling-plan') return null;
+  const task = e.scaling, { plan } = readPlan(task, values);
   return plan ? <div className={styles.tableWrap}><table className={styles.table}>
     <caption>你的設定在每一種日子的結果</caption>
     <thead><tr>{['情境', '拒絕', '最久等', '執行個體分鐘', '條件'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
@@ -38,5 +39,5 @@ function PlanResults({ task, content, values }: Part) {
   </table></div> : null;
 }
 
-const STAGE: ExerciseStage = { checks: scalingChecks, Fields: PlanFields, Results: PlanResults };
+const STAGE: ExerciseStage = { checks: scalingChecks, Fields: PlanFields, Results: PlanResults, note: '按「檢查」時，用你的設定把每一天重新模擬一次，再檢查每個條件；符合條件的設定都會通過。' };
 export const ScalingExerciseBox = (p: { exercise: DevopsExercise; content: DevopsLessonContent }) => <DevopsExerciseBox {...p} stage={STAGE}/>;

@@ -63,8 +63,9 @@ describe('cloudFromBlueprint (CLD_SHAPES)', () => {
     expect(() => kubeFromBlueprint('CLD03', 's', 40)).toThrow(/not a Kubernetes and reliability lesson/);
     expect(() => opsFromBlueprint('CLD01', 's', 40)).toThrow(/not an AI engineering lesson/);
   });
-  it('registers no new activity: the blueprint\'s case-study-board, decision-simulation, cost-calculator and pipeline-diagram stay planned names, and no lesson uses the devops-explorer\'s rollout simulator', () => {
-    for (const a of ['case-study-board', 'decision-simulation', 'cost-calculator', 'pipeline-diagram']) expect(LESSON_ACTIVITIES).not.toContain(a);
+  it('registers no new activity: the blueprint\'s case-study-board, decision-simulation and cost-calculator stay planned names, and no lesson uses pipeline-diagram (the devops-explorer\'s since OPS09) or the devops-explorer\'s rollout simulator', () => {
+    for (const a of ['case-study-board', 'decision-simulation', 'cost-calculator']) expect(LESSON_ACTIVITIES).not.toContain(a);
+    expect(lessons.filter(l => l.islandId === 'cloud-infrastructure' && l.activity === 'pipeline-diagram')).toEqual([]);
     for (const id of ids) expect(CLD_SHAPES[id].capabilities, id).not.toContain('devops-explorer');
   });
 });
