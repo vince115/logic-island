@@ -35,7 +35,7 @@ export function CardinalityCalculator({ id, traces, initial }: { id: string; tra
       <caption>span 的標籤與不同值的個數（勾選要放進指標的標籤）</caption>
       <thead><tr><th scope="col">計入</th><th scope="col">標籤</th><th scope="col">不同值的個數</th></tr></thead>
       <tbody>{labels.map(l => <tr key={l.name} data-current={chosen.includes(l.name) ? '' : undefined}>
-        <td><input type="checkbox" checked={chosen.includes(l.name)} onChange={() => toggle(l.name)} aria-label={`計入標籤 ${l.name}`}/></td>
+        <td><label className={styles.pick}><input type="checkbox" checked={chosen.includes(l.name)} onChange={() => toggle(l.name)} aria-label={`計入標籤 ${l.name}`}/></label></td>
         <th scope="row">{l.name}</th><td>{n0(l.count)}</td>
       </tr>)}</tbody>
     </table></div>

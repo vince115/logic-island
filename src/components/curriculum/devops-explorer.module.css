@@ -91,6 +91,11 @@ ul.facts {
   gap: 6px;
   min-height: 32px;
 }
+/* A checkbox alone in its cell: the whole of the cell is pressed for it. */
+.pick {
+  display: flex;
+  justify-content: center;
+}
 .check input[type='checkbox'],
 .radios input[type='radio'] {
   flex: none;
