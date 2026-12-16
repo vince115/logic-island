@@ -46,14 +46,14 @@ export function trimRun(x: TrimData, changed: Partial<TrimSettings> = {}): TrimR
     const input = pieces.reduce((n, p) => n + p.tokens, 0), over = input > x.window, facts = Object.fromEntries(x.facts.map(f => [f.id, where(f, done)]));
     requests.push({ kind, label, input, output: over ? 0 : output, pieces, facts, ...over ? { over } : {} }); return !over;
   };
-  const long = (done: number) => { const ok = send(done, 'step', '', 0), { input } = requests.pop()!; return !ok || input > x.limit; };
+  const long = (done: number) => { send(done, 'step', '', 0); return requests.pop()!.input > x.limit; };
   let end: TrimEnd = 'done';
   for (let done = 0; done <= steps.length; done++) {
     if (set.compact && done - first > 1 && long(done)) {
       if (!send(done, 'summary', '', m.summary)) { end = 'over'; break; }
       summary = new Set(x.facts.filter(f => f.summed && ['full', 'summary'].includes(where(f, done))).map(f => f.id)); first = done - 1;
     }
-    const writes = done < steps.length && set.notes ? x.facts.filter(f => from(f) === done - 1).reduce((n, f) => n + f.note, 0) : 0, last = done === steps.length;
+    const writes = set.notes ? x.facts.filter(f => from(f) === done - 1).reduce((n, f) => n + f.note, 0) : 0, last = done === steps.length;
     if (!send(done, last ? 'answer' : 'step', last ? '' : steps[done].label, last ? m.answer : m.call + writes)) { end = 'over'; break; }
   }
   const read = requests.filter(r => !r.over); return { requests, end, models: read.length, tokens: read.reduce((n, r) => n + r.input + r.output, 0), peak: Math.max(...requests.map(r => r.input)), kept: end === 'done' ? x.facts.filter(f => requests.at(-1)!.facts[f.id] !== 'gone').map(f => f.id) : [] };
@@ -68,7 +68,7 @@ export function trimDataProblems(x: TrimData): string[] {
   if (again(x.steps.flatMap(s => s.part ? [s.id, `${s.id}-find`] : [s.id]))) fail('two steps have the same id'); if (again(x.facts.map(f => f.id))) fail('two facts have the same id'); if (x.steps.length < 3 || x.steps.length > 12) fail('there are 3 to 12 steps'); if (!x.facts.length) fail('there is no fact');
   if ([...Object.values(x.model), x.limit, x.window, ...loads.map(l => l.result), ...x.facts.map(f => f.note)].some(n => !Number.isInteger(n) || n < 1)) fail('tokens are whole numbers above 0');
   if (![x.request, ...loads.map(l => l.label), ...x.facts.map(f => f.label)].every(t => t.trim())) fail('a text is empty'); for (const f of x.facts) if (!x.steps.some(s => s.id === f.from)) fail(`no step ${f.from}`);
-  for (const s of x.steps) { if (s.part && s.part.find.result + s.part.read.result >= s.result) fail(`loading a part of ${s.id} is no shorter`); if (Math.min(s.result, s.part?.find.result ?? Infinity, s.part?.read.result ?? Infinity) <= x.model.cleared) fail(`what is left of a result is longer than ${s.id}`); }
+  for (const s of x.steps) { if (s.part && s.part.find.result + s.part.read.result >= s.result) fail(`loading a part of ${s.id} is no shorter`); if (Math.min(s.result, s.part?.find.result ?? Infinity, s.part?.read.result ?? Infinity) <= x.model.cleared) fail(`what is left of a result is no shorter than ${s.id}`); }
   if (x.limit >= x.window) fail('the limit is not below the window'); if (problems.length) return problems;
   const runs = SHOWS.flatMap(show => BOTH.flatMap(compact => BOTH.flatMap(notes => LOADS.map(load => trimRun(x, { show, compact, notes, load }))))).filter(r => r.end === 'done');
   if (!runs.some(r => r.kept.length === x.facts.length)) fail('no setting keeps every fact'); if (!runs.some(r => r.kept.length < x.facts.length)) fail('no setting loses a fact'); return problems;
