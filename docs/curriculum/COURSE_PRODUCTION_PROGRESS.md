@@ -10,7 +10,7 @@
 | 規劃中課程 | 37 |
 | 課程總數 | 520 |
 | 整體覆蓋率 | 92.9% |
-| 最近一批（第 159 批）完成 | 1 堂（LLM24） |
+| 最近一批（第 162 批）完成 | 1 堂（LLM24） |
 | 可完整學完的學習路線 | 9 條（APCS／資訊科學基礎、軟體工程、網路與系統、企業資訊系統、前端工程、產品設計、全端部署、AI 基礎設施、雲端與 DevOps 基礎）／12 條 |
 
 ## 批次
@@ -171,9 +171,9 @@
 | 154 | 2026-12-17 | LLM16、LLM17 | `aaf59cec` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 LLM-3d 一節。 |
 | 155 | 2026-12-17 | LLM18、LLM19 | `f3c3a5c3` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 LLM-3e 一節。 |
 | 156 | 2026-12-17 | LLM20 | `7262f526` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 LLM-3f 一節。 |
-| 157 | 2026-12-17 | LLM21 | `51b23597` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 LLM-4a 一節。 |
-| 158 | 2026-12-17 | LLM22、LLM23 | `14bc5665` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 LLM-4b 一節。 |
-| 159 | 2026-12-17 | LLM24 | `d3701646` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 LLM-4c 一節。 |
+| 160 | 2026-12-17 | LLM21 | `51b23597` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 LLM-4a 一節。 |
+| 161 | 2026-12-17 | LLM22、LLM23 | `14bc5665` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 LLM-4b 一節。 |
+| 162 | 2026-12-17 | LLM24 | `d3701646` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 LLM-4c 一節。 |
 
 ## 各區域與島嶼
 
