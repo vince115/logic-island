@@ -12,8 +12,8 @@ import styles from './curriculum.module.css';
  */
 /** What stands in the place of each kind while it is on its way (after a link). The heights are the least each kind has in any lesson, at any width. */
 export const AGENT_NOTES: Readonly<Record<AgentPartProps['kind'], OnItsWay>> = {
-  run: { words: '執行過程正在載入…', height: 400 }, repeats: { words: '重複提問正在載入…', height: 400 },
-  exercise: { words: '練習正在載入…', height: 180 },
+  run: { words: '執行過程正在載入…', height: 1080 }, repeats: { words: '重複提問正在載入…', height: 640 },
+  exercise: { words: '練習正在載入…', height: 260 },
 };
 
 export function agentExamples(content: LessonContent): [string, React.ReactNode][] {
