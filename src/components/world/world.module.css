@@ -13,9 +13,11 @@
   position: relative;
   min-height: 100svh;
 }
+/* The map is one layer, as in islands.module.css: its labels are ordered inside it (docs/handoff/UI_LAYERS.md). */
 .canvasWrap {
   position: absolute;
   inset: 0;
+  isolation: isolate;
 }
 /* P9.4: the world map takes its own gestures (wheel, drag, pinch); the page does not scroll or zoom under them.
    P9.6: and clips what the zoom carries past its edges (hidden labels still take room), so a zoomed map never widens the page. */

@@ -180,9 +180,14 @@
   background: #e2f0f7;
   overflow: hidden;
 }
+/* The map is one layer (docs/handoff/UI_LAYERS.md): its own stacking context. What a scene hangs over its canvas (island
+   names, place tips, info bubbles; drei gives each a z-index from its depth, up to 16) is ordered inside the map only,
+   so everything laid over the map (caption, map buttons, subjects sheet, island list) covers all of it, whatever its
+   own z-index. Without this a tip was drawn on top of the subjects sheet (z-index 3). */
 .canvasWrap {
   position: absolute;
   inset: 0;
+  isolation: isolate;
 }
 .canvasWrap canvas {
   touch-action: none;
