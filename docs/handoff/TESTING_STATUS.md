@@ -10,6 +10,46 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 
 第一份暫存副本直接呼叫 pnpm 時，pnpm 12 的依賴驗證自動嘗試 install，因 snapshot store／網路限制失敗，甚至暫存 node_modules 被重整；**那不是 lint／unit 的產品測試結果**。後續建立第二份完整副本，直接呼叫 node CLI，避免自動 install。原專案的依賴與 lockfile 不變。未下載新工具或安裝 JDK；本輪不將 wrapper 網路失敗冒充應用錯誤。
 
+## 整份課綱只驗證一次（UNIT-ONCE，2026-12-16，`test/validate-once`，從 main `325b2ba0` 開始，+0）
+
+- **原因**：檢查一堂課的內容很花時間（終端機課要重播、機器學習課要訓練模型），而每個測試檔各自在一個 worker 執行，結果不能共用。17 個檔都驗證整份課綱，CI 上每個約 48 秒。
+- **現在的分工**（`tests/support/validate-lessons.ts`）：
+  - `tests/curriculum.test.ts`：每一堂課各一項，然後整份課綱一次。課與課之間的規則（順序、先修、重複的 ID 與 slug）在這裡用整份課綱檢查。
+  - 其他檔：`validateOwnLessons` 只驗證自己的課，每一堂一項，再放回課綱的位置檢查一次。
+  - 反例（錯誤的登錄）：`problemsWith` 與 `changed` 帶著全部的課名與先修，所以跨課的規則仍然有效；只檢查被改的那一課的內容。
+  - `curriculum.test.ts` 有一項檢查其他測試檔沒有再驗證整份課綱。
+
+每個檔原本有兩項：「每一堂終端機課與 ML 課」和「整份課綱沒有問題」。這兩項現在都由 `curriculum.test.ts` 負責，範圍還變大：每一堂課都有自己的一項，不只終端機課與 ML 課。
+
+| 檔案 | 現在自己驗證的課 |
+|---|---|
+| `mis-capability` | 資訊管理島 |
+| `dsy-capability` | 設計系統島 |
+| `webcode-capability` | 網頁基礎、前端、響應式、行動應用四島 |
+| `ixd-capability` | 互動設計島 |
+| `network-capability` | 網路島、資料庫島 |
+| `python-capability` | AI 基礎島 |
+| `devops-capability` | DevOps 島 |
+| `terminal-capability` | Linux 島 |
+| `kube-capability` | Kubernetes 島 |
+| `server-capability` | 網路伺服器島 |
+| `docker-capability` | Docker 島 |
+| `ui-capability` | UI 設計島 |
+| `llm-capability` | 大型語言模型島、生成式 AI 島（原本檢查兩次） |
+| `ux-capability` | UX 研究島 |
+| `sa-capability` | 系統分析島 |
+| `model-capability` | 有 `model-diagram` 的課 |
+
+| 反例 | 原本 | 現在 |
+|---|---|---|
+| `webcode`、`terminal`、`network`、`python`、`devops`、`llm` 把一堂課登錄錯 | 整份課綱，含全部內容 | 全部的課名，只含那一課的內容；斷言不變 |
+| `webcode`、`terminal`、`server` 重複登錄一堂課 | 只要求「有問題」 | 要求問題是 `duplicate lessonId`（較嚴） |
+| `network` 的課屬於未開放的島 | 整份課綱，含全部內容 | 全部的課名；斷言不變 |
+| `model` 用範例課取代 SA06 | 整份課綱沒有問題 | 全部的課名與範例課的內容沒有問題 |
+
+- **`dl19-facts`**：16 個起點各要 6 次訓練，舊任務的那一段完全相同，卻重練 6 次；每一輪還算了沒人用的驗證損失。現在舊任務只練一次，不算那些損失。另有兩項確認快的算法與頁面的訓練逐位元相同；結論與次數的斷言都沒有改。原本每個起點分成 3 項，現在合成 1 項。
+- **沒有改**：時間上限、重試、略過的測試。`load-gates`（79 秒）只記錄。
+
 ## 島嶼封面與課綱卡片（2026-12-16，`feat/island-covers`）
 
 - **根因**：`/curriculum` 只替首頁地圖上的島顯示封面（`site-nav.ts`，2026-11-20 的決定），所以 28 座已開放的島只有 4 座有圖。沒有圖檔遺失，也沒有路徑錯誤。

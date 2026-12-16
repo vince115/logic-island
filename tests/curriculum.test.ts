@@ -1,11 +1,11 @@
 import planning from '../src/content/world/planning-data.json';
 import { afterAll, describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { curriculum, lessons } from '../src/content/curriculum';
 import { UNITS } from '../src/content/curriculum/units';
 import { CICD_SHAPES, DL_PROGRAMS_ONLY, DL_SHAPES, DSY_SHAPES, GEN_SHAPES, IXD_SHAPES, KUB_SHAPES, MIS_SHAPES, ML_SHAPES, SA_SHAPES, UI_SHAPES, UX_SHAPES } from '../src/content/curriculum/lessons';
 import { DATABASE_VISUALIZATIONS, branchTaken, hasCapability, validateContent, validateCurriculum, type Curriculum, type LessonId, type LessonMeta, type VisualizationConfig } from '../src/content/curriculum/schema';
-import { validateTerminalLessonsFirst } from './support/terminal-replays';
+import { validateEach } from './support/validate-lessons';
 
 // Phase E.1: the 60-lesson curriculum and the rules every lesson keeps (src/content/curriculum/schema.ts).
 // A copy for tests that change some lessons: only the lessons named are new objects, the rest are the originals, whose checks
@@ -94,7 +94,16 @@ const lesson = (c: Curriculum, id: string) => {
 };
 
 
-validateTerminalLessonsFirst();
+// UNIT-ONCE: the one place where the whole curriculum is validated: every lesson on its own, and then all of them together.
+validateEach(lessons);
+describe('the whole curriculum is validated here only', () => {
+  it('no other test file checks every lesson\'s content again: it names the contents it needs (support/validate-lessons.ts)', () => {
+    const calls = readdirSync('tests').filter(f => /\.test\.tsx?$/.test(f) && f !== 'curriculum.test.ts')
+      .flatMap(f => readFileSync(`tests/${f}`, 'utf8').split(/\bvalidateCurriculum\(/).slice(1).map(call => [f, call.slice(0, 400)] as const));
+    expect(calls.length).toBeGreaterThan(0); // the pattern still finds the calls there are
+    expect(calls.filter(([, call]) => !/\bcontents: \{/.test(call) || call.includes('...curriculum.contents')).map(([f]) => f)).toEqual([]);
+  });
+});
 
 describe('curriculum (E.1)', () => {
   it('passes every rule', () => {

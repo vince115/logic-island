@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { curriculum, lessons } from '@/content/curriculum';
 import { terminalFromBlueprint } from '@/content/curriculum/lessons';
-import { ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, LESSON_CAPABILITIES, PREPARED_ISLAND_IDS, validateContent, validateCurriculum, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
+import { ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, LESSON_CAPABILITIES, PREPARED_ISLAND_IDS, validateContent, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
 import { UNITS } from '@/content/curriculum/units';
 import { getIsland } from '@/content/world';
 import { lessonsOfIsland } from '@/content/world/catalog';
 import { initialState } from '@/lib/terminal/fs';
 import { run } from '@/lib/terminal/shell';
 import { terminalContent } from './support/terminal-fixture';
-import { validateTerminalLessonsFirst } from './support/terminal-replays';
+import { changed, onIslands, problemsWith, validateOwnLessons } from './support/validate-lessons';
 
 /*
  * LNX-0: the terminal capability and the linux-systems island prepared for authoring. A synthetic Linux lesson built
@@ -33,10 +33,10 @@ const content = (): LessonContent => ({
   sections: [section('s1', 'tour'), section('s2', 'groups'), section('s3', 'modes')], examples: [], exercises: [],
   quiz: [1, 2, 3, 4].map(question), terminal: terminalContent(),
 });
-const swap = (id: string, patch: Partial<LessonMeta>) => validateCurriculum({ ...curriculum, lessons: lessons.map(l => l.lessonId === id ? { ...l, ...patch } : l) }).join('\n');
+const swap = (id: string, patch: Partial<LessonMeta>) => changed(id, patch).join('\n');
 
 
-validateTerminalLessonsFirst();
+validateOwnLessons(onIslands('linux-systems'));
 
 describe('the terminal capability', () => {
   it('validates a Linux lesson built from the blueprint with machines, transcripts and exercises', () => {
@@ -91,8 +91,7 @@ describe('isolation from the other capabilities', () => {
     expect(swap('DB16', { activity: 'terminal-sim' })).toMatch(/DB16: activity terminal-sim needs the terminal capability/);
     expect(swap('CN03', { activity: 'terminal-sim' })).toMatch(/CN03: activity terminal-sim needs the terminal capability/);
   });
-  it('keeps every other lesson as it was and the curriculum valid', () => {
-    expect(validateCurriculum(curriculum)).toEqual([]);
+  it('keeps every other lesson as it was', () => {
     // LNX-1: only the Linux systems island's lessons use the terminal capability.
     for (const l of lessons) {
       // CICD-2: in the DevOps and CI/CD island each lesson's shape comes from CICD_SHAPES (asserted in curriculum.test.ts).
@@ -136,6 +135,6 @@ describe('the linux-systems island: prepared in LNX-0, written in batches from L
   });
   it('accepts the synthetic Linux lesson only in its own place', () => {
     // LNX01 is written: a second lesson with the same id is refused.
-    expect(validateCurriculum({ ...curriculum, lessons: [...lessons, meta], contents: { ...curriculum.contents, LNX01: content() } }).join('\n')).not.toBe('');
+    expect(problemsWith({ lessons: [...lessons, meta], contents: { LNX01: content() } })).toContain('LNX01: duplicate lessonId');
   });
 });

@@ -12,7 +12,7 @@ import { DESIGN_MODES, isHtmlFragment, isPanel } from '@/lib/webcode/controls';
 import type { WebExample } from '@/lib/webcode/lesson';
 import { campus, defects, exercises as caseExercises, methods } from './support/case-fixture';
 import { hierarchyExample, hierarchyExercise } from './support/webcode-design-fixture';
-import { validateTerminalLessonsFirst } from './support/terminal-replays';
+import { onIslands, validateOwnLessons } from './support/validate-lessons';
 
 /*
  * IXD-0 (2026-12-07, docs/curriculum/IXD0_INTERACTION_DESIGN_CAPABILITY.md; the audit is IXD0_READINESS_AUDIT.md): the
@@ -132,7 +132,7 @@ const ixd03 = (): LessonContent => ({
 });
 
 // This file validates the whole curriculum: replay each terminal lesson once first (see the helper).
-validateTerminalLessonsFirst();
+validateOwnLessons(onIslands('interaction-design'));
 
 describe('registration: the interaction-design island on the UI pairing (prepared in IXD-0, open since IXD-1a)', () => {
   it('is a curriculum island right after ui-design with the IXD prefix and its units; nothing is prepared; its world island is complete (IXD-4), its map planned', () => {
@@ -547,7 +547,7 @@ describe('the interaction-design island: prepared in IXD-0, published from IXD-1
     expect([triage.items.length, triage.categories.length]).toEqual([9, 3]);
     expect(cases.scenarios.flatMap(sc => (sc.decisionTables ?? []).map(t => [sc.id, t.id, t.rules.length]))).toEqual([['ixd14-round1', 'triage', 4]]);
   });
-  it('changes no other lesson: the published case and web-code lessons are the same plus IXD01–IXD14, and the curriculum is valid', () => {
+  it('changes no other lesson: the published case and web-code lessons are the same plus IXD01–IXD14', () => {
     // IXD-0: UI01–UI03, UI10, UI11, UI14, UI15; the web-code islands ui-design and the web region's; the case-analysis islands SA, MIS, UI.
     // IXD-1b: + IXD04 and IXD05. IXD-2: + IXD06–IXD10. IXD-3: + IXD11–IXD13. IXD-4: + IXD14. DSY-1: + DSY01–DSY03 (the design systems island, the same pairing). DSY-2: + DSY04–DSY06. DSY-3: + DSY07, DSY08 and DSY10 (DSY09 is case-analysis alone). DSY-4: + DSY12 (DSY11 is model-diagram with case-analysis). UX-4: + UX13.
     expect(curriculum.lessons.filter(l => l.capabilities.includes('web-code') && l.capabilities.includes('case-analysis')).map(l => l.lessonId))
@@ -558,6 +558,5 @@ describe('the interaction-design island: prepared in IXD-0, published from IXD-1
       .toEqual(['ui-design', 'ux-research', 'interaction-design', 'design-systems', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps']);
     expect([...new Set(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.islandId))])
       .toEqual(['systems-analysis', 'information-systems', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'cloud-infrastructure']); // CLD-1
-    expect(validateCurriculum(curriculum)).toEqual([]);
   });
 });

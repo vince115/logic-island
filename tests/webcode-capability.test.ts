@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { curriculum, lessons } from '@/content/curriculum';
 import { DSY_SHAPES, mobileFromBlueprint, responsiveFromBlueprint, webFromBlueprint } from '@/content/curriculum/lessons';
-import { ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, LESSON_CAPABILITIES, PREPARED_ISLAND_IDS, validateContent, validateCurriculum, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
+import { ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, LESSON_CAPABILITIES, PREPARED_ISLAND_IDS, validateContent, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
 import { UNITS } from '@/content/curriculum/units';
 import { publishProblems } from '@/lib/curriculum/publish-gate';
 import { isDesignStep, type WebStep } from '@/lib/webcode/lesson';
 import { getIsland } from '@/content/world';
 import { lessonsOfIsland } from '@/content/world/catalog';
-import { validateTerminalLessonsFirst } from './support/terminal-replays';
+import { changed, onIslands, problemsWith, validateOwnLessons } from './support/validate-lessons';
 import { webContent } from './support/webcode-fixture';
 import { designLessons } from './support/webcode-design-fixture';
 
@@ -34,10 +34,10 @@ const content = (): LessonContent => ({
   sections: [section('s1', 'structure'), section('s2', 'styled'), section('s3', 'counter')], examples: [], exercises: [],
   quiz: [1, 2, 3, 4].map(question), webCode: webContent(),
 });
-const swap = (id: string, patch: Partial<LessonMeta>) => validateCurriculum({ ...curriculum, lessons: lessons.map(l => l.lessonId === id ? { ...l, ...patch } : l) }).join('\n');
+const swap = (id: string, patch: Partial<LessonMeta>) => changed(id, patch).join('\n');
 
 // This file validates the whole curriculum several times: replay each terminal lesson once first (see the helper).
-validateTerminalLessonsFirst();
+validateOwnLessons(onIslands('web-foundations', 'frontend', 'responsive-design', 'mobile-apps'));
 
 describe('the web-code capability', () => {
   it('validates a web lesson built from the blueprint with pages and exercises, and it passes the publish gate', () => {
@@ -358,8 +358,7 @@ describe('isolation from the other capabilities', () => {
     expect(swap('DB16', { activity: 'dom-explorer' })).toMatch(/DB16: activity dom-explorer needs the web-code capability/);
     expect(swap('LNX03', { activity: 'dom-explorer' })).toMatch(/LNX03: activity dom-explorer needs the web-code capability/);
   });
-  it('keeps every other lesson as it was and the curriculum valid', () => {
-    expect(validateCurriculum(curriculum)).toEqual([]);
+  it('keeps every other lesson as it was', () => {
     // WEB-1: only the web foundations island's lessons use the web-code capability; RWD-1: and the responsive design island's.
     // UI-1: and the UI design island's (UI02 and UI03 name visual-hierarchy, web-code's other activity). IXD-1a: and the
     // interaction design island's (IXD03 is case-analysis first: its activity is case-analysis, its pages fixed examples).
@@ -398,7 +397,7 @@ describe('the web-foundations island: prepared in WEB-0, written in batches from
   });
   it('accepts the synthetic web lesson only in its own place', () => {
     // WEB02 is written: a second lesson with the same id is refused.
-    expect(validateCurriculum({ ...curriculum, lessons: [...lessons, meta], contents: { ...curriculum.contents, WEB02: content() } }).join('\n')).not.toBe('');
+    expect(problemsWith({ lessons: [...lessons, meta], contents: { WEB02: content() } })).toContain('WEB02: duplicate lessonId');
   });
 });
 

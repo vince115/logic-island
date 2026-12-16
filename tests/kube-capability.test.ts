@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { curriculum, getLessonBySlug, lessons } from '@/content/curriculum';
 import { cicdFromBlueprint, DEVOPS_STAGES_BUILT, dockerFromBlueprint, KUB_SHAPES, KUBE_STAGES_BUILT, kubeFromBlueprint } from '@/content/curriculum/lessons';
-import { ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, PREPARED_ISLAND_IDS, validateCurriculum } from '@/content/curriculum/schema';
+import { ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, PREPARED_ISLAND_IDS } from '@/content/curriculum/schema';
 import { UNITS } from '@/content/curriculum/units';
 import { getIsland } from '@/content/world';
 import { getActivity } from '@/content/world/activities';
 import { lessonsOfIsland } from '@/content/world/catalog';
 import planning from '@/content/world/planning-data.json';
-import { validateTerminalLessonsFirst } from './support/terminal-replays';
+import { onIslands, validateOwnLessons } from './support/validate-lessons';
 
 /*
  * KUB-0 (docs/curriculum/KUB0_KUBERNETES_CAPABILITY.md): the kubernetes-reliability island prepared for authoring and
@@ -23,7 +23,7 @@ import { validateTerminalLessonsFirst } from './support/terminal-replays';
  */
 const outline = (id: string) => kubeFromBlueprint(id, 's', 50);
 
-validateTerminalLessonsFirst();
+validateOwnLessons(onIslands('kubernetes-reliability'));
 
 describe('kubeFromBlueprint (KUB_SHAPES)', () => {
   it('has one row for each of the 15 outlined lessons, each matching the blueprint activity', () => {
@@ -153,8 +153,5 @@ describe('the kubernetes-reliability island: prepared in KUB-0, published from K
     // KUB-2: KUB07, the island's request-path lesson, is written as network-sequence. request-path stays planned through the
     // planned network-request lab (DKR-5's rule) and, with no catalog lesson left on it, lists the islands of its outlines.
     expect(getActivity('request-path')).toMatchObject({ availability: 'planned', subjects: ['network-servers', 'kubernetes-reliability'] });
-  });
-  it('leaves the curriculum valid', () => {
-    expect(validateCurriculum(curriculum)).toEqual([]);
   });
 });
