@@ -1,3 +1,4 @@
+import type { GraphExplorer } from '@/lib/agent/graph';
 import type { PatternData } from '@/lib/agent/patterns';
 import type { WiringData } from '@/lib/agent/wiring';
 import type { StoreExplorer } from '@/lib/agent/store';
@@ -180,6 +181,21 @@ export const SHOP: PatternData = {
     { id: 'two', label: '不能登入，包裹也還沒到', tokens: 50, kinds: ['account', 'order'], tasks: ['unlock', 'status', 'date'] }, { id: 'angry', label: '第三次問了，到底在哪裡', tokens: 50, kinds: ['order'], tasks: ['status', 'sorry'], slips: ['sorry'] },
   ],
   steps: [['status', 'date', 'may'], ['sum', 'back', 'sorry']], parts: [['status', 'date'], ['may', 'sorry'], ['sum', 'back']], model: { base: 100, decide: 10, seconds: 2 },
+};
+/** AE2 `graph`: buys within a budget; three prices, two of them cheaper each time, and after the third a person is asked. */
+export const GRAPH: GraphExplorer = {
+  view: 'graph', id: 'gr', title: 't', description: 'd', request: 'buy it', start: 'read', case: 'once', settings: { save: 'every', key: false }, switches: ['save', 'key', 'crash'],
+  fields: [{ id: 'budget', label: 'budget' }, { id: 'want', label: 'want' }, { id: 'price', label: 'price' }, { id: 'tried', label: 'tried', list: true }, { id: 'state', label: 'state' }],
+  nodes: [
+    { id: 'read', label: 'read it', by: 'model', seconds: 4, tokens: 100, gives: [{ want: 'A' }], next: 'price' },
+    { id: 'price', label: 'ask the price', by: 'tool', seconds: 10, tokens: 0, gives: [{ price: 90, tried: 'A 90' }, { price: 70, tried: 'B 70' }, { price: 50, tried: 'C 50' }], next: { field: 'price', upTo: 'budget', yes: 'order', no: 'cheaper', most: 3, over: 'ask' } },
+    { id: 'cheaper', label: 'take a cheaper one', by: 'model', seconds: 5, tokens: 60, gives: [{ want: 'B' }, { want: 'C' }], next: 'price' },
+    { id: 'order', label: 'order it', by: 'tool', seconds: 3, tokens: 0, effect: 'an order', gives: [{ state: 'ordered' }], next: 'mail' },
+    { id: 'mail', label: 'send a mail', by: 'tool', seconds: 2, tokens: 0, effect: 'a mail', gives: [{ state: 'told' }], next: 'end' },
+    { id: 'ask', label: 'ask somebody', by: 'code', seconds: 1, tokens: 0, gives: [{ state: 'waits' }], next: 'end' },
+  ],
+  cases: [{ id: 'plenty', label: 'plenty', input: { budget: 100 } }, { id: 'once', label: 'once', input: { budget: 80 } }, { id: 'never', label: 'never', input: { budget: 10 } }],
+  changes: [{ id: 'more', label: 'a budget of 95', field: 'budget', value: 95 }],
 };
 /** AG11: a flow to draw. */
 export const POSTS: WiringData = {
