@@ -28,7 +28,7 @@ export interface FormatExplorer { view: 'format'; id: string; title: string; des
 export interface Stored { /** Nothing: too large for the format. */ value?: number; whole?: number; factor?: number; off?: number }
 export function storedAs(x: Pick<FormatExplorer, 'numbers'>, number: number, format: Format): Stored {
   if (format === 'fp16' || format === 'bf16') { const value = asFloat(number, format); return value === undefined ? {} : { value, off: Math.abs(value - number) }; }
-  const factor = factorOf(x.numbers, WHOLE[format]), whole = wholeOf(number, factor), value = whole * factor; return { value, whole, factor, off: Math.abs(value - number) };
+  const top = topOf(WHOLE[format]), factor = factorOf(x.numbers, WHOLE[format]), whole = wholeOf(number, factor), /* The largest comes back exactly. */ value = whole / top * x.numbers.reduce((m, v) => Math.max(m, Math.abs(v)), 0); return { value, whole, factor, off: Math.abs(value - number) };
 }
 function formatProblems(x: FormatExplorer): string[] {
   const problems: string[] = []; if (x.numbers.length < 3 || x.numbers.length > 8 || new Set(x.numbers).size < x.numbers.length || x.numbers.some(v => !Number.isFinite(v) || !v)) problems.push('there are 3 to 8 different numbers, none of them 0'); if (!x.numbers.includes(x.number)) problems.push('the number shown first is not one of them');
@@ -50,7 +50,7 @@ export function gridRun(x: Pick<GridExplorer, 'seed' | 'spread' | 'odd'>, bits: 
 }
 /** Every factor takes 16 bits. */
 export const packingOf = (bits: number, group: number): Packing => ({ bits, group, factorBits: 16 });
-export const inGb = (params: number, p: Packing) => bytesOf(params, p) / GB;
+export const modelGb = (params: number, p: Packing) => bytesOf(params, p) / GB;
 export { bitsEach, FP16 };
 function gridProblems(x: GridExplorer): string[] {
   const problems: string[] = [], rising = (l: number[], first: number, ok: (v: number) => boolean) => l.length > 1 && l.includes(first) && l.every((v, i) => Number.isInteger(v) && ok(v) && (!i || v > l[i - 1]));

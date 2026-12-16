@@ -124,7 +124,7 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   ],
   // LLM-0 (2026-11-22): the large-language-models and generative-ai islands are prepared for authoring; their units come
   // with their first lessons.
-  // LLM-1: LLM01–LLM03. LLM-2a (2026-12-16): LLM04, LLM05. LLM-2b (batch 142): LLM06 (scaling explorer), LLM07 (decoder explorer). LLM-2c (batch 143): LLM08 (chat explorer), LLM09 (call explorer). LLM-3a (batch 151): LLM10 (evals explorer), LLM11 (context explorer). LLM-3b (batch 152): LLM12 (structured explorer), LLM13 (tool explorer). LLM-3c: LLM14 (passage explorer), LLM15 (the graph walk). LLM-3d: LLM16 (chunk explorer), LLM17 (hybrid explorer). LLM-3e: LLM18 (guard explorer), LLM19 (preference explorers). LLM-3f: LLM20 (scores and judge explorers). LLM-4a: LLM21 (adapter explorer). LLM-4b: LLM22 (cache, slots, draft and speed explorers).
+  // LLM-1: LLM01–LLM03. LLM-2a (2026-12-16): LLM04, LLM05. LLM-2b (batch 142): LLM06 (scaling explorer), LLM07 (decoder explorer). LLM-2c (batch 143): LLM08 (chat explorer), LLM09 (call explorer). LLM-3a (batch 151): LLM10 (evals explorer), LLM11 (context explorer). LLM-3b (batch 152): LLM12 (structured explorer), LLM13 (tool explorer). LLM-3c: LLM14 (passage explorer), LLM15 (the graph walk). LLM-3d: LLM16 (chunk explorer), LLM17 (hybrid explorer). LLM-3e: LLM18 (guard explorer), LLM19 (preference explorers). LLM-3f: LLM20 (scores and judge explorers). LLM-4a: LLM21 (adapter explorer). LLM-4b: LLM22 (cache, slots, draft and speed explorers) and LLM23 (format and grid explorers, and scores).
   // ML-1 (2026-12-11): 機器學習島 opens with ML01–ML04, ML-2 adds ML05–ML07, ML-3 ML08–ML10, ML-4 ML11–ML13, ML-4b ML14, ML-4c ML15, ML-5a ML16, ML-5b ML17, ML-5c ML18, ML-6a ML19, ML-6b ML20, ML-6c ML21, ML-6d ML22, ML-7a ML23, ML-7b ML24, ML-7c ML25, the capstone.
   'machine-learning': [
     { title: '從問題到可以訓練的資料', summary: '機器學習的流程與任務類型、規則或機器學習、訓練與測試分開、基準；NumPy 陣列與 pandas 資料表；描述統計、圖表、離群值與相關；缺值、縮放、編碼、切分與資料洩漏', lessonIds: range('ML', 1, 4) },
@@ -173,7 +173,7 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '安全與對齊', summary: '三種幻覺，grounding、引用檢查與說「不知道」的代價，輸入與輸出的檢查，個資，越獄與提示注入；偏好資料，RLHF 的三個階段，DPO，獎勵駭客與過度拒答，標註品質', lessonIds: ['LLM18', 'LLM19'] },
     { title: '評估', summary: '基準測試、任務評估集與人工評估，標準答案與規則評分，通過率的 95% 範圍與成對比較，基準污染，跨模型比較要先問的事，LLM-as-judge 的位置與長度偏誤、翻轉率與一致率', lessonIds: ['LLM20'] },
     { title: '微調', summary: '全部微調、LoRA 與 QLoRA 的記憶體，低秩的 B × A，秩要多大，adapter 合併，切分資料時不讓同一題跨兩邊，用評估集決定何時停止', lessonIds: ['LLM21'] },
-    { title: '推論與部署', summary: 'prefill 與 decode，KV cache 省下的計算與占用的記憶體，靜態批次與連續批次，延遲與吞吐量，推測解碼', lessonIds: ['LLM22'] },
+    { title: '推論與部署', summary: 'prefill 與 decode，KV cache 省下的計算與占用的記憶體，靜態批次與連續批次，延遲與吞吐量，推測解碼；數值格式與量化、縮放係數與分組、訓練後量化，分類比較量化前後', lessonIds: ['LLM22', 'LLM23'] },
   ],
   // GEN-1: GEN01–GEN02; GEN-2 (batch 117): GEN03–GEN05, on the generative engines; GEN-3 (batch 118): GEN06–GEN08; GEN-4 (batch 119): GEN09–GEN12; GEN-5 (batch 120): GEN13–GEN14; GEN-5b (batch 120b): GEN15.
   'generative-ai': [

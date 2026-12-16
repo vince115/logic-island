@@ -357,7 +357,7 @@ describe('the llm-explorer capability in the curriculum schema', () => {
   it.each<[string, Partial<LessonMeta>, RegExp]>([
     ['python-code with visualization', { capabilities: ['python-code', 'visualization'], supportedLanguages: ['Python'] }, /A14: python-code stands alone/],
     ['a third capability', { capabilities: ['python-code', 'llm-explorer', 'visualization'], supportedLanguages: ['Python'], activity: 'token-explorer' }, /A14: python-code stands alone/],
-    ['an llm-explorer lesson without its activity', { capabilities: ['python-code', 'llm-explorer'], supportedLanguages: ['Python'] }, /A14: an llm-explorer lesson names one of token-explorer, sampling-explorer, embedding-space, prompt-lab, tool-call-trace, rag-explorer, guardrail-sim, preference-lab, eval-dashboard, adapter-lab, inference-lab as its activity/],
+    ['an llm-explorer lesson without its activity', { capabilities: ['python-code', 'llm-explorer'], supportedLanguages: ['Python'] }, /A14: an llm-explorer lesson names one of token-explorer, sampling-explorer, embedding-space, prompt-lab, tool-call-trace, rag-explorer, guardrail-sim, preference-lab, eval-dashboard, adapter-lab, inference-lab, quantization-lab as its activity/],
     ['program-code with llm-explorer', { capabilities: ['program-code', 'llm-explorer'], activity: 'token-explorer' }, /A14: program-code stands alone/],
     ['other languages beside Python', { capabilities: ['python-code', 'llm-explorer'], supportedLanguages: ['C++', 'Java', 'Python'], activity: 'token-explorer' }, /A14: a python-code lesson offers Python only/],
     ['token-explorer without llm-explorer', { capabilities: ['terminal'], activity: 'token-explorer', supportedLanguages: [] }, /A14: activity token-explorer needs the llm-explorer capability/],
@@ -371,8 +371,8 @@ describe('the large-language-models island: prepared in LLM-0, written in batche
     expect(ISLAND_PREFIX['large-language-models']).toBe('LLM');
     const written = lessons.filter(l => l.islandId === 'large-language-models');
     expect(written.map(l => l.lessonId)).toEqual(written.map((_, i) => `LLM${String(i + 1).padStart(2, '0')}`));
-    expect(written.length).toBeGreaterThanOrEqual(22);
-    // LLM-1: one unit, LLM01–LLM03; LLM-2a: a second one, LLM04–LLM05; LLM-2b: a third, LLM06–LLM07; LLM-2c: a fourth, LLM08–LLM09; LLM-3a: a fifth, LLM10–LLM11; LLM-3b: a sixth, LLM12–LLM13; LLM-3c: a seventh, LLM14–LLM15; LLM-3d: LLM16–LLM17 in it too; LLM-3e: an eighth, LLM18–LLM19; LLM-3f: a ninth, LLM20; LLM-4a: a tenth, LLM21; LLM-4b: an eleventh, LLM22.
+    expect(written.length).toBeGreaterThanOrEqual(23);
+    // LLM-1: one unit, LLM01–LLM03; LLM-2a: a second one, LLM04–LLM05; LLM-2b: a third, LLM06–LLM07; LLM-2c: a fourth, LLM08–LLM09; LLM-3a: a fifth, LLM10–LLM11; LLM-3b: a sixth, LLM12–LLM13; LLM-3c: a seventh, LLM14–LLM15; LLM-3d: LLM16–LLM17 in it too; LLM-3e: an eighth, LLM18–LLM19; LLM-3f: a ninth, LLM20; LLM-4a: a tenth, LLM21; LLM-4b: an eleventh, LLM22 and LLM23.
     expect(UNITS['large-language-models'][0]).toMatchObject({ title: '語言模型如何讀寫文字', lessonIds: ['LLM01', 'LLM02', 'LLM03'] });
     expect(UNITS['large-language-models'][1]).toMatchObject({ title: '語言模型的結構與預訓練', lessonIds: ['LLM04', 'LLM05'] });
     expect(UNITS['large-language-models'][2]).toMatchObject({ title: '規模、預算與解碼', lessonIds: ['LLM06', 'LLM07'] });
@@ -383,7 +383,7 @@ describe('the large-language-models island: prepared in LLM-0, written in batche
     expect(UNITS['large-language-models'][7]).toMatchObject({ title: '安全與對齊', lessonIds: ['LLM18', 'LLM19'] });
     expect(UNITS['large-language-models'][8]).toMatchObject({ title: '評估', lessonIds: ['LLM20'] });
     expect(UNITS['large-language-models'][9]).toMatchObject({ title: '微調', lessonIds: ['LLM21'] });
-    expect(UNITS['large-language-models'][10]).toMatchObject({ title: '推論與部署', lessonIds: ['LLM22'] });
+    expect(UNITS['large-language-models'][10]).toMatchObject({ title: '推論與部署', lessonIds: ['LLM22', 'LLM23'] });
     expect(UNITS['large-language-models'].flatMap(u => u.lessonIds)).toEqual(written.map(l => l.lessonId));
     // Every written lesson has its content and its page; only LLM and (from GEN-1) GEN lessons declare llm-explorer.
     for (const l of written) {

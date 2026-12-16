@@ -425,10 +425,11 @@ export const LLM_ON_ML: Readonly<Record<string, { activity: 'attention-explorer'
   LLM06: { activity: 'scaling-budget', blueprint: 'cost-calculator' }, // LLM-2b
 };
 /** LLM-3e: an llm-explorer activity the blueprint calls by another name: pipeline-diagram is devops-explorer's, and LLM19 needs sums, not a drawing. */
-export const LLM_RENAMED: Readonly<Record<string, { activity: 'preference-lab' | 'adapter-lab' | 'inference-lab'; blueprint: string }>> = {
+export const LLM_RENAMED: Readonly<Record<string, { activity: 'preference-lab' | 'adapter-lab' | 'inference-lab' | 'quantization-lab'; blueprint: string }>> = {
   LLM19: { activity: 'preference-lab', blueprint: 'pipeline-diagram' },
   LLM21: { activity: 'adapter-lab', blueprint: 'training-curves' }, // LLM-4a: training-curves is ml-explorer's
   LLM22: { activity: 'inference-lab', blueprint: 'attention-explorer' }, // LLM-4b: and so is attention-explorer
+  LLM23: { activity: 'quantization-lab', blueprint: 'cost-calculator' }, // LLM-4b: a name that OPS16 and AG23 use for another sum
 };
 export const LLM_ISLANDS = ['large-language-models', 'generative-ai'] as const;
 export function llmFromBlueprint(lessonId: string, summary: string, minutes: number, python?: boolean): Outline {
@@ -1734,6 +1735,7 @@ const largeLanguageModels: Outline[] = [
   llmFromBlueprint('LLM21', '70 億個參數全部微調，光是權重、梯度和最佳化器的狀態就要 84 GB。LoRA 把原本的權重凍結，只學兩個細長的矩陣，降到 14.2 GB，QLoRA 再降到 4.1 GB。在頁面上真的訓練一張小數字表，看秩太低和過擬合的樣子，再用 Python 合併 adapter、切分資料、決定何時停止。這一課沒有微調語言模型。', 60),
   // LLM-4b: what happens while a model writes.
   llmFromBlueprint('LLM22', '為什麼第一個字要等很久，後面的字卻很順？一步一步看模型讀提示、逐字寫出，數一數 KV cache 省下多少計算，又要占多少記憶體。再比較靜態批次與連續批次的空位，並親手檢查小模型先寫的草稿，看推測解碼為什麼變快卻不改變結果。句子與機率由課程撰寫。', 55),
+  llmFromBlueprint('LLM23', '同一個模型，為什麼有的檔案 14 GB，有的不到 4 GB？看一個數字在 FP16、BF16、INT8、INT4 變成什麼，把 64 個權重放上格子，找出一個特別大的權重怎麼拖累整組，分組又怎麼補救。再算出含係數的記憶體，用同一組題目分類比較量化前後。題目的回答由課程撰寫。', 55),
 ];
 
 /** GEN-1 (2026-11-23): the generative-ai island's first lessons, on the llm-explorer capability (GEN02 with python-code too). */

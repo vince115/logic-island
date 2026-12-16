@@ -140,7 +140,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'network-servers').map(l => l.lessonId)).toEqual(ids('SRV', SRV_DONE));
     expect(DKR_DONE).toBeGreaterThanOrEqual(4);
     expect(lessons.filter(l => l.islandId === 'docker-containers').map(l => l.lessonId)).toEqual(ids('DKR', DKR_DONE));
-    expect(LLM_DONE).toBeGreaterThanOrEqual(22); // LLM-1: LLM01–LLM03; LLM-2a: LLM04, LLM05; LLM-2b: LLM06, LLM07; LLM-2c: LLM08, LLM09; LLM-3a: LLM10, LLM11; LLM-3b: LLM12, LLM13; LLM-3c: LLM14, LLM15; LLM-3d: LLM16, LLM17; LLM-3e: LLM18, LLM19; LLM-3f: LLM20; LLM-4a: LLM21; LLM-4b: LLM22
+    expect(LLM_DONE).toBeGreaterThanOrEqual(23); // LLM-1: LLM01–LLM03; LLM-2a: LLM04, LLM05; LLM-2b: LLM06, LLM07; LLM-2c: LLM08, LLM09; LLM-3a: LLM10, LLM11; LLM-3b: LLM12, LLM13; LLM-3c: LLM14, LLM15; LLM-3d: LLM16, LLM17; LLM-3e: LLM18, LLM19; LLM-3f: LLM20; LLM-4a: LLM21; LLM-4b: LLM22, LLM23
     expect(lessons.filter(l => l.islandId === 'large-language-models').map(l => l.lessonId)).toEqual(ids('LLM', LLM_DONE));
     expect(GEN_DONE).toBeGreaterThanOrEqual(12); // GEN-1: GEN01–GEN02; GEN-2: GEN03–GEN05; GEN-3: GEN06–GEN08; GEN-4: GEN09–GEN12
     expect(lessons.filter(l => l.islandId === 'generative-ai').map(l => l.lessonId)).toEqual(ids('GEN', GEN_DONE));
@@ -336,7 +336,7 @@ describe('curriculum (E.1)', () => {
     // LLM-2b: LLM06 on the same capability's scaling explorer, without programs; its blueprint says cost-calculator, a name other islands use for another sum.
     expect(lessons.filter(l => LLM_ON_ML[l.lessonId]).map(l => [l.lessonId, l.capabilities, l.activity, l.pythonEnvironment, !!curriculum.contents[l.lessonId]?.ml, blueprint.get(l.lessonId)])).toEqual([
       ['LLM04', ['python-code', 'ml-explorer'], 'attention-explorer', 'science', true, 'attention-explorer'], ['LLM06', ['ml-explorer'], 'scaling-budget', undefined, true, 'cost-calculator']]);
-    expect(Object.entries(LLM_RENAMED).map(([id, r]) => [id, r.activity, r.blueprint, blueprint.get(id)])).toEqual([['LLM19', 'preference-lab', 'pipeline-diagram', 'pipeline-diagram'], ['LLM21', 'adapter-lab', 'training-curves', 'training-curves'], ['LLM22', 'inference-lab', 'attention-explorer', 'attention-explorer']]);
+    expect(Object.entries(LLM_RENAMED).map(([id, r]) => [id, r.activity, r.blueprint, blueprint.get(id)])).toEqual([['LLM19', 'preference-lab', 'pipeline-diagram', 'pipeline-diagram'], ['LLM21', 'adapter-lab', 'training-curves', 'training-curves'], ['LLM22', 'inference-lab', 'attention-explorer', 'attention-explorer'], ['LLM23', 'quantization-lab', 'cost-calculator', 'cost-calculator']]);
     expect(Object.keys(LLM_ON_ML)).toEqual(['LLM04', 'LLM06']);
     expect(lessons.filter(l => l.islandId === 'generative-ai' && hasCapability(l, 'python-code')).map(l => l.lessonId)).toEqual(['GEN02', 'GEN08']);
     // ML-1: the machine-learning lessons follow mlFromBlueprint's per-lesson table (ML_SHAPES): the data explorer in every

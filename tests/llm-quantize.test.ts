@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asFloat, bitsEach, factorOf, FLOATS, FP16, gridRun, inGb, packingOf, quantizeProblems, storedAs, toEven, topOf, weightsOf, WEIGHTS, wholeOf, type FormatExplorer, type GridExplorer } from '@/lib/llm/quantize';
+import { asFloat, bitsEach, factorOf, FLOATS, FP16, gridRun, modelGb, packingOf, quantizeProblems, storedAs, toEven, topOf, weightsOf, WEIGHTS, wholeOf, type FormatExplorer, type GridExplorer } from '@/lib/llm/quantize';
 import { FOUR_BITS } from '@/lib/llm/memory';
 import { mulberry32 } from '@/lib/llm/prng';
 
@@ -32,6 +32,6 @@ describe('64 weights on a grid', () => {
     const off = (bits: number, g: number, on: boolean) => gridRun(grid, bits, g, on).off; expect(off(4, 64, true)).toBeGreaterThan(3 * off(4, 64, false)); expect(off(4, 8, true)).toBeLessThan(off(4, 64, true)); expect(off(4, 8, false)).toBeLessThan(off(4, 64, false)); expect(off(8, 64, true)).toBeLessThan(off(4, 64, true));
     expect(gridRun(grid, 4, 64, true).used).toBeLessThan(gridRun(grid, 4, 64, false).used); expect(weightsOf(grid, true).filter((w, i) => w !== weightsOf(grid, false)[i])).toEqual([0.6]);
   });
-  it('the room is the sum that LLM21 uses', () => { expect(inGb(7e9, FP16)).toBe(14); expect(inGb(7e9, packingOf(4, 32))).toBe(inGb(7e9, FOUR_BITS)); expect(inGb(7e9, FOUR_BITS)).toBe(3.9375); expect(bitsEach(packingOf(4, 8))).toBe(6); });
+  it('the room is the sum that LLM21 uses', () => { expect(modelGb(7e9, FP16)).toBe(14); expect(modelGb(7e9, packingOf(4, 32))).toBe(modelGb(7e9, FOUR_BITS)); expect(modelGb(7e9, FOUR_BITS)).toBe(3.9375); expect(bitsEach(packingOf(4, 8))).toBe(6); });
   it('a lesson that cannot be', () => { expect(quantizeProblems(grid)).toEqual([]); expect(quantizeProblems(list)).toEqual([]); expect(quantizeProblems({ ...grid, odd: { at: 20, value: 0.1 } })).toEqual(['the large weight is not much larger than the others']); expect(quantizeProblems({ ...grid, groups: [7, 64] })).toHaveLength(1); expect(quantizeProblems({ ...grid, bit: 5 })).toHaveLength(1); expect(quantizeProblems({ ...list, number: 2 })).toHaveLength(1); expect(quantizeProblems({ ...list, numbers: [0.1, 0.1, 2] })).toHaveLength(1); expect(quantizeProblems({ ...list, numbers: [0.1, 0.2, 0] })).toHaveLength(1); });
 });
