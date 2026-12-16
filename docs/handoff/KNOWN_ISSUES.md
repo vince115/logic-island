@@ -169,6 +169,8 @@
   - 原因有三個，不只原本寫的那一個：`database-lesson.tsx` 直接引入 `terminal-lesson.tsx`；`code.tsx` 與 `visualizations.tsx` 從 `schema.ts` 拿常數，而 `schema.ts` 的驗證帶進所有引擎；實驗頁 `tool-lab-page.tsx` 直接引入終端機實驗，連到 `/learn/…` 的課會預先載入它。
   - 之後要注意：課程頁的瀏覽器元件不要從 `schema.ts` 拿值（型別可以），常數放在 `page-values.ts`。實驗頁不要引入 `curriculum.module.css`，或任何會帶進它的檔案（包含 `part-boundary.tsx` 與 `hydration-gate.tsx`）：建置會把全站的樣式檔重新分組，首頁也會多下載。兩件事都由 `tests/terminal-lazy.test.ts` 擋下。
 - **沒有網頁預覽、也沒有語言模型探索器的課，仍然下載它們的程式**（2026-12-15，P0 量測時發現，既有，**未修正**）。F05 的初始 JS 約 259 KB，其中約 55 KB 是 `webcode-lesson.tsx`、它的檢查工具（`src/lib/webcode/`）與 `llm-explorer.tsx`（兩個檔案 31 KB 與 24 KB，傳輸量；第二個還包含其他共用的程式）。可以用 TERMINAL-LAZY 與 P0 的做法處理；還沒有排入。
+- **手機開著螢幕鍵盤執行指令，輸出在畫面外**（2026-12-16，iOS 模擬器驗收時發現；終端機課與終端機實驗頁）。**已由 TERMINAL-KEYBOARD 修正**（`fix/terminal-keyboard`，PR 待合併），見 TESTING_STATUS〈TERMINAL-KEYBOARD〉。
+  - 還沒有在真機上確認；修正後只在 iOS 模擬器與替身的 `visualViewport` 看過，Android 的鍵盤沒有看過。
 - **從連結進入，部分還在載入時按住它下面的按鈕，放開後沒有作用**（2026-12-16，查 CICD10 的 E2E 失敗時發現；個案練習既有，終端機與 DevOps 是 #265、#270 之後）。**已由 PRESS-KEPT 修正**（`fix/press-kept`，PR 待合併），見 TESTING_STATUS〈PRESS-KEPT〉。
   - 仍然會發生的情況：視窗比整個頁面還高，頁面捲不了那麼多（實測終端機實驗頁在視窗高 3,200 px 以上）。
   - **桌面 Firefox 的位移有時超過測試的上限**（2026-12-16，UX 線在 main `76cd7b93` 發現，**原因未查明**）：`press-kept.spec.ts` 的「終端機實驗頁下面的課程連結」按住時移動 1.25 px，上限是 1 px，10 次有 7 次失敗。CI 只跑 Chromium，所以沒有擋下任何 PR。
