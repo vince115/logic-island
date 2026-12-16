@@ -1,6 +1,8 @@
 import type { LessonContent } from '@/content/curriculum/schema';
 import { referenceAnswer, type LlmExercise } from '@/lib/llm/lesson';
-import { CallExplorerView, ChatExplorerView, DecoderExplorerView, EmbeddingSpaceView, LlmExerciseBox, SamplingExplorerView, TokenExplorerView } from './llm-lazy';
+import type { LlmPartProps } from './llm-entry';
+import { LlmPart } from './llm-lazy';
+import type { OnItsWay } from './part-alone';
 import { Rich } from './rich';
 import styles from './curriculum.module.css';
 
@@ -9,16 +11,23 @@ import styles from './curriculum.module.css';
  * and a python-code lesson's program body): the explorers by id, for the sections that show them, and the exercises.
  */
 
+/** What stands in the place of each kind while it is on its way (after a link). The heights are the least each kind has in any lesson, at any width. */
+export const LLM_NOTES: Readonly<Record<LlmPartProps['kind'], OnItsWay>> = {
+  token: { words: '斷詞探索器正在載入…', height: 860 }, sampling: { words: '取樣探索器正在載入…', height: 880 }, embedding: { words: '向量空間正在載入…', height: 1000 },
+  decoder: { words: '解碼探索器正在載入…', height: 490 }, chat: { words: '對話探索器正在載入…', height: 470 }, call: { words: '呼叫探索器正在載入…', height: 890 },
+  exercise: { words: '練習正在載入…', height: 180 },
+};
+
 export function llmExamples(content: LessonContent): [string, React.ReactNode][] {
   const llm = content.llm;
   if (!llm) return [];
   return [
-    ...(llm.tokenizers ?? []).map(x => [x.id, <TokenExplorerView key={x.id} explorer={x}/>] as [string, React.ReactNode]),
-    ...(llm.samplers ?? []).map(x => [x.id, <SamplingExplorerView key={x.id} explorer={x}/>] as [string, React.ReactNode]),
-    ...(llm.embeddings ?? []).map(x => [x.id, <EmbeddingSpaceView key={x.id} explorer={x}/>] as [string, React.ReactNode]),
-    ...(llm.decoders ?? []).map(x => [x.id, <DecoderExplorerView key={x.id} explorer={x}/>] as [string, React.ReactNode]),
-    ...(llm.chats ?? []).map(x => [x.id, <ChatExplorerView key={x.id} explorer={x}/>] as [string, React.ReactNode]),
-    ...(llm.calls ?? []).map(x => [x.id, <CallExplorerView key={x.id} explorer={x}/>] as [string, React.ReactNode]),
+    ...(llm.tokenizers ?? []).map(x => [x.id, <LlmPart key={x.id} kind="token" note={LLM_NOTES.token} explorer={x}/>] as [string, React.ReactNode]),
+    ...(llm.samplers ?? []).map(x => [x.id, <LlmPart key={x.id} kind="sampling" note={LLM_NOTES.sampling} explorer={x}/>] as [string, React.ReactNode]),
+    ...(llm.embeddings ?? []).map(x => [x.id, <LlmPart key={x.id} kind="embedding" note={LLM_NOTES.embedding} explorer={x}/>] as [string, React.ReactNode]),
+    ...(llm.decoders ?? []).map(x => [x.id, <LlmPart key={x.id} kind="decoder" note={LLM_NOTES.decoder} explorer={x}/>] as [string, React.ReactNode]),
+    ...(llm.chats ?? []).map(x => [x.id, <LlmPart key={x.id} kind="chat" note={LLM_NOTES.chat} explorer={x}/>] as [string, React.ReactNode]),
+    ...(llm.calls ?? []).map(x => [x.id, <LlmPart key={x.id} kind="call" note={LLM_NOTES.call} explorer={x}/>] as [string, React.ReactNode]),
   ];
 }
 
@@ -30,7 +39,7 @@ export function LlmExerciseView({ exercise }: { exercise: LlmExercise }) {
   return <article className={styles.exercise} aria-labelledby={`${exercise.id}-title`}>
     <h3 id={`${exercise.id}-title`}>{exercise.title}</h3>
     <p><Rich text={exercise.statement}/></p>
-    <LlmExerciseBox exercise={exercise}/>
+    <LlmPart kind="exercise" note={LLM_NOTES.exercise} exercise={exercise}/>
     <details className={styles.details}><summary>提示（{exercise.hints.length}）</summary><ul>{exercise.hints.map(h => <li key={h}><Rich text={h}/></li>)}</ul></details>
     <details className={styles.details}><summary>常見錯誤（{exercise.mistakes.length}）</summary><ul>{exercise.mistakes.map(m => <li key={m.why}><Rich text={m.why}/></li>)}</ul></details>
     <details className={styles.details}><summary>參考解答</summary>
