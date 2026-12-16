@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { engineNoise } from '../e2e/engine-noise';
 
@@ -54,4 +56,60 @@ describe("WebKit's report of a request that leaving the page cut off, on the sta
 it.each(['chromium', 'firefox', 'unknown'])('%s has no such rules: the same messages fail there', engine => {
   expect(noise('pageerror', fetchCut('/curriculum/variables-and-types'), { engine })).toBe(false);
   expect(noise('console', loadCut('/_next/static/chunks/turbopack-03lx636onyjqj.js'), { engine })).toBe(false);
+});
+
+describe("Firefox's report of WEB03's example video, whose caption file the preview's sandbox keeps out", () => {
+  // Copied from the lesson sweep of 2026-12-16 (Playwright 1.64.1): in Firefox a sandboxed frame is a "null principal".
+  const FRAME = 'moz-nullprincipal:{bad73379-10ab-4dac-8a4c-ee05ceec4776}?http://127.0.0.1:3437';
+  const kept = (path: string, { who = FRAME, host = HOST } = {}) => `[JavaScript Error: "Security Error: Content at ${who} may not load data from http://${host}${path}."]`;
+  const firefox = (text: string, at: { from?: string; engine?: string } = {}) => noise('console', text, { engine: 'firefox', navigating: false, ...at });
+
+  it('is let by, on a settled page too', () => expect(firefox(kept('/curriculum/tour.zh.vtt'))).toBe(true));
+  it('fails when the page itself may not load something', () => {
+    expect(firefox(kept('/curriculum/tour.zh.vtt', { who: `http://${HOST}/curriculum/text-links-images-media` }))).toBe(false);
+  });
+  it.each(['/curriculum/data.json', '/_next/static/chunks/a1b2.js', '/version.json', '/curriculum/tour.en.vtt', '/curriculum/tour-zh.vtt', '/curriculum/a/tour.zh.vtt', '/regions/tour.zh.vtt', '/curriculum/tour.zh.vtt?next=1'])('fails for any other file: %s', path => {
+    expect(firefox(kept(path))).toBe(false);
+  });
+  it('knows one lesson by that file: no other has it', () => {
+    const dir = path.join(__dirname, '../src/content/curriculum/content');
+    expect(readdirSync(dir).filter(f => f.endsWith('.ts') && readFileSync(path.join(dir, f), 'utf8').includes('tour.zh.vtt'))).toEqual(['WEB03.ts']);
+  });
+  it('fails for another message of the same frame', () => {
+    expect(firefox(kept('/curriculum/tour.zh.vtt').replace('may not load data from', 'may not load or link to'))).toBe(false);
+    expect(noise('pageerror', kept('/curriculum/tour.zh.vtt'), { engine: 'firefox' })).toBe(false);
+  });
+  it('fails for another site, in another engine, and with anything before or after it', () => {
+    expect(firefox(kept('/curriculum/tour.zh.vtt', { host: 'example.com' }))).toBe(false);
+    expect(firefox(kept('/curriculum/tour.zh.vtt'), { engine: 'webkit' })).toBe(false);
+    expect(firefox(kept('/curriculum/tour.zh.vtt'), { engine: 'chromium' })).toBe(false);
+    expect(firefox(`${kept('/curriculum/tour.zh.vtt')} TypeError: x is not a function`)).toBe(false);
+    expect(firefox(`TypeError: ${kept('/curriculum/tour.zh.vtt')}`)).toBe(false);
+  });
+});
+
+describe("Firefox's report of a worker that leaving the page cut off, from Playwright's own script in it", () => {
+  const cut = (file = 'chrome://juggler/content/content/WorkerMain.js', what = 'NS_BINDING_ABORTED: ') => `[JavaScript Error: "${what}" {file: "${file}" line: 6}]`;
+  const firefox = (text: string, at: { navigating?: boolean; engine?: string } = {}) => noise('console', text, { engine: 'firefox', navigating: true, ...at });
+
+  it('is let by while the page is being left', () => {
+    expect(firefox(cut())).toBe(true);
+    expect(firefox(cut().replace('line: 6', 'line: 7'))).toBe(true);
+  });
+  it('fails on a page that is not being left', () => expect(firefox(cut(), { navigating: false })).toBe(false));
+  it.each([`http://${HOST}/_next/static/chunks/turbopack-worker-1xi4pic3rx1qq.js`, `http://${HOST}/content/content/WorkerMain.js`, 'chrome://juggler/content/content/FrameTree.js', 'chrome://browser/content/WorkerMain.js', 'about:srcdoc'])('fails from another script: %s', file => {
+    expect(firefox(cut(file))).toBe(false);
+  });
+  it('fails without the script it came from, for another error of that script, and with anything before or after it', () => {
+    expect(firefox('[JavaScript Error: "NS_BINDING_ABORTED: "]')).toBe(false);
+    expect(firefox(cut(undefined, 'TypeError: x is undefined'))).toBe(false);
+    expect(firefox(cut(undefined, 'NS_ERROR_FAILURE: '))).toBe(false);
+    expect(firefox(`${cut()} TypeError: x is undefined`)).toBe(false);
+    expect(firefox(`TypeError: ${cut()}`)).toBe(false);
+  });
+  it('fails in another engine, and as an uncaught error', () => {
+    expect(firefox(cut(), { engine: 'webkit' })).toBe(false);
+    expect(firefox(cut(), { engine: 'chromium' })).toBe(false);
+    expect(noise('pageerror', cut(), { engine: 'firefox' })).toBe(false);
+  });
 });

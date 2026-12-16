@@ -158,7 +158,8 @@ type PipelineEvent = { day: number } & (
 **實作狀態（2026-12-16，OPS09）**：
 
 - 已有：`content.devops.pipelines` 與三種畫面（執行、血緣、比較，`pipeline-runs.tsx`）；第 5 點的查詢裡，重跑的階段數、總分鐘數、模型的輸入版本、受影響的模型數，另加「哪一組用同一份題目評估過」；設計題 `promotion-rule`（`pipeline-check.ts`、`pipeline-exercise.tsx`），欄位在 `promotion-form.tsx`，OPS12 共用。
-- 留給 OPS11、OPS12：時間軸、觸發條件、停在哪個階段、正式版本與再訓練次數的查詢，以及 `retrain-plan`。
+- OPS11 加上的（2026-12-16）：查詢 `stopped-at`（停在哪個階段，答案是階段的名稱，走完就是「部署完成」）；探索器可填 `product`（最多 6 個字，只能配執行的畫面），說一次執行產生的是什麼，例如「映像」。不填時 OPS09 的畫面與 DOM 不變，由 `tests/ops09-screen.test.tsx` 的快照固定，快照在修改之前就先提交。
+- 留給 OPS12：時間軸、觸發條件、正式版本與再訓練次數的查詢，以及 `retrain-plan`。
 - 和第 3 點的差別：一個探索器多了 `title`、`description`、`runs`（依序執行的輸入版本）、`views` 與 `champion`；管線本身不變。
 - 不畫分層的圖：階段是有順序的清單，寬螢幕並排，手機由上到下。
 

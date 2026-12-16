@@ -1,4 +1,4 @@
-import { test, expect, type ConsoleMessage, type Locator, type Page } from '@playwright/test';
+import { test, expect, type ConsoleMessage, type Locator, type Page, type Request } from '@playwright/test';
 import { engineNoise, type Noise } from './engine-noise';
 
 /*
@@ -164,6 +164,28 @@ export function trackNavigation(page: Page) {
     if (request.isNavigationRequest() && request.frame() === page.mainFrame()) navigating.set(page, true);
   });
   page.on('load', () => navigating.set(page, false));
+}
+
+/**
+ * Waits until a page has every answer it asked for, for a test that opens one page after another: outside Chromium a
+ * request that leaving the page cuts off is reported as an error of the page's. Call it before the first page is opened;
+ * what it returns waits, and fails with the addresses that stay open. (Not `networkidle`: on a slow computer that came
+ * with 24 of 85 requests made.) A worker loads its scripts by itself, so each one has to answer too.
+ */
+export function requestsDone(page: Page) {
+  const open = new Set<Request>();
+  page.on('request', request => {
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) open.clear();
+    open.add(request);
+  });
+  page.on('requestfinished', request => open.delete(request));
+  page.on('requestfailed', request => open.delete(request));
+  return async () => {
+    const waiting = () => expect.poll(() => [...open].map(request => request.url()), { message: 'requests without an answer', timeout: 30_000 }).toEqual([]);
+    await waiting();
+    for (const worker of page.workers()) await worker.evaluate(() => 0);
+    await waiting();
+  };
 }
 
 /**

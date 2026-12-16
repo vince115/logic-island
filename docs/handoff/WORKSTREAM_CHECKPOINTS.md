@@ -424,6 +424,13 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 共用檔案：`webcode-lesson.tsx`（「網路請求」的清單抽成一個元件）、`webcode-lesson.module.css`、`preview-heights.json`（MOB01、MOB10、MOB13）。沒有動載入、沙盒與 `frame.ts`。
 - 下一步：WebKit／Firefox 隔離測試的獨立工作。
 
+### ISOLATION-BROWSERS：WebKit 與 Firefox 的預覽隔離測試（+0）
+
+- 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。
+- 分支與 worktree：`ci/isolation-browsers`，worktree `dsy`。課數不變，沒有改網站的程式。
+- 共用檔案：`.github/workflows/e2e.yml`（多一個獨立的工作，原有的不變）、`tests/support/webcode-isolation.ts`（Chromium 的 `webcode-runner` 也用）、`e2e/browser-input.ts`、`e2e/engine-noise.ts`、`e2e/curriculum.spec.ts`。
+- 不是 `gates` 的必要項目；在 main 跑一段時間、確認穩定之後，由 coordinator 決定要不要升級。
+
 ### REDUCED-MOTION：減少動態效果的轉場（+0）
 
 - 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。
@@ -469,6 +476,15 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 兩課共用：`promotion-form.tsx` 與 `pipeline-check.ts` 的晉升規則，OPS12 直接用。
 - D7 的第二項修正（獨立的 commit）：核准不再沿用；以前核准過的模型要再上線，得重新比較、重新核准。已上線的課沒有用到核准階段，OPS09 也沒有；OPS12 會用到。
 - 下一步：OPS10（只用 `python-code`）、TERMINAL-PREFETCH。
+
+### OPS-8：OPS11 AI 系統的 CI／CD（批次 147，464 → 465）
+
+- 負責 Session：SA 線；由 coordinator 合併。課數 **＋1**：AI 工程與 MLOps 島 11／20。
+- 分支與 worktree：`ops/11-ai-cicd`，worktree `press-kept`，從 OPS10 的 head 開始，OPS10 合併（#315）之後同步 main `0bea53ae`。
+- 共用檔案：`lessons.ts`、`units.ts`、`index.ts`、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照；`src/lib/devops/types.ts`、`pipeline-check.ts`、`devops-lesson.tsx` 與 `pipeline-runs.tsx`（`stopped-at`、`product`）；新的瀏覽器測試 `e2e/delivery-gate.spec.ts`。終端機引擎沒有動。
+- OPS09 的畫面由 `tests/ops09-screen.test.tsx` 的快照固定，快照在改元件之前先提交。以後有意改 OPS09 的畫面時，先看差異再更新快照。
+- 引用的官方文件（GitHub、Trivy）都記下查閱日期 2026-12-16；GitHub 改了規則時，課文的「資料來源」要一起更新。
+- 下一步：OPS12（D7 的時間軸、觸發條件與 `retrain-plan`，規格先送 coordinator）。
 
 ### OPS-7：OPS10 資料與特徵管線（批次 146，461 → 462）
 

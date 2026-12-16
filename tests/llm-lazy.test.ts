@@ -7,7 +7,7 @@ import { clientParts } from './support/client-parts';
 
 /*
  * LLM-LAZY (docs/curriculum/LLM0_LANGUAGE_MODEL_CAPABILITY.md §15.5): six lessons had a language explorer, and every lesson downloaded them
- * all, with the engine behind them. They are a file of their own now, loaded by the lessons that show one; since LLM-ENTRY behind one entry.
+ * all, with the engine behind them. Only the lessons that show one load them now; since LLM-ENTRY all together, behind one entry.
  */
 const PAGE = 'src/app/curriculum/[slug]/page.tsx', DIR = 'src/components/curriculum/', LAZY = `${DIR}llm-lazy.tsx`, EXPLORER = `${DIR}llm-explorer.tsx`, OTHERS = ['decoder', 'chat', 'call', 'evals', 'context'].map(kind => [kind, `${DIR}${kind}-explorer.tsx`] as const);
 const code = (file: string) => readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
@@ -38,12 +38,13 @@ describe('LLM-LAZY：語言模型探索器的程式只給用到的課', () => {
     expect(modules).toEqual(['next/dynamic', './part-boundary', './db-activities.module.css', './llm-explorer.module.css', './llm-entry']);
     expect([...code(LAZY).matchAll(/\bdynamic\(/g)]).toHaveLength(1); expect(code(LAZY)).not.toContain('正在載入');
     // Nobody goes past it, but for the types (import type), which are gone when the page is built.
-    for (const name of ['lesson-page.tsx', 'database-lesson.tsx', 'llm-lesson.tsx']) expect(code(`${DIR}${name}`), name).not.toMatch(/import (?!type )[^;]*'\.\/(llm-entry|(llm|decoder|chat|call)-explorer)'/);
+    for (const name of ['lesson-page.tsx', 'database-lesson.tsx', 'llm-lesson.tsx']) expect(code(`${DIR}${name}`), name).not.toMatch(/import (?!type )[^;]*'\.\/(llm-entry|(llm|decoder|chat|call|evals|context)-explorer)'/);
   });
-  it('入口載入每一種探索器，每一種各有一個檔案，沒有漏掉的', () => {
+  it('入口直接帶著每一種探索器，沒有漏掉的，也沒有第二層 dynamic()：頁面只會先要求入口帶著的檔案，第二層要多等一次來回', () => {
     const entry = code(`${DIR}llm-entry.tsx`), views = (file: string) => [...code(file).matchAll(/export function ([A-Z]\w+)/g)].map(m => m[1]);
-    const own = [...entry.matchAll(/const (\w+) = dynamic\(\(\) => import\('\.\/([\w-]+)'\)\.then\(m => m\.(\w+)\)\);/g)].map(m => { expect(m[1]).toBe(m[3]); return [`${DIR}${m[2]}.tsx`, m[1]]; });
-    expect(own).toEqual(OTHERS.flatMap(([, file]) => views(file).map(view => [file, view])));
+    expect(entry).not.toMatch(/\bdynamic\b|\bimport\(/);
+    const own = [...entry.matchAll(/import \{ (\w+) \} from '\.\/([\w-]+-explorer)';/g)].map(m => [`${DIR}${m[2]}.tsx`, m[1]]);
+    expect(own.sort()).toEqual(OTHERS.flatMap(([, file]) => views(file).map(view => [file, view])).sort());
     const drawn = [...entry.matchAll(/case '(\w+)': return <(\w+) /g)];
     expect(drawn.map(m => m[2]).sort()).toEqual([EXPLORER, ...OTHERS.map(([, file]) => file)].flatMap(views).sort());
     expect(drawn.map(m => m[1])).toEqual(Object.keys(LLM_NOTES));
