@@ -23,6 +23,7 @@ export function PatternExplorerView({ explorer }: { explorer: PatternExplorer })
     <h3>{explorer.title}</h3>
     <p className={base.muted}><Rich text={explorer.description}/></p>
     <p className={styles.illustrative}>{OWN}</p>
+    <p className={styles.plain}>要做的事：{explorer.request}</p>
     <Choice name="例子" all={explorer.cases.map(k => ({ value: k.id, label: k.label }))} value={id} set={setId}/>
     <Choice name="模式" all={explorer.offered.map(value => ({ value, label: PATTERN_WORDS[value] }))} value={pattern} set={setPattern}/>
     <div className={base.vizControls}><button type="button" onClick={() => { setId(explorer.case); setPattern(explorer.pattern); }}><RotateCcw size={14} aria-hidden/>恢復預設設定</button></div>

@@ -1,10 +1,10 @@
 /*
  * A flow that a learner draws (AG11, docs/curriculum/AG0_AGENT_CAPABILITY.md §5 AE2): where each step leads. The drawing is tried out on the lesson's
- * cases: any one that takes them all where they belong is right.
+ * cases: any one that takes them all where they belong, without doing anything again for nothing, is right.
  */
 /** work: one way on; decide: yes or no, as the case has it, and yes in any case from the visit `after` on; end: nothing follows. `needs`: a step that has to come before it. */
 export type WiringNode = { id: string; label: string; needs?: string } & ({ kind: 'work' } | { kind: 'decide'; asks: string; after?: number } | { kind: 'end' });
-export interface WiringData { start: string; nodes: readonly WiringNode[]; cases: readonly { id: string; label: string; facts: Readonly<Record<string, boolean>>; /** Where it belongs. */ end: string }[] }
+export interface WiringData { start: string; nodes: readonly WiringNode[]; cases: readonly { id: string; label: string; facts: Readonly<Record<string, boolean>>; /** Where it belongs, and the steps that it passes just so many times on the way. */ end: string; visits?: Readonly<Record<string, number>> }[] }
 export type WiringTrouble = { kind: 'early'; at: string; needs: string } | { kind: 'open'; at: string } | { kind: 'round' };
 export interface WiringRun { path: string[]; end?: string; trouble?: WiringTrouble }
 /** Every way out of a step, by the key that an answer has for it. */
@@ -23,7 +23,7 @@ export function wiringRun(x: WiringData, wires: Readonly<Record<string, string>>
 export function wiringDataProblems(x: WiringData): string[] {
   const problems: string[] = [], ids = x.nodes.map(n => n.id), known = (id: string) => { if (!ids.includes(id)) problems.push(`no step ${id}`); }, again = (list: readonly string[]) => new Set(list).size !== list.length;
   if (again(ids) || again(x.cases.map(c => c.id)) || again(x.nodes.map(n => n.label))) problems.push('two steps or two cases have the same id or name'); known(x.start); for (const n of x.nodes) { if (n.needs) known(n.needs); if (!n.label.trim()) problems.push(`step ${n.id} has no name`); }
-  for (const c of x.cases) { const end = x.nodes.find(n => n.id === c.end); if (!end) known(c.end); else if (end.kind !== 'end') problems.push(`case ${c.id}: ${c.end} is no end`); for (const n of x.nodes) if (n.kind === 'decide' && c.facts[n.asks] === undefined) problems.push(`case ${c.id}: nothing says whether ${n.asks}`); }
+  for (const c of x.cases) { for (const id of Object.keys(c.visits ?? {})) known(id); const end = x.nodes.find(n => n.id === c.end); if (!end) known(c.end); else if (end.kind !== 'end') problems.push(`case ${c.id}: ${c.end} is no end`); for (const n of x.nodes) if (n.kind === 'decide' && c.facts[n.asks] === undefined) problems.push(`case ${c.id}: nothing says whether ${n.asks}`); }
   for (const n of x.nodes) if (n.kind === 'end' && !x.cases.some(c => c.end === n.id)) problems.push(`no case ends at ${n.id}`);
   return problems;
 }

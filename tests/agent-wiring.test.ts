@@ -17,6 +17,14 @@ describe('a flow that was drawn', () => {
     expect(wiringRun(again, { ...good, 'ok.no': 'look' }, 'late')).toEqual({ path: ['look', 'ok', 'look', 'ok', 'show'], end: 'show', trouble: undefined });
   });
 });
+describe('a case that has to pass a step so many times', () => {
+  it('is not through when it only ends where it belongs', () => {
+    const data: WiringData = { start: 'w', nodes: [{ id: 'w', label: '寫', kind: 'work' }, { id: 'd', label: '可以嗎？', kind: 'decide', asks: 'fine', after: 2, needs: 'w' }, { id: 'e', label: '寄出', kind: 'end' }], cases: [{ id: 'c', label: '太兇的信', facts: { fine: false }, end: 'e', visits: { w: 2 } }] };
+    const x: AgentExercise = { title: 't', statement: 's', hints: ['h'], explanation: 'e', id: 'w', kind: 'design', task: { of: 'wiring', data }, answer: { w: 'd', 'd.yes': 'e', 'd.no': 'w' }, mistakes: [] };
+    expect(checkAgentAnswer(x, { w: 'd', 'd.yes': 'e', 'd.no': 'w' }).messages).toEqual([]); expect(checkAgentAnswer(x, { w: 'd', 'd.yes': 'e', 'd.no': 'e' }).messages).toEqual(['「太兇的信」應該經過「寫」2 次，這樣接會經過 1 次。']); const once: AgentExercise = { ...x, task: { of: 'wiring', data: { ...data, cases: [{ ...data.cases[0], visits: { w: 1 } }] } } }; expect(checkAgentAnswer(once, { w: 'd', 'd.yes': 'e', 'd.no': 'w' }).messages).toEqual(['「太兇的信」應該經過「寫」1 次，這樣接會經過 2 次。']);
+    expect(wiringDataProblems({ ...data, cases: [{ ...data.cases[0], visits: { z: 1 } }] })).toContain('no step z');
+  });
+});
 describe('as an exercise', () => {
   const words = { title: 't', statement: 's', hints: ['h'], explanation: 'e' }, x: AgentExercise = { ...words, id: 'w', kind: 'design', task: { of: 'wiring', data: POSTS }, answer: good, mistakes: [{ answer: { ...good, 'ok.yes': 'ask' }, why: 'w' }] }, say = (v: Record<string, string>) => checkAgentAnswer(x, { ...good, ...v }).messages;
   it('asks where each way out leads, and says what becomes of a case', () => {

@@ -127,7 +127,7 @@ function designFaults(t: DesignTask, said: (key: string) => string): string[] {
     const missing = exitsOf(t.data).filter(e => !said(e.key)); if (missing.length) return missing.map(e => `還沒有決定${e.label}去哪裡。`);
     const label = (id: string) => `「${t.data.nodes.find(n => n.id === id)!.label}」`, wires = Object.fromEntries(exitsOf(t.data).map(e => [e.key, said(e.key)]));
     return t.data.cases.flatMap(c => {
-      const { end, trouble } = wiringRun(t.data, wires, c.id); if (end === c.end) return []; if (end) return [`「${c.label}」最後到了${label(end)}，應該到${label(c.end)}。`];
+      const { path, end, trouble } = wiringRun(t.data, wires, c.id); if (end === c.end) return Object.entries(c.visits ?? {}).flatMap(([id, due]) => { const times = path.filter(p => p === id).length; return times === due ? [] : [`「${c.label}」應該經過${label(id)}${due} 次，這樣接會經過 ${times} 次。`]; }); if (end) return [`「${c.label}」最後到了${label(end)}，應該到${label(c.end)}。`];
       return [trouble?.kind === 'early' ? `「${c.label}」走到${label(trouble.at)}的時候，還沒有做過${label(trouble.needs)}。` : `「${c.label}」一直在繞圈子，沒有到結束。`];
     });
   }
