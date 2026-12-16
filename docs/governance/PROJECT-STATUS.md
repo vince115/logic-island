@@ -1,6 +1,6 @@
 # 專案狀態總入口（PROJECT-STATUS）
 
-> 更新日期：2026-12-16（Asia/Taipei）｜驗證基準：`origin/main` `24568b6b` 加上 #311–#314（464／520；下一個里程碑 468，見 [PLAN-90](PLAN-90.md)；[80% 里程碑驗收](MILESTONE-80.md)在 `97e6c246`；[75% 里程碑驗收](MILESTONE-75.md)在 `16c8c42f`，392 堂；[CS 區結案](CS-REGION-CLOSURE.md)）｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
+> 更新日期：2026-12-16（Asia/Taipei）｜驗證基準：`origin/main` `24568b6b` 加上 #311–#316（464／520；下一個里程碑 468，見 [PLAN-90](PLAN-90.md)；[80% 里程碑驗收](MILESTONE-80.md)在 `97e6c246`；[75% 里程碑驗收](MILESTONE-75.md)在 `16c8c42f`，392 堂；[CS 區結案](CS-REGION-CLOSURE.md)）｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
 >
 > 資訊來源：`git fetch --prune` 後的 `git for-each-ref`／`git cherry`／`git merge-base`、`git worktree list --porcelain`、`gh pr list --state all`、GitHub commit status、`scripts/curriculum-queue.ts --check` 與 `scripts/course-progress.ts --check`（PR 的測試都會檢查）、`src/content/curriculum` 與 `src/content/trials` 的登錄表、Production 路由探測、各開發 Session 的 Production 驗收回報。即時數字用 `scripts/status-report.ts`（在 main 上執行）。本檔是**索引**：數字以登錄表與 Git 為準，過期時重跑上述指令。
 
@@ -229,7 +229,7 @@
 | #309 | LLM06、LLM07（批次 142）；引擎：規模與預算、解碼 | 461 | `c0bcfb03` | success | 停用 | 部署後檢查通過；E2E 3,410，0 失敗；正式站驗收通過，找到一個舊問題（取樣探索器的「恢復預設設定」沒有還原「上文」），在批次 143 修正 |
 | #310 | REDUCED-MOTION：開啟「減少動態效果」時，課程與清單頁的內容不轉場 | 461 | `24568b6b` | success | 停用 | 部署後檢查通過；E2E 3,426，0 失敗；正式站驗收通過；實機未驗證 |
 | #311 | 會重複發出請求的預覽（MOB01、MOB10、MOB13），「網路請求」清單固定高度 | 461 | 見 GitHub | 見 GitHub | 停用 | 合併前在分支跑完整 E2E |
-| #315（含 #312–#314） | TERMINAL-PREFETCH：終端機準備好之前，側欄先不預先下載其他課；OPS10（批次 146）；LLM08、LLM09（批次 143），引擎 prompt-lab；學習路徑「AI 基礎設施」60／60 | 464 | 見 GitHub | 見 GitHub | 停用 | 合在一個整合 PR，合併前跑一輪完整 E2E |
+| #315（含 #312–#314、#316） | TERMINAL-PREFETCH：終端機準備好之前，側欄先不預先下載其他課；OPS10（批次 146）；LLM08、LLM09（批次 143），引擎 prompt-lab；學習路徑「AI 基礎設施」60／60；程式練習的「範例」方框在桌機用滿寬度 | 464 | 見 GitHub | 見 GitHub | 停用 | 合在一個整合 PR，合併前跑一輪完整 E2E |
 
 #250 起的 E2E 欄只算真正通過的項目；每次另有 321 項略過，到 #267 為止每次還有 12 項預期失敗（#268 修正）；非預期失敗除了表中寫明的都是 0（[TEST-COVERAGE](TEST-COVERAGE.md) §3.1、§4）。
 

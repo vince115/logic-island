@@ -1,6 +1,6 @@
 # 統一開發佇列（DEVELOPMENT-QUEUE）
 
-> 更新日期：2026-12-16（Asia/Taipei）｜驗證基準：`origin/main` `24568b6b` 加上 #311–#314（464／520）｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
+> 更新日期：2026-12-16（Asia/Taipei）｜驗證基準：`origin/main` `24568b6b` 加上 #311–#316（464／520）｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
 >
 > 規則：所有工作從這裡取；沒有 Task ID 的工作先向 Coordinator 登記。開發 Session 負責實作、測試、push、開 PR；**合併由 Coordinator 依本表順序進行**（[WORKSTREAM_CHECKPOINTS](../handoff/WORKSTREAM_CHECKPOINTS.md)〈並行工作流的整合協定〉第 3 點：晚合併的先同步 main、重跑 gates）。收斂已於 2026-12-11 驗收（使用者），開發依 §2、§3 進行。
 
@@ -77,7 +77,7 @@
 
 各線之後的順序：
 
-- **SA**：程式練習的「範例」方框在桌機加寬（+0）→ OPS11–OPS14。TERMINAL-PREFETCH 與慢速網路首次操作的紀錄已完成（#312，數字在 TESTING_STATUS）。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）。
+- **SA**：OPS11–OPS14（「範例」方框已在桌機加寬，#316）。TERMINAL-PREFETCH 與慢速網路首次操作的紀錄已完成（#312，數字在 TESTING_STATUS）。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）。
 - **UX**：沙盒隔離測試加上手機 WebKit 與桌機 Firefox（+0，不列為 gates 的必要項目）。之後由 Coordinator 依 AI 剩餘課綱安排，不新增 UI/UX 課程。真機、WebKit 與測試環境的問題分開寫；Playwright WebKit 不等於 iPhone Safari。
 - **ML**：LLM08、LLM09 的正式站驗收；LLM10 之後先寫規格再實作。深度學習島已完成。路線見 [PLAN-90](PLAN-90.md)。
 - **完整檢查在 GitHub 上跑**：分支的完整 E2E 由 Coordinator 啟動，一次一輪；每個 PR 備妥後推送一次。2026-12-16 曾因同時啟動太多檢查，GitHub 排隊約 55 個工作，部署跟著延後。
