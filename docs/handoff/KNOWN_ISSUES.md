@@ -100,7 +100,7 @@
 | CSP 的 `webrtc 'block'` | 不行 | 規格有，三種都還沒有實作 | — | 無 | 無 | 低 | 有瀏覽器支援時可以再加上 |
 | 只讓 harness 拿掉建構子 | 不行 | — | 子框架有全新的一份 | 無 | 無 | 低 | 只能防無心使用 |
 | `connect-src` | 不行 | — | WebRTC 不受它管 | 無 | 無 | 低 | — |
-| `Connection-Allowlist` 標頭 | 沒有測 | 提案中，支援情形沒有確認 | 只能寫在 HTTP 標頭，`srcdoc` 與 `data:` 頁面沒有標頭 | 要改由獨立網域提供預覽 | 每次預覽多一次請求 | 高，屬於架構改變 | 可能一併解決預先連線 |
+| `Connection-Allowlist` 標頭 | 沒有測 | 草案，支援情形沒有確認 | 文件自己只能用 HTTP 標頭宣告，`srcdoc` 與 `data:` 頁面沒有標頭；`<iframe>` 屬性還在另一份草案 | 要改由獨立網域提供預覽 | 每次預覽多一次請求 | 高，屬於架構改變 | 可能一併解決預先連線 |
 | 預覽不執行 JavaScript | 可以 | 全部 | — | 95 堂網頁課的互動與檢查都失去作用 | — | — | 不可行 |
 
 **行為的改變**（學習者會看到的）：
@@ -125,7 +125,8 @@
 | Chromium 156、Chrome 159 | 沒有動作 | 沒有動作，**不能當成擋住** |
 
 - 送得出去的和以前一樣，只有學習者自己寫的文字與 IP 位址。
-- 沒有採用的做法：用程式攔截 `<link>`（子框架的 HTML 不經過程式，攔不到）；Trusted Types（管得到 HTML 字串，管不到直接建立的元素）；不准子框架（CSP 管不到 `srcdoc`）。真正的解法是由獨立網域提供預覽並加上標頭，屬於架構改變，需要負責人決定。
+- 沒有採用的做法：用程式攔截 `<link>`（子框架的 HTML 不經過程式，攔不到）；Trusted Types（管得到 HTML 字串，管不到直接建立的元素）；不准子框架（CSP 管不到 `srcdoc`）。
+- **目前沒有確定有效的解法**（2026-12-16 查閱）。[Connection Allowlists](https://github.com/w3c/connection-allowlists) 是草案，以 HTTP 標頭宣告可以連到哪裡；文件點名 DNS 預先查詢與 WebRTC，沒有點名 `preconnect`。[Mozilla](https://github.com/mozilla/standards-positions/issues/1322) 標示為正面，[WebKit](https://github.com/WebKit/standards-positions/issues/583) 沒有標示立場，各瀏覽器是否已支援沒有查到。另一份說明提到 `<iframe>` 屬性的做法，將來可能不需要獨立網域。選項與代價寫在 RELEASE_READINESS §5，由使用者決定。
 
 ## P2：可延後但需有記錄
 
@@ -267,7 +268,7 @@
 - （2026-12-16，CLD15 的回歸測試發現，main `76cd7b93` 也一樣，**未修正**）`e2e/curriculum.spec.ts` 在 Chromium 以外有固定的失敗，CI 只跑 Chromium，所以沒有擋住：
   - WebKit 2 項（D05、A11 與 A12）：**瀏覽器的差異**。在 WebKit 用滑鼠按「下一步」之後，焦點不在按鈕上，接著按方向鍵不會換步驟；用 Tab 移到按鈕再按方向鍵就正常。
   - WebKit 與 Firefox 各 1 項（第 301 堂起的整批檢查；2026-12-16 再跑一次，WebKit 這項通過、Firefox 仍失敗）：**測試環境的問題**。頁面還在載入就換到下一頁，瀏覽器把取消的請求寫成主控台錯誤；Firefox 另有一則是課程的沙盒擋下字幕檔。
-    - （2026-12-16，`ci/isolation-browsers`，PR 待合併）Firefox 這一項其實有兩則訊息：WEB03 範例影片的字幕檔被預覽的沙盒擋下，每次都有，和換頁無關；`NS_BINDING_ABORTED` 出自 Playwright 放進 Worker 的程式，是換頁打斷 Worker 造成的。前者加一條記錄規則（`e2e/engine-noise.ts`，會寫在測試報告上），只認沙盒框、`tour.zh.vtt` 這一支檔案與這一種訊息；其他檔案、其他訊息照樣失敗，單元測試也確認只有 WEB03 用到這個檔名。後者在 Chromium 以外改成等該頁的要求都有結果再換頁：WebKit 8 組全部通過，Firefox 由每次都有降到 38 組中 3 組。剩下的原因：FE04、FE05、FE06、FE11 等課的 TypeScript 檢查程式，在要求都結束之後、開始換頁的 1～21 毫秒內才啟動，接著被換頁打斷。訊息出自 Playwright 放進 Worker 的程式，不是網站的錯誤，所以另加一條窄規則：只限 Firefox、只在換頁期間、只認出自 `chrome://juggler/…/WorkerMain.js` 的這一種訊息，每次都寫進測試報告。沒有在換頁、或出自別的程式，照樣失敗。加上規則之後，Firefox 整批檢查 4 輪（單一 worker）32 組全部通過，但這則訊息一次都沒有出現；另外三種故意打斷 Worker 的作法（共 308 次換頁）也沒有逼出來。所以**規則在瀏覽器裡還沒有真的用到**，只有用先前錄到的原文做的單元測試。規則如果認不到，結果是測試失敗，不會把錯誤藏起來。
+    - （2026-12-16，`ci/isolation-browsers`，PR 待合併）Firefox 這一項其實有兩則訊息：WEB03 範例影片的字幕檔被預覽的沙盒擋下，每次都有，和換頁無關；`NS_BINDING_ABORTED` 出自 Playwright 放進 Worker 的程式，是換頁打斷 Worker 造成的。前者加一條記錄規則（`e2e/engine-noise.ts`，會寫在測試報告上），只認沙盒框、`tour.zh.vtt` 這一支檔案與這一種訊息；其他檔案、其他訊息照樣失敗，單元測試也確認只有 WEB03 用到這個檔名。後者在 Chromium 以外改成等該頁的要求都有結果再換頁：WebKit 8 組全部通過，Firefox 由每次都有降到 38 組中 3 組。剩下的原因：FE04、FE05、FE06、FE11 等課的 TypeScript 檢查程式，在要求都結束之後、開始換頁的 1～21 毫秒內才啟動，接著被換頁打斷。訊息出自 Playwright 放進 Worker 的程式，不是網站的錯誤，所以另加一條窄規則：只限 Firefox、只在換頁期間、只認出自 `chrome://juggler/…/WorkerMain.js` 的這一種訊息，每次都寫進測試報告。沒有在換頁、或出自別的程式，照樣失敗。加上規則之後，Firefox 整批檢查 4 輪（單一 worker）32 組全部通過，但這則訊息一次都沒有出現；另外三種故意打斷 Worker 的作法（共 308 次換頁）也沒有逼出來。後來在 `security/webrtc-isolation` 用一個沒有本站程式的頁面重現了這則訊息，規則已在瀏覽器裡驗證（`e2e/engine-noise.spec.ts`，見 TESTING_STATUS〈WEBRTC-ISOLATION〉）。規則如果認不到，結果是測試失敗，不會把錯誤藏起來。
     - **WEB03 的範例影片在任何瀏覽器都不會播放，也沒有字幕**（產品限制，不是 Firefox 或 WebKit 才有）：`tour.mp4`、`tour.zh.vtt` 是假設的檔名，網站上沒有這些檔案，預覽也不能連網。課文、範例說明與練習題都已寫明「載不進來是正常的」，檢查只看標記，所以課文不用改，也不為它放寬沙盒。依據是課程內容、`public/` 與預覽的 CSP，沒有另外在瀏覽器播放。
 - （2026-12-16，CLD14 發現，**已修正**，`fix/choice-width`，+0）**單選鈕或勾選框被拉寬**：`globals.css` 讓滑桿以外的每一個 `input` 寬 100%，沒有自己定寬度的單選鈕與勾選框跟著變寬。原本寫 49 堂，重新量是 **28 堂、147 個**（手機 37～235 px、桌機最多 703 px）；其他 19 堂只是高 35 px，寬度正常，另外 2 堂已在 CLD14 的 PR 修好。名單、修正前後的寬度與測試見 TESTING_STATUS〈WIDE-CHOICES〉。iOS、Windows 與 Android 未驗證。
 - （2026-12-12，#210 合併後 main 的 E2E 發現，`fix/check-turns`）（**2026-12-14 已解決**，coordinator 依 main 的完整 E2E〔run 49253604710，`afc47a72`〕與正式站驗收標記，見 TESTING_STATUS〈FIX-CHECK-TURNS〉）**FE15 第五關的「檢查」在 E2E 逾時，答案是正確的**（`preview-focus.spec.ts`，CPU 降速 6 倍，GitHub）。
