@@ -7,6 +7,7 @@ import type { GenerateExplorer } from '@/lib/ml/generate';
 import type { LearnExplorer } from '@/lib/ml/learn';
 import type { MlExercise, MlExplorer } from '@/lib/ml/lesson';
 import type { SequentialExplorer } from '@/lib/ml/sequential';
+import type { ScalingExplorer } from '@/lib/ml/budget';
 import type { ServingExplorer } from '@/lib/ml/deploy';
 import type { VisionExplorer } from '@/lib/ml/vision';
 import { MlExerciseBox } from './ml-exercise';
@@ -78,6 +79,8 @@ const ArchitectureExplorerView = dynamic(() => import('./architecture-explorer')
 /** ENG-DL10: where a network's score comes from, and requests answered in batches. */
 const HeatmapExplorerView = dynamic(() => import('./heatmap-explorer').then(m => m.HeatmapExplorerView));
 const ServingExplorerView = dynamic(() => import('./serving-explorer').then(m => m.ServingExplorerView));
+/** ENG-LLM-A: a scaling law and what a budget buys. */
+const ScalingExplorerView = dynamic(() => import('./scaling-explorer').then(m => m.ScalingExplorerView));
 
 /** ENG-GEN2 (GE1–GE3): latent spaces, two networks against each other, and diffusion. */
 const LatentExplorerView = dynamic(() => import('./latent-explorer').then(m => m.LatentExplorerView));
@@ -97,7 +100,7 @@ const ControlExplorerView = dynamic(() => import('./assemble-explorer').then(m =
 const VideoExplorerView = dynamic(() => import('./video-explorer').then(m => m.VideoExplorerView));
 const MelodyExplorerView = dynamic(() => import('./melody-explorer').then(m => m.MelodyExplorerView));
 
-export type MlPartProps = { explorer: Exclude<MlExplorer, DeepExplorer | LearnExplorer | VisionExplorer | SequentialExplorer | GenerateExplorer | ServingExplorer>; dataset: MlDataset } | { explorer: DeepExplorer | LearnExplorer | VisionExplorer | SequentialExplorer | GenerateExplorer | ServingExplorer; dataset?: MlDataset } | { exercise: MlExercise };
+export type MlPartProps = { explorer: Exclude<MlExplorer, DeepExplorer | LearnExplorer | VisionExplorer | SequentialExplorer | GenerateExplorer | ServingExplorer | ScalingExplorer>; dataset: MlDataset } | { explorer: DeepExplorer | LearnExplorer | VisionExplorer | SequentialExplorer | GenerateExplorer | ServingExplorer | ScalingExplorer; dataset?: MlDataset } | { exercise: MlExercise };
 
 export function MlPart(props: MlPartProps) {
   if ('exercise' in props) return <MlExerciseBox exercise={props.exercise}/>;
@@ -119,6 +122,7 @@ export function MlPart(props: MlPartProps) {
     case 'architecture': return <ArchitectureExplorerView explorer={x}/>;
     case 'heatmap': return <HeatmapExplorerView explorer={x}/>;
     case 'serving': return <ServingExplorerView explorer={x}/>;
+    case 'scaling': return <ScalingExplorerView explorer={x}/>;
     case 'latent': return <LatentExplorerView explorer={x}/>;
     case 'duel': return <DuelExplorerView explorer={x} dataset={dataset}/>;
     case 'diffusion': return <DiffusionExplorerView explorer={x}/>;

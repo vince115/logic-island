@@ -8,6 +8,7 @@ import { blanksOf, checkLlmAnswer, shapeOf, type EmbeddingExplorer, type LlmExer
 import { isSeed, MAX_SEED } from '@/lib/llm/prng';
 import { distribution, generate, TEMPERATURE_MAX, type DecodeSettings } from '@/lib/llm/sampling';
 import { HydrationGate, LoadingGate } from './hydration-gate';
+import { fixed, ILLUSTRATIVE, percent, shown } from './llm-words';
 import { Rich } from './rich';
 import { Stepper } from './visualizations';
 import base from './curriculum.module.css';
@@ -21,11 +22,6 @@ import styles from './llm-explorer.module.css';
  * that its data is illustrative (示意資料).
  */
 
-const ILLUSTRATIVE = '示意資料：數值由課程撰寫，用來說明原理，不是任何真實模型的輸出。';
-/** How a token is shown: a space as ␣ and a line break as ↵, so token edges are visible. */
-const shown = (text: string) => text.replace(/ /g, '␣').replace(/\n/g, '↵');
-const percent = (p: number) => `${(p * 100).toFixed(1)}%`;
-const fixed = (x: number, digits = 3) => x.toFixed(digits);
 const hexBytes = (bytes: readonly number[]) => bytes.map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
 
 // ---- token-explorer -----------------------------------------------------------------------------------------------

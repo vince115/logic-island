@@ -1,5 +1,6 @@
 import { bpeTableProblems, crossEntropy, decode, encode, perplexity, spelling, trainBpe, tokenCost, vocabulary, type BpeTable, type LogBase } from './bpe';
 import { cosine, dot, embeddingSpaceProblems, findVector, nearest, norm, project, type EmbeddingSpace, type Metric } from './embedding';
+import { beam, beamProblems, MAX_WIDTH, probability, ranked, repeat, repeatProblems, type Repeat } from './decoder';
 import { parseNumber } from '@/lib/number-answer';
 import { isSeed } from './prng';
 import { contextFor, distribution, generate, settingsProblems, toyModelProblems, type DecodeSettings, type ToyModel } from './sampling';
@@ -9,7 +10,7 @@ import { contextFor, distribution, generate, settingsProblems, toyModelProblems,
  * the large-language-models or generative-ai island carries explorers (`content.llm`), shown in its sections by id like
  * any example, and exercises checked by value. Everything is computed in the browser from the lesson's own small,
  * authored data (示意資料): a BPE merge table (token-explorer), a recorded toy model of next-token logits
- * (sampling-explorer) and hand-written vectors (embedding-space). There is no real model, API call or key anywhere.
+ * (sampling-explorer; LLM-2b: also beam search and the repetition penalty) and hand-written vectors (embedding-space). There is no real model, API call or key anywhere.
  *
  * Every exercise writes its answer, and says where it comes from (a query on the lesson's explorers); llmContentProblems
  * recomputes each answer from the data, checks that every typical mistake is rejected, and that the explorers' recorded
@@ -44,6 +45,14 @@ export interface SamplingExplorer {
   /** At most this many generated tokens (1–40). */
   maxSteps: number;
 }
+interface DecoderBase { id: string; title: string; description: string; model: ToyModel; prompt: string[]; /** At most so many tokens are written. */ most: number }
+/** Beam search, width 1 to 4, step by step (decoder.ts). */
+export interface BeamExplorer extends DecoderBase { view: 'beam'; /** The width shown first. */ width: number }
+/** The repetition penalty and a stop sequence, on greedy decoding (decoder.ts). */
+export interface RepeatExplorer extends DecoderBase { view: 'repeat'; /** The penalties offered, 1 (none) among them, and the one shown first. */ penalties: number[]; penalty: number; /** The stop sequences offered, one at a time, and the one shown first. */ stops: string[]; stop?: string }
+export type DecoderExplorer = BeamExplorer | RepeatExplorer;
+/** Why writing ended, as the page says it and as an exercise asks for it. */
+export const STOP_WORDS: Readonly<Record<Repeat['stop'], string>> = { end: '選到結束 token', stop: '出現停止序列', most: '到達長度上限' };
 export type EmbeddingExplorer = { id: string; title: string; description: string; space: EmbeddingSpace };
 
 // ---- exercises ----------------------------------------------------------------------------------------------------
@@ -64,6 +73,12 @@ export type LlmQuery =
   | { of: 'greedy'; explorer: string; context: string[] }
   /** The tokens generated from the explorer's prompt (in order). */
   | { of: 'generate'; explorer: string; settings: DecodeSettings; seed: number; steps: number }
+  /** What a beam search of this width ends with: its first sentence (without the end token), by the total or by a token's average; its probability; how often the model was asked. */
+  | { of: 'beam-best'; explorer: string; width: number; by?: 'total' | 'average' }
+  | { of: 'beam-probability' | 'beam-asked'; explorer: string; width: number }
+  /** With this penalty and stop sequence: the text written, why it ended (STOP_WORDS), or the probability of `token` at `step` (from 1). */
+  | { of: 'repeat-text' | 'repeat-stop'; explorer: string; penalty: number; stop?: string }
+  | { of: 'repeat-probability'; explorer: string; penalty: number; stop?: string; step: number; token: string }
   | { of: 'cosine' | 'dot'; explorer: string; a: string; b: string }
   | { of: 'norm'; explorer: string; item: string }
   /** The label of the item most similar to `item` (k = 1), or the k most similar in order. */
@@ -93,9 +108,10 @@ export interface LlmLessonContent {
   tokenizers?: TokenizerExplorer[];
   samplers?: SamplingExplorer[];
   embeddings?: EmbeddingExplorer[];
+  decoders?: DecoderExplorer[];
   exercises: LlmExercise[];
 }
-export const llmExplorers = (c: LlmLessonContent) => [...c.tokenizers ?? [], ...c.samplers ?? [], ...c.embeddings ?? []];
+export const llmExplorers = (c: LlmLessonContent) => [...c.tokenizers ?? [], ...c.samplers ?? [], ...c.embeddings ?? [], ...c.decoders ?? []];
 /** The keys of a learner's answer: `value` (field, number), `choice` (an option's index), or each blank's id (table). */
 export const answerKeys = (e: LlmExercise): string[] => e.kind === 'table' ? e.blanks.map(b => b.id) : e.kind === 'choice' ? ['choice'] : ['value'];
 export const blanksOf = (e: LlmExercise): LlmBlank[] => e.kind === 'table' ? e.blanks : e.kind === 'choice' ? [] : [e.blank];
@@ -153,6 +169,20 @@ export function llmQueryValue(q: LlmQuery, c: LlmLessonContent): LlmValue {
       if (!Number.isInteger(q.steps) || q.steps < 1 || q.steps > s.maxSteps) throw new Error(`steps must be 1…${s.maxSteps}`);
       return { type: 'list', items: generate(s.model, s.prompt, q.settings, q.seed, q.steps).steps.map(x => x.token), ordered: true, separator: 'bar' };
     }
+    case 'beam-best': case 'beam-probability': case 'beam-asked': {
+      const d = byId(c.decoders, q.explorer, 'decoder'); if (d.view !== 'beam') throw new Error(`decoder ${d.id} is not a beam search`);
+      if (!Number.isInteger(q.width) || q.width < 1 || q.width > MAX_WIDTH) throw new Error(`the width must be 1…${MAX_WIDTH}`);
+      const found = beam(d.model, d.prompt, q.width, d.most); if (q.of !== 'beam-best') return num(q.of === 'beam-asked' ? found.asked : probability(found.kept[0]));
+      return { type: 'text', value: [...d.prompt, ...ranked(found.kept, q.by ?? 'total')[0].tokens.filter(t => t !== d.model.end)].join('') };
+    }
+    case 'repeat-text': case 'repeat-stop': case 'repeat-probability': {
+      const d = byId(c.decoders, q.explorer, 'decoder'); if (d.view !== 'repeat') throw new Error(`decoder ${d.id} has no penalty`);
+      if (!d.penalties.includes(q.penalty) || q.stop !== undefined && !d.stops.includes(q.stop)) throw new Error(`decoder ${d.id} does not offer these settings`);
+      const found = repeat(d.model, d.prompt, { penalty: q.penalty, stops: q.stop === undefined ? [] : [q.stop], most: d.most });
+      if (q.of !== 'repeat-probability') return { type: 'text', value: q.of === 'repeat-text' ? found.text : STOP_WORDS[found.stop] };
+      const row = found.steps[q.step - 1]?.rows.find(r => r.token === q.token); if (!row) throw new Error(`step ${q.step} has no candidate ${q.token}`);
+      return num(row.share);
+    }
     case 'cosine': case 'dot': case 'norm': case 'nearest': case 'projection': {
       const space = byId(c.embeddings, q.explorer, 'embedding space').space;
       if (q.of === 'norm') return num(norm(findVector(space, q.item).vector));
@@ -198,7 +228,7 @@ export function shapeOf(q: LlmQuery): LlmShape {
     case 'token-ids': return { type: 'list', ordered: true, separator: 'space' };
     case 'nearest': return (q.k ?? 1) > 1 ? { type: 'list', ordered: true, separator: 'bar' } : { type: 'text' };
     case 'trained-merge': case 'greedy': return { type: 'text', token: true };
-    case 'decode': return { type: 'text' };
+    case 'decode': case 'beam-best': case 'repeat-text': case 'repeat-stop': return { type: 'text' };
     default: return { type: 'number' };
   }
 }
@@ -280,6 +310,15 @@ function samplerProblems(s: SamplingExplorer): string[] {
   return problems;
 }
 
+function decoderProblems(d: DecoderExplorer): string[] {
+  const problems = toyModelProblems(d.model); if (d.model.end === undefined) problems.push('needs an end token'); if (problems.length) return problems;
+  if (d.view === 'beam') return [...Number.isInteger(d.width) && d.width >= 1 && d.width <= MAX_WIDTH ? [] : [`the width must be 1…${MAX_WIDTH}`],
+    ...Array.from({ length: MAX_WIDTH }, (_, i) => i + 1).flatMap(w => beamProblems(d.model, d.prompt, w, d.most).map(p => `width ${w}: ${p}`))];
+  return [...d.penalties.includes(1) && d.penalties.includes(d.penalty) && d.penalties.every((v, i) => !i || v > d.penalties[i - 1]) ? [] : ['the penalties go up, with 1 and the first one shown among them'],
+    ...new Set(d.stops).size === d.stops.length && (d.stop === undefined || d.stops.includes(d.stop)) ? [] : ['the stop sequences differ, with the one shown first among them'],
+    ...d.penalties.flatMap(penalty => [undefined, ...d.stops].flatMap(stop => repeatProblems(d.model, d.prompt, { penalty, stops: stop === undefined ? [] : [stop], most: d.most }).map(p => `penalty ${penalty}${stop === undefined ? '' : `, stop ${stop}`}: ${p}`)))];
+}
+
 /**
  * Everything the validator checks in `content.llm` (validateContent wires it in): unique ids, consistent explorers, and
  * exercises whose written answers follow from the data and whose typical mistakes are rejected.
@@ -297,6 +336,7 @@ export function llmContentProblems(c: LlmLessonContent): string[] {
   for (const t of c.tokenizers ?? []) problems.push(...tokenizerProblems(t));
   for (const s of c.samplers ?? []) problems.push(...samplerProblems(s));
   for (const e of c.embeddings ?? []) problems.push(...embeddingSpaceProblems(e.space).map(p => `embedding space ${e.id}: ${p}`));
+  for (const d of c.decoders ?? []) problems.push(...decoderProblems(d).map(p => `decoder ${d.id}: ${p}`));
   if (problems.length) return problems;
 
   for (const e of c.exercises) {
