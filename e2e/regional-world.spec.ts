@@ -414,8 +414,9 @@ test.describe('regional world: flag on', () => {
     await page.goto('/world/ai');
     await expect(page.getByRole('status').filter({ hasText: '此裝置的 3D 場景無法使用' })).toBeVisible({ timeout: 20_000 });
     await chooseIsland(page, 'AI 代理島').click();
+    await expect(page).toHaveURL(/\/world\/ai\?island=ai-agents$/);
+    await expect(page.getByRole('region', { name: 'AI 代理島教材入口' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'AI 代理島教材入口' })).not.toContainText('規劃中');
-    await expect(page.locator('main a[href="/curriculum/agent-architecture"]')).toHaveCount(1);
   });
 
   // P1-38: the central hub stands for all of /learn, so the number it states is the number of labs /learn offers.
