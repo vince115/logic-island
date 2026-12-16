@@ -1831,6 +1831,16 @@
       "commit": "40be1408",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 DL-6d 一節。",
       "notes": "DL-6d：深度學習島發布 DL25 深度學習島綜合專題（90 分，進階，活動 challenge-stages；六個關卡、4 個既有的探索器、5 個 PyTorch 範例、3 題程式練習、4 個互動練習、7 題），新單元「專題：從問題到模型卡」，深度學習島 25 堂全部完成。沒有新引擎（DL6D_CAPSTONE.md）。dl-python 從兩組分成三組。"
+    },
+    {
+      "id": 139,
+      "date": "2026-12-16",
+      "lessons": [
+        "OPS07"
+      ],
+      "commit": "5c8f6524",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 OPS-4 一節。",
+      "notes": "OPS-4：OPS07 GPU 推論與批次處理（deployment-simulator，70 分，進階：權重與 KV cache 的記憶體、對話上限、靜態與連續批次、p50 與 p95 和真的 GPU 上的量測步驟、張量平行與多副本、依品質、服務目標與總費用選設定；3 個練習，8 題）。只用 Python 標準函式庫，時間是假時鐘的模擬值。138 是 DL25。"
     }
   ]
 }
