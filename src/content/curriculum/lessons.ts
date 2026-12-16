@@ -418,7 +418,7 @@ export function dockerFromBlueprint(lessonId: string, summary: string, minutes: 
  * (Python examples and exercises beside the explorers, e.g. BPE merges or cosine similarity with the standard library);
  * `python` overrides that. LLM-2a: a lesson of LLM_ON_ML stands on the ml-explorer capability instead, beside python-code in
  * the science environment (LLM04: DL16–DL18's attention and block explorers, and NumPy programs). Other blueprint activities
- * (prompt-lab, rag-explorer…) are not built: their lessons cannot be written with this builder yet.
+ * (guardrail-sim, eval-dashboard…) are not built: their lessons cannot be written with this builder yet.
  */
 export const LLM_ON_ML: Readonly<Record<string, { activity: 'attention-explorer' | 'scaling-budget'; /** The blueprint's name for it, when it is another: cost-calculator is also what OPS16, AG23 and LLM23 call a different sum. */ blueprint?: string }>> = {
   LLM04: { activity: 'attention-explorer' },

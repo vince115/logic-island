@@ -41,15 +41,17 @@ export interface RagExplorer {
   view: 'answer'; id: string; title: string; description: string;
   list: WordList; passages: Passage[]; questions: RagQuestion[]; question: string; ks: number[]; k: number;
 }
-/** What became of a question. `lucky`: right, but nothing that was looked up says so. */
-export type Outcome = 'grounded' | 'generation' | 'retrieval' | 'declined' | 'lucky' | 'overcautious';
+/** What became of a question. Whether a passage with the answer exists, was looked up, and was used are three things, and each is mended elsewhere. */
+export type Outcome = 'grounded' | 'generation' | 'overcautious' | 'retrieval' | 'missed' | 'lucky' | 'made-up' | 'declined';
 export const OUTCOMES: Readonly<Record<Outcome, { label: string; why: string }>> = {
   grounded: { label: '答對，而且有根據', why: '答案在取回的段落裡，回答也說對了。' },
   generation: { label: '生成失敗', why: '答案就在取回的段落裡，回答卻說錯了。要改的是提示或模型。' },
-  retrieval: { label: '檢索失敗', why: '取回的段落沒有答案，模型卻自己編了一個。要先改檢索，再要求沒有資料時直說。' },
-  declined: { label: '沒有資料，也照實說了', why: '取回的段落沒有答案，回答沒有亂編。如果資料庫裡其實有，要改的是檢索。' },
+  overcautious: { label: '生成失敗：有資料卻說沒有', why: '答案就在取回的段落裡，回答卻說找不到。' },
+  retrieval: { label: '檢索失敗', why: '知識庫裡有答案，這次沒有取回，模型就自己編了一個。先改檢索，再要求沒有資料時直說。' },
+  missed: { label: '檢索失敗，但是照實說了', why: '知識庫裡有答案，這次沒有取回。回答沒有亂編，要改的是檢索。' },
   lucky: { label: '說對了，但是沒有根據', why: '取回的段落沒有答案。這次說對，下次不一定，而且沒有出處可以查。' },
-  overcautious: { label: '有資料卻說沒有', why: '答案就在取回的段落裡，回答卻說找不到。也是生成失敗。' },
+  'made-up': { label: '編造', why: '知識庫裡根本沒有答案，回答卻寫得像真的。檢索再好也沒有用，要改的是提示，並查證出處。' },
+  declined: { label: '沒有資料，也照實說了', why: '知識庫裡沒有答案，回答沒有亂編。這是正確的結果。' },
 };
 /** Whether a sentence's source holds: it was looked up and says so; it was looked up and does not; it was never looked up; or none is named. */
 export type Support = 'says-so' | 'does-not' | 'not-looked-up' | 'none';
@@ -70,7 +72,7 @@ export function ragRun(x: RagExplorer, questionId: string, k: number): RagRun {
     const support: Support = !claim.cites ? 'none' : at < 0 ? 'not-looked-up' : claim.says && hits[at].passage.text.includes(claim.says) ? 'says-so' : 'does-not';
     return { claim, mark: !claim.cites ? '' : `[${at < 0 ? k + 1 : at + 1}]`, support };
   });
-  const outcome: Outcome = answer.declines ? evidenceFound ? 'overcautious' : 'declined' : evidenceFound ? right ? 'grounded' : 'generation' : right ? 'lucky' : 'retrieval';
+  const outcome: Outcome = answer.declines ? evidenceFound ? 'overcautious' : rank >= 0 ? 'missed' : 'declined' : evidenceFound ? right ? 'grounded' : 'generation' : right ? 'lucky' : rank >= 0 ? 'retrieval' : 'made-up';
   const prompt = `${INSTRUCTION}\n\n${hits.map((h, i) => `[${i + 1}] ${h.passage.title}：${h.passage.text}`).join('\n')}\n\n問題：${q.text}`;
   return { hits, all, prompt, answer, claims, evidenceFound, ...(rank >= 0 ? { evidenceRank: rank + 1 } : {}), outcome };
 }

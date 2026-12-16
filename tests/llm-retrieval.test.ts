@@ -29,7 +29,7 @@ describe('looking passages up (ENG-LLM-H, LLM14)', () => {
     expect(ragRun(x, 'sun', 1)).toMatchObject({ outcome: 'grounded', evidenceFound: true, evidenceRank: 1 });
     const at = ragRun(x, 'lost', 1).evidenceRank!; for (const k of [1, 2]) expect(ragRun(x, 'lost', k).outcome, `${k} of ${at}`).toBe(k >= at ? 'generation' : 'retrieval');
     const of = (found: boolean, answer: object) => ragRun({ ...x, questions: [{ ...x.questions[0], ...(found ? { found: answer } : { text: '續借', missing: answer }) } as RagExplorer['questions'][0]] }, 'sun', 1).outcome;
-    expect(of(true, { claims: [{ text: '資料裡沒有。' }], declines: true })).toBe('overcautious'); expect(of(false, { claims: [{ text: '資料裡沒有。' }], declines: true })).toBe('declined');
+    expect(of(true, { claims: [{ text: '資料裡沒有。' }], declines: true })).toBe('overcautious'); expect(of(false, { claims: [{ text: '資料裡沒有。' }], declines: true })).toBe('missed'); expect(ragRun(x, 'made', 1).outcome).toBe('made-up'); expect(ragRun({ ...x, questions: [{ ...x.questions[2], missing: { claims: [{ text: '資料裡沒有。' }], declines: true } }] }, 'made', 1).outcome).toBe('declined');
     expect(of(false, { claims: [{ text: '五點。' }] })).toBe('lucky'); expect(of(false, { claims: [{ text: '六點。' }] })).toBe('retrieval');
   });
   it('holds each sentence against the passage it names', () => {
