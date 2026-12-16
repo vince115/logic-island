@@ -1330,7 +1330,8 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **為什麼只用一種 WebKit 尺寸**：桌機與手機的 WebKit 是同一個引擎，歷次結果相同；目標是 10 分鐘內。本機一次一項，每種瀏覽器約 2 分 15 秒。GitHub 上的時間還沒有量到。
 - **已知限制**（不是略過，都寫在 `tests/support/webcode-isolation.ts` 的清單裡，有變化測試就會失敗）：
   - 擋不住的連線（`LIMITS`，KNOWN_ISSUES P1-44）：WebKit 與 Firefox 的 STUN、TCP 預先連線，以及 TURN 可以帶出頁面自己的文字。
-  - 瀏覽器在一般網頁上也不做的事（`NOT_IN`），對照組因此不要求：WebKit 的 `fetch-later`、`prefetch`，Firefox 的 `fetch-later`、`link-ping`。
+  - 瀏覽器在一般網頁上也不做的事（`NOT_IN`），對照組因此不要求：WebKit 的 `prefetch`，Firefox 的 `link-ping`。
+  - 瀏覽器可能沒有的功能（`NEEDS`）：`webtransport`、`fetch-later`。對照組問頁面本身有沒有這個 API，沒有才不要求，並寫在測試結果上；有 API 卻送不出去仍是失敗。第一次在 GitHub 執行時，Linux 版 WebKit 的 `webtransport` 送不出去（macOS 版送得出去），對照組因此失敗，封閉的框沒有失敗。在本機把 API 拿掉，三種瀏覽器都重現同一個錯誤，修正後通過；換成「有 API 但永遠失敗」的版本，三種瀏覽器都照樣失敗。所以 GitHub 上的 WebKit 不能證明封閉的框擋得住 WebTransport，這一項在 WebKit 只有本機的 macOS 版測過。
 - **本機結果**（2026-12-16，macOS，Playwright 1.64.1）：
   - 完整一輪 52 項通過、0 失敗、0 略過，4 分 43 秒（一次一項）。Chromium 的同一組 19 項通過。
   - 反向驗證，只改測試副本，做完還原並比對檔案：沙盒加上 `allow-same-origin`，手機 WebKit、桌機 Firefox、Chromium 的「讀不到課程頁的資料」都失敗（`srcdoc` 與 `data` 各一項）；拿掉預覽文件的 CSP，三種瀏覽器的四項全部失敗。

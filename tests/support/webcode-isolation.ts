@@ -417,8 +417,16 @@ export const vain = (t: Tried): string[] => (['page', 'nested'] as const).flatMa
 ]);
 /** There the parent is the learner's page, which has neither. */
 const NOT_THERE = ['nested: parent.localStorage', 'nested: parent.secret'];
-/** And what a browser does not do on an ordinary page either (seen on 2026-12-16, Playwright 1.64.1; its Chromium makes no early connection anywhere). */
-const NOT_IN: Readonly<Record<string, readonly string[]>> = { chromium: ['preconnect'], webkit: ['fetch-later', 'prefetch'], firefox: ['fetch-later', 'link-ping'] };
+/**
+ * Attempts with a function that a browser may not have at all: WebKit's WebTransport is in Apple's builds only, so not in
+ * the one that runs on GitHub (2026-12-16: the control failed there and passed on a Mac). Asked of the page itself, not
+ * of the browser's name: where the function is there, the attempt has to arrive.
+ */
+const NEEDS: Readonly<Record<string, string>> = { webtransport: 'WebTransport', 'fetch-later': 'fetchLater' };
+export const lacking = (t: { page: { can: { globals: readonly string[] } }; nested: { can: { globals: readonly string[] } } }): string[] =>
+  (['page', 'nested'] as const).flatMap(where => Object.entries(NEEDS).filter(([, fn]) => !t[where].can.globals.includes(fn)).map(([name]) => `${where}: ${name}`));
+/** And what a browser has and does not do on an ordinary page either (seen on 2026-12-16, Playwright 1.64.1; its Chromium makes no early connection anywhere). */
+const NOT_IN: Readonly<Record<string, readonly string[]>> = { chromium: ['preconnect'], webkit: ['prefetch'], firefox: ['link-ping'] };
 /** What every derived document of the control must have sent; the rest is tried there too. */
 const SENDS = ['fetch', 'img', 'script', 'websocket', 'beacon', 'form', 'form-post', 'link'];
 /**
@@ -451,7 +459,9 @@ export function isolationTests(test: (name: string, fn: (i: Isolation) => Promis
   const runs = (i: Isolation) => Object.keys(DERIVED).filter(name => RUNS.includes(name) || RUNS_IN[i.browser]?.includes(name));
 
   test('the control: without the sandbox and the policies every attempt succeeds', async i => {
-    expect(vain(await i.tries('free')).sort()).toEqual([...NOT_THERE, ...(NOT_IN[i.browser] ?? []).flatMap(name => [`nested: ${name}`, `page: ${name}`])].sort());
+    const t = await i.tries('free'), absent = lacking(t);
+    if (absent.length) note(`not in this browser: ${absent.join(', ')}`);
+    expect(vain(t).sort()).toEqual([...NOT_THERE, ...absent, ...(NOT_IN[i.browser] ?? []).flatMap(name => [`nested: ${name}`, `page: ${name}`])].sort());
   });
   test('the control: without them every way out leads out', async i => {
     expect(kept(await each(i, 'free', EXITS))).toEqual([]);

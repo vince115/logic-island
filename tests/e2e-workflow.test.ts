@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import config from '../playwright.isolation.config';
-import { owed, UNSURE } from './support/webcode-isolation';
+import { lacking, owed, UNSURE } from './support/webcode-isolation';
 
 // GOV-CI-02: the browser suite's workflow (.github/workflows/e2e.yml), read as text. It says nothing about a run.
 const file = (name: string) => readFileSync(path.join(__dirname, '..', '.github/workflows', name), 'utf8');
@@ -72,6 +72,14 @@ describe('the isolation tests in WebKit and Firefox', () => {
     for (const browser of ['webkit', 'chromium']) expect(owed(browser, one), browser).toEqual(one);
     // The same three of any other document, and anything else of that one, fail in Firefox too.
     for (const other of ['child-srcdoc: form', 'child-written: form-post', 'written: link', 'child-blank: fetch', 'child-blank: beacon']) expect(owed('firefox', [...three, other])).toEqual([other]);
+  });
+  it('an attempt is let off only where the page itself has no such function', () => {
+    const t = (page: string[], nested = page) => ({ page: { can: { globals: page } }, nested: { can: { globals: nested } } });
+    expect(lacking(t(['WebTransport', 'fetchLater']))).toEqual([]);
+    expect(lacking(t(['fetchLater']))).toEqual(['page: webtransport', 'nested: webtransport']);
+    expect(lacking(t(['WebTransport', 'fetchLater'], ['WebTransport']))).toEqual(['nested: fetch-later']);
+    // Everything else is asked of every browser, whatever its page has.
+    expect(lacking(t([]))).toEqual(['page: webtransport', 'page: fetch-later', 'nested: webtransport', 'nested: fetch-later']);
   });
   it('a failure is a failure: no retry, none ignored, and a test that skips itself is not a pass', () => {
     expect(config.retries).toBe(0);
