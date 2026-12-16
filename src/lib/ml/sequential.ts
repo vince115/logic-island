@@ -47,6 +47,8 @@ export interface TransformerBlockExplorer {
   block: BlockSpec;
   /** What the encoder's tokens are called, exactly with a cross-attention; and the words that are scored, exactly with an output layer. */
   memory?: string[]; words?: string[];
+  /** LLM04: the words are guesses at a covered token, not at the next one. Only with words. */
+  covered?: true;
   /** The first of each is the one at first. */
   masks: Mask[]; orders: Order[];
   /** Whether the shortcuts can be cut, to see what they do. */
@@ -178,6 +180,7 @@ export function sequentialExplorerProblems(x: SequentialExplorer): string[] {
     problems.push(...viewsOk(x.views, BLOCK_VIEWS), ...named(x.sentences.map(s => s.label), 'sentences'), ...masksOk(x)); if (!x.sentences.length) problems.push('needs a sentence');
     if (!x.orders.length || new Set(x.orders).size !== x.orders.length || x.orders.some(o => !ORDERS.includes(o))) problems.push(`needs distinct orders of ${ORDERS.join(', ')}`);
     for (const [names, rows, what] of [[x.memory, x.block.cross?.memory.length, 'token of the encoder'], [x.words, x.block.words?.[0]?.length, 'word scored']] as const) if (names?.length !== rows || names?.some(n => !n.trim()) || what.startsWith('word') && new Set(names).size !== (names?.length ?? 0)) problems.push(`needs a name for every ${what}, and none without any`);
+    if (x.covered && !x.words) problems.push('guesses a covered token only with words');
     for (const s of x.sentences) { const unsound = blockProblems(s.tokens.map(t => t.vector), x.block, s.real); if (s.tokens.length > MAX_BLOCK_TOKENS) unsound.push(`needs at most ${MAX_BLOCK_TOKENS} tokens`); if (s.tokens.some(t => !t.label.trim())) unsound.push('every token has a name'); problems.push(...unsound.map(p => `${s.label}: ${p}`)); }
   } else {
     problems.push(...viewsOk(x.views, SELF_ATTENTION_VIEWS), ...named(x.sentences.map(s => s.label), 'sentences'), ...named(x.heads.map(h => h.label), 'weights'));

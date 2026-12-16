@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { curriculum, lessons } from '../src/content/curriculum';
 import { UNITS } from '../src/content/curriculum/units';
-import { CICD_SHAPES, DL_PROGRAMS_ONLY, DL_SHAPES, DSY_SHAPES, GEN_SHAPES, IXD_SHAPES, KUB_SHAPES, MIS_SHAPES, ML_SHAPES, SA_SHAPES, UI_SHAPES, UX_SHAPES } from '../src/content/curriculum/lessons';
+import { CICD_SHAPES, DL_PROGRAMS_ONLY, DL_SHAPES, DSY_SHAPES, GEN_SHAPES, LLM_ON_ML, IXD_SHAPES, KUB_SHAPES, MIS_SHAPES, ML_SHAPES, SA_SHAPES, UI_SHAPES, UX_SHAPES } from '../src/content/curriculum/lessons';
 import { DATABASE_VISUALIZATIONS, branchTaken, hasCapability, validateContent, validateCurriculum, type Curriculum, type LessonId, type LessonMeta, type VisualizationConfig } from '../src/content/curriculum/schema';
 import { validateTerminalLessonsFirst } from './support/terminal-replays';
 
@@ -122,7 +122,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'network-servers').map(l => l.lessonId)).toEqual(ids('SRV', SRV_DONE));
     expect(DKR_DONE).toBeGreaterThanOrEqual(4);
     expect(lessons.filter(l => l.islandId === 'docker-containers').map(l => l.lessonId)).toEqual(ids('DKR', DKR_DONE));
-    expect(LLM_DONE).toBeGreaterThanOrEqual(3);
+    expect(LLM_DONE).toBeGreaterThanOrEqual(5); // LLM-1: LLM01–LLM03; LLM-2a: LLM04, LLM05
     expect(lessons.filter(l => l.islandId === 'large-language-models').map(l => l.lessonId)).toEqual(ids('LLM', LLM_DONE));
     expect(GEN_DONE).toBeGreaterThanOrEqual(12); // GEN-1: GEN01–GEN02; GEN-2: GEN03–GEN05; GEN-3: GEN06–GEN08; GEN-4: GEN09–GEN12
     expect(lessons.filter(l => l.islandId === 'generative-ai').map(l => l.lessonId)).toEqual(ids('GEN', GEN_DONE));
@@ -307,12 +307,16 @@ describe('curriculum (E.1)', () => {
     const exerciseType = new Map(planning.plannedLessons.map(l => [l.lessonId, l.exerciseType]));
     // GEN-2: the lessons of GEN_SHAPES are taught with the ml-explorer capability instead (the generative engines).
     for (const l of lessons.filter(l => GEN_SHAPES[l.lessonId])) expect([l.capabilities, l.activity, l.supportedLanguages, !!curriculum.contents[l.lessonId]?.ml], l.lessonId).toEqual([['ml-explorer'], blueprint.get(l.lessonId), [], true]);
-    for (const l of lessons.filter(l => (l.islandId === 'large-language-models' || l.islandId === 'generative-ai') && !GEN_SHAPES[l.lessonId])) {
-      const python = exerciseType.get(l.lessonId) === 'code-python';
+    for (const l of lessons.filter(l => (l.islandId === 'large-language-models' || l.islandId === 'generative-ai') && !GEN_SHAPES[l.lessonId] && !LLM_ON_ML[l.lessonId])) {
+      // LLM-2a: LLM05 has Python beside its calculations (cleaning a corpus is a program).
+      const python = exerciseType.get(l.lessonId) === 'code-python' || l.lessonId === 'LLM05';
       expect([l.capabilities, l.activity, l.supportedLanguages, !!curriculum.contents[l.lessonId]?.llm], l.lessonId)
         .toEqual([python ? ['python-code', 'llm-explorer'] : ['llm-explorer'], blueprint.get(l.lessonId), python ? ['Python'] : [], true]);
     }
-    expect(lessons.filter(l => hasCapability(l, 'llm-explorer')).map(l => l.lessonId)).toEqual([...ids('LLM', LLM_DONE), ...ids('GEN', GEN_DONE).filter(id => !GEN_SHAPES[id])]);
+    expect(lessons.filter(l => hasCapability(l, 'llm-explorer')).map(l => l.lessonId)).toEqual([...ids('LLM', LLM_DONE).filter(id => !LLM_ON_ML[id]), ...ids('GEN', GEN_DONE).filter(id => !GEN_SHAPES[id])]);
+    // LLM-2a: LLM04 stands on the ml-explorer capability: the attention and block explorers of DL16–DL18, with NumPy programs beside them.
+    for (const l of lessons.filter(l => LLM_ON_ML[l.lessonId])) expect([l.capabilities, l.activity, l.pythonEnvironment, !!curriculum.contents[l.lessonId]?.ml, blueprint.get(l.lessonId)], l.lessonId).toEqual([['python-code', 'ml-explorer'], 'attention-explorer', 'science', true, 'attention-explorer']);
+    expect(Object.keys(LLM_ON_ML)).toEqual(['LLM04']);
     expect(lessons.filter(l => l.islandId === 'generative-ai' && hasCapability(l, 'python-code')).map(l => l.lessonId)).toEqual(['GEN02', 'GEN08']);
     // ML-1: the machine-learning lessons follow mlFromBlueprint's per-lesson table (ML_SHAPES): the data explorer in every
     // one, with Python in the science environment beside it where the row says so; no other lesson declares it yet.
@@ -341,7 +345,7 @@ describe('curriculum (E.1)', () => {
       if (['DL22', 'DL23'].includes(l.lessonId)) expect([shape.python, exerciseType.get(l.lessonId)]).toEqual(['deep', 'analysis']);
       else expect(!!shape.python, l.lessonId).toBe(exerciseType.get(l.lessonId) === 'code-python');
     }
-    expect(lessons.filter(l => hasCapability(l, 'ml-explorer')).map(l => l.lessonId)).toEqual([...ids('ML', ML_DONE), ...ids('DL', DL_DONE).filter(id => !(id in DL_PROGRAMS_ONLY)), ...Object.keys(GEN_SHAPES)]);
+    expect(lessons.filter(l => hasCapability(l, 'ml-explorer')).map(l => l.lessonId)).toEqual([...ids('ML', ML_DONE), ...ids('DL', DL_DONE).filter(id => !(id in DL_PROGRAMS_ONLY)), ...Object.keys(LLM_ON_ML), ...Object.keys(GEN_SHAPES)]);
     // ML-7c, DL-6d: each island's capstone alone has stages, six of them, each naming lessons of the island.
     for (const [islandId, id] of [['machine-learning', 'ML25'], ['deep-learning', 'DL25']] as const) {
       const staged = lessons.filter(l => l.islandId === islandId && hasCapability(l, 'visualization')), stages = curriculum.contents[id]?.visualization;

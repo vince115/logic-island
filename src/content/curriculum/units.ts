@@ -123,7 +123,7 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   ],
   // LLM-0 (2026-11-22): the large-language-models and generative-ai islands are prepared for authoring; their units come
   // with their first lessons.
-  // LLM-1: LLM01–LLM03; LLM04 needs DL18 of the deep learning island.
+  // LLM-1: LLM01–LLM03. LLM-2a (2026-12-16): LLM04, LLM05.
   // ML-1 (2026-12-11): 機器學習島 opens with ML01–ML04, ML-2 adds ML05–ML07, ML-3 ML08–ML10, ML-4 ML11–ML13, ML-4b ML14, ML-4c ML15, ML-5a ML16, ML-5b ML17, ML-5c ML18, ML-6a ML19, ML-6b ML20, ML-6c ML21, ML-6d ML22, ML-7a ML23, ML-7b ML24, ML-7c ML25, the capstone.
   'machine-learning': [
     { title: '從問題到可以訓練的資料', summary: '機器學習的流程與任務類型、規則或機器學習、訓練與測試分開、基準；NumPy 陣列與 pandas 資料表；描述統計、圖表、離群值與相關；缺值、縮放、編碼、切分與資料洩漏', lessonIds: range('ML', 1, 4) },
@@ -163,6 +163,7 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   ],
   'large-language-models': [
     { title: '語言模型如何讀寫文字', summary: '逐一預測下一個 token、greedy、temperature、top-k 與 top-p 取樣、基礎模型、指令模型與推理模型、上下文視窗、知識截止與幻覺；BPE 子詞斷詞、UTF-8 位元組、token ID、特殊 token 與費用；embedding 向量、內積、餘弦相似度、最近鄰與 2D 投影', lessonIds: range('LLM', 1, 3) },
+    { title: '語言模型的結構與預訓練', summary: 'decoder-only 的資料流、語言模型頭、logits 與 softmax、因果遮罩、錯開一格的答案、自迴歸生成、GPT 類與 BERT 類；因果與遮罩語言模型的題目、交叉熵與困惑度、語料的清理、過濾與去重、資料污染', lessonIds: range('LLM', 4, 5) },
   ],
   // GEN-1: GEN01–GEN02; GEN-2 (batch 117): GEN03–GEN05, on the generative engines; GEN-3 (batch 118): GEN06–GEN08; GEN-4 (batch 119): GEN09–GEN12; GEN-5 (batch 120): GEN13–GEN14; GEN-5b (batch 120b): GEN15.
   'generative-ai': [

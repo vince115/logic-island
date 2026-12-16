@@ -416,19 +416,22 @@ export function dockerFromBlueprint(lessonId: string, summary: string, minutes: 
  * capability (docs/curriculum/LLM0_LANGUAGE_MODEL_CAPABILITY.md): the blueprint's token-explorer, sampling-explorer and
  * embedding-space stay the lesson's activity. A lesson whose blueprint exercises are code-python also has python-code
  * (Python examples and exercises beside the explorers, e.g. BPE merges or cosine similarity with the standard library);
- * `python` overrides that. Other blueprint activities (attention-explorer, prompt-lab, rag-explorer…) are not built:
- * their lessons cannot be written with this builder yet.
+ * `python` overrides that. LLM-2a: a lesson of LLM_ON_ML stands on the ml-explorer capability instead, beside python-code in
+ * the science environment (LLM04: DL16–DL18's attention and block explorers, and NumPy programs). Other blueprint activities
+ * (prompt-lab, rag-explorer…) are not built: their lessons cannot be written with this builder yet.
  */
+export const LLM_ON_ML: Readonly<Record<string, 'attention-explorer'>> = { LLM04: 'attention-explorer' };
 export const LLM_ISLANDS = ['large-language-models', 'generative-ai'] as const;
 export function llmFromBlueprint(lessonId: string, summary: string, minutes: number, python?: boolean): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
   if (!b || !(LLM_ISLANDS as readonly string[]).includes(b.islandId)) throw new Error(`${lessonId} is not a large-language-models or generative-ai lesson of the blueprint`);
-  if (!(LLM_ACTIVITIES as readonly string[]).includes(b.activity)) throw new Error(`${lessonId}: no llm-explorer lesson shape for the blueprint activity ${b.activity}`);
+  const onMl = LLM_ON_ML[lessonId];
+  if (onMl ? b.activity !== onMl : !(LLM_ACTIVITIES as readonly string[]).includes(b.activity)) throw new Error(`${lessonId}: no llm-explorer lesson shape for the blueprint activity ${b.activity}`);
   const withPython = python ?? b.exerciseType === 'code-python';
   return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
     minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: 'none',
     status: 'complete', version: '1.0.0', activity: b.activity as LessonActivity,
-    capabilities: withPython ? ['python-code', 'llm-explorer'] : ['llm-explorer'], blueprintId: lessonId };
+    capabilities: [...withPython ? ['python-code' as const] : [], onMl ? 'ml-explorer' : 'llm-explorer'], ...(onMl && withPython ? { pythonEnvironment: 'science' as const } : {}), blueprintId: lessonId };
 }
 /**
  * ML-1 (2026-12-11): a lesson of the machine-learning island written from its blueprint outline (slug, title, objectives,
@@ -1677,6 +1680,9 @@ const largeLanguageModels: Outline[] = [
   llmFromBlueprint('LLM01', '以玩具模型看懂大型語言模型如何逐一預測下一個 token 生成文字，比較 greedy、temperature、top-k 與 top-p 的取樣，區分基礎模型、指令模型與推理模型，認識上下文視窗、知識截止與幻覺的限制，並判斷需求該用直接提示、RAG 或微調。', 45),
   llmFromBlueprint('LLM02', '從字元、單字與子詞的取捨說明為什麼用 BPE，在小語料上訓練合併規則並依名次逐步斷詞，看中文字的三個 UTF-8 位元組如何成為 token，認識 token ID 與特殊 token，並比較中文、英文與程式碼的 token 數、估算提示的費用。', 50),
   llmFromBlueprint('LLM03', '從零學會向量的內積、長度與餘弦相似度，分辨語言模型內依 token ID 查表的 embedding 表與為整段文字算出一個向量的句子 embedding 模型，用最近鄰在示意的句子空間中找出語意最接近的句子，比較向量沒有正規化時內積與餘弦的排名差異，並看懂 2D PCA 投影保留與失去的資訊。', 50),
+  // LLM-2a (2026-12-16, batch 141): a whole small decoder-only model on DL18's block explorer, and what it is trained on.
+  llmFromBlueprint('LLM04', '用一個只有 6 個詞的小模型，從 token ID、詞嵌入、Transformer 區塊一路走到 logits 與 softmax；切換因果遮罩，看「偷看答案」怎麼改變結果；把一句話錯開一格變成好幾題並算出損失，再逐 token 生成一句話。最後拿掉遮罩、改成填空，比較 GPT 類與 BERT 類的結構與用途。', 60),
+  llmFromBlueprint('LLM05', '從同一句話做出兩種預訓練的題目：猜下一個 token，或猜被蓋住的 token；用交叉熵與困惑度計分，並知道哪些分數不能直接比較。再用 Python 整理、過濾、去掉完全相同與幾乎相同的文件，最後檢查考題有沒有出現在訓練資料裡，比較去掉之前與之後的分數。', 60, true),
 ];
 
 /** GEN-1 (2026-11-23): the generative-ai island's first lessons, on the llm-explorer capability (GEN02 with python-code too). */

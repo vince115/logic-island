@@ -58,7 +58,7 @@ function Step({ x, step: s, names, at, title }: { x: TransformerBlockExplorer; s
       {say(s.around ? <>「{who}」：{vector(s.around[at])} 加上 {vector(from)} 是 <strong>{vector(to)}</strong>。</> : <>殘差連接關掉了，「{who}」只剩這一部分算出的 <strong>{vector(to)}</strong>，原本的輸入沒有留下來。</>)}</>;
     case 'logits': return <><Table name={title} caption={`${title}：每個位置給每個詞一個分數`} head={['位置', ...x.words!]} rows={s.output.map((r, i) => [label(i), ...r.map(num)])}/>
       {say(<>「{who}」給 {to.length} 個詞的分數是 <strong>{vector(to)}</strong>。分數可以是負的，加起來也不是 1。</>)}</>;
-    case 'shares': return <><Table name={title} caption={`${title}：每個位置猜下一個詞的機率，每列加起來是 1`} head={['位置', ...x.words!]} rows={s.output.map((r, i) => [label(i), ...r.map(num)])}/>
-      {say(<>看到「{who}」為止，下一個詞最可能是<strong>「{x.words![to.indexOf(Math.max(...to))]}」</strong>，機率 {num(Math.max(...to))}。</>)}</>;
+    case 'shares': return <><Table name={title} caption={`${title}：每個位置猜${x.covered ? '被蓋住的詞' : '下一個詞'}的機率，每列加起來是 1`} head={['位置', ...x.words!]} rows={s.output.map((r, i) => [label(i), ...r.map(num)])}/>
+      {say(<>{x.covered ? <>從「{who}」的位置看，最可能是</> : <>看到「{who}」為止，下一個詞最可能是</>}<strong>「{x.words![to.indexOf(Math.max(...to))]}」</strong>，機率 {num(Math.max(...to))}。</>)}</>;
   }
 }
