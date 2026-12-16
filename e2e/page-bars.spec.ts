@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { lessons } from '@/content/curriculum';
 import { engineOf } from './browser-input';
-import { enlargeEveryText } from './large-text';
+import { enlargeText } from './large-text';
 
 /*
  * PAGE-BARS: the two bars at the top of a page cover nothing and cut nothing off. Below 1024 px the bar with 「選單」
@@ -29,7 +29,7 @@ for (const id of LESSONS) for (const large of [false, true]) test(`${id}：390 p
   await expect(menu(page)).toBeVisible();
   // Parts that load later would move the page under a heading that is already in place.
   await page.waitForLoadState('networkidle');
-  if (large) await enlargeEveryText(page);
+  if (large) await enlargeText(page);
   const links = page.getByRole('navigation', { name: '本課內容' }).getByRole('link');
   expect(await links.count()).toBeGreaterThan(3);
   for (const link of await links.all()) {
@@ -112,7 +112,7 @@ for (const [name, path] of HEADER_PAGES) for (const width of [268, 320, 390, 780
   expect(usual.sideways).toBeLessThanOrEqual(0);
   // What fits is as high as it was: nothing on the page moved (the maps measure from the same height).
   if (width >= 320) expect(usual.height).toBe(width <= 780 ? 88 : 64);
-  await enlargeEveryText(page);
+  await enlargeText(page);
   const large = await header(page);
   expect({ outside: large.outside, overlap: large.overlap }, '文字 200%').toEqual({ outside: [], overlap: [] });
 });

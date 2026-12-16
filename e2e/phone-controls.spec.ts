@@ -80,6 +80,12 @@ const LESSONS = [
   'LLM09', // call explorer
   'LLM10', // evals explorer
   'LLM11', // context explorer
+  'LLM12', // structured explorer
+  'LLM13', // tool explorer
+  'LLM14', // passage explorer
+  'LLM15', // the walk over a graph of neighbours
+  'LLM16', // chunk explorer
+  'LLM17', // hybrid explorer
   'CICD11', // devops explorer (alert rules)
   'KUB13',
 ] as const;
