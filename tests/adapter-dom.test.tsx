@@ -13,7 +13,7 @@ const reset = () => fireEvent.click(screen.getByRole('button', { name: '恢復�
 const open = (id: string) => render(<AdapterExplorerView explorer={LLM21.llm!.adapters!.find(a => a.id === id)!}/>).container;
 
 it('rank: every method, the numbers it learns, and overfitting said in words', () => {
-  const c = open('llm21-a-low'), first = live(c); expect(c.textContent).toContain('不是語言模型'); expect(first).toContain('不調整：學習 0 個數字'); expect(first).toContain('沒有訓練');
+  const c = open('llm21-a-low'), first = live(c); expect(c.textContent).toContain('不是語言模型'); expect(first).toContain('不調整：學習 0 個數字。訓練誤差 2.591，評估誤差 2.413。'); expect(first).toContain('沒有訓練');
   press('怎麼訓練', 'LoRA，秩 2'); expect(live(c)).toContain('學習 32 個數字。600 步之後，訓練誤差 0.078，評估誤差 0.011'); expect(live(c)).toContain('沒有明顯變高');
   press('有幾筆訓練資料', '8 筆'); press('怎麼訓練', '全部微調'); expect(live(c)).toContain('訓練誤差 0.000，評估誤差 0.439'); expect(live(c)).toContain('第 100 步只有 0.251，後來又變高：這是過擬合');
   const table = screen.getByRole('table', { name: '8 筆：每一種方法的結果' }); expect(within(table).getAllByText(/（最低）/)).toHaveLength(1); expect(within(table).getByText(/（最低）/).closest('tr')!.textContent).toContain('秩 2'); reset(); expect(live(c)).toBe(first);

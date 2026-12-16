@@ -26,7 +26,7 @@ function RankView({ explorer }: { explorer: RankExplorer }) {
     <Choice name="有幾筆訓練資料" all={explorer.sizes.map(s => ({ value: s, label: `${s} 筆` }))} value={size} set={setSize}/>
     <div className={base.vizControls}><button type="button" onClick={() => { setMethod(explorer.method); setSize(explorer.size); }}><RotateCcw size={14} aria-hidden/>恢復預設設定</button></div>
     <div className={styles.note} aria-live="polite">
-      <p>{nameOf(method)}：學習 {learned(method)} 個數字。{STEPS} 步之後，訓練誤差 {three(run.train)}，評估誤差 {three(run.held)}。</p>
+      <p>{nameOf(method)}：學習 {learned(method)} 個數字。{method !== 'none' && `${STEPS} 步之後，`}訓練誤差 {three(run.train)}，評估誤差 {three(run.held)}。</p>
       <p>{method === 'none' ? '沒有訓練，所以兩個誤差都不會變。' : worse ? `評估誤差在第 ${low.step} 步只有 ${three(low.held)}，後來又變高：這是過擬合。` : '在下面列出的步數裡，評估誤差沒有明顯變高。'}</p>
     </div>
     <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="訓練中的誤差">
@@ -36,7 +36,7 @@ function RankView({ explorer }: { explorer: RankExplorer }) {
       </table>
     </div>
     <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="每一種方法的結果">
-      <table className={styles.table}><caption>{size} 筆：每一種方法的結果</caption>
+      <table className={`${styles.table} ${styles.phrases}`}><caption>{size} 筆：每一種方法的結果</caption>
         <thead><tr><th scope="col">方法</th><th scope="col">學習的數字</th><th scope="col">訓練誤差</th><th scope="col">評估誤差</th></tr></thead>
         <tbody>{all.map(t => <tr key={t.method} data-near={t.method === method || undefined}><th scope="row">{nameOf(t.method)}{t.method === method && '（目前）'}</th><td>{t.learned}</td><td>{three(t.train)}</td><td>{three(t.held)}{t === best && '（最低）'}</td></tr>)}</tbody>
       </table>

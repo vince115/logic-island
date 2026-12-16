@@ -111,6 +111,12 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 
 課數的預估（從 318 起算，實際以合併當時的 main 為準）：OPS-1 ＋4（已合併，322）、MIS10–MIS14 ＋5、SA07 ＋1、轉接 ＋0、MIS04 與 MIS08 的 BPMN 加強 ＋0，合計 **328／520**。之後的 DSY（設計系統島，12 堂）由課程主 Session 負責，2026-12-09 與 MD2 的 Session 確認（UX 由 MD2 的 Session 負責，CLD 由 AI 工作流負責）。
 
+### LLM-4a：LLM21（批次 157 暫定，479 → 480）
+
+- 負責 Session：ML 線；分支 `llm/10-batch-4a`（接在 `llm/9-batch-3e` 之後），只在本機。課數 **＋1**：大型語言模型島 21／25。
+- 新活動 `adapter-lab`，登錄在 `LLM_RENAMED`（藍圖是 `training-curves`）。`src/lib/llm/memory.ts` 的 4 bit 算法由 LLM23 沿用。
+- 下一步：LLM22（`inference-lab`）。
+
 ### LLM-3e、LLM-3f：LLM18–LLM20（批次 155、156，476 → 479）
 
 - 負責 Session：ML 線；分支 `llm/9-batch-3e`（接在 `llm/8-batch-3d` 之後）；由 coordinator 合併。課數 **＋3**：大型語言模型島 20／25。
