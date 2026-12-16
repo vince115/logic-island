@@ -10,6 +10,34 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 
 第一份暫存副本直接呼叫 pnpm 時，pnpm 12 的依賴驗證自動嘗試 install，因 snapshot store／網路限制失敗，甚至暫存 node_modules 被重整；**那不是 lint／unit 的產品測試結果**。後續建立第二份完整副本，直接呼叫 node CLI，避免自動 install。原專案的依賴與 lockfile 不變。未下載新工具或安裝 JDK；本輪不將 wrapper 網路失敗冒充應用錯誤。
 
+## 地圖上的標示不再蓋住選單與清單（2026-12-16，`fix/scene-overlay-layering`，從 main `0bea53ae` 開始，+0）
+
+規範與根因在 [UI_LAYERS](UI_LAYERS.md)。這裡只記測試怎麼跑、跑出什麼。
+
+- **現象**：首頁 `/?island=foundations` 展開科目選單時，地點標示「碼頭」畫在選單上面（Staging 與正式站都重現）。手機上「互動實驗島」的名牌是按鈕，也在底部選單上面，會攔走選單的點擊。
+- **修正**：`.canvasWrap`（`islands.module.css`、`world.module.css`）加 `isolation: isolate`，移除只有區域地圖打開的 `ownLayer` 選項。沒有改任何 `z-index`。
+- **`e2e/scene-layers.spec.ts`**（不讀 `z-index`）：先用幾何找出標示與面板重疊的地方，再用 `document.elementFromPoint` 問瀏覽器三次：地圖不接收指標時那一點是不是面板的；地圖裡的東西全部接收指標時誰畫在上面；照頁面原樣時點擊落在誰身上。最後真的按下去（手機用 tap）。
+  - 首頁六種尺寸（1440×900、1280×800、1024×768、390×844、375×812、320×568）：選單展開、縮放與旋轉鏡頭、關閉選單後標示回到最上層且不擋 3D 場景、「返回全景」、改選其他島。桌機另外要求鏡頭轉動時有標示經過右側島嶼清單底下。
+  - 首頁五座島各聚焦一次；`/islands`、`/islands/candidate`、`/islands/hex`、`/islands/hex/scale/37`、`/islands/legacy`。
+  - `/world`、`/world/cs`、`/world/cs?island=foundations`、`/world/sys?island=devops-cicd`、`/world/ai?island=ai-agents`（建置要有 `LOGIC_ISLAND_REGIONAL_WORLD=1`）；`/p9`、`/p9/cs`、`/p9/cs?island=foundations`、`/p9/design`（`LOGIC_ISLAND_P9_PROTOTYPE=1`）。沒有對應旗標時這些項目略過。
+- **這份測試抓得到原本的問題**：對未修正的正式站（`0bea53ae`）跑，首頁六種尺寸與「每一座島」共 7 項全部失敗（例：`Anchor_Entry 畫在 menu 上面`；1024 px 另有 `Anchor_Workshop`；手機另有「聚焦互動實驗島」），`/islands` 系列通過（那些頁面沒有浮在地圖上的面板）。
+- **`tests/scene-layers.test.ts`**（在 `gates` 的 unit 裡）：有 `.canvasWrap` 規則的樣式表只有那兩份，而且都有 `isolation: isolate`；每個 `<Canvas>` 都在 `styles.canvasWrap` 裡（P9 的共用畫布除外，它被送進頁面的 `.canvasWrap`）；`zIndexRange` 上限不超過 16。
+- **結果**（隔離副本，候選版的 Production build，`next start`；瀏覽器是 Playwright 內建的，手機是模擬）：
+
+  | 建置 | 瀏覽器 | `scene-layers` |
+  |---|---|---|
+  | 無旗標 | Chromium 桌機 | 9 通過／3 略過 |
+  | 無旗標 | Chromium 手機（iPhone 13 模擬）、WebKit 桌機、WebKit 手機（模擬，不是 iPhone 實機） | 27 通過／9 略過 |
+  | 無旗標 | Firefox 桌機 | 9 通過／3 略過 |
+  | `TRIALS=1 REGIONAL_WORLD=1` | Chromium 桌機、手機 | 28 通過／14 略過 |
+  | `REGIONAL_WORLD=1 P9_PROTOTYPE=1 P9_SHARED_CANVAS=1` | Chromium 桌機、手機 | 28 通過／14 略過 |
+
+  無旗標的三列是在加入區域地圖與 P9 的項目之前跑的（每個設定 12 項）；後兩列是完整的檔案（每個設定 21 項），首頁與 `/islands` 的項目在那兩種建置上又各跑了一次。WebKit 與 Firefox 沒有跑區域地圖與 P9 的項目。
+  略過的是另一個設定的尺寸，或沒有對應旗標的頁面。0 項失敗。TypeScript 通過；ESLint 0 錯誤（12 個既有警告）；三種建置都成功。帶旗標的既有測試（`regional-world`、`world-topology`、`p9-*`）與該 commit 的 Mac GPU 紀錄寫在 PR 說明；完整 Vitest 由 PR 的 `gates` 跑，完整 E2E 由 Coordinator 啟動。
+- **對照圖**：`docs/handoff/evidence/ui-layers/`（五張，合計 346 KB）。修正前後用同一段指令稿、同一個 viewport 與同一組鏡頭操作，三個地點標示的畫面座標逐點相同。
+- **寫測試時**：drei 的 `z-index` 要等畫了下一格才寫上去（`frameloop="demand"`，標示出現後約 0.5–3 秒）。在那之前標示都是 `auto`，重疊的結果不代表什麼；`mapReady()` 會等到每個標示都有值。不要用 `networkidle` 當作畫好了。
+- **沒有驗證**：真機；深色模式沒有另外跑（層級與樣式是同一份）；被面板蓋住的名牌在鍵盤焦點下看不到焦點框（UI_LAYERS 規則 6，這次沒有處理）。
+
 ## 課綱頁的課程清單預設收合（2026-12-16，`feat/curriculum-accordion`）
 
 - **做法**：`/curriculum` 每座已開放的島的課程清單放進原生的 `<details>`，預設收合；島名（`h2`）、堂數、分級與學習進度在 `<summary>` 裡，收合時仍看得到。沒有 JavaScript 也能展開。規劃中的島維持原本的大綱。既有的 id（`#island-<id>`、`#island-<id>-<級別>`、`#region-<id>`）都沒有改。
@@ -29,6 +57,28 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 - **按卡片後很快就按課程，再按上一頁，網址回到課綱、畫面停在課程**（正式站驗收找到）。卡片是原生的 `#` 連結，瀏覽器新增的紀錄要等路由器取回 `/curriculum.txt`（正式站約 0.17 秒）才由它接手；本機太快，所以沒有測到。現在按下的當下就用 `history.pushState` 寫好。Firefox 會在 5 至 10 毫秒後把這筆的狀態清空，`save()` 在下一次按下時補回。測試把路由器要的資料延後 3 秒：修正前 6 次都失敗。
 - **清單展開後，看得到的課沒有先取**（main 的完整 E2E `49720667483`，`press-kept` 的 Space）。頁面忙時，瀏覽器把「看不到」和「看得到」一次回報，Next 16.4.5 的 `handleIntersect` 倒著處理，最後留下「看不到」，排好的先取被取消。學生仍然點得開，只是比較慢。現在清單打開後自己先取視窗內與 200 px 以內的課；Next 已經要過的不會再要。用真實的點擊在四種 CPU 速度下重複 240 次：修正前漏 6 次，6 次的回報順序都相同；修正後 0 次。測試把兩筆回報一次送出：修正前 10 次都失敗。
 - 瀏覽器原本的行為另有測試：只多一筆紀錄、同一張再按不增加、上一頁與下一頁、`:target`、Tab 的起點、Ctrl／⌘、Shift、中鍵、直接改網址的 `#`。Playwright 的 WebKit 按中鍵會在同一頁前往，空白頁也一樣，所以不測這一項。
+
+## 推送映像失敗時，課程的 workflow 會停下來（PIPE-EXIT，2026-12-16，`fix/pipe-exit`，從 main `b84be2cd` 開始，465 堂，+0）
+
+- **問題**：CICD09、CICD13、CICD15 的 Push 步驟寫成 `docker push … | tee push.log`。GitHub 對沒有寫 `shell` 的步驟用 `bash -e {0}`，沒有 `pipefail`，管線的結束碼只看最後一個指令，所以推送失敗也會打勾。OPS11 教的正是這個錯誤。在 CICD13 重現：把標籤打錯讓推送失敗，Push 打勾，執行繼續到 staging，直到 Deploy 才失敗。
+- **改法**（和 OPS11 相同）：`docker push … > push.log`，下一行 `cat push.log`。推送失敗時，執行停在 Push，staging 不會開始。
+- **指令紀錄**由引擎重新產生：workflow 檔案的內容變了，commit 編號就跟著變。CICD09 有 9 段、CICD13 有 7 段、CICD15 有 2 段不同；再跑一次，沒有任何一段和引擎不同。課文與測驗裡沒有留下舊的 commit 編號。
+- **全站搜尋的結果**：課程的 workflow、它們旁邊的腳本，以及範例與參考解答推送上去的版本。會蓋掉失敗的只有上面三處。其他的管線留著：
+
+| 管線 | 在哪裡 | 為什麼留著 |
+|---|---|---|
+| `echo "$TOKEN" \| docker login …`（有些前面再接 ssh） | CICD06、08、09、13、14、15 | `echo` 不會失敗，登入是最後一個指令，它失敗步驟就失敗 |
+| `echo … \| grep …` | CICD13、CICD15 | 同上，結果看 `grep` |
+| `echo "$LAB_TOKEN" \| tr …`、`cut …` | CICD08 | `echo` 不會失敗 |
+| `tail -n 1 push.log \| cut …` | CICD09、13、15、OPS11 | 讀的是上一行剛寫好的檔案 |
+| `grep "version" package.json \| cut …` | CICD04 | 讀同一個 commit 的檔案；它寫在 `echo` 的參數裡，加上 `pipefail` 也看不到它的失敗 |
+| `grep … reports/*.xml \| tee -a $GITHUB_STEP_SUMMARY` | CICD05 | 只是顯示報告；沒有報告時，前面的測試步驟已經讓工作失敗 |
+| `python evaluate.py --min 90 \| tee report.txt` | OPS11 | 故意示範的錯誤，練習裡會修好 |
+
+- **`tests/workflow-pipes.test.ts`**（18 項）用終端機引擎自己的語法分析找管線：前面的指令可能失敗、又沒有 `pipefail` 的，都要列在清單裡並寫出理由；從課程消失的也要從清單拿掉。另外重播三堂課的推送失敗，確認停在 Push、staging 沒有開始。先在舊的課文上執行過，它會失敗。
+- **學生用舊寫法作答**：仍然通過。CICD09 的「晉升」與 CICD15 的第四關，把檔案改回 `| tee` 再照參考解答作答，檢查全部通過（有測試）。檢查的條件沒有改。
+- **檢查**（2026-12-16，這台 Mac 同時有別的工作，只跑相關的部分）：型別 0 個錯誤，改到的檔案 ESLint 通過；新測試與提到這三堂課的單元測試，7 個檔案 714 項通過。
+- **沒有跑**：完整的單元測試（由 PR 的 CI 執行）、本機的瀏覽器測試與靜態建置、Firefox、真機。
 
 ## 範例的輸入與輸出用滿練習卡的寬度（SAMPLE-BOXES，2026-12-16，`fix/sample-boxes`，從 main `24568b6b` 開始，+0）
 
@@ -133,7 +183,8 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 ## 島嶼封面與課綱卡片（2026-12-16，`feat/island-covers`）
 
 - **根因**：`/curriculum` 只替首頁地圖上的島顯示封面（`site-nav.ts`，2026-11-20 的決定），所以 28 座已開放的島只有 4 座有圖。沒有圖檔遺失，也沒有路徑錯誤。
-- **封面來源**：另外 25 座島（含規劃中的 AI 代理島）在 P9 區域地圖（旗標關閉）都有自己的 3D 場景。封面由 `pnpm island-covers` 從那些場景拍攝，視角與首頁地圖相同、中午光照、960 × 540；用法寫在 `scripts/covers/run.ts`。島的 3D 場景改了要重拍。首頁地圖上的 4 座島保留原圖，因為它們的「3D 島嶼」連到首頁地圖，樣子和 P9 不同。
+- **封面來源**：另外 25 座島（含規劃中的 AI 代理島）在 P9 區域地圖（旗標關閉）都有自己的 3D 場景。封面由 `pnpm island-covers` 從那些場景拍攝，視角與首頁地圖相同、中午光照、960 × 540；用法寫在 `scripts/covers/run.ts`。島的 3D 場景改了要重拍。首頁地圖上的 4 座島從首頁地圖拍，因為它們的「3D 島嶼」連到首頁地圖，樣子和 P9 不同；用 `pnpm island-covers --home`，對一般建置或正式站執行。
+- **取景修正**（同日，`fix/cover-framing`）：基礎程式、資料結構、資料庫應用、程式語言、計算機網路、網路與伺服器這 6 張的樹頂、沙灘或高塔原本被畫面邊緣切到，已重拍。只改截圖腳本與圖檔，網站程式不變。
 - **3D 入口**：只有首頁地圖上的島才有「3D 島嶼」。其餘的島在側欄顯示自己的封面，連結寫「返回 3D 世界」。P9 開放之後，改 `site-nav.ts` 的 `onMap` 與 `mapHref`。
 - **自動測試**：`tests/site-nav.test.ts`（29 張都在、內容不重複、960 × 540、小於 60 KB）；`e2e/navigation.spec.ts`（29 張都載入、比例 16:9、同一列的標題與連結對齊、3D 入口只有 4 個）。
 - **量測**（Chromium，1440／820／390 px，淺色與深色共 6 種）：封面 29／29，同一列的錯位從 9 處變 0，沒有橫向捲動、失敗的請求或 console 錯誤，版面位移 0。課程頁 HTML 從 219 KB 變 230 KB（gzip 44.7 → 47.0 KB），因為側欄多了 24 座島的資料。沒有測真機、Safari 與 Firefox。
@@ -1372,6 +1423,23 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 設計題的兩種結果：影子 40%／2 分鐘之後直接 100%，不通過（影子看不到的問題造成 241 個錯誤，上限 165）；影子 10%／2 分鐘，不通過（只複製 180 個請求，樣本不足）；參考解答（40%／2 分鐘，20/3、50/3、100/3）通過。
   - 其他三題的參考答案都通過，測驗 8／8，六個模擬器都在，第一個按「下一步」會前進；沒有橫向捲動、主控台訊息或失敗的請求。
 - **沒有涵蓋**：Firefox（本機打不開）、真機、安裝版 Safari（Playwright 的 WebKit 不是 Safari）、螢幕報讀器。
+
+### ISOLATION-BROWSERS：WebKit 與 Firefox 的預覽隔離測試（2026-12-16，`ci/isolation-browsers`，+0，PR 待合併）
+
+- **內容**：`e2e.yml` 多一個獨立的工作 `isolation`，用 `playwright.isolation.config.ts` 跑 `e2e/preview-isolation.spec.ts`：手機 WebKit 與桌機 Firefox 各 26 項，共 52 項。Chromium 的同一組測試照舊在 `browser` 與 `trials-ci`，沒有減少。
+- **什麼時候跑**：main 的每次推送與手動執行；改到 `e2e.yml` 的 PR 也會跑。它**不是 `gates` 的必要項目**，先看一段時間是否穩定再決定。
+- **怎樣才算通過**：兩種瀏覽器都在、各至少 26 項、每一項都通過。失敗、略過、重試後才過、少一項、少一種瀏覽器、沒有報告，都判為失敗（用九種報告試過）。不重試。超過 20 分鐘也算失敗。
+- **瀏覽器版本**：跟著鎖定的 `@playwright/test` 1.64.1。Playwright 的 WebKit 不是 iPhone 的 Safari，也沒有實機的結果。
+- **為什麼只用一種 WebKit 尺寸**：桌機與手機的 WebKit 是同一個引擎，歷次結果相同；目標是 10 分鐘內。本機一次一項，每種瀏覽器約 2 分 15 秒。GitHub 上的時間還沒有量到。
+- **已知限制**（不是略過，都寫在 `tests/support/webcode-isolation.ts` 的清單裡，有變化測試就會失敗）：
+  - 擋不住的連線（`LIMITS`，KNOWN_ISSUES P1-44）：WebKit 與 Firefox 的 STUN、TCP 預先連線，以及 TURN 可以帶出頁面自己的文字。
+  - 瀏覽器在一般網頁上也不做的事（`NOT_IN`），對照組因此不要求：WebKit 的 `fetch-later`、`prefetch`，Firefox 的 `fetch-later`、`link-ping`。
+  - 同一種瀏覽器有的版本沒有的功能，只有一項：WebKit 的 `webtransport`。對照組問頁面本身有沒有這個 API，沒有才不要求，並寫在測試結果上；有 API 卻送不出去仍是失敗。Chromium 與 Firefox 沒有這個例外。第一次在 GitHub 執行時，Linux 版 WebKit 的 `webtransport` 送不出去（macOS 版送得出去），對照組因此失敗，封閉的框沒有失敗。在本機把 API 拿掉，重現了同一個錯誤，修正後 WebKit 通過；換成「有 API 但永遠失敗」的版本，WebKit 照樣失敗。所以 GitHub 上的 WebKit 不能證明封閉的框擋得住 WebTransport，這一項在 WebKit 只有本機的 macOS 版測過。
+- **本機結果**（2026-12-16，macOS，Playwright 1.64.1）：
+  - 完整一輪 52 項通過、0 失敗、0 略過，4 分 43 秒（一次一項）。Chromium 的同一組 19 項通過。
+  - 反向驗證，只改測試副本，做完還原並比對檔案：沙盒加上 `allow-same-origin`，手機 WebKit、桌機 Firefox、Chromium 的「讀不到課程頁的資料」都失敗（`srcdoc` 與 `data` 各一項）；拿掉預覽文件的 CSP，三種瀏覽器的四項全部失敗。
+- **Firefox 的一個對照組有已知例外**：空白框裡的頁面偶爾不送出表單、POST 表單與連結，原因未查明，試過的等待都沒有用（KNOWN_ISSUES〈P1-44 的測試〉）。例外只有這三種、只在 Firefox，次數寫在報告的 `isolation` 註記；同樣三種做法從其他 12 種文件送出時，在 Firefox 也必須每次成功。名單由 `tests/e2e-workflow.test.ts` 固定。封閉的框沒有例外。
+- **整批課程檢查（`curriculum.spec.ts`）**：WebKit 8 組通過。Firefox 的字幕檔訊息已解決；`NS_BINDING_ABORTED` 改成等要求完成再換頁之後仍偶爾出現（38 組中 3 組），再加一條窄規則，見 KNOWN_ISSUES。加上之後 Firefox 4 輪（單一 worker，4 分 42 秒）32 組全部通過、沒有逾時：字幕檔的規則每輪用到 1 次，換頁的規則 0 次（訊息沒有出現，所以還沒有在瀏覽器裡驗證到）。Chromium 的執行方式不變。單元測試 `tests/engine-noise.test.ts` 與 `tests/e2e-workflow.test.ts` 共 60 項通過。
 
 ### STEADY-REQUESTS：一直輪詢的範例，「網路請求」有固定高度（2026-12-16，`fix/steady-requests`，接在 REDUCED-MOTION 之後，+0）
 

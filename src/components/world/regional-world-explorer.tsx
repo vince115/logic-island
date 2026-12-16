@@ -31,7 +31,7 @@ export const WORLD_RETURN_KEY = 'logic-island:world-return';
  */
 function regionSceneOptions(region: RegionId, pins: boolean) {
   const { layout, camera, plannedMarkers } = regionLayout(region);
-  return { ...sceneOptions(layout, SCENE_PRESETS.lab), labelReach: pins ? PHONE_PIN_REACH : camera.labelReach, largeTargets: true, mapControls: true, plannedMarkers, phoneRoom: PHONE_ROOM, pins, ownLayer: true };
+  return { ...sceneOptions(layout, SCENE_PRESETS.lab), labelReach: pins ? PHONE_PIN_REACH : camera.labelReach, largeTargets: true, mapControls: true, plannedMarkers, phoneRoom: PHONE_ROOM, pins };
 }
 
 /*
