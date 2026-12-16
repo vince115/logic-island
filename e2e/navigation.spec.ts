@@ -325,7 +325,7 @@ test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座�
   } else {
     const more = page.getByRole('navigation', { name: '更多學習群島' });
     if (!await more.isVisible()) await page.getByRole('button', { name: /清單/ }).first().click();
-    await expect(more.getByRole('link')).toHaveCount(4); // ai, design, web and (P6) sys
+    await expect(more.getByRole('link')).toHaveCount(5); // every region: cs has islands that are not on the map
     // AIF-1 (2026-11-22): the AI foundations island opened its first five lessons; AIF-2 to AIF-5 the other fifteen.
     // LLM-1 opened LLM01–LLM03, GEN-1 GEN01–GEN02, OPS-1 OPS01–OPS04.
     await expect(more.getByRole('link', { name: /AI 人工智慧群島/ })).toContainText(`已開放 ${openInRegion('ai')}／160 堂`);
@@ -351,7 +351,7 @@ test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座�
   await expect(main.getByRole('article', { name: /生成式 AI 島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-generative-ai');
   await expect(main.getByRole('article', { name: /生成式 AI 島/ }).getByRole('link')).toContainText(`${openOn('generative-ai')} 堂已開放`);
   await expect(main.getByRole('article', { name: /生成式 AI 島/ }).locator('details')).toHaveCount(0);
-  // OPS-1: AI 工程與 MLOps 島 is open with 4 of its 20 lessons (11 since OPS-8), the same way; ML, DL and AG stay planned (95 − 20 = 75 folded).
+  // OPS-1: AI 工程與 MLOps 島 is open with 4 of its 20 lessons (12 since OPS-9), the same way; ML, DL and AG stay planned (95 − 20 = 75 folded).
   await expect(main.getByRole('article', { name: /AI 工程與 MLOps 島/ })).toContainText('部分開放');
   await expect(main.getByRole('article', { name: /AI 工程與 MLOps 島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-ai-engineering');
   await expect(main.getByRole('article', { name: /AI 工程與 MLOps 島/ }).getByRole('link')).toContainText(`${openOn('ai-engineering')} 堂已開放`);

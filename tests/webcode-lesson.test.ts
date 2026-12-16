@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { HARNESS_SOURCE } from '@/lib/webcode/harness';
-import { checkWebExercise, editableFiles, fileKinds, isWebCheck, judge, mergeFiles, moduleNames, treeLines, webContentProblems, webDocument, withTypeScript,
+import { checkWebExercise, editableFiles, fileKinds, isWebCheck, judge, mergeFiles, moduleNames, treeLines, webContentProblems, withTypeScript,
   TS_UNAVAILABLE, TS_UNAVAILABLE_MESSAGE, WEB_LIMITS, WEB_SANDBOX, type TsCompiler, type TsModuleCompiler, type WebBuild, type WebExercise, type WebFiles, type WebStep } from '@/lib/webcode/lesson';
 import { LOOP_GUARD } from '@/lib/webcode/loop-guard';
 import { moduleEntries } from '@/lib/webcode/module-entries';
@@ -12,6 +12,7 @@ import { HARNESS_TESTS, testsResult, testsSummary } from '@/lib/webcode/tests-fr
 import type { WebExample, WebRun, WebTestReport, WebTestSupport } from '@/lib/webcode/lesson';
 import { REACT_FILES, reactRuntime } from '@/lib/webcode/react-runtime';
 import { webContent } from './support/webcode-fixture';
+import { plainDocument as webDocument } from './support/webcode-plain';
 
 /*
  * WEB-0: what the web-code module does without a browser: the document it builds for the frame, the files of an
@@ -30,9 +31,9 @@ describe('webDocument', () => {
     // No file, no element: a page without CSS or JavaScript gets neither.
     expect(webDocument({ html: '<p>x</p>' }, 'abc')).not.toMatch(/data-file/);
   });
-  it('allows no network: inline styles and scripts and data: images only; the frame may run scripts and submit forms, nothing more', () => {
+  it('allows no network: inline styles, its own scripts and data: images only; the frame may run scripts and submit forms, nothing more', () => {
     const doc = webDocument({ html: '<p>x</p>' }, 'n');
-    expect(doc).toContain(`content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; media-src data:; font-src data:; form-action 'none'; base-uri 'none'"`);
+    expect(doc).toContain(`content="default-src 'none'; style-src 'unsafe-inline'; script-src [its scripts]; img-src data:; media-src data:; font-src data:; form-action 'none'; base-uri 'none'"`);
     expect(WEB_SANDBOX).toBe('allow-scripts allow-forms');
   });
   it('keeps a whole document as written and puts the harness at the start of its head', () => {

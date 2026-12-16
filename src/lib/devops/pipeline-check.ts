@@ -66,7 +66,7 @@ export const promotionText = (p: Pipeline, r: PromotionRule) => [`${metricLabel(
 export const promotionAnswer = (r: PromotionRule): Record<PromotionFieldKey, string> => ({ metric: r.metric, by: points(r.by), floor: points(Object.values(r.floors ?? {})[0] ?? 0), mode: r.mode });
 
 /** A typed percentage with at most one decimal (full-width digits, a unit after it), in ‰; undefined when empty, NaN when it is something else. */
-const thousandths = (text = '') => { const t = text.normalize('NFKC').replace(/\s/g, '').replace(/(個百分點|%)$/, ''); return !t ? undefined : /^\d{1,3}(\.\d)?$/.test(t) && Number(t) <= 100 ? Math.round(Number(t) * 10) : NaN; };
+export const thousandths = (text = '') => { const t = text.normalize('NFKC').replace(/\s/g, '').replace(/(個?百分點|%)$/, ''); return !t ? undefined : /^\d{1,3}(\.\d)?$/.test(t) && Number(t) <= 100 ? Math.round(Number(t) * 10) : NaN; };
 /** The learner's rule (of a pipeline with two metrics: the one it compares and the one with the least), or the reasons it cannot be tried. */
 export function readPromotion(p: Pipeline, answer: Record<string, string>): { rule?: PromotionRule; messages: string[] } {
   const messages: string[] = [], metric = p.metrics.find(m => m.id === answer.metric)?.id;

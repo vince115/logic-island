@@ -54,8 +54,8 @@ describe('the browser suite on main', () => {
 describe('the isolation tests in WebKit and Firefox', () => {
   it('is a job of its own with the same tests as Chromium has, in both engines', () => {
     expect(isolation).toBeTruthy();
-    expect(config.testMatch).toBe('preview-isolation.spec.ts');
-    expect(existsSync(path.join(__dirname, '../e2e/preview-isolation.spec.ts'))).toBe(true);
+    expect(config.testMatch).toEqual(['preview-isolation.spec.ts', 'engine-noise.spec.ts']);
+    for (const spec of config.testMatch as string[]) expect(existsSync(path.join(__dirname, '../e2e', spec)), spec).toBe(true);
     expect(config.projects!.map(p => [p.name, p.use!.defaultBrowserType, p.use!.isMobile ?? false])).toEqual([['mobile-webkit', 'webkit', true], ['desktop-firefox', 'firefox', false]]);
     expect(isolation).toContain('run: pnpm exec playwright install --with-deps webkit firefox\n');
     expect(isolation).toContain('run: pnpm exec playwright test --config=playwright.isolation.config.ts --workers=1 --reporter=list,json\n');
@@ -65,13 +65,16 @@ describe('the isolation tests in WebKit and Firefox', () => {
     expect(gates).not.toMatch(/isolation|e2e\.yml/);
     expect(isolation).not.toMatch(/^ {4}(?:if|needs):/m);
   });
-  it('the controls ask for every attempt, but for three that Firefox now and then does not send', () => {
+  it('the controls ask for every attempt, but for three that Firefox now and then begins and cuts off', () => {
     expect(UNSURE).toEqual({ firefox: ['child-blank: form', 'child-blank: form-post', 'child-blank: link'] });
     const three = UNSURE.firefox, one = ['child-blank: link'];
-    expect(owed('firefox', three)).toEqual([]);
-    for (const browser of ['webkit', 'chromium']) expect(owed(browser, one), browser).toEqual(one);
+    expect(owed('firefox', three, three)).toEqual([]);
+    // Not without the browser's own word for it, and in no other browser.
+    expect(owed('firefox', three, one)).toEqual(['child-blank: form', 'child-blank: form-post']);
+    expect(owed('firefox', three, [])).toEqual(three);
+    for (const browser of ['webkit', 'chromium']) expect(owed(browser, one, one), browser).toEqual(one);
     // The same three of any other document, and anything else of that one, fail in Firefox too.
-    for (const other of ['child-srcdoc: form', 'child-written: form-post', 'written: link', 'child-blank: fetch', 'child-blank: beacon']) expect(owed('firefox', [...three, other])).toEqual([other]);
+    for (const other of ['child-srcdoc: form', 'child-written: form-post', 'written: link', 'child-blank: fetch', 'child-blank: beacon']) expect(owed('firefox', [...three, other], [...three, other])).toEqual([other]);
   });
   it('WebTransport is let off in WebKit alone, and only where the page has no such function', () => {
     const t = (page: string[], nested = page) => ({ page: { can: { globals: page } }, nested: { can: { globals: nested } } });

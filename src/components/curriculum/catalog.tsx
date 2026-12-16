@@ -19,6 +19,9 @@ const DIGITS = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '
 /** A count in Chinese numerals up to 99 (十, 十一, 二十九); the catalog passed ten islands with LLM-1 and WEB-1. */
 export const chineseCount = (n: number): string => n < 10 ? DIGITS[n] : n < 100 ? `${n >= 20 ? DIGITS[Math.floor(n / 10)] : ''}十${n % 10 ? DIGITS[n % 10] : ''}` : String(n);
 
+/** The islands whose lessons show every program in four languages. */
+const FOUR_LANGUAGES = ['foundations', 'structures', 'algorithms'];
+
 /** 「入門 8 · 中級 8 · 進階 4」: an island's written lessons by level. */
 const levelsOf = (islandId: string) => DIFFICULTIES.map(d => ({ d, n: lessons.filter(l => l.islandId === islandId && l.difficulty === d).length }))
   .filter(x => x.n).map(x => `${DIFFICULTY_LABELS[x.d]} ${x.n}`).join(' · ');
@@ -36,21 +39,20 @@ const levelsOf = (islandId: string) => DIFFICULTIES.map(d => ({ d, n: lessons.fi
  */
 export function CurriculumCatalog() {
   const complete = lessons.filter(l => l.lessonStatus === 'complete').length, first = lessons.find(l => l.lessonId === 'F01');
-  const db = islands.find(i => i.id === 'databases'), dbOpen = lessons.filter(l => l.islandId === 'databases').length;
   const previews = islandPreviews(), counts = catalogCounts();
   const openRegions = orderedRegions.filter(r => islands.some(i => getIsland(i.id)?.regionId === r.id));
   return <main id="main" className={`container reading-page ${styles.catalog}`}>
     <Breadcrumbs items={[{ label: '探索群島', href: '/' }, { label: '完整課綱' }]}/>
-    <span className="eyebrow">THE CURRICULUM · PHASE E</span>
+    <span className="eyebrow">THE CURRICULUM</span>
     <h1>{complete} 堂課，{chineseCount(islands.length)}座島。</h1>
-    <p className={styles.intro}>從第一支程式到動態規劃：基礎程式島、資料結構島、演算法島各 20 堂，依建議順序排列，C++、Java、Python、JavaScript 四語對照。{db && `${db.name}已開放 ${dbOpen} 堂 SQL 課程（全島 ${getIsland(db.id)!.lessonCount} 堂，其餘規劃中），SQL 直接在瀏覽器裡執行。`}先修課程只是建議，所有開放的課程都可以直接開啟。</p>
+    <p className={styles.intro}>從第一支程式到系統上線，{regionCountZh()}大學習群島各有自己的主題。{FOUR_LANGUAGES.map(id => getIsland(id)!.name).join('、')}的課以 C++、Java、Python、JavaScript 四語對照；SQL、網頁與終端機的練習直接在瀏覽器裡進行。先修課程只是建議，所有開放的課程都可以直接開啟。</p>
     {/* Phase E.5: the site's introduction (once the home page, then /learn) in brief: how each lesson works, and where to start. */}
     <section className={styles.approach} aria-labelledby="curriculum-approach">
       <h2 id="curriculum-approach">每一堂都是 Think · Visualize · Code</h2>
       <ol>
         <li><strong>01 · Think</strong><span>讀懂概念與使用情境</span></li>
         <li><strong>02 · Visualize</strong><span>修改輸入，觀察每一步</span></li>
-        <li><strong>03 · Code</strong><span>四種語言對照，建立自己的理解</span></li>
+        <li><strong>03 · Code</strong><span>動手寫程式或完成操作，當場檢查</span></li>
       </ol>
       <div className={styles.approachActions}>
         {first && <Link className={styles.approachPrimary} href={`/curriculum/${first.slug}`}>從 {first.lessonId} {first.title} 開始<ArrowRight size={15} aria-hidden/></Link>}
