@@ -23,10 +23,12 @@ const ENGINE_NOISE: Partial<Record<string, readonly Noise[]>> = {
     },
     {
       // The static site (since 2026-12-14): Next first asks for the link's page itself, with HEAD, so there is no _rsc.
-      // Only the addresses of the links that are fetched ahead: a lesson, a region, a lab and an island on the home map.
-      why: "a navigation cuts off the HEAD request a static export sends for a link's page before its data; same report as the RSC prefetch",
+      // Only the addresses of the links that are fetched ahead: a lesson, a region, a lab, an island on the home map, and
+      // the three pages the header links to (2026-12-16). Measured there: leaving cuts off the link's data, Next asks for
+      // the link again within 2 ms, and WebKit refuses that second request, which is never sent.
+      why: "a navigation cuts off a link fetched ahead on a static export; its page is asked for again with HEAD and refused; same report as the RSC prefetch",
       kind: 'pageerror',
-      text: host => new RegExp(`^Fetch API cannot load https?:\\s?/{1,2}${escape(host)}/(?:(?:curriculum|regions|learn)/[a-z0-9-]+|\\?island=[a-z-]+) due to access control checks\\.$`),
+      text: host => new RegExp(`^Fetch API cannot load https?:\\s?/{1,2}${escape(host)}/(?:(?:curriculum|regions|learn)/[a-z0-9-]+|curriculum|learn|\\?island=[a-z-]+)? due to access control checks\\.$`),
       navigating: true,
     },
     {

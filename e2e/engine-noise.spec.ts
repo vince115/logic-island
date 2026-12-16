@@ -1,12 +1,13 @@
 import { createServer, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test, type Page } from '@playwright/test';
-import { isSiteConsoleError, trackNavigation } from './browser-input';
+import { isSiteConsoleError, isSitePageError, trackNavigation } from './browser-input';
 
 /*
- * The rule for Firefox's NS_BINDING_ABORTED (engine-noise.ts), in the browser itself: where the message comes from, and
- * that nothing else gets by with it. The pages are a server's of this test, with nothing of the site on them: a page that
- * starts workers, and a quiet one. tests/engine-noise.test.ts has the rule's text; this has the message.
+ * Two rules of engine-noise.ts in the browser itself: where the message comes from, and that nothing else gets by with it.
+ * Firefox's NS_BINDING_ABORTED, and WebKit's "due to access control checks" for the three pages the header links to. The
+ * pages are a server's of this test, with nothing of the site on them. tests/engine-noise.test.ts has the rules' texts;
+ * this has the messages.
  */
 const ABORTED = /^\[JavaScript Error: "NS_BINDING_ABORTED: " \{file: "chrome:\/\/juggler\/content\/content\/WorkerMain\.js" line: \d+\}\]$/;
 const AS_ABORTED = '[JavaScript Error: "NS_BINDING_ABORTED: " {file: "chrome://juggler/content/content/WorkerMain.js" line: 6}]';
@@ -17,9 +18,14 @@ const LEAVES = 5;
 let server: Server, at = '';
 /** The answer of `/late`, which waits until the test gives it: until then its page is on the way. */
 let late: ServerResponse | undefined;
+/** The addresses asked for, in order, and what a test answers for one instead of a page. `/held` gets no answer. */
+const asked: string[] = [], answers = new Map<string, (response: ServerResponse) => void>();
 test.beforeAll(async () => {
   server = createServer((request, response) => {
     const worker = request.url!.startsWith('/worker.js');
+    asked.push(request.url!);
+    if (request.url!.startsWith('/held')) return;
+    if (answers.has(request.url!)) { answers.get(request.url!)!(response); return; }
     response.setHeader('content-type', worker ? 'text/javascript' : 'text/html');
     if (request.url === '/late') { late = response; return; }
     response.end(worker ? 'postMessage(1);' : '<!DOCTYPE html><p>a page</p>');
@@ -95,4 +101,66 @@ test('a worker that the page itself stops is no such message', async ({ page }) 
     await page.evaluate(() => (window as unknown as { workers: Worker[] }).workers.forEach(worker => worker.terminate()));
   }
   expect([site, let_by]).toEqual([[], []]);
+});
+
+/*
+ * The header links to the home page, the catalog and the labs, and Next fetches the pages of its links ahead: on the static
+ * site a HEAD request for the page, then its data. Leaving the page cuts the data off; Next asks for the link again at once,
+ * and WebKit refuses, as the page is already going: it names the link's address and says "due to access control checks".
+ * Nothing is sent. Measured on the public site (TESTING_STATUS, WEBKIT-LINKS); here a page that does the same.
+ */
+const AHEAD = ['/', '/curriculum', '/learn'];
+/** Asks as Next does, which takes a failure quietly: what is left is what the browser says by itself. */
+const ask = (paths: string[]) => { for (const path of paths) fetch(path, { method: 'HEAD' }).catch(() => {}); };
+/** Waits for a link's data, which `/held` never gives, and asks for the link again when that fails. */
+const askAgain = (paths: string[]) => { for (const path of paths) fetch(`/held?${path}`).catch(() => fetch(path, { method: 'HEAD' })).catch(() => {}); };
+const cut = (host: string, path: string) => `Fetch API cannot load http: /${host}${path} due to access control checks.`;
+/** Uncaught errors and console errors as the guard of every other spec sorts them. */
+function all(page: Page) {
+  const site: string[] = [], let_by: string[] = [];
+  page.on('console', message => { if (message.type() === 'error') (isSiteConsoleError(page, message) ? site : let_by).push(message.text()); });
+  page.on('pageerror', error => (isSitePageError(page, error) ? site : let_by).push(`${error.name}: ${error.message}`));
+  return { site, let_by };
+}
+
+test('leaving a page that fetches the three pages of the header ahead: WebKit names each, the guard knows it, and no other browser says anything', async ({ page, browserName }) => {
+  trackNavigation(page);
+  const { site, let_by } = all(page), host = new URL(at).host, webkit = browserName === 'webkit';
+  asked.length = 0;
+  await page.goto(`${at}/quiet`);
+  await page.evaluate(askAgain, AHEAD);
+  await expect.poll(() => asked.filter(url => url.startsWith('/held')).length).toBe(AHEAD.length);
+  await page.goto(`${at}/quiet?next`);
+  if (webkit) await expect.poll(() => site.length + let_by.length).toBe(AHEAD.length);
+  expect(site).toEqual([]);
+  expect([...let_by].sort()).toEqual(webkit ? AHEAD.map(path => cut(host, path)).sort() : []);
+  if (webkit) expect(asked.filter(url => AHEAD.includes(url)), 'refused before they were sent: no answer of the server has a part in it').toEqual([]);
+});
+
+test('the same three addresses still fail when they really fail: an error of the server, sent elsewhere, an answer of the wrong kind', async ({ page, browserName }) => {
+  trackNavigation(page);
+  const { site, let_by } = all(page);
+  await page.goto(`${at}/quiet`);
+  for (const path of AHEAD) {
+    const before = site.length;
+    answers.set(path, response => { response.statusCode = 500; response.end(); });
+    await page.evaluate(ask, [path]);
+    if (browserName !== 'firefox') await expect.poll(() => site.slice(before).join(), path).toContain('500');
+    // Sent on to a server that does not let this page read it.
+    const middle = site.length;
+    answers.set(path, response => { response.statusCode = 302; response.setHeader('location', `${at.replace('127.0.0.1', 'localhost')}/quiet`); response.end(); });
+    await page.evaluate(ask, [path]);
+    await expect.poll(() => site.slice(middle).length, path).toBeGreaterThan(0);
+    // The rule's message to the letter, on a page that stays: WebKit says it of a page that is sent on against the request's word.
+    if (browserName === 'webkit') {
+      await page.evaluate(p => { fetch(p, { method: 'HEAD', redirect: 'error' }).catch(() => {}); }, path);
+      await expect.poll(() => site, path).toContain(cut(new URL(at).host, path));
+    }
+    const last = site.length;
+    answers.set(path, response => response.end('<!DOCTYPE html><p>not what was asked for</p>'));
+    await page.evaluate(p => { void fetch(p).then(r => r.json()); }, path);
+    await expect.poll(() => site.slice(last).join(), path).toMatch(/SyntaxError/);
+  }
+  expect(let_by).toEqual([]);
+  answers.clear();
 });
