@@ -54,8 +54,8 @@ describe('the browser suite on main', () => {
 describe('the isolation tests in WebKit and Firefox', () => {
   it('is a job of its own with the same tests as Chromium has, in both engines', () => {
     expect(isolation).toBeTruthy();
-    expect(config.testMatch).toBe('preview-isolation.spec.ts');
-    expect(existsSync(path.join(__dirname, '../e2e/preview-isolation.spec.ts'))).toBe(true);
+    expect(config.testMatch).toEqual(['preview-isolation.spec.ts', 'engine-noise.spec.ts']);
+    for (const spec of config.testMatch as string[]) expect(existsSync(path.join(__dirname, '../e2e', spec)), spec).toBe(true);
     expect(config.projects!.map(p => [p.name, p.use!.defaultBrowserType, p.use!.isMobile ?? false])).toEqual([['mobile-webkit', 'webkit', true], ['desktop-firefox', 'firefox', false]]);
     expect(isolation).toContain('run: pnpm exec playwright install --with-deps webkit firefox\n');
     expect(isolation).toContain('run: pnpm exec playwright test --config=playwright.isolation.config.ts --workers=1 --reporter=list,json\n');

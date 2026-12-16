@@ -1355,9 +1355,12 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **拿掉任何一條規則，測試就會看到文字送出**（寫在測試裡，每次都跑）：拿掉「先移除」，22 種有 16 種送出；拿掉雜湊清單，有 3 種從子框架送出。
 - **隔離測試重寫**（`tests/support/webcode-isolation.ts`）：修正後頁面新寫的程式不會執行，舊的測試頁因此什麼都試不到，會假性通過。現在攻擊來自清單上的程式，由它把自己原樣帶到 13 種衍生文件；另有一項確認新寫的程式在這些文件裡都不執行。`tests/support/webcode-frame-page.ts` 的慢速計時器也因為同樣原因失效過，已改正，並加一項檢查計時器真的在。
 - **已知限制的預期值**：Chromium 沒有；WebKit 與 Firefox 只剩 `TCP`（預先連線）。以前的 STUN 與 TURN 文字已移除。
-- **結果**（2026-12-16，macOS，Playwright 1.64.1，一次一項）：隔離測試 Chromium 23 項、手機 WebKit 25 項、桌機 Firefox 25 項通過。預覽引擎 `webcode-runner.test.ts` 其餘的 160 項、`webcode-script-policy.test.ts` 11 項（全部 606 個課程頁面都能拿到清單）、預覽的 DOM 與文件組成測試通過。TypeScript、ESLint 0 錯誤。
+- **結果**（2026-12-16，macOS，Playwright 1.64.1，一次一項）：隔離測試 Chromium 23 項、手機 WebKit 25 項、桌機 Firefox 25 項通過。預覽引擎 `webcode-runner.test.ts` 其餘的 160 項、`webcode-script-policy.test.ts` 11 項（每課看兩頁；另外跑過一次所有網頁課的全部頁面，也通過）、預覽的 DOM 與文件組成測試通過。TypeScript、ESLint 0 錯誤。
 - **課程**：FE01 與 FE05 教的注入（`innerHTML` 裡的 `onerror`）在三種瀏覽器照樣執行。FE01、FE05、FE12、WEB08、WEB14、MOB13、RWD10 等代表課的範例、解答與典型錯誤在 Chromium 通過。
 - **效能**（這台電腦的 Node）：每頁多花的時間中位數 0.07 ms、最多 1 ms（MOB09）；React 的檔案第一次 9 ms，之後記住。
+- **Firefox 換頁訊息的規則，已在瀏覽器裡驗證**（`e2e/engine-noise.spec.ts`，隔離工作與 Chromium 都會跑）：
+  - 訊息 `NS_BINDING_ABORTED` 在一個沒有本站程式的頁面就能重現：背景程式剛啟動時換頁，約四分之一的機會出現。頁面自己停掉背景程式，探測 100 次都沒有出現。
+  - 規則只在換頁期間、只放過這一句。頁面沒有在換頁時，同樣的文字算錯誤；換頁期間的其他錯誤也照樣算。Chromium 與 WebKit 沒有這種訊息。
 - **沒有涵蓋**：實機、Safari 本身、Windows 與 Android；DataChannel 的雙向傳輸沒有另外測。
 
 ### STEADY-REQUESTS：一直輪詢的範例，「網路請求」有固定高度（2026-12-16，`fix/steady-requests`，接在 REDUCED-MOTION 之後，+0）
