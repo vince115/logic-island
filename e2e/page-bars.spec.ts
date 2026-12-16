@@ -13,6 +13,13 @@ import { enlargeEveryText } from './large-text';
 const menu = (page: Page) => page.getByRole('button', { name: '選單', exact: true });
 const address = (id: string) => `/curriculum/${lessons.find(l => l.lessonId === id)!.slug}`;
 
+/**
+ * How far an element's top is from where it should stop. Browsers scroll by whole pixels and an element can lie at
+ * half of one (85.5 in Firefox, on main too), so a pixel either way is the same place; the bar would make it 57.
+ */
+const off = (page: Page, id: string, place: number) => page.evaluate(([id, place]) =>
+  Math.abs(document.getElementById(id as string)!.getBoundingClientRect().top - (place as number)), [id, place] as const);
+
 /** A lesson of each page layout: programs, a database-style page, a web page with previews, a terminal, case boards. */
 const LESSONS = ['F04', 'DB01', 'WEB08', 'LNX07', 'CLD12'] as const;
 
@@ -42,14 +49,14 @@ test('寬度 1024 px 以上沒有選單列：標題停在視窗上緣下方 16 p
   await page.goto(address('CLD12'));
   await page.waitForLoadState('networkidle');
   await page.getByRole('navigation', { name: '本課內容' }).getByRole('link', { name: '觀念測驗' }).click();
-  await expect.poll(() => page.evaluate(() => Math.round(document.querySelector('#quiz')!.getBoundingClientRect().top))).toBe(16);
+  await expect.poll(() => off(page, 'quiz', 16)).toBeLessThanOrEqual(1);
 });
 
 // Where the heading of an island or a region stops did not change: the space it keeps above itself includes the bar.
 for (const width of [390, 1280]) test(`課綱頁 ${width} px：從島嶼卡片前往課程列表，標題停的位置不變`, async ({ page }) => {
   await page.setViewportSize({ width, height: 780 });
   await page.goto('/curriculum#island-databases');
-  await expect.poll(() => page.evaluate(() => Math.round(document.getElementById('island-databases')!.getBoundingClientRect().top))).toBe(86);
+  await expect.poll(() => off(page, 'island-databases', 86)).toBeLessThanOrEqual(1);
 });
 
 for (const [name, path] of [['課程頁', address('CLD12')], ['課綱頁', '/curriculum']] as const) test(`${name}：390 px，用鍵盤往回移動時，焦點不會整個藏在選單列後面`, async ({ page }) => {

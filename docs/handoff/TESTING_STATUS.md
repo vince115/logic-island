@@ -10,6 +10,37 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 
 第一份暫存副本直接呼叫 pnpm 時，pnpm 12 的依賴驗證自動嘗試 install，因 snapshot store／網路限制失敗，甚至暫存 node_modules 被重整；**那不是 lint／unit 的產品測試結果**。後續建立第二份完整副本，直接呼叫 node CLI，避免自動 install。原專案的依賴與 lockfile 不變。未下載新工具或安裝 JDK；本輪不將 wrapper 網路失敗冒充應用錯誤。
 
+## 標題與鍵盤焦點不再被選單列蓋住，頁首跟著文字長高（PAGE-BARS，2026-12-17，`fix/anchors-and-header`，從 main `26de88bb` 開始，+0）
+
+來源是 iOS 模擬器的發現 A、B、F、I（[IOS_SIMULATOR_RUNBOOK](IOS_SIMULATOR_RUNBOOK.md) §6）。
+
+- **A 標題被蓋住**：1024 px 以下，「選單」那一列固定在畫面上方，但頁面沒有告訴瀏覽器。現在用 `scroll-padding-top` 說明它的高度（`--bar-h`，跟著文字大小算，不寫死）。連結與鍵盤焦點都停在它下面，MOB09 在手機 WebKit 的失敗也一起修好（P1-43）。
+- **B 頁首被切掉**：頁首的高度改成最小高度。實際影響比發現時寫的大：文字 200% 時所有手機寬度都被切掉，首頁在 320 px 與 800 px 附近連一般大小的文字都會切掉，因為首頁多一個「清單」按鈕。放不下一行時，版本標籤「v0.1」先不顯示（352 px 以下，以及 781–840 px）。
+- **I 測驗的提醒**：補答最後一題後，「還有題目沒有作答。」立刻消失。
+- **F 地圖標籤的箭頭**：加上 U+FE0E，iOS 不再畫成表情符號。
+- **大小**（gzip，與 main 比較）：每一頁的 CSS 多 128 bytes（`/learn` 多 102），課程頁的 JS 多 9 bytes，HTML 不變。
+
+**瀏覽器測試** `e2e/page-bars.spec.ts`，每種瀏覽器 29 項：
+
+| | 修正前（main） | 修正後 |
+|---|---|---|
+| 桌機 Chromium 與 WebKit，共 58 項 | 52 項失敗；通過的 6 項是「位置不能改變」 | 全部通過 |
+| 桌機 Firefox，29 項 | 沒有跑 | 全部通過 |
+| 手機 Chromium、手機 WebKit，各 29 項 | 沒有跑 | 全部通過 |
+
+- 內容：五堂課（F04、DB01、WEB08、LNX07、CLD12）的每一個「本課內容」連結，一般文字與 200%；課綱頁的島嶼連結位置不變；往回按 Tab 時，焦點不會完全在選單列後面；頁首在 268–1280 px 共 7 種寬度包得住自己的內容。
+- 修正前，被選單列完全蓋住的焦點：課綱頁 Chromium 9 個、WebKit 9 個、Firefox 6 個；CLD12 為 4、4、1 個。修正後都是 0。
+- MOB09 的 Service Worker 測試（手機 WebKit，測試沒有改）：修正前 3 次都失敗，修正後 3 次都通過。
+- 測驗的 DOM 測試 2 項，修正前 1 項失敗。
+
+**畫面比對**（main 與修正版，CLD12、WEB08、課綱頁、`/learn`、首頁）：一般文字在 390 與 1280 px 五頁都是 0 個像素不同；320 與 820 px 只有頁首不同，頁面高度不變。文字 200% 時頁首變高：手機 88 → 248 px，1280 px 維持 64 px。頁首的前後對照在 `docs/planning/evidence/page-bars/`，每張由左到右是 268、320、390 px，各有一般與 200%。
+
+**回歸**（修正版的正式建置）：28 份測試，手機 Chromium 671 項、桌機 Chromium 673 項全部通過（其餘依尺寸略過）。手機 WebKit 11 份測試，387 項通過、7 項失敗，正好是 P1-43 原本列出的 7 項，MOB09 不在其中。
+
+**其他檢查**：TypeScript 與改動檔案的 ESLint 0 錯誤。相關單元測試 @@UNIT@@。完整 Vitest 與完整 E2E 由 GitHub 跑。
+
+**不能證明**：iPhone 17 模擬器用本機建置複查了 A、B、F，不是 iPhone 實機。沒有處理的發現在 KNOWN_ISSUES P1-45 到 P1-49。
+
 ## 語言模型的探索器合成一個入口檔（LLM-ENTRY，2026-12-16，`perf/llm-entry`，從 main `0bea53ae` 開始，+0）
 
 - **為什麼**：共用的課程播放器記著每一種語言模型探索器各自的檔案，每多一種，所有課程頁都變大一點。現在播放器只記一個入口 `src/components/curriculum/llm-entry.tsx`，入口直接 import 全部的探索器。
@@ -1516,7 +1547,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 ### IOS-SIMULATOR-1：正式站在 iOS 模擬器的 Safari 上跑一次（2026-12-16，`87e266e0`，+0，只有文件）
 
 - **範圍**：iPhone 17、iOS 27.3。iPad mini 沒有測（使用者當時沒有允許使用模擬器）。步驟、逐項結果與九項發現在 [IOS_SIMULATOR_RUNBOOK](IOS_SIMULATOR_RUNBOOK.md) §2、§5、§6。
-- **結果**：22 項中 21 項通過；文字放大到 150% 時頁首被切掉，算失敗。發現都還沒有修。
+- **結果**：22 項中 21 項通過；文字放大到 150% 時頁首被切掉，算失敗。發現 A、B、F、I 已由 PAGE-BARS 修正。
 - **不能證明**：iPhone 實機、Android、Windows 都還沒有測。
 
 ### WEBRTC-ISOLATION：預覽頁不能再用 WebRTC（2026-12-16，`security/webrtc-isolation`，接在 ISOLATION-BROWSERS 之後，+0，#323，已上線；正式站的驗收在 [RELEASE_READINESS](RELEASE_READINESS.md) §5）
