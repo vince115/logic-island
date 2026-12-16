@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { RotateCcw } from 'lucide-react';
-import { FAULTS, movedTo, MOVES, regression, report, type Fault, type FaultsExplorer, type GoldenExplorer, type Judged, type Move, type Passage, type RegressionExplorer } from '@/lib/llm/golden';
+import { FAULTS, movedTo, MOVES, regression, report, type Fault, type FaultsExplorer, type GoldenExplorer, type Judged, type Move, type Passage, type RegressionExplorer, type Served, type WatchExplorer, watched } from '@/lib/llm/golden';
 import { LoadingGate } from './hydration-gate';
 import { Choice } from './llm-choice';
 import { Rich } from './rich';
@@ -17,7 +17,7 @@ const percent = (p?: number) => p === undefined ? '不適用' : `${(p * 100).toF
 const FAULT: Readonly<Record<Fault, string>> = { missed: '沒找到', ignored: '沒照資料', source: '資料有問題' };
 const FAULT_TOLD: Readonly<Record<Fault, string>> = { missed: '需要的段落沒有取回來。', ignored: '段落取回來了，回答卻有沒根據的話。', source: '每一句都有根據，還是答錯。要檢查段落本身。' };
 const MOVE: Readonly<Record<Move, string>> = { fixed: '修好', broken: '弄壞', wrong: '都錯', right: '都對' };
-const Head = ({ x }: { x: GoldenExplorer }) => <><h3>{x.title}</h3><p className={base.muted}><Rich text={x.description}/></p><p className={styles.illustrative}>示意資料：段落、取回的結果和回答都由課程撰寫，哪一句有根據是人工標記的，沒有呼叫任何模型。對錯、比率與錯誤種類由頁面算出。</p></>;
+const Head = ({ x }: { x: RegressionExplorer | FaultsExplorer }) => <><h3>{x.title}</h3><p className={base.muted}><Rich text={x.description}/></p><p className={styles.illustrative}>示意資料：段落、取回的結果和回答都由課程撰寫，哪一句有根據是人工標記的，沒有呼叫任何模型。對錯、比率與錯誤種類由頁面算出。</p></>;
 const Answer = ({ row, passages, label }: { row: Judged; passages: readonly Passage[]; label: string }) => <div>
   <p className={styles.field}>{label}：{row.right ? '答對' : <strong>答錯，{FAULT[row.fault!]}</strong>}</p>
   <p className={base.muted}>取回{row.run.passages.length ? `段落 ${row.run.passages.join('、')}` : '的段落：沒有'}</p>
@@ -80,6 +80,36 @@ function FaultsView({ explorer }: { explorer: FaultsExplorer }) {
   </div>;
 }
 
+const STATE: Readonly<Record<Served['state'], string>> = { answered: '有回答', refused: '拒答', failed: '失敗' }, round = (v: number) => `${Number(v.toFixed(2))}`;
+type Only = 'all' | 'slow' | 'failed' | 'refused';
+function WatchView({ explorer }: { explorer: WatchExplorer }) {
+  const [id, setId] = useState(explorer.log), [only, setOnly] = useState<Only>('all'), log = explorer.logs.find(l => l.id === id)!, w = watched(explorer, id), rows = log.requests.map((q, i) => ({ ...q, at: i + 1 }));
+  const show: Record<Only, typeof rows> = { all: rows, slow: [...rows].sort((a, b) => b.seconds - a.seconds || a.at - b.at).slice(0, 3), failed: rows.filter(q => q.state === 'failed'), refused: rows.filter(q => q.state === 'refused') };
+  return <div className={base.example} data-llm-explorer="watch">
+    <h3>{explorer.title}</h3><p className={base.muted}><Rich text={explorer.description}/></p>
+    <p className={styles.illustrative}>示意資料：每次請求的時間、成本與對錯都由課程撰寫，不是實測。成本的單位「點」也是虛構的。統計的數字由頁面算出。</p>
+    <Choice name="哪一份紀錄" all={explorer.logs.map(l => ({ value: l.id, label: l.label }))} value={id} set={setId}/>
+    <Choice name="列出哪些請求" all={[{ value: 'all', label: `全部（${rows.length}）` }, { value: 'slow', label: '最慢的 3 個' }, { value: 'failed', label: `失敗（${show.failed.length}）` }, { value: 'refused', label: `拒答（${show.refused.length}）` }]} value={only} set={setOnly}/>
+    <div className={base.vizControls}><button type="button" onClick={() => { setId(explorer.log); setOnly('all'); }}><RotateCcw size={14} aria-hidden/>恢復預設設定</button></div>
+    <div className={styles.note} aria-live="polite">
+      <p>{log.label}：平均 {round(w.mean)} 秒，p50 是 {round(w.p50)} 秒，p95 是 {round(w.p95)} 秒。</p>
+      <p>每個請求平均 {round(w.each)} 點；答對 {w.right} 個，每答對一個要 {round(w.perRight)} 點。</p>
+    </div>
+    <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="比較紀錄">
+      <table className={`${styles.table} ${styles.phrases}`}><caption>比較</caption>
+        <thead><tr><th scope="col">指標</th>{explorer.logs.map(l => <th key={l.id} scope="col">{l.label}</th>)}</tr></thead>
+        <tbody>{([['平均延遲', v => `${round(v.mean)} 秒`], ['p50', v => `${round(v.p50)} 秒`], ['p95', v => `${round(v.p95)} 秒`], ['失敗率', v => percent(v.failed)], ['拒答率', v => percent(v.refused)], ['答對', v => `${v.right} 個`], ['每個請求', v => `${round(v.each)} 點`], ['每答對一個', v => `${round(v.perRight)} 點`]] as [string, (v: typeof w) => string][]).map(([name, said]) => <tr key={name}><th scope="row">{name}</th>{explorer.logs.map(l => <td key={l.id}>{said(watched(explorer, l.id))}</td>)}</tr>)}</tbody>
+      </table>
+    </div>
+    {show[only].length ? <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="請求">
+      <table className={`${styles.table} ${styles.phrases}`}><caption>{log.label}的請求</caption>
+        <thead><tr><th scope="col">第幾個</th><th scope="col">秒</th><th scope="col">點</th><th scope="col">狀態</th><th scope="col">抽查</th></tr></thead>
+        <tbody>{show[only].map(q => <tr key={q.at}><th scope="row">{q.at}</th><td>{round(q.seconds)}</td><td>{q.cost}</td><td>{STATE[q.state]}</td><td>{q.right ? '對' : '不對'}</td></tr>)}</tbody>
+      </table>
+    </div> : <p className={base.muted}>沒有這樣的請求。</p>}
+  </div>;
+}
+
 export function GoldenExplorerView({ explorer }: { explorer: GoldenExplorer }) {
-  return <LoadingGate>{explorer.view === 'regression' ? <RegressionView explorer={explorer}/> : <FaultsView explorer={explorer}/>}</LoadingGate>;
+  return <LoadingGate>{explorer.view === 'regression' ? <RegressionView explorer={explorer}/> : explorer.view === 'faults' ? <FaultsView explorer={explorer}/> : <WatchView explorer={explorer}/>}</LoadingGate>;
 }

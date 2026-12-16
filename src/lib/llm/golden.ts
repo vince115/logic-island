@@ -3,7 +3,7 @@ import { meets, type Rule } from './evals';
 /*
  * ENG-LLM-D, `regression` and `faults` (docs/curriculum/LLM21_MODEL_AND_CAPSTONE_ENGINES.md §6, D's extension), LLM24: golden questions answered by versions of an application
  * that looks passages up. The passages found, the answers and who supports which sentence are the course's own (示意資料, marked by hand, each with its reason); whether the
- * passages were found, how faithful an answer is, whether it is right, what went wrong and what a change broke are worked out here.
+ * passages were found, how faithful an answer is, whether it is right, what went wrong and what a change broke are worked out here. `watch`: what is seen of requests once people use it.
  */
 export interface Passage { id: string; text: string }
 /** A sentence of an answer. `support`: the passage that says so; '' where none does; nothing for a sentence that claims nothing (a refusal). */
@@ -14,7 +14,29 @@ export interface AppVersion { id: string; label: string; changed: string; runs: 
 interface Golden { id: string; title: string; description: string; passages: Passage[]; cases: GoldenCase[]; versions: AppVersion[]; /** Shown first. */ version: string }
 export interface RegressionExplorer extends Golden { view: 'regression'; /** Compared with, at first. */ against: string }
 export interface FaultsExplorer extends Golden { view: 'faults' }
-export type GoldenExplorer = RegressionExplorer | FaultsExplorer;
+/** One request of people using it: how long it took, what it cost (a made-up unit), what became of it, and whether a person who read it afterwards found it right. */
+export interface Served { seconds: number; cost: number; state: 'answered' | 'refused' | 'failed'; right: boolean }
+export interface WatchLog { id: string; label: string; requests: Served[] }
+export interface WatchExplorer { view: 'watch'; id: string; title: string; description: string; logs: WatchLog[]; log: string }
+export type GoldenExplorer = RegressionExplorer | FaultsExplorer | WatchExplorer;
+
+/** The shortest time that so many hundredths of the requests are done in (nearest rank). */
+export const percentile = (xs: readonly number[], hundredths: number) => [...xs].sort((a, b) => a - b)[Math.ceil(xs.length * hundredths / 100) - 1];
+export interface Watched { mean: number; p50: number; p95: number; /** Shares of all requests. */ failed: number; refused: number; cost: number; right: number; /** Cost of a request, and of one that was answered rightly. */ each: number; perRight: number }
+export function watched(x: WatchExplorer, id: string): Watched {
+  const log = x.logs.find(l => l.id === id); if (!log) throw new Error(`no log ${id}`);
+  const r = log.requests, n = r.length, seconds = r.map(q => q.seconds), cost = r.reduce((s, q) => s + q.cost, 0), right = r.filter(q => q.right).length, share = (state: Served['state']) => r.filter(q => q.state === state).length / n;
+  return { mean: seconds.reduce((s, v) => s + v, 0) / n, p50: percentile(seconds, 50), p95: percentile(seconds, 95), failed: share('failed'), refused: share('refused'), cost, right, each: cost / n, perRight: cost / right };
+}
+export const MIN_SERVED = 20, MAX_SERVED = 40;
+function watchProblems(x: WatchExplorer): string[] {
+  const problems: string[] = []; if (x.logs.length < 2 || new Set(x.logs.map(l => l.id)).size !== x.logs.length || x.logs.some(l => !l.label.trim())) problems.push('there are two or more logs, each with its own id and a name'); if (!x.logs.some(l => l.id === x.log)) problems.push(`no log ${x.log}`);
+  for (const l of x.logs) {
+    if (l.requests.length < MIN_SERVED || l.requests.length > MAX_SERVED) problems.push(`log ${l.id}: there are ${MIN_SERVED} to ${MAX_SERVED} requests`); if (l.requests.some(q => !(q.seconds > 0) || !Number.isInteger(q.cost) || q.cost < 0)) problems.push(`log ${l.id}: a request takes time, and costs a whole number`);
+    if (l.requests.some(q => q.state === 'failed' && q.right)) problems.push(`log ${l.id}: a request that failed cannot be right`); if (!l.requests.some(q => q.right)) problems.push(`log ${l.id}: nothing is right`);
+  }
+  if (!problems.length && !x.logs.some(l => watched(x, l.id).p95 > 2 * watched(x, l.id).mean)) problems.push('no log has slow requests that the mean hides'); return problems;
+}
 
 /** What went wrong: a needed passage was not found; it was, but the answer says something else; or the answer follows the passages and they are wrong. */
 export const FAULTS = ['missed', 'ignored', 'source'] as const;
@@ -43,6 +65,7 @@ export function regression(x: Pick<Golden, 'cases' | 'versions'>, from: string, 
 export const movedTo = (r: Regression, move: Move) => r.moves.filter(m => m.move === move).length;
 export const MAX_GOLDEN = 16, MAX_APPS = 4;
 export function goldenProblems(x: GoldenExplorer): string[] {
+  if (x.view === 'watch') return watchProblems(x);
   const problems: string[] = [], passages = new Set(x.passages.map(p => p.id)), ids = new Set(x.cases.map(c => c.id)), distinct = (l: string[]) => new Set(l).size === l.length;
   if (x.cases.length < 5 || x.cases.length > MAX_GOLDEN || ids.size !== x.cases.length) problems.push(`there are 5 to ${MAX_GOLDEN} questions, each with its own id`);
   if (x.versions.length < 2 || x.versions.length > MAX_APPS || !distinct(x.versions.map(v => v.id))) problems.push(`there are 2 to ${MAX_APPS} versions, each with its own id`);

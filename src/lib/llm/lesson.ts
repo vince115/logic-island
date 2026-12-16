@@ -15,7 +15,7 @@ import { answerRank, hybridProblems, hybridRun, meanReciprocal, type HybridExplo
 import { adapterProblems, inGb, methodsOf, roomOf, train, type AdapterExplorer, type MemoryExplorer, type Method, type RankExplorer, type TuningKind } from './adapter';
 import { bestLength, cacheRun, gain, inferenceProblems, keepChance, keptShare, positionBytes, slotsRun, wordsARound, type DraftExplorer, type InferenceExplorer, type Way } from './inference';
 import { bitsEach, FORMATS, gridRun, modelGb, packingOf, quantizeProblems, storedAs, FP16 as SIXTEEN, type Format, type QuantizeExplorer } from './quantize';
-import { goldenProblems, movedTo, regression, report, type Fault, type GoldenExplorer, type Move } from './golden';
+import { goldenProblems, movedTo, regression, report, watched, type Fault, type GoldenExplorer, type Move, type WatchExplorer } from './golden';
 import { GUARD_WORDS, guardCount, guardProblems, guardRun, type GuardExplorer, type GuardSettings } from './guard';
 import { bestBeta, labelCount, preferenceProblems, push, type LabelExplorer, type PreferenceExplorer, type PushExplorer } from './preference';
 import { gradeProblems, judgeCount, scoresRun, SCORE_SETS, type GradeExplorer, type JudgeExplorer, type JudgeOrder, type ScoreSet, type ScoresExplorer } from './scores';
@@ -183,6 +183,8 @@ export type LlmQuery =
   | { of: 'golden-faults'; explorer: string; version: string; fault: Fault }
   /** From one version to another: how many questions are mended, broken, wrong or right in both. */
   | { of: 'golden-moved'; explorer: string; from: string; to: string; move: Move }
+  /** Of requests that people made: seconds, shares from 0 to 1, and the made-up cost of a request or of one answered rightly. */
+  | { of: 'watch-mean' | 'watch-p50' | 'watch-p95' | 'watch-failed' | 'watch-refused' | 'watch-each' | 'watch-per-right'; explorer: string; log: string }
   | { of: 'cosine' | 'dot'; explorer: string; a: string; b: string }
   | { of: 'norm'; explorer: string; item: string }
   /** The label of the item most similar to `item` (k = 1), or the k most similar in order. */
@@ -255,6 +257,7 @@ const rankIn = (c: LlmLessonContent, q: { explorer: string; method: Method; size
 const roomIn = (c: LlmLessonContent, q: { explorer: string; rank: number }): MemoryExplorer => { const x = byId(c.adapters, q.explorer, 'model'); if (x.view !== 'memory' || !x.ranks.includes(q.rank)) throw new Error(`${q.explorer} has no such tuning`); return x; };
 const viewIn = <V extends InferenceExplorer['view']>(c: LlmLessonContent, id: string, view: V) => { const x = byId(c.inferences, id, 'inference'); if (x.view !== view) throw new Error(`${id} is not a ${view} explorer`); return x as Extract<InferenceExplorer, { view: V }>; };
 const wordIn = (x: DraftExplorer, word: string) => { const i = x.words.indexOf(word); if (i < 0) throw new Error(`${x.id} has no word ${word}`); return i; };
+const goldenIn = (c: LlmLessonContent, id: string) => { const x = byId(c.goldens, id, 'golden'); if (x.view === 'watch') throw new Error(`${id} has no golden questions`); return x as Exclude<GoldenExplorer, WatchExplorer>; };
 const quantizerIn = <V extends QuantizeExplorer['view']>(c: LlmLessonContent, id: string, view: V) => { const x = byId(c.quantizers, id, 'quantize'); if (x.view !== view) throw new Error(`${id} is not a ${view} explorer`); return x as Extract<QuantizeExplorer, { view: V }>; };
 const gridIn = (c: LlmLessonContent, q: { explorer: string; bits?: number; group?: number }) => { const x = quantizerIn(c, q.explorer, 'grid'); if (q.bits !== undefined && !x.bits.includes(q.bits) || q.group !== undefined && !x.groups.includes(q.group)) throw new Error(`${q.explorer} has no ${q.bits} bits in groups of ${q.group}`); return x; };
 const betaOf = (x: PushExplorer, beta: number) => { if (!x.betas.includes(beta)) throw new Error(`the explorer has no β ${beta}`); return beta; };
@@ -448,10 +451,11 @@ export function llmQueryValue(q: LlmQuery, c: LlmLessonContent): LlmValue {
     case 'grid-off': case 'grid-used': case 'grid-zeros': { const r = gridRun(gridIn(c, q), q.bits, q.group, q.odd); return num(q.of === 'grid-off' ? r.off : q.of === 'grid-used' ? r.used : r.zeros); }
     case 'grid-gigabytes': gridIn(c, q); if ((q.bits === undefined) !== (q.group === undefined)) throw new Error('bits and their group belong together'); return num(modelGb(q.params, q.bits === undefined ? SIXTEEN : packingOf(q.bits, q.group!)));
     case 'grid-bits': gridIn(c, q); return num(bitsEach(packingOf(q.bits, q.group)));
-    case 'golden-right': { const r = report(byId(c.goldens, q.explorer, 'golden'), q.version), rows = r.rows.filter(x => q.kind === undefined || x.case.kind === q.kind); if (!rows.length) throw new Error(`${q.explorer} has no kind ${q.kind}`); return num(rows.filter(x => x.right).length); }
-    case 'golden-recall': case 'golden-faithful': { const part = q.of === 'golden-recall' ? 'recall' : 'faithful', r = report(byId(c.goldens, q.explorer, 'golden'), q.version); if (q.question === undefined) return num(r[part]); const v = r.rows.find(x => x.case.id === q.question)?.[part]; if (v === undefined) throw new Error(`${q.explorer} has no ${part} for question ${q.question}`); return num(v); }
-    case 'golden-faults': return num(report(byId(c.goldens, q.explorer, 'golden'), q.version).faults[q.fault]);
-    case 'golden-moved': return num(movedTo(regression(byId(c.goldens, q.explorer, 'golden'), q.from, q.to), q.move));
+    case 'golden-right': { const r = report(goldenIn(c, q.explorer), q.version), rows = r.rows.filter(x => q.kind === undefined || x.case.kind === q.kind); if (!rows.length) throw new Error(`${q.explorer} has no kind ${q.kind}`); return num(rows.filter(x => x.right).length); }
+    case 'golden-recall': case 'golden-faithful': { const part = q.of === 'golden-recall' ? 'recall' : 'faithful', r = report(goldenIn(c, q.explorer), q.version); if (q.question === undefined) return num(r[part]); const v = r.rows.find(x => x.case.id === q.question)?.[part]; if (v === undefined) throw new Error(`${q.explorer} has no ${part} for question ${q.question}`); return num(v); }
+    case 'golden-faults': return num(report(goldenIn(c, q.explorer), q.version).faults[q.fault]);
+    case 'watch-mean': case 'watch-p50': case 'watch-p95': case 'watch-failed': case 'watch-refused': case 'watch-each': case 'watch-per-right': { const x = byId(c.goldens, q.explorer, 'golden'); if (x.view !== 'watch') throw new Error(`${q.explorer} has no requests`); const w = watched(x, q.log); return num({ 'watch-mean': w.mean, 'watch-p50': w.p50, 'watch-p95': w.p95, 'watch-failed': w.failed, 'watch-refused': w.refused, 'watch-each': w.each, 'watch-per-right': w.perRight }[q.of]); }
+    case 'golden-moved': return num(movedTo(regression(goldenIn(c, q.explorer), q.from, q.to), q.move));
     case 'label-longer': return num(labelCount(labelsOf(c, q.explorer).pairs).longer);
     case 'cosine': case 'dot': case 'norm': case 'nearest': case 'projection': {
       const space = byId(c.embeddings, q.explorer, 'embedding space').space;
@@ -515,6 +519,7 @@ export function shapeOf(q: LlmQuery): LlmShape {
     case 'cache-computed': case 'cache-megabytes': case 'slots-finish': case 'slots-steps': case 'slots-unused': case 'draft-chance': case 'draft-share': case 'speed-words': case 'speed-gain': case 'speed-best':
     case 'stored-value': case 'stored-off': case 'stored-whole': case 'grid-off': case 'grid-used': case 'grid-zeros': case 'grid-gigabytes': case 'grid-bits':
     case 'golden-right': case 'golden-recall': case 'golden-faithful': case 'golden-faults': case 'golden-moved':
+    case 'watch-mean': case 'watch-p50': case 'watch-p95': case 'watch-failed': case 'watch-refused': case 'watch-each': case 'watch-per-right':
     case 'cosine': case 'dot': case 'norm': case 'projection': return { type: 'number' };
   }
 }
