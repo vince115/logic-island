@@ -33,7 +33,8 @@ const BOX = 'src/components/curriculum/devops-exercise.tsx', inDevops = (file: s
 /** The devops explorers a lesson does not show, with what comes with them, and all of the devops-explorer for a lesson without one. */
 const notItsDevops = (l: LessonMeta) => { const d = curriculum.contents[l.lessonId]?.devops; return d ? (file: string) => LISTS.some(k => !d[k]?.length && explorer(k) === file) || !d.scalings?.length && SCALING.includes(file) : inDevops; };
 
-const LLM = 'src/components/curriculum/llm-explorer.tsx', inLlm = (file: string) => file === LLM || file.startsWith('src/lib/llm/') && file !== 'src/lib/llm/prng.ts', hasLlm = (l: LessonMeta) => !!curriculum.contents[l.lessonId]?.llm;
+/** The language explorers, and the decoder explorer in a file of its own (LLM-2b): only a lesson that shows one asks for that. */
+const LLM = 'src/components/curriculum/llm-explorer.tsx', DECODER = 'src/components/curriculum/decoder-explorer.tsx', inLlm = (file: string) => file === LLM || file === DECODER || file.startsWith('src/lib/llm/') && file !== 'src/lib/llm/prng.ts', hasLlm = (l: LessonMeta) => !!curriculum.contents[l.lessonId]?.llm;
 
 let marks: Map<string, string> | undefined;
 /** The strings only one source file of the terminal, the devops-explorer or the language explorers has, and no other code: string → that file. */
@@ -192,8 +193,11 @@ test.describe('LLM-LAZY：語言模型探索器只給用到的課', () => {
     for (const l of llm) {
       const { urls, settled } = record(context);
       await page.goto(`/curriculum/${l.slug}`); await settled(page);
-      expect(Object.values(await scriptsWith(inLlm, page, urls)).flat(), l.lessonId).toContain(LLM);
+      const found = Object.values(await scriptsWith(inLlm, page, urls)).flat();
+      expect(found, l.lessonId).toContain(LLM);
+      expect(found.includes(DECODER), `${l.lessonId}：有解碼探索器的課才要它的程式`).toBe(!!curriculum.contents[l.lessonId]!.llm!.decoders?.length);
     }
+    expect(llm.some(l => curriculum.contents[l.lessonId]!.llm!.decoders?.length), '至少有一課有解碼探索器').toBe(true);
   });
 
   test('從課綱按連結進入：先取的是那一頁的資料；按下去之後才要探索器，練習可以檢查', async ({ page, context }) => {

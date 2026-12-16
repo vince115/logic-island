@@ -111,12 +111,18 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 
 課數的預估（從 318 起算，實際以合併當時的 main 為準）：OPS-1 ＋4（已合併，322）、MIS10–MIS14 ＋5、SA07 ＋1、轉接 ＋0、MIS04 與 MIS08 的 BPMN 加強 ＋0，合計 **328／520**。之後的 DSY（設計系統島，12 堂）由課程主 Session 負責，2026-12-09 與 MD2 的 Session 確認（UX 由 MD2 的 Session 負責，CLD 由 AI 工作流負責）。
 
+### LLM-2b：LLM06 規模法則與運算預算、LLM07 解碼策略與取樣（批次 142，459 → 461）
+
+- 負責 Session：ML 線；分支 `llm/2-batch-142`，從 main `faa8168c` 開始；由 coordinator 合併。課數 **＋2**：大型語言模型島 7／25。
+- 共用檔案：`schema.ts`（活動 `scaling-budget`）、`lessons.ts`（`LLM_ON_ML`）、`units.ts`、`index.ts`、`ml-entry.tsx`、`ml-lesson.tsx`、`llm-lazy.tsx`、`llm-explorer.tsx`（四個小函式搬到 `llm-words.ts`）、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照，以及六份 E2E 的課程清單或註解。
+- 下一步：批次 143（LLM08、LLM09，引擎 `prompt-lab`）。
+
 ### LLM-2a：LLM04 用 Transformer 做語言模型、LLM05 預訓練目標與資料（批次 141，456 → 458）
 
 - 負責 Session：ML 線；分支 `llm/2-batch-141`，從 LLM-LAZY（#298）的 head `da321409` 開始；由 coordinator 合併。課數 **＋2**：大型語言模型島 5／25。
 - 共用檔案：`lessons.ts`（`LLM_ON_ML`）、`units.ts`、`index.ts`、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照、`e2e/curriculum.spec.ts` 與 `e2e/navigation.spec.ts` 的註解。
 - LLM04 先以 NumPy 發布（coordinator 同意）；PyTorch 的訓練示範要使用者本人同意，同意才另開 +0 的 PR。
-- 下一步：批次 142（LLM06、LLM07，引擎 `scaling-budget` 與解碼探索器），再來批次 143（LLM08、LLM09）。
+- 下一步：批次 142（見上）。
 
 ### 整合（課程主 Session）
 

@@ -13,19 +13,19 @@
 
 ## 總覽
 
-已發布 **458／520**（88.1%）；規劃中 62。
+已發布 **460／520**（88.5%）；規劃中 60。
 
 | 區域 | 已發布 | 規劃中 | 覆蓋率 |
 |---|---|---|---|
 | 程式與資訊群島 | 160 | 0 | 100.0% |
-| AI 人工智慧群島 | 98 | 62 | 61.3% |
+| AI 人工智慧群島 | 100 | 60 | 62.5% |
 | 數位設計群島 | 56 | 0 | 100.0% |
 | 網頁與應用開發群島 | 55 | 0 | 100.0% |
 | 系統與雲端工程群島 | 89 | 0 | 100.0% |
 
 ## 下一批（自動選擇）
 
-**大型語言模型島（LLM）**：LLM06 規模法則與運算預算、LLM07 解碼策略與取樣、LLM08 指令微調與聊天模型、LLM09 使用 LLM API、LLM10 提示工程。島嶼能力：已備妥（可開始撰寫）；這幾堂解鎖其他島的 31 堂。
+**大型語言模型島（LLM）**：LLM08 指令微調與聊天模型、LLM09 使用 LLM API、LLM10 提示工程、LLM11 上下文與對話管理、LLM12 結構化輸出。島嶼能力：已備妥（可開始撰寫）；這幾堂解鎖其他島的 31 堂。
 
 能力缺口中最優先的是 **AI 工程與 MLOps 島（OPS）**：需要 network-protocol (OPS01) + python-code (OPS02, OPS03, OPS05, OPS07: standard-library programs CI runs) + terminal (OPS04, runtime profile E20-E24) + devops-explorer (OPS06: rollouts with a shadow, D2a; OPS08: load, queue and autoscaling, D8); a per-lesson mapping (OPS_SHAPES) for the lessons that need no ML or DL island；先修已滿足、可依序撰寫的有 6 堂，前 5 堂解鎖其他島的 0 堂。
 
@@ -46,7 +46,7 @@
 | AI 人工智慧群島 | AI 基礎島（AIF） | 20／20 | python-code (Python-only program lessons; search, games, logic and probability on the shared traces) | 可用 | 全島完成 | — |
 | AI 人工智慧群島 | 機器學習島（ML） | 25／25 | ml-explorer (data-explorer: lesson datasets, views, split, preparation, baseline and k-NN scores; regression-explorer: a line by hand, gradient descent, least squares, polynomials, ridge, lasso and elastic net; all computed in the browser), alone or with python-code in the science environment (NumPy, pandas, scikit-learn, run in CI only) | 已備妥（可開始撰寫） | 全島完成 | — |
 | AI 人工智慧群島 | 深度學習島（DL） | 25／25 | ml-explorer (nn-forward: a small network layer by layer, its matrices and its boundary, activation functions, softmax and losses; gradient-descent: one slope, a path, learning rates and batch sizes; backprop-graph: a computational graph forwards and backwards, and a small network's backpropagation with a gradient check; training-curves: a small network trained in the page, ways to draw its first weights, the gradient of every layer, clipping; all computed in the browser); python-code in the deep environment, CPU PyTorch run by CI's dl-python job (DL0B_PYTORCH_CI.md) | 已備妥（可開始撰寫） | 全島完成 | — |
-| AI 人工智慧群島 | 大型語言模型島（LLM） | 5／25 | llm-explorer (token-explorer: byte-level BPE from the lesson's merge table; sampling-explorer: a recorded toy model with temperature, top-k, top-p and a seeded generator; embedding-space: hand-written vectors, cosine similarity and a deterministic PCA; exercises checked by value), alone or with python-code; ml-explorer with NumPy programs for LLM04 (LLM_ON_ML: the attention and block explorers) | 已備妥（可開始撰寫） | LLM06–LLM25（20 堂） | — |
+| AI 人工智慧群島 | 大型語言模型島（LLM） | 7／25 | llm-explorer (token-explorer: byte-level BPE from the lesson's merge table; sampling-explorer: a recorded toy model with temperature, top-k, top-p and a seeded generator; embedding-space: hand-written vectors, cosine similarity and a deterministic PCA; exercises checked by value), alone or with python-code; decoder explorer: beam search, the repetition penalty and stop sequences on the same toy model; ml-explorer with NumPy programs for LLM04 (LLM_ON_ML: the attention and block explorers) and with scaling-budget for LLM06 (budget.ts: a loss formula of the course's own) | 已備妥（可開始撰寫） | LLM08–LLM25（18 堂） | — |
 | AI 人工智慧群島 | 生成式 AI 島（GEN） | 15／20 | llm-explorer for GEN01, GEN02 (sampling-explorer) and GEN08 (embedding-space); ml-explorer for GEN03–GEN07 and GEN09–GEN12 (latent-space: a small autoencoder and VAE; training-curves: a generator against a discriminator; diffusion-steps: noise, the best guess and sampling, invertible flows, flow matching and rectified flow, guidance and editing; multimodal-pipeline: the stages of a system, attention and several conditions; all computed in the browser); precomputed pipeline steps (T3) for the rest | 已備妥（可開始撰寫） | — | GEN16 需要尚未發布的 LLM10 |
 | AI 人工智慧群島 | AI 代理島（AG） | 0／25 | agent trace (tool calls and memory as fixed transcripts) | 缺少 | — | 缺少課程能力；AG01 需要尚未發布的 LLM10 |
 | AI 人工智慧群島 | AI 工程與 MLOps 島（OPS） | 8／20 | network-protocol (OPS01) + python-code (OPS02, OPS03, OPS05, OPS07: standard-library programs CI runs) + terminal (OPS04, runtime profile E20-E24) + devops-explorer (OPS06: rollouts with a shadow, D2a; OPS08: load, queue and autoscaling, D8); a per-lesson mapping (OPS_SHAPES) for the lessons that need no ML or DL island | 缺少 | OPS09–OPS14（6 堂） | 缺少課程能力；OPS15 需要尚未發布的 LLM20 |
@@ -81,7 +81,7 @@
 | 軟體工程 | 86／86 | 是 |
 | 網路與系統 | 54／54 | 是 |
 | 企業資訊系統 | 84／84 | 是 |
-| AI 研究 | 127／142 | 否 |
+| AI 研究 | 129／142 | 否 |
 | AI 應用工程 | 42／89 | 否 |
 | 前端工程 | 62／62 | 是 |
 | 產品設計 | 56／56 | 是 |
@@ -392,8 +392,8 @@
 | LLM03 | 嵌入向量 | 已發布（閘門通過） | LLM02 | embedding-space | — |
 | LLM04 | 用 Transformer 做語言模型 | 已發布（閘門通過） | LLM03、DL18 | attention-explorer | — |
 | LLM05 | 預訓練目標與資料 | 已發布（閘門通過） | LLM04 | token-explorer | — |
-| LLM06 | 規模法則與運算預算 | 大綱 | LLM05 | cost-calculator | — |
-| LLM07 | 解碼策略與取樣 | 大綱 | LLM02 | sampling-explorer | — |
+| LLM06 | 規模法則與運算預算 | 已發布（閘門通過） | LLM05 | scaling-budget | — |
+| LLM07 | 解碼策略與取樣 | 已發布（閘門通過） | LLM02 | sampling-explorer | — |
 | LLM08 | 指令微調與聊天模型 | 大綱 | LLM05 | prompt-lab | — |
 | LLM09 | 使用 LLM API | 大綱 | LLM01、CN14 | prompt-lab | — |
 | LLM10 | 提示工程 | 待先修 | LLM09 | prompt-lab | 先修 LLM09 |
@@ -408,7 +408,7 @@
 | LLM19 | 偏好對齊：RLHF 與 DPO | 待先修 | LLM08 | pipeline-diagram | 先修 LLM08 |
 | LLM20 | LLM 評估 | 待先修 | LLM10 | eval-dashboard | 先修 LLM10 |
 | LLM21 | 微調與 LoRA | 待先修 | LLM08、DL19 | training-curves | 先修 LLM08 |
-| LLM22 | 推論與 KV Cache | 待先修 | LLM04、LLM07 | attention-explorer | 先修 LLM07 |
+| LLM22 | 推論與 KV Cache | 大綱 | LLM04、LLM07 | attention-explorer | — |
 | LLM23 | 模型量化 | 待先修 | LLM22 | cost-calculator | 先修 LLM22 |
 | LLM24 | LLM 應用評估 | 待先修 | LLM17、LLM20 | eval-dashboard | 先修 LLM17、LLM20 |
 | LLM25 | 大型語言模型島綜合專題 | 待先修 | LLM13、LLM18、LLM24 | challenge-stages | 先修 LLM13、LLM18、LLM24 |

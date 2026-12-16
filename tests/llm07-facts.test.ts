@@ -19,6 +19,7 @@ describe('LLM07 says what the page computes', () => {
     expect([3, 4].map(w => words(searched('llm07-d-ferry', w).kept[0]))).toEqual(['渡輪六點開。', '渡輪六點開。']); expect(two.steps.map((s, i) => s.asked - (two.steps[i - 1]?.asked ?? 0))).toEqual([1, 2, 2, 2, 1]);
   });
   it('the total prefers the short sentence, the average the whole one', () => {
+    expect(words(searched('llm07-d-line', 1).kept[0]), 'greedy happens to keep the line').toBe('請在黃線後方等候。'); says('這次 greedy 翻得完整');
     for (let w = 2; w <= MAX_WIDTH; w++) { const { kept } = searched('llm07-d-line', w); expect(words(kept[0])).toBe('請稍候。'); expect(words(ranked(kept, 'average')[0])).toBe('請在黃線後方等候。'); }
     const [short, long] = searched('llm07-d-line', 2).kept; expect([short.tokens.length, long.tokens.length]).toEqual([3, 6]); says(`只有 3 個 token，總分 ${minus(short.score)}`); says(`有 6 個 token，總分 ${minus(long.score)}`); says(`短句是 ${minus(average(short))}，長句是 ${minus(average(long))}`);
     expect(searched('llm07-d-line', 2).steps.some(s => s.all.some(x => words(x).startsWith('請在黃線後') && !words(x).startsWith('請在黃線後方') && !x.kept)), 'the fourth option goes on the way').toBe(true);

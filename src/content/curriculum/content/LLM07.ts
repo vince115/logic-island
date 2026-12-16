@@ -70,7 +70,7 @@ export const LLM07: LessonContent = {
     {
       id: 'llm07-length', title: '總分會偏愛短句',
       blocks: [
-        { type: 'p', text: '另一張告示是「Please wait behind the yellow line.」。寬度 2 以上的第一名是「請稍候。」，黃線不見了。' },
+        { type: 'p', text: '另一張告示是「Please wait behind the yellow line.」。這次 greedy 翻得完整：「請在黃線後方等候。」。寬度 2 以上反而選了「請稍候。」，黃線不見了。多找幾句，找到的是分數更高的，不一定是更好的。' },
         { type: 'example', id: 'llm07-d-line' },
         { type: 'p', text: '每多一個 token，就要多乘一個小於 1 的數，分數只會變低。「請稍候。」只有 3 個 token，總分 −1.13；「請在黃線後方等候。」有 6 個 token，總分 −1.30。句子短就占便宜，意思有沒有翻完，分數看不出來。' },
         { type: 'p', text: '常見的補救是把總分除以長度，比較平均每個 token 的分數。按「每個 token 的平均分數」，短句是 −0.38，長句是 −0.22，完整的那句回到第一名。實際的系統常常只除以長度的某個次方，因為直接除有時會反過來偏愛長句。' },
@@ -91,7 +91,7 @@ export const LLM07: LessonContent = {
           ['top-p = 0.75', '1 個，只剩正確的', '5 個'],
           ['temperature 2，top-p = 0.75', '2 個，又有 22% 會寫錯', '6 個'],
         ] },
-        { type: 'p', text: 'top-k 不管分布長什麼樣子，永遠留一樣多。top-p 會看情況：很有把握時留得少，很多種都可以時留得多。這就是它常被當成第一個選擇的原因。' },
+        { type: 'p', text: 'top-k 不管分布長什麼樣子，永遠留一樣多。top-p 會看情況：很有把握時留得少，很多種都可以時留得多。所以候選的把握程度常常改變時，top-p 通常比較好用。' },
         { type: 'p', text: '最後一列要小心。temperature 先算，top-p 後算。temperature 提高之後，正確答案從 0.88 變成 0.66，不到 0.75，所以錯的數字又被留下來了。調高一個設定，可能抵消另一個設定。' },
         { type: 'callout', tone: 'tip', title: '一次只動一個', text: '先固定 top-p 調 temperature，或固定 temperature 調 top-p。兩個一起改，看到輸出變了，也不知道是誰造成的。' },
       ],
