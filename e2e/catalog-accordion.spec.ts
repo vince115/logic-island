@@ -2,6 +2,8 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test, type Page } from '@playwright/test';
 import { curriculum } from '../src/content/curriculum';
+import { record } from './requests';
+import { openLists } from './support/catalog';
 
 /*
  * 2026-12-16: /curriculum folds each island's lesson list away. What stays in view, opening by mouse and keyboard,
@@ -157,6 +159,117 @@ test('卡片、課程頁與上一頁：都打開對應的清單；收合後再�
   expect(await opened(page)).toEqual(['databases']);
   await page.goto('/curriculum');
   expect(await opened(page)).toEqual([]);
+});
+
+test('按了卡片馬上按課程，再按上一頁：路由器要的資料還沒送到，也回得到課綱', async ({ page }) => {
+  // What the router asks for about the curriculum page itself (not the page the browser loads) comes three seconds late.
+  await page.route(url => /^\/curriculum(\.txt|\/__.*)?$/.test(url.pathname), async route => {
+    if (!route.request().isNavigationRequest()) await new Promise(done => setTimeout(done, 3000));
+    await route.continue().catch(() => {});
+  });
+  await page.goto('/curriculum');
+  await expect(page.getByRole('button', { name: '全部展開' }).first()).toBeEnabled();
+  const card = page.locator('article[aria-labelledby="card-databases"]').getByRole('link', { name: '查看課程' });
+  // Twice: the second press is on a card whose address is the page's already.
+  await card.click(); await card.click();
+  await atTop(page, 'databases');
+  await link(page, 'databases', 3).click();
+  await expect(page).toHaveURL(`/curriculum/${lessonsOf('databases')[3].slug}`);
+  await page.goBack();
+  await expect(page).toHaveURL('/curriculum#island-databases');
+  await expect(link(page, 'databases', 3)).toBeVisible();
+  expect(await opened(page)).toEqual(['databases']);
+  await page.goBack();
+  await expect(page).toHaveURL('/curriculum');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('座島');
+});
+
+test('頁面正忙時展開：瀏覽器把「看不到」和「看得到」一次告訴路由器，看得到的課還是會先取', async ({ page }) => {
+  // What a busy page does by itself now and then: what the browser saw before and after the press comes in one go, in order.
+  await page.addInitScript(() => {
+    const held: (() => void)[] = [], w = window as unknown as { __seen?: () => void }; let hold = true;
+    w.__seen = () => { hold = false; for (const tell of held.splice(0)) tell(); };
+    window.IntersectionObserver = class extends IntersectionObserver {
+      constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+        let entries: IntersectionObserverEntry[] = [];
+        super((seen, observer) => {
+          if (!hold) { callback(seen, observer); return; }
+          if (!entries.length) held.push(() => { callback(entries, observer); entries = []; });
+          entries.push(...seen);
+        }, options);
+      }
+    };
+  });
+  const { asked } = record(page.context()), first = lessonsOf('databases')[0], other = lessonsOf(islands.find(i => i.id !== 'databases')!.id)[1];
+  await page.goto('/curriculum');
+  await expect(page.getByRole('button', { name: '全部展開' }).first()).toBeEnabled();
+  const frames = () => page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 50)))));
+  await frames();
+  await openLists(page, 'databases');
+  await expect(link(page, 'databases', 0)).toBeInViewport();
+  await frames();
+  await page.evaluate(() => (window as unknown as { __seen: () => void }).__seen());
+  await expect.poll(() => asked(`/curriculum/${first.slug}`), { message: '畫面上的課已經先取' }).toBe(true);
+  expect(asked(`/curriculum/${other.slug}`), '別座島收合著的課不先取').toBe(false);
+});
+
+test('按卡片只多一筆瀏覽紀錄，同一張再按不再增加；上一頁、下一頁、焦點與 :target 都照瀏覽器原本的', async ({ page, browserName }) => {
+  await page.goto('/curriculum');
+  await expect(page.getByRole('button', { name: '全部展開' }).first()).toBeEnabled();
+  const card = page.locator('article[aria-labelledby="card-databases"]').getByRole('link', { name: '查看課程' });
+  const entries = () => page.evaluate(() => history.length), target = () => page.evaluate(() => document.querySelector(':target')?.id);
+  const before = await entries();
+  await card.focus(); await page.keyboard.press('Enter');
+  await expect(page).toHaveURL('/curriculum#island-databases');
+  await atTop(page, 'databases');
+  expect(await entries()).toBe(before + 1);
+  expect(await target()).toBe('island-databases');
+  // The next Tab goes on from the list, not from the card. Safari does not stop at links unless it is told to.
+  if (browserName !== 'webkit') {
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => document.activeElement!.closest('details')?.dataset.list)).toBe('databases');
+  }
+  await card.click();
+  await atTop(page, 'databases');
+  expect(await entries()).toBe(before + 1);
+  await link(page, 'databases', 3).click();
+  await expect(page).toHaveURL(`/curriculum/${lessonsOf('databases')[3].slug}`);
+  await page.goBack();
+  await expect(page).toHaveURL('/curriculum#island-databases');
+  await expect(link(page, 'databases', 3)).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL('/curriculum');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('座島');
+  await page.goForward();
+  await expect(page).toHaveURL('/curriculum#island-databases');
+  await expect(link(page, 'databases', 3)).toBeVisible();
+  await page.goForward();
+  await expect(page).toHaveURL(`/curriculum/${lessonsOf('databases')[3].slug}`);
+  await expect(page.getByRole('heading', { level: 1 })).not.toContainText('座島');
+});
+
+test('帶著 Ctrl／⌘、Shift 或用中鍵按卡片：這一頁不動；直接改網址的 #，從課程按上一頁也回得來', async ({ page, isMobile, browserName }) => {
+  await page.goto('/curriculum');
+  await expect(page.getByRole('button', { name: '全部展開' }).first()).toBeEnabled();
+  const card = page.locator('article[aria-labelledby="card-databases"]').getByRole('link', { name: '查看課程' });
+  const before = await page.evaluate(() => history.length);
+  if (!isMobile) for (const how of [{ modifiers: ['ControlOrMeta'] }, { modifiers: ['Shift'] }, { button: 'middle' }] satisfies Parameters<typeof card.click>[0][]) {
+    // Playwright's WebKit follows a link pressed with the middle button in the same tab, on a page without scripts too.
+    if (browserName === 'webkit' && 'button' in how) continue;
+    await card.click(how);
+    await expect(page).toHaveURL('/curriculum');
+    expect(await page.evaluate(() => history.length)).toBe(before);
+    expect(await opened(page)).toEqual([]);
+  }
+  await page.evaluate(() => { location.hash = '#island-databases'; });
+  await atTop(page, 'databases');
+  expect(await opened(page)).toEqual(['databases']);
+  await expect.poll(() => page.evaluate(() => !!history.state)).toBe(true);
+  await link(page, 'databases', 3).click();
+  await expect(page).toHaveURL(`/curriculum/${lessonsOf('databases')[3].slug}`);
+  await page.goBack();
+  await expect(page).toHaveURL('/curriculum#island-databases');
+  await expect(link(page, 'databases', 3)).toBeVisible();
 });
 
 test('級別的錨點展開它所在的島；同一頁換錨點，再按上一頁與下一頁，都看得到對應的清單', async ({ page }) => {
