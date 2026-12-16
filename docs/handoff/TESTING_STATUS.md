@@ -18,8 +18,8 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 - **一併修正的舊問題**：從課綱頁的島嶼卡片（原生 `#` 連結）跳到清單、進入課程，再按上一頁，網址變回課綱，畫面卻停在課程。原因是 Next 的路由器不處理自己沒有寫過的瀏覽紀錄；現在由路由器接手那一筆。
 - **寫測試時**：收合的清單，列與連結都在頁面裡但看不到，`getByRole` 找不到、也不能按。先用 `e2e/support/catalog.ts` 的 `openLists(page, 島的 id?)` 像使用者一樣展開，不要用 `force` 或直接改 DOM。
 - **自動測試**：`e2e/catalog-accordion.spec.ts`（滑鼠與鍵盤、全部展開、28 座島的網址、卡片與上一頁、級別錨點、列印、沒有 JavaScript）。
-- **量測**（本機；Chromium 與 WebKit，1440／820／390／320 px × 淺色與深色）：整頁高度 1440 px 47,944 → 8,114，390 px 70,466 → 18,429；沒有橫向捲動與 console 錯誤，文字 200% 時也沒有；版面位移 0（只有 Chromium 量得到）。`/curriculum` 的初始 JavaScript 約多 1.2 KB（gzip），其他頁面沒有變大。
-- **沒有驗證**：真機；Firefox（這台 Mac 上 Playwright 的 Firefox 無法啟動）；瀏覽器的頁內搜尋會不會自動展開收合的清單；較舊、不支援 `::details-content` 的瀏覽器列印時，只印得出已展開的清單。
+- **量測**（本機；Chromium、WebKit 與 Firefox，1440／820／390／320 px × 淺色與深色）：整頁高度 1440 px 47,944 → 8,114，390 px 70,466 → 18,429；沒有橫向捲動與 console 錯誤，文字 200% 時也沒有；版面位移 0（只有 Chromium 量得到）。`/curriculum` 的初始 JavaScript 約多 1.2 KB（gzip），其他頁面沒有變大。
+- **沒有驗證**：真機；瀏覽器的頁內搜尋會不會自動展開收合的清單；較舊、不支援 `::details-content` 的瀏覽器列印時，只印得出已展開的清單。
 
 ## 島嶼封面與課綱卡片（2026-12-16，`feat/island-covers`）
 
