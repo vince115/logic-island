@@ -74,7 +74,7 @@ export type AlertRun = Omit<AlertResult, 'values'>;
 export const ruleValueText = (v: RuleValue | undefined) => !v ? '—' : v.count === 1 ? String(v.sum) : (roundHalfUp(10 * v.sum, v.count) / 10).toFixed(1);
 export const ruleValueNumber = (v: RuleValue) => v.count === 1 ? v.sum : roundHalfUp(10 * v.sum, v.count) / 10;
 
-const compare = (a: number, op: AlertOp, b: number) => op === '>' ? a > b : op === '>=' ? a >= b : op === '<' ? a < b : a <= b;
+export const holdsFor = (a: number, op: AlertOp, b: number) => op === '>' ? a > b : op === '>=' ? a >= b : op === '<' ? a < b : a <= b;
 
 function valueAt(values: readonly number[], t: number, w: AlertCondition['window']): RuleValue | undefined {
   if (!w) return { sum: values[t], count: 1 };
@@ -100,7 +100,7 @@ export const ringsWhenCalm = ({ calm, firing }: { calm: number; firing: number }
 export function evaluateAlert(rule: AlertCondition, series: MetricSeries, minutes: number, incidents: readonly Incident[] = []): AlertResult {
   const raw = seriesValues(series, minutes);
   const values = raw.map((_, t) => valueAt(raw, t, rule.window));
-  return { values, ...runAlert(values.map(v => !!v && compare(v.sum, rule.op, rule.threshold * v.count)), rule.forMinutes, incidents) };
+  return { values, ...runAlert(values.map(v => !!v && holdsFor(v.sum, rule.op, rule.threshold * v.count)), rule.forMinutes, incidents) };
 }
 
 /**

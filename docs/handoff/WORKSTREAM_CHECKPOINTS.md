@@ -523,6 +523,15 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 影響既有課程：KUB13、KUB15 的追蹤畫面多出 span 的屬性（圖的下方）。
 - 下一步：OPS14（D9 的畫面，規格在 OPS5_ENGINES §7）。
 
+### OPS-11：OPS14 資料漂移與品質監控（批次 150，＋1）
+
+- 負責 Session：SA 線；由 coordinator 合併。課數 **＋1**：AI 工程與 MLOps 島 14／20；全站 467 → 468，跨過 90%。
+- 分支與 worktree：`ops/14-drift`，`part-failure`（沿用 OPS13 的目錄），從 OPS13 的提交開始。
+- 共用檔案：`lessons.ts`、`units.ts`、`index.ts`、`schema.ts`、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照；`src/lib/devops/` 的 `alerts.ts`、`drift.ts`、`types.ts`、`check.ts`；`devops-exercise.tsx`、`devops-lesson.tsx`、`devops-lazy.tsx`。
+- 新檔案：`OPS14.ts`；`drift-check.ts`；`drift-view.tsx`、`drift-form.tsx`、`drift-exercise.tsx`、`drift-case.tsx`；`tests/ops14-numbers.test.ts`、`tests/drift-dom.test.tsx`、`tests/devops-drift-check.test.ts`、`tests/support/drift-fixture.ts`；`e2e/drift-quality.spec.ts`。
+- 單元「觀測」改名為「觀測與品質」，OPS13 與 OPS14 都在裡面。
+- 下一步：OPS15 要等 LLM20；OPS16 起依島內順序。
+
 ### OPS-8：OPS11 AI 系統的 CI／CD（批次 147，464 → 465）
 
 - 負責 Session：SA 線；由 coordinator 合併。課數 **＋1**：AI 工程與 MLOps 島 11／20。
