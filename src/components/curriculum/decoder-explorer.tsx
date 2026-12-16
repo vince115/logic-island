@@ -5,6 +5,7 @@ import { RotateCcw } from 'lucide-react';
 import { average, beam, MAX_WIDTH, probability, ranked, repeat, type Sentence } from '@/lib/llm/decoder';
 import { STOP_WORDS, type BeamExplorer, type DecoderExplorer, type RepeatExplorer } from '@/lib/llm/lesson';
 import { LoadingGate } from './hydration-gate';
+import { Choice } from './llm-choice';
 import { fixed, ILLUSTRATIVE, percent, shown } from './llm-words';
 import { Rich } from './rich';
 import { Stepper } from './visualizations';
@@ -27,12 +28,6 @@ export function DecoderExplorerView({ explorer }: { explorer: DecoderExplorer })
     <p className={styles.illustrative}>{ILLUSTRATIVE}</p>
     {explorer.view === 'beam' ? <BeamView explorer={explorer}/> : <RepeatView explorer={explorer}/>}
   </div></LoadingGate>;
-}
-
-function Choice<T extends string | number>({ name, all, value, set }: { name: string; all: readonly { value: T; label: string }[]; value: T; set: (v: T) => void }) {
-  return <><p className={styles.field} aria-hidden>{name}</p><div className={styles.presets} role="group" aria-label={name}>
-    {all.map(o => <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => set(o.value)}>{o.label}</button>)}
-  </div></>;
 }
 
 function BeamView({ explorer }: { explorer: BeamExplorer }) {

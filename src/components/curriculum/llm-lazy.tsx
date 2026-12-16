@@ -16,4 +16,6 @@ export const TokenExplorerView = alone(dynamic(() => import('./llm-explorer').th
 export const SamplingExplorerView = alone(dynamic(() => import('./llm-explorer').then(m => m.SamplingExplorerView)), { words: '取樣探索器正在載入…', height: 880 });
 export const EmbeddingSpaceView = alone(dynamic(() => import('./llm-explorer').then(m => m.EmbeddingSpaceView)), { words: '向量空間正在載入…', height: 1000 });
 export const DecoderExplorerView = alone(dynamic(() => import('./decoder-explorer').then(m => m.DecoderExplorerView)), { words: '解碼探索器正在載入…', height: 490 });
+export const ChatExplorerView = alone(dynamic(() => import('./chat-explorer').then(m => m.ChatExplorerView)), { words: '對話探索器正在載入…', height: 400 });
+export const CallExplorerView = alone(dynamic(() => import('./call-explorer').then(m => m.CallExplorerView)), { words: '呼叫探索器正在載入…', height: 700 });
 export const LlmExerciseBox = alone(dynamic(() => import('./llm-explorer').then(m => m.LlmExerciseBox)), { words: '練習正在載入…', height: 180 });
