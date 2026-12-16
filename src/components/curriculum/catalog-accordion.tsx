@@ -39,8 +39,13 @@ function reveal(hash: string) {
  */
 type Saved = { open: string[]; y?: number };
 const saved = () => (history.state as { lessonLists?: Saved } | null)?.lessonLists;
-// Never in an entry that has no state yet: the router reloads the page at an entry it did not write.
-const save = (y?: number) => { if (history.state) history.replaceState({ ...history.state, lessonLists: { open: lists().filter(l => l.open).map(l => l.dataset.list!), y } satisfies Saved }, ''); };
+// What `enter` wrote last: Firefox empties it a moment later, without an event.
+let entered: { href: string; state: unknown } | null = null;
+function save(y?: number) {
+  if (!history.state && entered?.href === location.href) history.replaceState(entered.state, '');
+  // Never in an entry that has no state: the router reloads the page at an entry it did not write.
+  if (history.state) history.replaceState({ ...history.state, lessonLists: { open: lists().filter(l => l.open).map(l => l.dataset.list!), y } satisfies Saved }, '');
+}
 
 /*
  * On a full load each list to open does so as soon as it is in the page, before the browser draws it: opened later, it
@@ -53,6 +58,26 @@ const OPEN_EARLY = `(function(){var s=history.state&&history.state.lessonLists,h
 export function OpenEarly() {
   return useHydrated() ? null : <script dangerouslySetInnerHTML={{ __html: OPEN_EARLY }}/>;
 }
+
+/*
+ * A plain #link (a card, a region) would add an entry the router does not know: see `changed` below, which has to wait
+ * for the network, and a learner may press a lesson before that. So the entry is made here, at the press, as one of the
+ * router's (it takes part in pushState); the browser then goes to the address it is already at, and scrolls. Firefox
+ * empties the entry's state as it does so; `save` puts it back at the next press, before the page is left.
+ */
+function enter(hash: string) {
+  history.pushState(null, '', hash);
+  entered = { href: location.href, state: history.state };
+}
+
+/**
+ * The lessons an opened list brings into the window, or up to 200 px from it, as far as a <Link> looks. Their links see
+ * to it themselves, except on a busy page: the browser then tells "not seen" (folded) and "seen" (open) in one go, and
+ * Next 16.4.5 goes through them last to first, so that "not seen" stays and nothing is fetched. What a link has already
+ * asked for is not asked for twice.
+ */
+const near = () => lists().filter(l => l.open).flatMap(l => [...l.querySelectorAll<HTMLAnchorElement>('ol a[href]')])
+  .filter(a => { const { top, bottom } = a.getBoundingClientRect(); return bottom > -200 && top < innerHeight + 200; });
 
 /** Mounted once on the page, after the lists. */
 export function CatalogAnchors() {
@@ -72,11 +97,11 @@ export function CatalogAnchors() {
       save();
     }
     // One write for all the lists of a press on 全部展開: a browser limits how often the history may be written.
-    const toggled = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => save()); };
+    const toggled = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => { save(); for (const a of near()) router.prefetch(a.pathname); }); };
     const changed = () => {
       reveal(location.hash);
-      // A plain #link (a card, a region, an edited address) adds an entry the router does not know, and Back from a lesson
-      // to it would leave the lesson on the screen. Replaced by the router, the entry is one of its own.
+      // An address edited by hand adds an entry the router does not know, and Back from a lesson to it would leave the
+      // lesson on the screen. Replaced by the router, the entry is one of its own.
       if (!history.state) router.replace(location.pathname + location.search + location.hash, { scroll: false });
     };
     // A link to a list on this page opens it before the page scrolls there, and does so again when the address already says it.
@@ -84,7 +109,9 @@ export function CatalogAnchors() {
       const link = (e.target as Element).closest?.('a[href]') as HTMLAnchorElement | null;
       if (!link || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || link.origin !== location.origin) return;
       save(scrollY);
-      if (link.pathname === location.pathname) reveal(link.hash);
+      if (link.pathname !== location.pathname) return;
+      reveal(link.hash);
+      if (link.hash && link.hash !== location.hash && history.state) enter(link.hash);
     };
     document.addEventListener('toggle', toggled, true);
     addEventListener('hashchange', changed);

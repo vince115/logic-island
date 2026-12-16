@@ -219,7 +219,7 @@ test('規劃中的群島與課程看得到但不能點：側欄停用列與完�
   await tree.getByRole('button', { name: /^AI 人工智慧群島/ }).click();
   await tree.getByRole('button', { name: /^生成式 AI 與大型語言模型/ }).click();
   await tree.getByRole('button', { name: /^大型語言模型島/ }).click();
-  // LLM-1: LLM01–LLM05 (LLM-2a) are written (links under their levels); the other lessons are disabled rows.
+  // LLM-1: LLM01–LLM07 (LLM-2a, LLM-2b) are written (links under their levels); the other lessons are disabled rows.
   const rows = tree.locator('[aria-disabled="true"]');
   await expect(rows).toHaveCount(25 - openOn('large-language-models'));
   await expect(tree.locator('a[href*="prompt-engineering"]')).toHaveCount(0);
