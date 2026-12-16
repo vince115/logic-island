@@ -317,7 +317,7 @@ for write in (append, replace):
     for day in ("03-01", "03-02", "03-03"):
         write(table, day)
     write(table, "03-03")           # 排程以為 03-03 失敗了，又跑一次
-    SOURCE["03-02"] = [14, 14, 21]  # 03-02 補進一筆遲到的資料，重跑那一天
+    SOURCE["03-02"] = [14, 14, 21]  # 03-02 補齊漏傳的一筆，重跑那一天
     write(table, "03-02")
     show(write.__name__, table)
 show("expected", [(day, days) for day, rows in SOURCE.items() for days in rows])
