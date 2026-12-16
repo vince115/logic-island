@@ -1,4 +1,5 @@
 import { test as base, expect, type Page } from '@playwright/test';
+import { openLists } from './support/catalog';
 import { curriculum, lessons } from '../src/content/curriculum';
 import { catalogLessons, lessonsOfIsland } from '../src/content/world/catalog';
 import { hasCapability } from '../src/content/curriculum/schema';
@@ -108,6 +109,7 @@ test('SQL 練習：結果比對（錯誤、參考解答與另一種寫法都正�
 
 test('目錄：資料庫應用島 20 堂全部開放（F.1d），最後一堂不接到其他島；規劃中的島的課沒有頁面', async ({ page }) => {
   await page.goto('/curriculum');
+  await openLists(page, 'databases');
   const region = page.getByRole('region', { name: /資料庫應用島/ });
   expect(lessonsOfIsland('databases').filter(l => l.lessonStatus === 'planned')).toEqual([]);
   await expect(region.getByRole('listitem')).toHaveCount(20);

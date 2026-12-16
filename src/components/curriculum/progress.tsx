@@ -46,22 +46,23 @@ export function LessonCompletion({ lessonId, quizTotal, island }: { lessonId: st
  * How many of an island's open lessons (`lessonIds`) this learner has completed. `unopened`: how many more the plan
  * approves that cannot be opened yet (unopenedCount in src/content/world/catalog.ts). Learning progress counts the open
  * lessons only, and the unopened ones are named beside it, so finishing what is open reads 「已完成所有目前開放的課程」
- * with the planned count; 「全部完成！」 (or `completeText`) only once nothing more is planned.
+ * with the planned count; 「全部完成！」 (or `completeText`) only once nothing more is planned. `inline`: inside a
+ * <summary>, which holds no paragraph.
  */
-export function IslandProgress({ name, lessonIds, unopened = 0, completeText }: { name: string; lessonIds: string[]; unopened?: number; completeText?: string }) {
+export function IslandProgress({ name, lessonIds, unopened = 0, completeText, inline = false }: { name: string; lessonIds: string[]; unopened?: number; completeText?: string; inline?: boolean }) {
   const { progress } = useProgress();
   const open = lessonIds.length, done = lessonIds.filter(id => statusOf(progress.lessons[id]) === 'completed').length;
-  const state = islandProgressState(done, open, unopened);
-  if (state === 'none') return <p className={styles.islandProgress} data-state={state}>
+  const state = islandProgressState(done, open, unopened), Line = inline ? 'span' : 'p';
+  if (state === 'none') return <Line className={styles.islandProgress} data-state={state}>
     <span>{name}：尚未開放課程</span>
     {unopened > 0 && <span className={styles.islandPlanned}>{unopened} 堂規劃中</span>}
-  </p>;
-  return <p className={styles.islandProgress} data-state={state} data-complete={state === 'complete' ? 'true' : undefined}>
+  </Line>;
+  return <Line className={styles.islandProgress} data-state={state} data-complete={state === 'complete' ? 'true' : undefined}>
     <span>{name}：已完成 {done}／{open} 堂</span>
     <span className={styles.islandBar} aria-hidden><span style={{ width: `${done / open * 100}%` }}/></span>
     {state === 'complete' && <strong>{completeText ?? `${name}全部完成！`}</strong>}
     {state === 'open-complete' && <strong>已完成所有目前開放的課程</strong>}
     {state === 'open-complete' && <span className={styles.islandPlanned}>還有 {unopened} 堂規劃中，開放後再繼續</span>}
     {state === 'learning' && unopened > 0 && <span className={styles.islandPlanned}>目前開放 {open} 堂，另有 {unopened} 堂規劃中</span>}
-  </p>;
+  </Line>;
 }
