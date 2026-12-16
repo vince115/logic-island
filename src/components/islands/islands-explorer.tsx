@@ -44,7 +44,7 @@ export function IslandsExplorer({islands}:{islands:LearningIsland[]}) {
       {!listMode&&<div className={styles.stage}>
         <div className={styles.stageCaption}><span>LOGIC ISLANDS ARCHIPELAGO</span><strong>每一座島，<br/>都是理解的新起點。</strong></div>
         <SceneBoundary onUnavailable={unavailable}><IslandScene islands={islands} selectedId={selectedId} onSelect={select} reducedMotion={Boolean(reducedMotion)} onReady={markReady} onUnavailable={unavailable}/></SceneBoundary>
-        <div className={styles.stageBottom}><span><i/>{ready?'點擊島嶼或名牌探索 · 手機可雙指縮放':'準備 3D 場景中 · 清單導航隨時可用'}</span><button type="button" onClick={()=>setSelectedId(null)} disabled={!selectedId}><RotateCcw size={14}/>返回全景</button></div>
+        <div className={styles.stageBottom}><span><i/>{ready?'點擊島嶼或名牌探索 · 手機可雙指縮放':'準備 3D 場景中 · 也可以用清單導航'}</span><button type="button" onClick={()=>setSelectedId(null)} disabled={!selectedId}><RotateCcw size={14}/>返回全景</button></div>
         <span className={styles.compassRose} aria-hidden="true">N<br/>↑</span>
       </div>}
       <LearningNavigation islands={islands} selectedId={selectedId} onSelect={select} listMode={listMode}/>
