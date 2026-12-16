@@ -63,7 +63,7 @@ describe('the deep environment', () => {
   });
 });
 
-/** The files of the dl-python job's two groups, two and two. */
+/** The files of the dl-python job's three groups: two in the first, one in each of the others. */
 const DEEP_FILES = ['tests/python-deep.test.ts', 'tests/python-deep-order.test.ts', 'tests/python-deep-lessons-1.test.ts', 'tests/python-deep-lessons-2.test.ts'];
 
 describe('the dl-python job', () => {
@@ -84,15 +84,17 @@ describe('the dl-python job', () => {
     expect(job).toContain('torch.version.cuda is None');
     expect(job).toContain('run: LOGIC_ISLAND_DEEP_PYTHON="$RUNNER_TEMP/deep/bin/python" pnpm exec vitest run ${{ matrix.files }} --maxWorkers=2\n');
   });
-  it('in two fixed groups, each file in one of them, and neither may fail, stop the other or be left out quietly', () => {
+  it('in three fixed groups, each file in one of them, and none may fail, stop another or be left out quietly', () => {
     // The whole of `strategy`: no exclude, no max-parallel, nothing worked out while it runs. `needs` reports success when the groups that ran did; that none is missing, gates asks by name (tests/ci-gates.test.ts).
     expect(/^ {4}strategy:\n((?: {6}.*\n)+)/m.exec(job)?.[1]).toBe(`      fail-fast: false
       matrix:
         include:
           - group: engines
             files: ${DEEP_FILES[0]} ${DEEP_FILES[1]}
-          - group: lessons
-            files: ${DEEP_FILES[2]} ${DEEP_FILES[3]}
+          - group: lessons-1
+            files: ${DEEP_FILES[2]}
+          - group: lessons-2
+            files: ${DEEP_FILES[3]}
 `);
     expect(job).not.toMatch(/continue-on-error|^ {4}if:/m);
     expect(job.match(/matrix\.\w+/g)).toEqual(['matrix.files', 'matrix.group']);

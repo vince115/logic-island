@@ -6,7 +6,7 @@ import { PYTHON_ZEROS } from './python-zeros';
 
 /*
  * DL-0b: the deep-learning lessons' programs on the real PyTorch, in the lessons' order. DL-6a: shared out over
- * tests/python-deep-lessons-N.test.ts, which CI's dl-python job runs side by side. tests/python-deep.test.ts proves the
+ * tests/python-deep-lessons-N.test.ts, each a group of its own in CI's dl-python job (DL-6d). tests/python-deep.test.ts proves the
  * environment, the page's engines and the forks these run in; tests/deep-environment.test.ts that the parts are the
  * whole, each program once.
  */
