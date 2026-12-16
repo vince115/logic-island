@@ -176,7 +176,7 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '文字生圖、控制與編輯', summary: '潛在擴散的管線、交叉注意力、圖像提示詞、解析度與長寬比；classifier-free guidance、引導強度與負面提示；ControlNet、LoRA 與參考圖適配器、控制權重；加噪強度、遮罩修補、外擴、接縫檢查與指令式編輯', lessonIds: range('GEN', 9, 12) },
     { title: '影片、語音與音訊', summary: '影格分開、只看前面幾格與整段一起生成，閃爍、跳格與時間一致性，時空潛在表示與 Diffusion Transformer，文字生成影片、圖像生成影片與影片編輯，長度與解析度的計算量；TTS 管線、文字正規化與多音字、梅爾頻譜與聲碼器、神經音訊編解碼器與位元率、串流合成的延遲與語調、語音複製的同意；一次接一個音的自回歸、上下文長短與長程結構、照抄範例、文字／旋律／節奏條件、頻譜擴散、音樂授權', lessonIds: range('GEN', 13, 15) },
   ],
-  // OPS-1 (2026-12-09): OPS01–OPS04, the lessons that need no ML or DL background. OPS-2 (2026-12-15): OPS05. OPS-3 (2026-12-16): OPS06. OPS-4 (2026-12-16): OPS07. OPS-5 (2026-12-16): OPS08. OPS-6 (2026-12-16): OPS09. OPS-7 (2026-12-16): OPS10.
+  // OPS-1 (2026-12-09): OPS01–OPS04, the lessons that need no ML or DL background. OPS-2 (2026-12-15): OPS05. OPS-3 (2026-12-16): OPS06. OPS-4 (2026-12-16): OPS07. OPS-5 (2026-12-16): OPS08. OPS-6 (2026-12-16): OPS09. OPS-7 (2026-12-16): OPS10. OPS-8 (2026-12-16): OPS11.
   'ai-engineering': [
     { title: '從原型到上線', summary: 'AI 系統的生命週期與元件地圖、一次請求經過 API、閘道、模型與檢索的路徑，傳統維運、MLOps 與 LLMOps 的差異、角色分工與「原型能跑」到「可以上線」的差距', lessonIds: range('OPS', 1, 1) },
     { title: '服務、閘道與容器', summary: '以 HTTP 端點提供推論：請求驗證、串流回應、逾時、錯誤碼與健康檢查；模型閘道的統一介面、金鑰與配額、備援路由與託管或自架的取捨；以 Dockerfile、層快取、多階段建置與掛載把 AI 服務打包成可重現的映像', lessonIds: range('OPS', 2, 4) },
@@ -186,6 +186,7 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '流量與自動擴展', summary: '固定台數與自動擴展的費用、CPU 與 GPU 使用率和待處理的請求數、冷啟動與縮放到零、佇列上限與背壓、429 與重試、擴展抖動，以及同時通過三種日子的設計題', lessonIds: ['OPS08'] },
     { title: '模型的版本與晉升', summary: '實驗追蹤與模型註冊的分工、一次執行要記下的輸入、哪些階段要重跑、從模型找到資料與反過來找、階段與別名、用同一份題目比較、差多少才算進步，以及寫一條晉升規則', lessonIds: ['OPS09'] },
     { title: '資料與特徵', summary: '從紀錄到特徵的四步、ETL 與 ELT、逐筆與整批的驗證規則、依時間點合併與資料洩漏、特徵庫與訓練－服務偏差、批次與串流、事件時間與遲到的資料，以及冪等的重跑、回填與新鮮度檢查', lessonIds: ['OPS10'] },
+    { title: '檢查與交付', summary: '提示、設定與模型版本也要觸發 CI、單元測試、提示回歸測試與評估的分工、用評估分數擋住部署、pull request 與 main 各做什麼、模型金鑰與外部的 pull request、閘門悄悄失效的寫法，以及掃描、摘要與固定版本', lessonIds: ['OPS11'] },
   ],
   // FE-1 (2026-11-23): the frontend island's first units; FE-2 (2026-12-04) adds modules and the React units; FE-5 the last unit.
   frontend: [

@@ -710,7 +710,9 @@ export function kubeFromBlueprint(lessonId: string, summary: string, minutes: nu
  * autoscaling (OPS08, deployment-simulator) is the devops-explorer's load, queue and scaling rule, minute by minute (D8). OPS-6:
  * the model registry (OPS09, pipeline-diagram) is the devops-explorer's pipelines (D7): the first lesson whose activity is the
  * blueprint's pipeline-diagram. OPS-7: data and feature pipelines (OPS10, pipeline-diagram) are standard-library Python that really
- * validates, joins and reruns small made-up tables. The lessons after it are not mapped here yet: the builder refuses a lesson without a row.
+ * validates, joins and reruns small made-up tables. OPS-8: CI/CD for AI systems (OPS11, pipeline-diagram) is the terminal's simulated
+ * GitHub Actions (E25–E30) with the same delivery on D7 (what a run makes is an image). The lessons after it are not mapped here yet: the
+ * builder refuses a lesson without a row.
  */
 type OpsShape = { blueprint: string; activity?: LessonActivity; capabilities: LessonCapability[]; visualization: VisualizationType };
 export const OPS_SHAPES: Readonly<Record<string, OpsShape>> = {
@@ -724,6 +726,7 @@ export const OPS_SHAPES: Readonly<Record<string, OpsShape>> = {
   OPS08: { blueprint: 'deployment-simulator', activity: 'deployment-simulator', capabilities: ['devops-explorer'], visualization: 'none' },
   OPS09: { blueprint: 'pipeline-diagram', activity: 'pipeline-diagram', capabilities: ['devops-explorer'], visualization: 'none' },
   OPS10: { blueprint: 'pipeline-diagram', capabilities: ['python-code'], visualization: 'none' },
+  OPS11: { blueprint: 'pipeline-diagram', activity: 'pipeline-diagram', capabilities: ['terminal', 'devops-explorer'], visualization: 'none' },
 };
 export function opsFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
@@ -1740,6 +1743,8 @@ const aiEngineering: Outline[] = [
   opsFromBlueprint('OPS09', '圖書館用模型把讀者的來訊分成緊急與一般，資料夾裡有好幾個模型，卻沒有人說得準線上用的是哪一個。看同一條訓練管線的六次執行，分辨哪些階段要重跑；把每個模型連回它的資料與程式，找出一批標錯的資料影響了誰；用同一份題目比較，看懂差 0.6 個百分點為什麼不算進步，準確率最高的模型又為什麼不該上線；認識階段與別名的差別；最後寫一條晉升規則，擋下兩個、放行一個，並留給人核准。', 60),
   // OPS-7 (2026-12-16): OPS10, standard-library Python; no scheduler, stream platform or feature store runs.
   opsFromBlueprint('OPS10', '圖書館的模型用「最近 90 天晚還幾次」猜哪本書會逾期，測試時很準，上線後卻像亂猜。把借還書紀錄變成特徵：一筆一筆驗證，也整批和平常比較；只用借書當時已經知道的事，避免把答案算進線索；用同一份定義供應訓練與服務；分辨批次與串流，決定遲到的事件要等多久；最後讓管線可以放心重跑，並找出今天清晨該跑哪幾天。', 70),
+  // OPS-8 (2026-12-16): OPS11, on the simulated GitHub Actions and Docker (E25–E30) and the pipelines (D7); no model is called, nothing is scanned.
+  opsFromBlueprint('OPS11', '有人刪掉提示裡的一句話，CI 沒有任何反應，服務上線後開始自己編答案。把提示、設定與模型版本都放進同一條 CI／CD：便宜的單元測試與回歸測試先跑，評估沒有達標就不建映像、也不部署；分清楚 pull request 只檢查、main 才部署；看懂閘門為什麼會悄悄失效，以及外部的 pull request 為什麼拿不到金鑰；最後修好三份有問題的 workflow。', 75),
 ];
 
 /**

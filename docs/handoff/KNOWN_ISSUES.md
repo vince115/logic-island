@@ -66,6 +66,12 @@
 - **查到的事實**（2026-12-16，`security/webrtc-isolation`）：漏掉的每一次，Firefox 都已經開始載入，接著自己取消（`NS_BINDING_ABORTED`），所以伺服器沒有收到。同一頁的表單、POST 表單、連結與 `<iframe src>` 會一起被取消。四個瀏覽器同時跑 229 輪，漏了 9 次（3 輪），9 次都有這個訊息。為什麼只取消空白框裡的頁面，仍不清楚。
 - 處理：這三種列為 Firefox 的已知例外（`UNSURE`，`tests/support/webcode-isolation.ts`）。**只有在 Firefox 自己說它取消了那一次載入時才放過，沒有這個訊息就是失敗**，所以漏掉的對照組不會被當成防護有效。每次執行都把送到幾種寫在測試報告上；其餘的做法、其他文件，以及 WebKit 與 Chromium，照舊必須全部送出。同樣這三種做法，從其他 12 種文件送出時，在 Firefox 也必須每次成功，所以測試在 Firefox 抓得到它們。名單由單元測試固定，多一種就失敗。封閉的框沒有例外。沒有重試，也沒有加長等待。
 
+### P1-44 的測試：Linux 版 WebKit 沒有 WebTransport 的對照組（2026-12-16）
+
+- GitHub 上的 WebKit（Playwright 1.64.1，Linux）第一次執行時，對照組的 `webtransport` 沒有送出；macOS 版送得出去。封閉的框全部擋住，不是隔離的漏洞。
+- 測試現在問頁面有沒有 `WebTransport` 這個 API：沒有，對照組就不要求，並寫在測試報告上；有卻沒有送出，照樣失敗。只限 WebKit 的這一項。
+- 因此**在 Linux 的 WebKit，WebTransport 的隔離沒有對照組佐證**；macOS 的有。
+
 ### P1-44 的 WebRTC 評估（2026-12-16，`security/webrtc-isolation`）
 
 **原本送得出去什麼。** 封閉的預覽框架可以用 `RTCPeerConnection` 指定任何 STUN／TURN 伺服器。用一個最小的 TURN 伺服器實測：頁面把文字放進 TURN 的使用者名稱，伺服器一次就收到 417 個字，可以重複送。內容只能是學習者自己寫的：頁面讀不到本站與別人的資料。

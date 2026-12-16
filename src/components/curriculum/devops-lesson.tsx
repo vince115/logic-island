@@ -51,7 +51,9 @@ export const DEVOPS_SLO_NOTICE = 'DevOps 練習的答案由課內的示意資料
 export const DEVOPS_SCALING_NOTICE = '這些練習的答案由課內的模擬算出（逐分鐘的流量、佇列與擴展），再和你的答案比對：數字要完全相同，時間以分鐘計；設計題會用你的設定把每一天重新模擬一次。全部是模擬值，不是任何服務的量測。';
 /** D7: the notice of a lesson with a pipeline (OPS09). */
 export const DEVOPS_PIPELINE_NOTICE = '這些練習的答案由課內的示意資料算出（哪些階段重跑、模型的來源、同一份題目的評估），再和你的答案比對：數字要完全相同，時間以分鐘計；設計題會用你的規則逐一判斷每個挑戰者。全部是模擬值，不是任何服務的紀錄。';
-export const devopsExerciseNotice = (c: DevopsLessonContent) => c.pipelines?.length ? DEVOPS_PIPELINE_NOTICE : c.scalings?.length ? DEVOPS_SCALING_NOTICE : c.slos?.length ? DEVOPS_SLO_NOTICE : c.traces?.length ? DEVOPS_TRACES_NOTICE : c.logs?.length ? DEVOPS_LOGS_NOTICE : DEVOPS_EXERCISE_NOTICE;
+/** OPS11: of a pipeline without a promotion rule to write: where a change stops, and after how long. */
+export const DEVOPS_DELIVERY_NOTICE = '這些練習的答案由課內的示意資料算出（每次執行停在哪個階段、花了幾分鐘），再和你的答案比對：數字要完全相同，時間以分鐘計。全部是模擬值，不是任何服務的紀錄。';
+export const devopsExerciseNotice = (c: DevopsLessonContent) => c.pipelines?.length ? c.pipelines.every(p => p.product) ? DEVOPS_DELIVERY_NOTICE : DEVOPS_PIPELINE_NOTICE : c.scalings?.length ? DEVOPS_SCALING_NOTICE : c.slos?.length ? DEVOPS_SLO_NOTICE : c.traces?.length ? DEVOPS_TRACES_NOTICE : c.logs?.length ? DEVOPS_LOGS_NOTICE : DEVOPS_EXERCISE_NOTICE;
 
 function Reference({ exercise, content }: { exercise: DevopsExercise; content: DevopsLessonContent }) {
   if (exercise.kind === 'choice') return <p>答案：<Rich text={exercise.options[correctOption(exercise, content, CHECKS)].label}/></p>;
