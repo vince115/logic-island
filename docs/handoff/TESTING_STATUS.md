@@ -1213,6 +1213,17 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 其他三題的參考答案都通過，測驗 8／8，六個模擬器都在，第一個按「下一步」會前進；沒有橫向捲動、主控台訊息或失敗的請求。
 - **沒有涵蓋**：Firefox（本機打不開）、真機、安裝版 Safari（Playwright 的 WebKit 不是 Safari）、螢幕報讀器。
 
+### STEADY-REQUESTS：一直輪詢的範例，「網路請求」有固定高度（2026-12-16，`fix/steady-requests`，接在 REDUCED-MOTION 之後，+0）
+
+- **問題屬於哪裡**：本站的排版，與瀏覽器無關；Chromium 就會發生。MOB01、MOB10、MOB13 的範例每 10 秒問一次伺服器，每次在「網路請求」多一行，下面的內容下移 23～47 px，超過 22 px 的上限。
+- **修正**：`webcode-lesson.tsx`。有模擬伺服器、程式裡有 `setInterval` 的頁面，「網路請求」從第一行起就是約五行高，更多的在裡面捲動。全站有五個這種預覽：`mob01-polling`、`mob10-visibility`、`mob10-ex-polling`、`mob13-order-status`、`mob13-x-finish`。其他預覽的清單不變。
+- **捲動**：最新一筆保持在看得到的範圍；學習者往上捲就停在原地，回到底部再繼續跟。清單可以用 Tab 移到，有名稱，方向鍵、Page Up／Down、Home、End 都能用。
+- **第一版的兩個縫隙**（逐格量到，已修正）：瀏覽器按 Home、End 之後要約 0.2 秒才捲到。按 End 時剛好多一行，會停在舊的底部，之後不再跟；WebKit 按 Home 而還沒開始捲時，一筆回應更新就取消了這次捲動。現在看學習者往哪個方向，不看那一刻的位置。
+- **會失敗的測試**：`e2e/steady-requests.spec.ts` 等兩次真的輪詢（約 20 秒），比較清單下面每個標題與按鈕的位置，修正前三堂課都失敗；另一項把範例改成每 0.5 秒問一次，檢查 Home、End。`tests/webcode-lesson-dom.test.tsx` 把「捲到一半多一行」固定下來，第一版會失敗。
+- **結果**：手機與桌機 Chromium、手機與桌機 WebKit、桌機 Firefox：兩次輪詢各 3 項通過，捲動那項各重複 6 次都通過。`webcode-lessons`、`text-tables` 的 MOB01、MOB10、MOB13 在手機 Chromium 與 WebKit 通過。
+- **預留高度**：三堂課重新量過，五個預覽多預留約 36～84 px；`mob13-x-finish` 在窄的寬度反而少了最多 72 px。`pnpm preview-heights --all` 比對 95 課（main `24568b6b`）：三個寬度的高度都沒有變，只更新共用標記。
+- **沒有涵蓋**：實機、Windows、Android、螢幕報讀器。
+
 ### REDUCED-MOTION：減少動態效果時，課程頁與列表頁沒有轉場（2026-12-16，`fix/reduced-motion`，接在 LEGEND-NARROW 之後，+0）
 
 - **問題屬於哪裡**：WebKit 瀏覽器，而且只有開啟「減少動態效果」時。在 Playwright 的手機 WebKit 量到，**未在實機驗證**。修正前抽 57 堂，34 堂的測驗選項載入後會變矮，一頁最多 115 px（先前量到的最大值是 185 px）；關閉這個設定時 0 堂，Chromium 沒有。

@@ -403,6 +403,13 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
   - `terraform` 練習要檢查「套用之後的值」時，用 `tf-plan` 的 `planned`；只比較新增、修改、刪除的數量，變數寫錯也會通過。
 - 下一步：CLICK-LOST-B（[方案](../planning/CLICK_LOST_B_PLAN.md)）。CLD11 起（state 與模組、監控與成本）還沒有排程。
 
+### STEADY-REQUESTS：輪詢範例的「網路請求」固定高度（+0）
+
+- 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。
+- 分支與 worktree：`fix/steady-requests`，worktree `dsy`，接在 REDUCED-MOTION 之後。課數不變。
+- 共用檔案：`webcode-lesson.tsx`（「網路請求」的清單抽成一個元件）、`webcode-lesson.module.css`、`preview-heights.json`（MOB01、MOB10、MOB13）。沒有動載入、沙盒與 `frame.ts`。
+- 下一步：WebKit／Firefox 隔離測試的獨立工作。
+
 ### REDUCED-MOTION：減少動態效果的轉場（+0）
 
 - 負責 Session：課程主 Session（e6aa096c）；由 coordinator 合併。
