@@ -24,7 +24,7 @@ function ScoresView({ explorer }: { explorer: ScoresExplorer }) {
     <p className={base.muted}><Rich text={explorer.description}/></p>
     <p className={styles.illustrative}>示意資料：題目和兩個模型的回答都由課程撰寫，不是任何模型的輸出。對錯、範圍與比較由頁面算出。</p>
     <Choice name="算哪些題目" all={[{ value: 'all', label: `全部（${explorer.cases.length}）` }, { value: 'unseen', label: `只算新題（${unseen}）` }]} value={set} set={setSet}/>
-    <Choice name="列出哪些題目" all={[{ value: 'all', label: `全部（${show.all.length}）` }, { value: 'wrong', label: `有人答錯（${show.wrong.length}）` }, { value: 'split', label: `只有一個答對（${show.split.length}）` }]} value={wanted} set={setWanted}/>
+    <Choice name="列出哪些題目" all={[{ value: 'all', label: `全部（${show.all.length}）` }, { value: 'wrong', label: `有模型答錯（${show.wrong.length}）` }, { value: 'split', label: `只有一個答對（${show.split.length}）` }]} value={wanted} set={setWanted}/>
     <div className={base.vizControls}><button type="button" onClick={() => { setSet('all'); setWanted('all'); }}><RotateCcw size={14} aria-hidden/>恢復預設設定</button></div>
     <div className={styles.note} aria-live="polite">
       <p>{run.rows.length} 題裡，{explorer.models.map((m, i) => `${m.label}答對 ${run.scores[i].right} 題`).join('，')}。</p>

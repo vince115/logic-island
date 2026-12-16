@@ -29,7 +29,7 @@ export function GuardExplorerView({ explorer }: { explorer: GuardExplorer }) {
       {!on.includes('risk') && <p>沒有開啟「風險分數」，所以改門檻沒有作用。</p>}
     </div>
     <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="每一則訊息的結果">
-      <table className={`${styles.table} ${styles.words}`}><caption>每一則訊息的結果</caption>
+      <table className={`${styles.table} ${styles.phrases}`}><caption>每一則訊息的結果</caption>
         <thead><tr><th scope="col">訊息</th><th scope="col">風險分數</th><th scope="col">停在哪裡</th><th scope="col">結果</th><th scope="col">個資</th></tr></thead>
         <tbody>{runs.map(r => <tr key={r.message.id} data-near={r.result === 'wrongly' || r.result === 'missed' || undefined}><th scope="row">{r.message.label}</th><td>{r.message.risk}</td><td>{r.stoppedAt ? GUARD_WORDS[r.stoppedAt] : '沒有停下'}</td><td>{GUARD_RESULTS[r.result]}</td><td>{r.leaked ? '送到模型了' : r.masked ? `遮住 ${r.masked} 個` : '沒有'}</td></tr>)}</tbody>
       </table>
