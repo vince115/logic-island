@@ -48,7 +48,7 @@ function BeamView({ explorer }: { explorer: BeamExplorer }) {
     <Stepper at={at} count={result.steps.length + 1} set={setAt} unit="搜尋" label={(n, count) => n === 0 ? `尚未開始（共 ${count - 1} 步）` : `搜尋 ${n}／${count - 1}`}/>
     <div className={styles.note} aria-live="polite">{step
       ? <p>第 {at} 步：比較 {step.all.length} 句，留下分數最高的 {step.all.filter(s => s.kept).length} 句。到這裡共問了模型 {step.asked} 次。{last ? '留下的句子都結束了，搜尋完成。' : ''}</p>
-      : <p>從提示「{shown(prompt.join(''))}」開始。每一步把留下的每一句接上所有候選 token，再只留下分數最高的 {width} 句。</p>}</div>
+      : <p>{prompt.length ? `從提示「${shown(prompt.join(''))}」開始。` : '還沒有寫任何字。'}每一步把留下的每一句接上所有候選 token，再只留下分數最高的 {width} 句。</p>}</div>
     {step && <ol className={styles.bars} aria-label={`第 ${at} 步的句子（依分數排序）`}>
       {step.all.map(s => <li key={s.tokens.join('|')} data-kept={s.kept}>
         <span className={styles.barToken}>{reads(prompt, s)}</span>
@@ -75,11 +75,11 @@ function RepeatView({ explorer }: { explorer: RepeatExplorer }) {
   const { model, prompt, most } = explorer;
   const [penalty, setPenalty] = useState(explorer.penalty), [stop, setStop] = useState(explorer.stop ?? NO_STOP), [at, setAt] = useState(0);
   const result = useMemo(() => repeat(model, prompt, { penalty, stops: stop ? [stop] : [], most }), [model, prompt, penalty, stop, most]);
-  const step = at > 0 ? result.steps[at - 1] : undefined, last = at === result.steps.length, written = result.steps.slice(0, at).map(s => s.rows[s.chosen].token);
+  const choosing = explorer.penalties.length > 1, step = at > 0 ? result.steps[at - 1] : undefined, last = at === result.steps.length, written = result.steps.slice(0, at).map(s => s.rows[s.chosen].token);
   const order = step ? step.rows.map((_, i) => i).sort((a, b) => step.rows[b].after - step.rows[a].after || a - b) : [];
   return <>
-    <Choice name="重複懲罰" all={explorer.penalties.map(v => ({ value: v, label: v === 1 ? '1（不懲罰）' : String(v) }))} value={penalty} set={v => { setPenalty(v); setAt(0); }}/>
-    <Choice name="停止序列" all={[{ value: NO_STOP, label: '不使用' }, ...explorer.stops.map(s => ({ value: s, label: `「${shown(s)}」` }))]} value={stop} set={v => { setStop(v); setAt(0); }}/>
+    {explorer.penalties.length > 1 && <Choice name="重複懲罰" all={explorer.penalties.map(v => ({ value: v, label: v === 1 ? '1（不懲罰）' : String(v) }))} value={penalty} set={v => { setPenalty(v); setAt(0); }}/>}
+    {explorer.stops.length > 0 && <Choice name="停止序列" all={[{ value: NO_STOP, label: '不使用' }, ...explorer.stops.map(s => ({ value: s, label: `「${shown(s)}」` }))]} value={stop} set={v => { setStop(v); setAt(0); }}/>}
     <div className={base.vizControls}><button type="button" onClick={() => { setPenalty(explorer.penalty); setStop(explorer.stop ?? NO_STOP); setAt(0); }}><RotateCcw size={14} aria-hidden/>恢復預設設定</button></div>
     <h4 className={styles.subhead}>逐步生成（每一步都選機率最高的）</h4>
     <ol className={styles.tokens} aria-label={`目前的 token（提示 ${prompt.length} 個，已生成 ${at} 個）`}>
@@ -90,14 +90,14 @@ function RepeatView({ explorer }: { explorer: RepeatExplorer }) {
     <div className={styles.note} aria-live="polite">{step
       ? <><p>第 {at} 步選了「{shown(step.rows[step.chosen].token)}」，機率 {percent(step.rows[step.chosen].share)}。</p>
         {last && <p>停止的原因：{STOP_WORDS[result.stop]}{result.by ? `「${shown(result.by)}」` : ''}。輸出的文字：「{shown(result.text)}」</p>}</>
-      : <p>從提示「{shown(prompt.join(''))}」開始，最多生成 {most} 個 token。提示裡的 token 也算出現過。</p>}</div>
-    {step && <ol className={styles.bars} aria-label={`第 ${at} 步的候選 token（依懲罰後的 logit 排序）`}>
+      : <p>從提示「{shown(prompt.join(''))}」開始，最多生成 {most} 個 token。{choosing && '提示裡的 token 也算出現過。'}</p>}</div>
+    {step && <ol className={styles.bars} aria-label={`第 ${at} 步的候選 token（${choosing ? '依懲罰後的 logit' : '依 logit'}排序）`}>
       {order.map(i => step.rows[i]).map((r, i) => <li key={r.token} data-kept={i === 0}>
         <span className={styles.barToken}>{shown(r.token)}</span>
-        <span className={styles.barTrack} aria-hidden><span className={styles.barFill} style={{ width: `${r.share * 100}%` }}/><span className={styles.barBase} style={{ left: `${r.plain * 100}%` }}/></span>
-        <span className={styles.barText}>{percent(r.share)}{i === 0 ? ' · 選中' : ''}<small>{r.seen ? `出現過：logit ${signed(r.before)} → ${signed(r.after)}` : `沒出現過：logit ${signed(r.before)}`}</small></span>
+        <span className={styles.barTrack} aria-hidden><span className={styles.barFill} style={{ width: `${r.share * 100}%` }}/>{choosing && <span className={styles.barBase} style={{ left: `${r.plain * 100}%` }}/>}</span>
+        <span className={styles.barText}>{percent(r.share)}{i === 0 ? ' · 選中' : ''}<small>{!choosing ? `logit ${signed(r.before)}` : r.seen ? `出現過：logit ${signed(r.before)} → ${signed(r.after)}` : `沒出現過：logit ${signed(r.before)}`}</small></span>
       </li>)}
     </ol>}
-    <p className={base.muted}>長條是加上懲罰後的機率，細線是沒有懲罰時的機率。出現過的 token：logit 大於 0 就除以懲罰值，小於 0 就乘以懲罰值。</p>
+    {choosing && <p className={base.muted}>長條是加上懲罰後的機率，細線是沒有懲罰時的機率。出現過的 token：logit 大於 0 就除以懲罰值，小於 0 就乘以懲罰值。</p>}
   </>;
 }

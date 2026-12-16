@@ -63,8 +63,8 @@ function Budget({ x, picks: { size, budget, answers }, set }: { x: ScalingExplor
   const reached = all.filter(c => c.loss !== undefined), wide = logAxisFor(x.sizes[0], x.sizes[x.sizes.length - 1]), losses = reached.map(c => c.loss!), high = axisFor(x.law.floor, reached.length ? Math.max(...losses) : x.law.floor + 1);
   return <>
     <div className={styles.controls}>
-      <Choose label="總運算量" value={String(budget)} options={options(x.budgets, 'FLOPs')} set={v => set({ budget: Number(v) })}/>
-      <Choose label="之後要回答多少 token" value={String(answers)} options={options(x.answers, '個 token')} set={v => set({ answers: Number(v) })}/>
+      {x.budgets.length > 1 && <Choose label="總運算量" value={String(budget)} options={options(x.budgets, 'FLOPs')} set={v => set({ budget: Number(v) })}/>}
+      {x.answers.length > 1 && <Choose label="之後要回答多少 token" value={String(answers)} options={options(x.answers, '個 token')} set={v => set({ answers: Number(v) })}/>}
       <Choose label="模型大小" value={String(size)} options={options(x.sizes, '個參數')} set={v => set({ size: Number(v) })}/></div>
     <div className={styles.note} role="status" aria-live="polite">
       <p>{big(size)} 個參數：{now.loss === undefined ? `光是回答就要 ${big(answerFlops(size, answers))} FLOPs，${SHORT}，沒有剩下的可以訓練。` : <>能讀 <strong>{big(now.tokens!)}</strong> 個 token，損失 <strong>{three(now.loss)}</strong>。</>}</p>
@@ -76,7 +76,7 @@ function Budget({ x, picks: { size, budget, answers }, set }: { x: ScalingExplor
         <polyline points={polyline(reached.map(c => ({ x: log10(c.params), y: c.loss! })), px, py)} className={styles.series} data-series={0} fill="none"/>{reached.map(c => <circle key={c.params} cx={px(log10(c.params))} cy={py(c.loss!)} r={2.5} style={{ fill: 'var(--ml-1)' }}/>)}
         {now.loss !== undefined && <g className={styles.point} data-series={1}>{MARKERS[1](px(log10(size)), py(now.loss))}</g>}
         <line x1={X} x2={X} y1={Y - 6} y2={Y - 22} style={{ stroke: 'var(--text)' }}/><text x={X} y={Y - 26} textAnchor="middle" className={styles.name}>{BEST}</text></>; }}</Plot>}
-    {top && <p className={base.muted}>方塊是現在選的大小，「{BEST}」指著最低點。{reached.length < all.length && `有 ${all.length - reached.length} 種大小${SHORT}，圖上沒有畫，下表有列出。`}</p>}
+    {top && <p className={base.muted}>{now.loss === undefined ? `現在選的大小${SHORT}，圖上沒有方塊。` : '方塊是現在選的大小。'}「{BEST}」指著最低點。{reached.length < all.length && `有 ${all.length - reached.length} 種大小${SHORT}，圖上沒有畫，下表有列出。`}</p>}
     <Table name="各種大小的比較" caption="同一份預算，各種大小的結果（● 是現在選的）" head={['參數量', '能讀的 token', '損失', '說明']} rows={all.map((c, i) => [`${big(c.params)}${c.params === size ? ' ●' : ''}`, c.tokens === undefined ? '—' : big(c.tokens), c.loss === undefined ? '—' : three(c.loss), c.loss === undefined ? SHORT : i === at ? BEST : ''])}/>
   </>;
 }

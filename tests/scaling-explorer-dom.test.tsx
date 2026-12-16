@@ -36,12 +36,14 @@ describe('one budget', () => {
   it('a size the budget does not reach has a row and no point', () => {
     const { container } = open(); set('之後要回答多少 token', 1e13); const short = rows().filter(r => r[3] === '預算不夠'); expect(short.length).toBeGreaterThan(0); expect(short.every(r => r[1] === '—' && r[2] === '—')).toBe(true); expect(rows()).toHaveLength(SIZES.length);
     expect(container.querySelectorAll('svg[role="img"] circle')).toHaveLength(SIZES.length - short.length); expect(container.textContent).toContain(`有 ${short.length} 種大小預算不夠，圖上沒有畫`);
+    expect(container.textContent).toContain('現在選的大小預算不夠，圖上沒有方塊'); expect(container.querySelectorAll('svg[role="img"] rect')).toHaveLength(0); set('模型大小', 1e9); expect(container.textContent).toContain('方塊是現在選的大小'); expect(container.querySelectorAll('svg[role="img"] rect')).toHaveLength(1);
     set('模型大小', 1e11); expect(note()).toContain('光是回答就要 2 × 10²⁴ FLOPs，預算不夠');
   });
   it('when none is reached there are words and no empty chart', () => {
     const { container } = open(); set('總運算量', 1e21); set('之後要回答多少 token', 1e13); expect(note()).toContain('列出的大小全部都預算不夠'); expect(note()).toContain('最小的模型也要 2 × 10²¹ FLOPs'); expect(container.querySelector('svg[role="img"]')).toBeNull(); expect(rows().every(r => r[3] === '預算不夠')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: '恢復預設設定' })); expect(container.querySelector('svg[role="img"]')).not.toBeNull(); expect((screen.getByLabelText('總運算量') as HTMLSelectElement).value).toBe('1e+23');
   });
+  it('a lesson that asks about neither has no such control', () => { render(<ScalingExplorerView explorer={{ ...SCALING, views: ['budget'], budgets: [1e23], answers: [0] }}/>); expect(screen.getAllByRole('combobox')).toHaveLength(1); expect(note()).toContain('最好的大小是 3 × 10¹⁰ 個參數'); });
   it('the server draws no NaN', () => { for (const views of [['curve'], ['budget']] as const) expect(renderToString(<ScalingExplorerView explorer={{ ...SCALING, views: [...views] }}/>)).not.toMatch(/NaN|Infinity|undefined/); });
 });
 describe('questions', () => {
