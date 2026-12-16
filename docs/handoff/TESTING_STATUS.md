@@ -1387,7 +1387,14 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **冒充檢查結果的測試**：第一次執行失敗，因為冒充的子框架用的是新寫的程式，新規則不讓它執行。改成兩項：用清單上的同一段程式冒充，訊息送到課程頁但不被採信；新寫的冒充程式不執行，課程頁收不到訊息，並有拿掉清單就收得到的對照。
 - **隔離測試重寫**（`tests/support/webcode-isolation.ts`）：修正後頁面新寫的程式不會執行，舊的測試頁因此什麼都試不到，會假性通過。現在攻擊來自清單上的程式，由它把自己原樣帶到 13 種衍生文件；另有一項確認新寫的程式在這些文件裡都不執行。`tests/support/webcode-frame-page.ts` 的慢速計時器也因為同樣原因失效過，已改正，並加一項檢查計時器真的在。
 - **已知限制的預期值**：Chromium 沒有；WebKit 與 Firefox 只剩 `TCP`（預先連線）。以前的 STUN 與 TURN 文字已移除。
-- **結果**（2026-12-16，macOS，Playwright 1.64.1，一次一項）：隔離測試 Chromium 23 項、手機 WebKit 25 項、桌機 Firefox 25 項通過。預覽引擎 `webcode-runner.test.ts` 其餘的 160 項、`webcode-script-policy.test.ts` 11 項（每課看兩頁；另外跑過一次所有網頁課的全部頁面，也通過）、預覽的 DOM 與文件組成測試通過。TypeScript、ESLint 0 錯誤。
+- **結果**（2026-12-16，macOS，Playwright 1.64.1，本機的建置，一次一項）：
+  - 隔離測試共 35 項。第一輪（當時 33 項）Chromium 與手機 WebKit 各失敗 1 項，桌機 Firefox 失敗 2 項，都是上面寫的測試問題。改好後只重跑改過的那一組（WebRTC 3 項、冒充 3 項），三種瀏覽器各 6 項通過；其餘 29 項在第一輪通過，之後沒有改。
+  - 95 堂網頁課的 `curriculum-webcode.test.ts`：191 項通過。
+  - 代表課的練習與 MOB09（WEB02、WEB08、WEB09、FE01、FE02、FE04、FE05、FE07、MOB09，共 10 項）：桌機 Firefox 10 項通過；手機 WebKit 9 項通過、**1 項失敗**（MOB09 的 Service Worker，P1-43 已記錄，main 停在同一個地方）。
+  - `preview-heights --all`：95 堂、手機 WebKit 與 Linux 各三種寬度，高度都和 main 相同。提交的檔案只換了「畫預覽的程式」的標記。量完之後，測試指出新檔案 `script-policy.ts` 沒有列進「畫預覽的程式」，已補上；被量的程式沒有再變，所以只重算標記，沒有重新量。
+  - 會列出檔案、或會讀網頁預覽程式的測試共 48 檔：2,332 項通過。
+- **在 GitHub 才跑**：完整 Vitest、完整 E2E（Chromium），以及隔離工作（三種瀏覽器，正式建置）。
+- **其他單元測試**：預覽引擎 `webcode-runner.test.ts` 其餘的 160 項、`webcode-script-policy.test.ts` 11 項（每課看兩頁；另外跑過一次所有網頁課的全部頁面，也通過）、預覽的 DOM 與文件組成測試通過。TypeScript、ESLint 0 錯誤。
 - **課程**：FE01 與 FE05 教的注入（`innerHTML` 裡的 `onerror`）在三種瀏覽器照樣執行。FE01、FE05、FE12、WEB08、WEB14、MOB13、RWD10 等代表課的範例、解答與典型錯誤在 Chromium 通過。
 - **效能**（這台電腦的 Node）：每頁多花的時間中位數 0.07 ms、最多 1 ms（MOB09）；React 的檔案第一次 9 ms，之後記住。
 - **Firefox 換頁訊息的規則，已在瀏覽器裡驗證**（`e2e/engine-noise.spec.ts`，隔離工作與 Chromium 都會跑）：
