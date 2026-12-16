@@ -76,13 +76,12 @@ describe('the isolation tests in WebKit and Firefox', () => {
     // The same three of any other document, and anything else of that one, fail in Firefox too.
     for (const other of ['child-srcdoc: form', 'child-written: form-post', 'written: link', 'child-blank: fetch', 'child-blank: beacon']) expect(owed('firefox', [...three, other], [...three, other])).toEqual([other]);
   });
-  it('an attempt is let off only where the page itself has no such function', () => {
+  it('WebTransport is let off in WebKit alone, and only where the page has no such function', () => {
     const t = (page: string[], nested = page) => ({ page: { can: { globals: page } }, nested: { can: { globals: nested } } });
-    expect(lacking(t(['WebTransport', 'fetchLater']))).toEqual([]);
-    expect(lacking(t(['fetchLater']))).toEqual(['page: webtransport', 'nested: webtransport']);
-    expect(lacking(t(['WebTransport', 'fetchLater'], ['WebTransport']))).toEqual(['nested: fetch-later']);
-    // Everything else is asked of every browser, whatever its page has.
-    expect(lacking(t([]))).toEqual(['page: webtransport', 'page: fetch-later', 'nested: webtransport', 'nested: fetch-later']);
+    expect(lacking('webkit', t(['WebTransport']))).toEqual([]);
+    expect(lacking('webkit', t([]))).toEqual(['page: webtransport', 'nested: webtransport']);
+    expect(lacking('webkit', t(['WebTransport'], []))).toEqual(['nested: webtransport']);
+    for (const browser of ['chromium', 'firefox']) expect(lacking(browser, t([])), browser).toEqual([]);
   });
   it('a failure is a failure: no retry, none ignored, and a test that skips itself is not a pass', () => {
     expect(config.retries).toBe(0);
