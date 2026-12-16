@@ -711,6 +711,19 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
   - 抽查的 F01 與 UX01 沒有下載語言模型探索器的程式檔；上面 6 堂都有下載。
   - DL25 排隊探索器的單位已經是「段」，畫面上沒有「張」。
 
+### TERMINAL-PREFETCH：側欄的課等終端機好了才先取（2026-12-16，`perf/terminal-prefetch`，從 main `faa8168c` 開始，458 堂，+0）
+
+- **做法**：有終端機的課程頁，側欄「課綱目錄」裡的課程連結先不預先下載。終端機好了、它的檔案下載失敗、等了 15 秒或離開頁面，就照常開始。頁首、側欄的其他連結、上一堂／下一堂照舊。沒有改 Next 全站的預先下載行為。終端機實驗頁（`/learn/linux-terminal`）不在範圍內。
+- **先失敗的測試**：
+  - `tests/links-wait.test.tsx`（9 項）：沒有等待時 7 項失敗；另外兩項（沒有終端機的頁面、終端機的檔案已經有了）確認不會多等。涵蓋失敗、15 秒、離開頁面、好幾個終端機，以及等待前後是同一個連結、焦點不動。
+  - `e2e/links-wait.spec.ts`（6 項）：扣住各部分的檔案，看真正的請求。對 main `9018916a` 的建置，Chromium 桌機與手機共 12 項失敗 10 項，通過的 2 項是「沒有終端機的頁面照常先取」；加上修改後全部通過。終端機還沒到時按側欄的課，照樣打開。
+- **兩種建置**（Chromium 桌機與模擬手機）：`links-wait` 在 `next start` 與靜態輸出各 12 項通過。`next start` 跑 `terminal-files`、`navigation`、`press-kept`、`exercise-hydration`、`part-failure`：279 項通過、3 項略過。靜態輸出跑 `terminal-files`、`navigation`、`press-kept`：251 項通過、3 項略過。都是 0 失敗。
+- **WebKit**（靜態輸出，桌機與模擬手機）：`links-wait`、`navigation`、`press-kept`、`exercise-hydration` 60 項通過、20 項略過。直接開啟的 5 項不能在 WebKit 執行（攔不住已預先載入的檔案），從連結進入的一項兩種尺寸都通過。
+- **沒有終端機的頁面，請求不變**：8 頁（4 堂課、課綱、實驗列表、首頁、AI 區域）× 桌機與手機，各自在 main 與修改後的靜態站開 5 次，比對全部請求。14 種情況完全相同。另外兩種（桌機的 `binary-search` 與 `/learn`）偶爾多兩個請求，都是首頁的重複請求；各再開 20 次，`/learn` 兩邊都是 2 次，`binary-search` 是 0 次與 1 次，而 main 在更早的一次比對裡也出現過。
+- **大小**：沒有任何一頁多載入檔案。每堂課多 619 B（gzip 248 B），實驗與區域頁多 446 B（gzip 180 B），首頁與島嶼頁不變。
+- **單元測試**：相關的 95 個檔案、1,742 項通過。TypeScript 0、ESLint 0 errors（12 個既有警告）。
+- **還沒做**：慢速網路的時間（直接開啟與從連結進入、桌機與手機版面，和 main 比較）要等這台 Mac 安靜的時段。2026-12-15 的試驗量到終端機 8.1 → 6.6 秒，側欄的課約晚 2 秒才全部先取，但那不是這個版本。Firefox 沒有執行（本機無法啟動），沒有真機。
+
 ### TERMINAL-LAZY：終端機引擎只在有終端機的頁面下載（2026-12-15，`fix/terminal-lazy`，同步 main `718b2aec`，435 堂，+0）
 
 - **先失敗的測試**：`tests/terminal-lazy.test.ts` 沿著 import 檢查課程頁與實驗頁，對修改前的程式失敗，列出 10 條帶進模擬 Shell 的路徑；`tests/terminal-lab-dom.test.tsx` 與 `e2e/exercise-hydration.spec.ts` 的終端機實驗一項，在加上停用之前都失敗。
