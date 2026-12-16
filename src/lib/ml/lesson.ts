@@ -12,6 +12,7 @@ import { classAtOf, crossValidate, cvDoubt, cvProblems, foldAucs, foldProblems, 
 import { deepExplorerProblems, deepQueryValue, deepShapeOf, isDeep, isDeepQuery, type DeepExplorer, type DeepQuery } from './deep';
 import { isLearn, isLearnQuery, learnExplorerProblems, learnQueryValue, learnShapeOf, isTransfer, type LearnExplorer, type LearnQuery } from './learn';
 import { isSequential, isSequentialQuery, sequentialExplorerProblems, sequentialQueryValue, sequentialShapeOf, type SequentialExplorer, type SequentialQuery } from './sequential';
+import { budgetQueryValue, isBudgetQuery, isScaling, scalingProblems, type BudgetQuery, type ScalingExplorer } from './budget';
 import { deployQueryValue, deployShapeOf, isDeployQuery, isServing, servingProblems, type DeployQuery, type ServingExplorer } from './deploy';
 import { isVision, isVisionQuery, visionExplorerProblems, visionQueryValue, visionShapeOf, type VisionExplorer, type VisionQuery } from './vision';
 import { generateExplorerProblems, generateQueryValue, generateShapeOf, isGenerate, isGenerateQuery, type GenerateExplorer, type GenerateQuery } from './generate';
@@ -405,7 +406,7 @@ export interface ExplainExplorer {
 /** How often a feature is shuffled; how many values of a number feature are asked about. */
 export const SHUFFLES = 10, DEPEND_STEPS = 14;
 /** ENG-DL1 and ENG-DL2: the deep-learning explorers (deep.ts, learn.ts) are among them; most of those show no dataset. */
-export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer | ClassificationExplorer | BayesExplorer | TreeExplorer | EnsembleExplorer | MarginExplorer | FeatureExplorer | ClusterExplorer | HierarchyExplorer | DensityExplorer | PcaExplorer | MetricExplorer | ErrorExplorer | CvExplorer | BalanceExplorer | TuneExplorer | PipeExplorer | ExplainExplorer | DeepExplorer | LearnExplorer | VisionExplorer | SequentialExplorer | GenerateExplorer | ServingExplorer;
+export type MlExplorer = (DataExplorer & { type?: undefined }) | RegressionExplorer | ClassificationExplorer | BayesExplorer | TreeExplorer | EnsembleExplorer | MarginExplorer | FeatureExplorer | ClusterExplorer | HierarchyExplorer | DensityExplorer | PcaExplorer | MetricExplorer | ErrorExplorer | CvExplorer | BalanceExplorer | TuneExplorer | PipeExplorer | ExplainExplorer | DeepExplorer | LearnExplorer | VisionExplorer | SequentialExplorer | GenerateExplorer | ServingExplorer | ScalingExplorer;
 export const isRegression = (x: MlExplorer): x is RegressionExplorer => x.type === 'regression';
 /** Whether it belongs to the classification-explorer activity (ME2, and ME7's explanations of a classifier). */
 export const isClassification = (x: MlExplorer): x is ClassificationExplorer | BayesExplorer | MarginExplorer | ExplainExplorer => x.type === 'classification' || x.type === 'bayes' || x.type === 'margin' || x.type === 'explain';
@@ -418,7 +419,7 @@ export const isClustering = (x: MlExplorer): x is ClusterExplorer | HierarchyExp
 
 // ---- exercises ----------------------------------------------------------------------------------------------------
 /** Where an answer comes from: a computation on one of the lesson's datasets. Rows and bins count from 1, as on the page. */
-export type MlQuery = DeepQuery | LearnQuery | VisionQuery | SequentialQuery | GenerateQuery | DeployQuery | { dataset: string } & (
+export type MlQuery = DeepQuery | LearnQuery | VisionQuery | SequentialQuery | GenerateQuery | DeployQuery | BudgetQuery | { dataset: string } & (
   | { of: 'rows'; where?: Condition[] }
   | { of: 'stat'; column: string; stat: Stat; where?: Condition[] }
   | { of: 'correlation'; x: string; y: string; where?: Condition[] }
@@ -663,7 +664,7 @@ export function datasetOf(c: Pick<MlLessonContent, 'datasets' | 'derived'>, id: 
 const SETS: readonly MlQuery['of'][] = ['outliers', 'duplicates', 'missing-rows', 'missing-columns', 'zero-weights', 'neighbors', 'support-rows'];
 const TEXTS: readonly MlQuery['of'][] = ['most-common', 'best-group', 'class', 'text-class', 'best-feature', 'tree-class', 'label-at', 'filter-rank', 'forward-feature', 'pca-top-feature'];
 /** Whether the query gives a number, a text or a set: known without the data. */
-export const shapeOf = (q: MlQuery): MlValue['type'] => isDeepQuery(q) ? deepShapeOf(q) : isLearnQuery(q) ? learnShapeOf(q) : isVisionQuery(q) ? visionShapeOf(q) : isSequentialQuery(q) ? sequentialShapeOf(q) : isGenerateQuery(q) ? generateShapeOf(q) : isDeployQuery(q) ? deployShapeOf(q) : SETS.includes(q.of) ? 'set' : TEXTS.includes(q.of) ? 'text' : 'number';
+export const shapeOf = (q: MlQuery): MlValue['type'] => isDeepQuery(q) ? deepShapeOf(q) : isLearnQuery(q) ? learnShapeOf(q) : isVisionQuery(q) ? visionShapeOf(q) : isSequentialQuery(q) ? sequentialShapeOf(q) : isGenerateQuery(q) ? generateShapeOf(q) : isDeployQuery(q) ? deployShapeOf(q) : isBudgetQuery(q) ? 'number' : SETS.includes(q.of) ? 'set' : TEXTS.includes(q.of) ? 'text' : 'number';
 
 /** A query's value; throws when it names something the data does not have, or when there is no answer. */
 export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets' | 'derived'>): MlValue {
@@ -671,6 +672,7 @@ export function mlQueryValue(q: MlQuery, c: Pick<MlLessonContent, 'datasets' | '
   if (isLearnQuery(q)) return learnQueryValue(q, id => datasetOf(c, id));
   if (isVisionQuery(q)) return visionQueryValue(q);
   if (isDeployQuery(q)) return deployQueryValue(q);
+  if (isBudgetQuery(q)) return budgetQueryValue(q);
   if (isSequentialQuery(q)) return sequentialQueryValue(q);
   if (isGenerateQuery(q)) return generateQueryValue(q, id => datasetOf(c, id));
   const d = datasetOf(c, q.dataset), unfit = checkedQuery(q);
@@ -1230,6 +1232,7 @@ function explorerProblems(x: MlExplorer, c: MlLessonContent): string[] {
   if (isLearn(x)) return learnExplorerProblems(x, id => datasetOf(c, id));
   if (isVision(x)) return visionExplorerProblems(x);
   if (isServing(x)) return servingProblems(x);
+  if (isScaling(x)) return scalingProblems(x);
   if (isSequential(x)) return sequentialExplorerProblems(x);
   if (isGenerate(x)) return generateExplorerProblems(x, id => datasetOf(c, id));
   const problems: string[] = [];

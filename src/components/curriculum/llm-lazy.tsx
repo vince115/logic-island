@@ -15,4 +15,5 @@ import './llm-explorer.module.css';
 export const TokenExplorerView = alone(dynamic(() => import('./llm-explorer').then(m => m.TokenExplorerView)), { words: '斷詞探索器正在載入…', height: 860 });
 export const SamplingExplorerView = alone(dynamic(() => import('./llm-explorer').then(m => m.SamplingExplorerView)), { words: '取樣探索器正在載入…', height: 880 });
 export const EmbeddingSpaceView = alone(dynamic(() => import('./llm-explorer').then(m => m.EmbeddingSpaceView)), { words: '向量空間正在載入…', height: 1000 });
+export const DecoderExplorerView = alone(dynamic(() => import('./decoder-explorer').then(m => m.DecoderExplorerView)), { words: '解碼探索器正在載入…', height: 490 });
 export const LlmExerciseBox = alone(dynamic(() => import('./llm-explorer').then(m => m.LlmExerciseBox)), { words: '練習正在載入…', height: 180 });
