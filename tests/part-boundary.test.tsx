@@ -64,6 +64,12 @@ describe('a part that says it is on its way', () => {
     await act(async () => { arrive(); await Promise.resolve(); });
     expect(c.innerHTML).toBe('<h2>課文</h2><p>探索器 甲</p>');
   });
+  it('a part that is one of several kinds takes its words from its own props', async () => {
+    const { Part, arrive } = late(), A = alone(Part, props => ({ words: `${props.name}正在載入…`, height: 120 })), c = await show(<><A name="甲"/><A name="乙"/></>);
+    expect([...c.querySelectorAll<HTMLElement>('[role=status]')].map(n => [n.textContent, n.style.minHeight])).toEqual([['甲正在載入…', '120px'], ['乙正在載入…', '120px']]);
+    await act(async () => { arrive(); await Promise.resolve(); });
+    expect(c.innerHTML).toBe('<p>探索器 甲</p><p>探索器 乙</p>');
+  });
   it('a page opened directly has the part itself in its HTML, as without the words, before and after its file arrives', async () => {
     const Plain = alone(There), html = renderToString(<Plain name="甲"/>), A = alone(There, { words, height: 300 });
     expect(renderToString(<A name="甲"/>)).toBe(html);
@@ -108,13 +114,13 @@ describe('every part of a lesson that has a file of its own fails alone', () => 
     const seen: string[] = [];
     for (const f of files) {
       const text = source(f), all = text.match(/\b(dynamic|lazy)(<[^>]*>)?\(/g)?.length ?? 0;
-      // What ml-entry loads is inside the part that ml-lazy.tsx loads (the next test).
-      if (!all || f === 'ml-entry.tsx') continue;
+      // What ml-entry and llm-entry load is inside the part that ml-lazy.tsx and llm-lazy.tsx load (the last test).
+      if (!all || f === 'ml-entry.tsx' || f === 'llm-entry.tsx') continue;
       seen.push(f);
       const inside = text.match(/\balone\(dynamic(<[^>]*>)?\(/g)?.length ?? 0, answered = text.match(/(?<!\balone\()\bdynamic(<[^>]*>)?\(\(\) => import\('[^']+'\)\.then\(m => m\.\w+, \(\) => \w+Failed\)/g)?.length ?? 0;
       expect(inside + answered, `${f}: wrap each dynamic() with alone() (part-boundary.tsx), or a missing file takes the whole lesson with it`).toBe(all);
     }
-    expect(seen).toEqual(expect.arrayContaining(['case-lazy.tsx', 'db-lazy.tsx', 'ml-lazy.tsx', 'model-lazy.tsx', 'sql-lazy.tsx', 'webcode-lesson.tsx']));
+    expect(seen).toEqual(expect.arrayContaining(['case-lazy.tsx', 'db-lazy.tsx', 'llm-lazy.tsx', 'ml-lazy.tsx', 'model-lazy.tsx', 'sql-lazy.tsx', 'webcode-lesson.tsx']));
   });
   it('there is one notice: whoever answers a failure with words of their own puts them in PartFailed', async () => {
     const reload = files.filter(f => /window\.location\.reload\(\)/.test(source(f)));
@@ -122,7 +128,7 @@ describe('every part of a lesson that has a file of its own fails alone', () => 
     const c = await show(<PartFailed>這個練習沒有載入成功。</PartFailed>);
     expect(c.querySelector('[role=alert]')?.textContent).toBe('這個練習沒有載入成功。重新整理頁面');
   });
-  it('the machine learning explorers come by way of ml-lazy.tsx only', () => {
-    for (const f of files) if (f !== 'ml-lazy.tsx') expect(source(f), f).not.toMatch(/['"]\.\/ml-entry['"]/);
+  it('the machine learning and the language explorers come by way of ml-lazy.tsx and llm-lazy.tsx only', () => {
+    for (const kind of ['ml', 'llm']) for (const f of files) if (f !== `${kind}-lazy.tsx`) expect(source(f).replace(/^import type .*$/gm, ''), f).not.toMatch(new RegExp(`['"]\\./${kind}-entry['"]`));
   });
 });
