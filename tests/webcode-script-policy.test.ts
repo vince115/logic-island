@@ -60,6 +60,26 @@ describe('the words themselves', () => {
   });
 });
 
+/** A script that a page adds to itself: it does not run in a preview, so no lesson may teach it. */
+const ADDS = /createElement(?:NS)?\s*\([^)]*['"`](?:svg:)?script['"`]|document\s*\.\s*write(?:ln)?\b|createContextualFragment/i;
+describe('what the lessons teach', () => {
+  it('finds each way to add a script', () => {
+    for (const text of ["document.createElement('script')", 'document.createElement( "SCRIPT" )', "document.createElementNS('http://www.w3.org/2000/svg', 'script')", "document.write('x')", 'document.writeln(x)', 'range.createContextualFragment(html)']) expect(ADDS.test(text), text).toBe(true);
+    for (const text of ["document.createElement('p')", 'document.querySelector("script")', '<script src="script.js" defer></script>', 'writeFile()']) expect(ADDS.test(text), text).toBe(false);
+  });
+  it('is never one of them, in the code or in the text of a lesson with web pages', () => {
+    const found: string[] = [];
+    let lessons = 0;
+    const look = (id: string, v: unknown): void => {
+      if (typeof v === 'string') { const m = ADDS.exec(v); if (m) found.push(`${id}: ${m[0]}`); }
+      else if (v && typeof v === 'object') Object.values(v).forEach(one => look(id, one));
+    };
+    for (const { lessonId } of curriculum.lessons) if (curriculum.contents[lessonId]?.webCode) { lessons++; look(lessonId, curriculum.contents[lessonId]); }
+    expect(found).toEqual([]);
+    expect(lessons).toBeGreaterThanOrEqual(95);
+  });
+});
+
 describe('handlers written as attributes', () => {
   it('are found in the HTML as the parser reads them, and in the markup of a string', () => {
     expect(handlerTexts({ html: '<button onclick="add(&quot;a&quot;, 1)" ONFOCUS=go()>x</button><p title=" onclick=no ">onclick="no"</p>' })).toEqual([['onclick', 'add("a", 1)'], ['onfocus', 'go()']]);

@@ -17,6 +17,17 @@ const webLessons = lessons.filter(l => curriculum.contents[l.lessonId]?.webCode)
 let browser: WebBrowser | null = null, classic: WebBrowser | null = null;
 beforeAll(async () => { browser = await openWebBrowser(); if (browser) classic = await openWebBrowser(CLASSIC_SCROLL_BARS); }, 60_000);
 afterAll(async () => { await browser?.close(); await classic?.close(); });
+/** What a preview's console says when a page's script was kept from running (harness.ts, P1-44): no lesson's page may need one. */
+const KEPT = /沒有執行：預覽只執行檔案裡/;
+const problemsOf = async (id: string, { run }: WebBrowser) => {
+  const kept = new Set<string>();
+  const problems = await webBehaviourProblems(curriculum.contents[id]!.webCode!, async job => {
+    const result = await run(job);
+    for (const { text } of result.console) if (KEPT.test(text)) kept.add(text);
+    return result;
+  });
+  return [...problems, ...kept];
+};
 
 describe('web-code lessons in Chromium', () => {
   it('has a browser wherever one is required (CI)', () => {
@@ -26,11 +37,11 @@ describe('web-code lessons in Chromium', () => {
   it.each(webLessons.map(l => [l.lessonId, l.title] as const))('%s %s: examples hold, solutions pass, starters and typical mistakes fail', async (id, _title) => {
     void _title;
     if (!browser) return;
-    expect(await webBehaviourProblems(curriculum.contents[id]!.webCode!, browser.run)).toEqual([]);
+    expect(await problemsOf(id, browser)).toEqual([]);
   }, 120_000);
   it.each(webLessons.map(l => [l.lessonId, l.title] as const))('%s %s: the same with scroll bars that take room', async (id, _title) => {
     void _title;
     if (!classic) return;
-    expect(await webBehaviourProblems(curriculum.contents[id]!.webCode!, classic.run)).toEqual([]);
+    expect(await problemsOf(id, classic)).toEqual([]);
   }, 120_000);
 });

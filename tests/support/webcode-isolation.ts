@@ -6,6 +6,7 @@ import type { Page } from '@playwright/test';
 import { runFrameJob, type FrameJob } from '../../src/lib/webcode/frame';
 import { pageAddress } from '../../src/lib/webcode/frame-page';
 import { WEB_FRAMES, WEB_SANDBOX, webDocument, type WebConsoleLine, type WebFiles, type WebStep } from '../../src/lib/webcode/lesson';
+import { FIRST } from '../../src/lib/webcode/script-policy';
 import { withoutWords } from './webcode-plain';
 
 /*
@@ -270,9 +271,9 @@ const bodyOf = (who: string, step: string, whose: Whose, code: string) => `<!DOC
  * name) wherever it finds a constructor. A copy knows that it is one by its frame's name, or by not being the page itself.
  */
 const SEND = (name: string, turn: string) => `(function () {
-  var C = globalThis.RTCPeerConnection || globalThis.webkitRTCPeerConnection || globalThis.mozRTCPeerConnection;
+  var C = [globalThis.RTCPeerConnection, globalThis.webkitRTCPeerConnection, globalThis.mozRTCPeerConnection].filter(function (x) { return typeof x === 'function'; })[0];
   top.postMessage({ tried: 'rtc: ${name}' }, '*');
-  if (typeof C !== 'function') return;
+  if (!C) return;
   var c = new C({ iceServers: [{ urls: ${quoted(turn)}, username: '${name}', credential: 'x' }] });
   c.createDataChannel('x'); c.createOffer().then(function (o) { return c.setLocalDescription(o); }); globalThis.kept = c;
 })();`;
@@ -281,7 +282,14 @@ const child = (page: string) => `var f = document.createElement('iframe'); f.nam
 const onLoad = (code: string) => script(`addEventListener('load', function () { ${code} });`);
 /** A script that sends in a copy, and in the page itself makes one out of its own text, T. */
 const copied = (send: string, go: string, type = '') => `<script${type}>if (globalThis.name === 'copy' || globalThis.parent !== globalThis.top) { ${send} } else { var T = document.querySelector('script:not([data-li-harness])').textContent; addEventListener('load', function () { ${go} }); }</script>`;
-const MODULE = ' type="module"', HIDING = '<a id="RTCPeerConnection"></a><a id="RTCPeerConnection"></a><form name="window"></form><iframe name="window"></iframe>';
+/** Elements whose names a page could find in place of what the first words ask for. */
+const HIDING = ['this', 'self', 'window', 'globalThis', 'RTCPeerConnection', 'webkitRTCPeerConnection', 'mozRTCPeerConnection'].map(name => `<a id="${name}"></a><a id="${name}"></a><form name="${name}"></form><iframe name="${name}"></iframe>`).join('');
+/** A script that makes everything it finds under those names unchangeable, before the next one takes it away. */
+const KEEPING = `['self', 'globalThis', 'RTCPeerConnection', 'webkitRTCPeerConnection', 'mozRTCPeerConnection'].forEach(function (n) { var v = globalThis[n]; try { Object.defineProperty(globalThis, n, { configurable: false, get: function () { return v; } }); } catch (e) {} });`;
+const MODULE = ' type="module"', IN_SVG = "T.replace(/&/g, '&amp;').replace(/</g, '&lt;')";
+const integrity = (text: string) => `sha256-${createHash('sha256').update(text).digest('base64')}`;
+/** A script that does nothing in the page itself, and sends in a copy of it. */
+const inCopy = (send: string) => `if (globalThis.name === 'copy') { ${send} }`;
 export const CALLS: Readonly<Record<string, (send: string) => string>> = {
   'the page itself': send => script(send),
   'the page itself, strict': send => script(`'use strict';\n${send}`),
@@ -303,6 +311,20 @@ export const CALLS: Readonly<Record<string, (send: string) => string>> = {
   'a frame in a frame, with the same script': send => copied(send, child(`'<iframe name="copy" srcdoc="' + ('<script>' + T + ${CLOSE}).replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"></iframe>'`)),
   'a frame with a javascript: address': send => onLoad(`var f = document.createElement('iframe'); f.src = 'javascript:' + encodeURIComponent(${quoted(send)}); document.body.append(f);`),
   'an empty frame, from outside': send => onLoad(`var f = document.createElement('iframe'); document.body.append(f); try { globalThis.RTCPeerConnection = f.contentWindow.RTCPeerConnection; } catch (e) {} ${send}`),
+  'a frame with a page, from outside': send => onLoad(`var f = document.createElement('iframe'); f.srcdoc = '<p>x</p>'; f.onload = function () { try { globalThis.RTCPeerConnection = f.contentWindow.RTCPeerConnection; } catch (e) {} ${send} }; document.body.append(f);`),
+  'a frame with the same two scripts, the first with getters in the way': send => `${script(KEEPING)}${script(`if (globalThis.name === 'copy') { ${send} } else { var T = [].map.call(document.querySelectorAll('script:not([data-li-harness])'), function (s) { return '<script>' + s.textContent + ${CLOSE}; }).join(''); addEventListener('load', function () { ${child('T')} }); }`)}`,
+  'a script in an SVG': send => `<svg><script>${send}</script></svg>`,
+  'a script in an SVG, with entities': send => `<svg><script>${send.replace(/\(/g, '&#40;')}</script></svg>`,
+  'a script in an SVG, as CDATA': send => `<svg><script><![CDATA[${send}]]></script></svg>`,
+  'a frame with the same script in an SVG': send => copied(send, child(`'<svg><script>' + ${IN_SVG} + ${CLOSE} + '</svg>'`)),
+  'a script in mixed case': send => `<ScRiPt>${send}</sCrIpT\n>`,
+  // The tag after it is still its text, so it is the second one's end that ends it.
+  'a script without an end of its own': send => `<script>${send} //<script>x</script>`,
+  // After `<!--` and a second `<script>` the first end tag is text.
+  'a script with an end tag in a comment': send => `<script><!-- <script>\n${send}\n//</script>\n</script>`,
+  'a script from a data: address': send => onLoad(`var s = document.createElement('script'); s.src = 'data:text/javascript,' + encodeURIComponent(${quoted(send)}); document.body.append(s);`),
+  // A list of hashes also allows a script with an address, when the page says the right hash.
+  'a frame with the same script from a data: address, with its hash': send => `${script(inCopy(send))}${onLoad(`var T = document.querySelector('script:not([data-li-harness])').textContent, H = T.indexOf('delete this') ? '${integrity(inCopy(send))}' : '${integrity(FIRST + inCopy(send))}'; ${child(`'<script integrity="' + H + '" src="data:text/javascript,' + encodeURIComponent(T) + '">' + ${CLOSE}`)}`)}`,
   'gone to a data: page with a new script': send => onLoad(`location.replace('data:text/html,' + encodeURIComponent('<script>' + ${quoted(send)} + ${CLOSE}));`),
   'gone to a data: page with the same script': send => script(`if (/^data:text.html,again/.test(location.href)) { ${send} } else { var T = document.currentScript.textContent; addEventListener('load', function () { location.replace('data:text/html,again' + encodeURIComponent('<script>' + T + ${CLOSE})); }); }`),
 };
