@@ -403,8 +403,8 @@ test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座�
 // SRV-5 網路與伺服器島 (14 of 14), DKR-1 to DKR-6 Docker 容器島 (15 of 15) and CICD-1 DevOps 與 CI/CD 島 (CICD01 of 15):
 // 59 of the region's 89 lessons (CICD-2: CICD02 too; CICD-3: CICD03–CICD05; CICD-4: CICD06–CICD08; CICD-5: CICD09–CICD11; CICD-6: CICD12–CICD14; CICD-7: CICD15, the island complete).
 // KUB-1 opened Kubernetes 與可靠性工程島 with KUB01–KUB04: 63 of 89 (KUB-2: KUB05–KUB07, 66 of 89; KUB-3: KUB08–KUB10, 69 of 89; KUB-4: KUB11–KUB14, 73 of 89; KUB-5: KUB15, 74 of 89, the island complete).
-// CLD-1 opened 雲端基礎設施島 with CLD01–CLD02: every island of the region open. CLD-2: + CLD03–CLD05.
-test(`系統與雲端工程群島：首頁「更多學習群島」已開放 ${openInRegion('sys')}／89 堂，群島總覽六座島，Linux 系統島、網路與伺服器島、Docker 容器島、DevOps 與 CI/CD 島與 Kubernetes 與可靠性工程島全部開放、雲端基礎設施島部分開放；側欄 Docker 容器島、DevOps 與 CI/CD 島與 Kubernetes 與可靠性工程島各 15 堂可點`, async ({ page }, info) => {
+// CLD-1 opened 雲端基礎設施島 with CLD01–CLD02: every island of the region open. CLD-2: + CLD03–CLD05. CLD-6: + CLD15, the region complete (89 of 89).
+test(`系統與雲端工程群島：首頁「更多學習群島」已開放 ${openInRegion('sys')}／89 堂，群島總覽六座島，Linux 系統島、網路與伺服器島、Docker 容器島、DevOps 與 CI/CD 島、Kubernetes 與可靠性工程島與雲端基礎設施島全部開放；側欄 Docker 容器島、DevOps 與 CI/CD 島與 Kubernetes 與可靠性工程島各 15 堂可點`, async ({ page }, info) => {
   const phone = info.project.name.startsWith('mobile');
   if (!P9) {
     await page.goto('/');
@@ -418,7 +418,7 @@ test(`系統與雲端工程群島：首頁「更多學習群島」已開放 ${op
   await expect(main.locator('header').first()).toContainText(`${openInRegion('sys')} 堂已開放`);
   await expect(main.locator('article')).toHaveCount(6);
   // The complete islands say 已開放 and lead to their syllabus (DKR-6: Docker 容器島 too, 15 of 15; CICD-7: DevOps 與 CI/CD 島, 15 of 15; KUB-5: Kubernetes 與可靠性工程島, 15 of 15).
-  for (const [name, id, open] of [[/Linux 系統島/, 'linux-systems', 15], [/網路與伺服器島/, 'network-servers', 14], [/Docker 容器島/, 'docker-containers', 15], [/DevOps 與 CI\/CD 島/, 'devops-cicd', 15], [/Kubernetes 與可靠性工程島/, 'kubernetes-reliability', 15]] as const) {
+  for (const [name, id, open] of [[/Linux 系統島/, 'linux-systems', 15], [/網路與伺服器島/, 'network-servers', 14], [/Docker 容器島/, 'docker-containers', 15], [/DevOps 與 CI\/CD 島/, 'devops-cicd', 15], [/Kubernetes 與可靠性工程島/, 'kubernetes-reliability', 15], [/雲端基礎設施島/, 'cloud-infrastructure', 15]] as const) {
     const card = main.getByRole('article', { name });
     await expect(card).toContainText('已開放');
     await expect(card).not.toContainText('部分開放');
@@ -428,11 +428,9 @@ test(`系統與雲端工程群島：首頁「更多學習群島」已開放 ${op
   await expect(main.getByRole('article', { name: /Docker 容器島/ }).locator('details')).toHaveCount(0);
   await expect(main.getByRole('article', { name: /DevOps 與 CI\/CD 島/ }).locator('details')).toHaveCount(0);
   await expect(main.getByRole('article', { name: /Kubernetes 與可靠性工程島/ }).locator('details')).toHaveCount(0);
-  // CLD-1: 雲端基礎設施島 is open with 2 of its 15 lessons (CLD-2: 5; CLD-3a: 7; CLD-3b: 8; CLD-4: 10; CLD-5: 11, then 13; CLD-6: 14): its card says 部分開放 and leads to its syllabus, with no folded
-  // outline; no island of the region is planned any more.
-  await expect(main.getByRole('article', { name: /雲端基礎設施島/ })).toContainText('部分開放');
-  await expect(main.getByRole('article', { name: /雲端基礎設施島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-cloud-infrastructure');
-  await expect(main.getByRole('article', { name: /雲端基礎設施島/ }).getByRole('link')).toContainText(`${openOn('cloud-infrastructure')} 堂已開放`);
+  // CLD-1: 雲端基礎設施島 is open with 2 of its 15 lessons (CLD-2: 5; CLD-3a: 7; CLD-3b: 8; CLD-4: 10; CLD-5: 11, then 13; CLD-6: 14, then all 15): in the
+  // loop above; no island of the region is planned any more, and none is 部分開放.
+  await expect(main.locator('article').filter({ hasText: '部分開放' })).toHaveCount(0);
   await expect(main.locator('article > div:first-child').getByText('規劃中', { exact: true })).toHaveCount(0);
   await expect(main.locator('article details')).toHaveCount(0);
   await expect(main.locator('a[href^="/curriculum/"]')).toHaveCount(0);
