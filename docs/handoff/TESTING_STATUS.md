@@ -1513,6 +1513,12 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **Firefox 的一個對照組有已知例外**：空白框裡的頁面偶爾不送出表單、POST 表單與連結，原因未查明，試過的等待都沒有用（KNOWN_ISSUES〈P1-44 的測試〉）。例外只有這三種、只在 Firefox，次數寫在報告的 `isolation` 註記；同樣三種做法從其他 12 種文件送出時，在 Firefox 也必須每次成功。名單由 `tests/e2e-workflow.test.ts` 固定。封閉的框沒有例外。
 - **整批課程檢查（`curriculum.spec.ts`）**：WebKit 8 組通過。Firefox 的字幕檔訊息已解決；`NS_BINDING_ABORTED` 改成等要求完成再換頁之後仍偶爾出現（38 組中 3 組），再加一條窄規則，見 KNOWN_ISSUES。加上之後 Firefox 4 輪（單一 worker，4 分 42 秒）32 組全部通過、沒有逾時：字幕檔的規則每輪用到 1 次，換頁的規則 0 次（訊息沒有出現；瀏覽器裡的驗證見 WEBRTC-ISOLATION）。Chromium 的執行方式不變。單元測試 `tests/engine-noise.test.ts` 與 `tests/e2e-workflow.test.ts` 共 60 項通過。
 
+### IOS-SIMULATOR-1：正式站在 iOS 模擬器的 Safari 上跑一次（2026-12-16，`87e266e0`，+0，只有文件）
+
+- **範圍**：iPhone 17、iOS 27.3。iPad mini 沒有測（使用者當時沒有允許使用模擬器）。步驟、逐項結果與九項發現在 [IOS_SIMULATOR_RUNBOOK](IOS_SIMULATOR_RUNBOOK.md) §2、§5、§6。
+- **結果**：22 項中 21 項通過；文字放大到 150% 時頁首被切掉，算失敗。發現都還沒有修。
+- **不能證明**：iPhone 實機、Android、Windows 都還沒有測。
+
 ### WEBRTC-ISOLATION：預覽頁不能再用 WebRTC（2026-12-16，`security/webrtc-isolation`，接在 ISOLATION-BROWSERS 之後，+0，#323，已上線；正式站的驗收在 [RELEASE_READINESS](RELEASE_READINESS.md) §5）
 
 **可以說的是「試過的 33 種 WebRTC 做法都沒有送出」，不能說「完全不能連線」**：預先連線（`preconnect`）仍擋不住，範圍在 KNOWN_ISSUES〈P1-44 的預先連線〉。
