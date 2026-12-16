@@ -191,7 +191,7 @@ describe('the pairing: web-code with case-analysis (owner decision 1, UI0 §6.2a
     // A program lesson with both a page and cases is still no pair: web-code is not program-code's companion.
     expect(pairing('F01', { capabilities: ['program-code', 'case-analysis', 'web-code'] })).toContain(`F01: ${alone}`);
     expect(pairing('A14', { capabilities: ['python-code', 'case-analysis'], supportedLanguages: ['Python'] }))
-      .toEqual(expect.arrayContaining(['A14: python-code stands alone (llm-explorer or ml-explorer is its only companion)', `A14: ${combined}`]));
+      .toEqual(expect.arrayContaining(['A14: python-code stands alone (llm-explorer or ml-explorer or agent-explorer is its only companion)', `A14: ${combined}`]));
   });
   it('validates a paired lesson built with uiFromBlueprint (a W18 panel with W15 and W16 checks, and case exercises); it passes the publish gate and the curriculum accepts it on the open island', () => {
     const meta = uiMeta('UI01', true), content = pairedLesson();

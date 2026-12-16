@@ -108,8 +108,8 @@ describe('every part of a lesson that has a file of its own fails alone', () => 
     const seen: string[] = [];
     for (const f of files) {
       const text = source(f), all = text.match(/\b(dynamic|lazy)(<[^>]*>)?\(/g)?.length ?? 0;
-      // What ml-entry loads is inside the part that ml-lazy.tsx loads (the next test).
-      if (!all || f === 'ml-entry.tsx') continue;
+      // What ml-entry loads is inside the part that ml-lazy.tsx loads (the next test), and what agent-entry loads inside agent-lazy.tsx's (tests/agent-lazy.test.ts).
+      if (!all || f === 'ml-entry.tsx' || f === 'agent-entry.tsx') continue;
       seen.push(f);
       const inside = text.match(/\balone\(dynamic(<[^>]*>)?\(/g)?.length ?? 0, answered = text.match(/(?<!\balone\()\bdynamic(<[^>]*>)?\(\(\) => import\('[^']+'\)\.then\(m => m\.\w+, \(\) => \w+Failed\)/g)?.length ?? 0;
       expect(inside + answered, `${f}: wrap each dynamic() with alone() (part-boundary.tsx), or a missing file takes the whole lesson with it`).toBe(all);
