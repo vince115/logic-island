@@ -806,11 +806,15 @@ const SOURCE = String.raw`(function () {
       // for, so media and container queries apply before the next check. The size can arrive a moment after the parent
       // set it (the parent page lays out again first; a site rule that shortens every transition for reduced motion
       // delays it by a frame), so the frame looks at its own viewport instead of trusting an answer.
+      // P1-53: a size 1 px off is one a browser rounded only if it is not the size from before: from 599 to 600 px the old
+      // width is 1 px off too, and a page still as at 599 would be measured. (Firefox keeps the second of two quick changes
+      // until something asks for a size, as each look does; a check of a style does not.)
       return new Promise(function (resolve) {
-        var w = Number(s.width), h = s.height ? Number(s.height) : 0, waited = 0;
+        var w = Number(s.width), h = s.height ? Number(s.height) : 0, waited = 0, fromW = window.innerWidth, fromH = window.innerHeight;
+        function there(now, asked, from) { return now === asked || Math.abs(now - asked) <= 1 && (now !== from || waited >= 2000); }
         window.parent.postMessage({ li: NONCE, kind: 'resize', width: w, height: h }, '*');
         (function look() {
-          if (Math.abs(window.innerWidth - w) <= 1 && (!h || Math.abs(window.innerHeight - h) <= 1)) { void document.documentElement.offsetWidth; chooseImages(); settled().then(function () { resolve({ ok: true }); }); return; }
+          if (there(window.innerWidth, w, fromW) && (!h || there(window.innerHeight, h, fromH))) { void document.documentElement.offsetWidth; chooseImages(); settled().then(function () { resolve({ ok: true }); }); return; }
           waited += 20;
           if (waited > 2000) { resolve({ ok: false, error: 'resize' }); return; }
           realSetTimeout(look, 20);
