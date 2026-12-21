@@ -859,7 +859,8 @@ export function validateCurriculum({ islands, lessons, contents, visualizations,
     // CICD-0: devops-explorer pairs with terminal, visualization and (OPS12) python-code only; without the terminal its activity is its own.
     if (capabilities.includes('devops-explorer')) {
       if (capabilities.some(c => !DEVOPS_COMPANIONS.includes(c))) fail(at, `devops-explorer is combined with ${DEVOPS_COMPANIONS.slice(1).join(' and ')} only`);
-      if (!capabilities.includes('terminal') && !(DEVOPS_ACTIVITIES as readonly string[]).includes(lesson.activity ?? '')) fail(at, `a devops-explorer lesson without the terminal names ${DEVOPS_ACTIVITIES.join(' or ')} as its activity`);
+      // GEN20: a capstone on D7 (visualization beside it) names challenge-stages; without that capability the rule is as it was.
+      if (!capabilities.includes('terminal') && !(DEVOPS_ACTIVITIES as readonly string[]).includes(lesson.activity ?? '') && !(capabilities.includes('visualization') && lesson.activity === 'challenge-stages')) fail(at, `a devops-explorer lesson without the terminal names ${DEVOPS_ACTIVITIES.join(' or ')} as its activity`);
     }
     // SA-0a: case-analysis pairs with model-diagram (MD1), visualization and web-code (UI-0c, owner decision) only; its
     // activity is its own, model-diagram's when the lesson has that capability too (SA06's uml-designer), web-code's when it

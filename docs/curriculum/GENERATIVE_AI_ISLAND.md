@@ -32,6 +32,9 @@ GEN09–GEN12 用引擎階段 ENG-GEN4（`assemble.ts` 與 `generate.ts` 的 `gu
 | GEN14 | 語音合成 TTS<br>`speech-synthesis-tts` | 中級 | 50 分 | GEN02 | 3 個管線探索器（一句話走過三站、聲音變成幾個 token、開口之前要算多少） | 6 段、3 個互動練習、6 題；沒有 Python | **完整 v1.0.0** |
 | GEN15 | 音樂與音訊生成<br>`music-and-audio-generation` | 高級 | 55 分 | GEN05、GEN14 | 2 個旋律探索器（一次接一個音、給一個條件，或給開頭）、1 個擴散探索器（一次畫出整張頻譜） | 6 段、3 個互動練習、6 題；沒有 Python | **完整 v1.0.0** |
 | GEN16 | 視覺語言模型<br>`vision-language-models` | 中級 | 55 分 | GEN08、LLM10 | 1 個管線探索器（圖像走過四站）、1 個圖像 token 探索器（一張圖用掉幾個 token） | 5 段、3 支 Python 範例（估算圖像 token、把圖放進請求、存進帳本之前的檢查；只用標準函式庫，不連線）、2 題程式練習、3 個互動練習、6 題 | **完整 v1.0.0** |
+| GEN17 | 生成結果評估<br>`evaluating-generative-outputs` | 進階 | 55 分 | GEN09、LLM20（建議 GEN16） | 分布距離探索器（GE12）、評分探索器與模型評審探索器（`eval-dashboard`，沿用 LLM20 的引擎） | 4 個互動練習、8 題；沒有 Python | **完整 v1.0.0** |
+| GEN18 | 生成式創作工作流程<br>`creative-generative-workflows` | 中級 | 55 分 | GEN12、GEN16（建議 GEN11） | 管線探索器（`pipeline-diagram`，devops-explorer 的 D7） | 4 個互動練習、8 題；沒有 Python | **完整 v1.0.0** |
+| GEN19 | 著作權、倫理與浮水印<br>`generative-copyright-and-watermarking` | 中級 | 50 分 | GEN01、AIF19（建議 GEN14） | 沒有探索器；情境練習（`case-analysis`，藍圖寫 `case-study-board`） | 4 個情境練習（分類、排序、矩陣）、8 題；**法律內容待專業人士審閱** | **完整 v1.0.0** |
 
 GEN16 的建議先修 LLM12 已發布（批次 152）；課文不需要它。
 
@@ -45,9 +48,10 @@ GEN16 的建議先修 LLM12 已發布（批次 152）；課文不需要它。
 | 文字生圖、控制與編輯 | GEN09–GEN12 |
 | 影片、語音與音訊 | GEN13–GEN15 |
 | 看圖回答的模型 | GEN16 |
+| 評估、流程與責任 | GEN17–GEN19 |
 
 ## 後續批次
 
-GEN01–GEN16 已撰寫。GEN17–GEN20 的規格在 [AG0_AGENT_CAPABILITY](AG0_AGENT_CAPABILITY.md)，照編號順序製作。
+GEN01–GEN19 已撰寫。GEN18 用 devops-explorer 的 D7 管線、GEN19 用 `case-analysis`（`lessons.ts` 的 `genElsewhere`）；GEN19 的法律內容是依官方說明整理的教學摘要，**待專業人士審閱**。GEN20（專題）的規格在 [AG0_AGENT_CAPABILITY](AG0_AGENT_CAPABILITY.md)。
 
 課程狀態與 3D 地景分離：生成式 AI 島的 `mapState` 仍是 `'planned'`。

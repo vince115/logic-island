@@ -438,7 +438,7 @@ describe('the generative-ai island: prepared in LLM-0, published from GEN-1', ()
     expect(UNITS['generative-ai'].flatMap(u => u.lessonIds)).toEqual(written.map(l => l.lessonId));
     // Every written lesson has its content and its page; GEN02's blueprint exercise is code-python, so it pairs Python with its explorer.
     for (const l of written) {
-      expect(curriculum.contents[l.lessonId]?.[GEN_SHAPES[l.lessonId] ? 'ml' : 'llm'], l.lessonId).toBeDefined();
+      expect(curriculum.contents[l.lessonId]?.[GEN_SHAPES[l.lessonId] ? 'ml' : l.lessonId === 'GEN19' ? 'cases' : GEN_ELSEWHERE[l.lessonId] ? 'devops' : 'llm'], l.lessonId).toBeDefined();
       expect(getLessonBySlug(l.slug)?.lessonId, l.slug).toBe(l.lessonId);
     }
     expect(written.slice(0, 2).map(l => [l.lessonId, l.capabilities, l.activity, l.supportedLanguages])).toEqual([

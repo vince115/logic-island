@@ -297,7 +297,7 @@ describe('the information-systems island: prepared in MIS-0, published from MIS-
     // The island is complete (MIS-5) while its 3D landscape stays planned; the case-analysis activity is SA's and MIS's now
     // (UI-3: and UI's, whose UI10 names it; IXD-1a: and IXD's, whose IXD03 names it; DSY-1: and DSY's, whose DSY01 names it).
     expect(getIsland('information-systems')).toMatchObject({ status: 'complete', mapState: 'planned' });
-    expect(getActivity('case-analysis')).toMatchObject({ availability: 'implemented', subjects: ['systems-analysis', 'information-systems', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'cloud-infrastructure', 'generative-ai'] }); // CLD-1: CLD01–CLD02; GEN-8: GEN19
+    expect(getActivity('case-analysis')).toMatchObject({ availability: 'implemented', subjects: ['systems-analysis', 'information-systems', 'generative-ai', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'cloud-infrastructure'] }); // CLD-1: CLD01–CLD02; GEN-8: GEN19
   });
   it('MIS17–MIS20 give no answer away by position or length: no board lists its items category by category, and the right quiz option is the longest in at most half the questions', () => {
     for (const id of ['MIS17', 'MIS18', 'MIS19', 'MIS20'] as const) {
