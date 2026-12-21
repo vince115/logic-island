@@ -153,10 +153,13 @@ def find_post(title):
     return [{'id': key, **post} for key, post in POSTS.items() if post['title'] == title]
 
 def publish(post_id):
+    if post_id not in POSTS:
+        raise ValueError(f'沒有 {post_id} 這篇文章，請先用 find_post 查編號')
     POSTS[post_id]['status'] = '公開'
     return {'id': post_id, 'status': '公開'}
 
 TOOLS = {'find_post': find_post, 'publish': publish}
+LOG = []                                                     # 給工程師看的，不送給模型
 
 def ask(id, name, **args):
     return {'stop': 'tool_use', 'calls': [{'id': id, 'name': name, 'args': args}]}
@@ -181,8 +184,11 @@ def run(model, question, max_turns=6):
         for call in reply['calls']:
             try:
                 content = TOOLS[call['name']](**call['args'])     # 2. 執行工具
-            except Exception as e:
-                content = f'錯誤 {type(e).__name__}: {e}'
+            except ValueError as e:                          # 預期中的錯誤：說清楚，讓模型能改
+                content = f'錯誤：{e}'
+            except Exception as e:                           # 其他的錯誤：細節只寫進自己的紀錄
+                LOG.append(f"{call['name']} {type(e).__name__}: {e}")
+                content = '錯誤：工具暫時不能用'
             messages.append({'role': 'tool', 'id': call['id'], 'content': content})  # 3. 附加結果
     return finish('max_turns')                               # 4. 再來一輪，直到上限
 
@@ -204,7 +210,7 @@ for name, result in [
     ('一直查同一個', run(lambda messages: ask(f'call_{len(messages)}', 'find_post', title='秋天的市集'), question)),
 ]:
     print(f"{name} → {result['status']}，{result['turns']} 輪，{len(result['messages'])} 則訊息")` },
-      output: "user - 把〈秋天的市集〉公開。\nassistant - ['call_1']\ntool call_1 [{'id': 'a1', 'title': '秋天的市集', 'status': '草稿'}]\nassistant - ['call_2']\ntool call_2 錯誤 KeyError: 'a9'\nassistant - ['call_3']\ntool call_3 {'id': 'a1', 'status': '公開'}\nassistant - 已經公開。\n\n改正以後完成 → done，4 輪，8 則訊息\n請求寫到一半 → max_tokens，2 輪，3 則訊息\n一直查同一個 → max_turns，6 輪，13 則訊息\n",
+      output: "user - 把〈秋天的市集〉公開。\nassistant - ['call_1']\ntool call_1 [{'id': 'a1', 'title': '秋天的市集', 'status': '草稿'}]\nassistant - ['call_2']\ntool call_2 錯誤：沒有 a9 這篇文章，請先用 find_post 查編號\nassistant - ['call_3']\ntool call_3 {'id': 'a1', 'status': '公開'}\nassistant - 已經公開。\n\n改正以後完成 → done，4 輪，8 則訊息\n請求寫到一半 → max_tokens，2 輪，3 則訊息\n一直查同一個 → max_turns，6 輪，13 則訊息\n",
     },
     {
       id: 'ag06-e-done', title: '完成判斷：還缺什麼',

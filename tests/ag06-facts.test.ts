@@ -16,7 +16,7 @@ it('is a whole lesson of the capability, ready for the publish gate', () => {
 });
 it('the three ends of the first program are the ones in the table', () => {
   const rows = tableAt(AG06, 'ag06-four', 0); for (const [i, [name, status, turns]] of [['改正以後完成', 'done', 4], ['請求寫到一半', 'max_tokens', 2], ['一直查同一個', 'max_turns', 6]].entries()) { expect(output('ag06-e-loop')).toContain(`${name} → ${status}，${turns} 輪`); expect(rows[i][0]).toBe(`\`${status}\``); expect(rows[i][1]).toContain(String(turns)); }
-  expect(output('ag06-e-loop')).toContain("tool call_2 錯誤 KeyError: 'a9'");
+  expect(output('ag06-e-loop')).toContain('tool call_2 錯誤：沒有 a9 這篇文章，請先用 find_post 查編號');
 });
 it('how the history grows, and that each request has its result right after it', () => {
   const list = messagesOf(x, 'both'), r = run('both'); says(`結束時有 ${list.length} 則訊息：使用者的 1 則、${r.tools} 個請求、${r.tools} 個結果`); says(`第 1 輪讀 ${r.rounds[0].input} 個 token，到第 ${r.models} 輪變成 ${r.rounds.at(-1)!.input} 個`);

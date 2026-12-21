@@ -73,7 +73,7 @@ const PLAN: PlanExplorer = {
 };
 const FAIL: PlanExplorer = {
   ...SOLAR, view: 'plan', id: 'ag07-fail', title: '有一步失敗了', case: 'busy', switches: ['way', 'fail'],
-  description: '同一個要求，會出四種狀況。每一種都試試「停下來」「再試」「重新規劃」，看哪一種救得回來，又多花了多少。',
+  description: '同一個要求，除了一切順利，還會出四種意外。每一種都試試「停下來」「再試」「重新規劃」，看哪一種救得回來，又多花了多少。',
 };
 const UNKNOWN: PlanExplorer = {
   ...SLOW, view: 'plan', id: 'ag07-unknown', title: '計畫趕不上變化', case: 'layers', switches: ['way'],
@@ -101,8 +101,8 @@ export const AG07: LessonContent = {
         { type: 'p', text: '有了「需要」和「得到」，順序就決定了：一件事要等它需要的東西都有了才能開始。這叫依賴關係。互相沒有依賴的事，可以同時做。' },
         { type: 'example', id: 'ag07-plan' },
         { type: 'p', text: '前三件事都不需要等，所以一起開始，最慢的是 25 秒。接著是報價和發電量，再來才是回本和報告。每一批都等最慢的做完，才開始下一批。加上模型寫計畫的 4 秒，全部做完要 109 秒。如果一件一件做，要 154 秒。' },
-        { type: 'p', text: '同時做也不能無限加快。報價要等屋頂面積，回本要等報價，報告又要等回本，這一串怎麼排都省不掉。想再快一點，就要縮短這一串裡的步驟，縮短日照那一步沒有用。' },
-        { type: 'callout', tone: 'note', title: '排順序有固定的做法', text: '把每件事當成點，依賴當成箭頭，就是一張圖。D16 介紹過這種圖，A14 的拓樸排序可以排出順序，也能發現繞成一圈的計畫：甲等乙、乙等甲，永遠開始不了。這種檢查交給程式，不用問模型。' },
+        { type: 'p', text: '同時做也不能無限加快。報價要等屋頂面積，回本要等報價，報告又要等回本，這一串怎麼排都省不掉。想再快一點，就要縮短每一批裡最慢的那一件；同一批裡比較快的，縮短了也沒有用。' },
+        { type: 'callout', tone: 'note', title: '排順序有固定的做法', text: '把每件事當成點，依賴當成箭頭，就是一張圖。D16 介紹過這種圖。對它做拓樸排序，可以排出順序，也能發現繞成一圈的計畫：甲等乙、乙等甲，永遠開始不了。這種檢查交給程式，不用問模型。' },
         { type: 'p', text: '還要注意一種看不見的依賴：兩件事改同一個檔案，或用同一個帳號登入。它們沒有誰要等誰，同時做卻會互相蓋掉。這種情況也要排成先後。' },
       ],
     },
@@ -125,7 +125,7 @@ export const AG07: LessonContent = {
     {
       id: 'ag07-replan', title: '有一步失敗，怎麼辦',
       blocks: [
-        { type: 'p', text: '計畫碰到真實世界，一定會有意外。下面是同一個要求的四種狀況：' },
+        { type: 'p', text: '計畫碰到真實世界，一定會有意外。下面是同一個要求，一切順利和四種意外：' },
         { type: 'example', id: 'ag07-fail' },
         { type: 'table', head: ['狀況', '再試一次', '重新規劃'], rows: [
           ['補助網站忙線', '有用，多做 1 次就好', '也有用，但是多問 1 次模型，多花 1,290 個 token'],
@@ -259,7 +259,7 @@ export const AG07: LessonContent = {
       },
       {
         id: 'ag07-p-policy', kind: 'design', title: '練習四：替研究助理選做法',
-        statement: '同樣的五種狀況，選出一組設定。可以先在探索器裡試。',
+        statement: '同樣的五種狀況（一切順利加上四種意外），選出一組設定。可以先在探索器裡試。',
         task: { of: 'plan', data: SOLAR, done: ['smooth', 'busy', 'gone', 'needs'], tokens: 12000, seconds: 600 }, answer: { way: 'replan', together: 'yes' },
         hints: ['哪些狀況，再試幾次都沒有用？', '先找出做得到的做法，再看 token 和時間。'],
         explanation: '日照資料不完整和廠商要看照片，都要改計畫才過得去，所以不能只靠再試。一步一步決定也做得到，但是五種狀況合計要 67,120 個 token。重新規劃加上同時做，合計 9,820 個 token、571 秒。',

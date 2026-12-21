@@ -33,6 +33,6 @@ it('the tools of the explorer are the ones the prose and the first program descr
   expect(sign_up.parameters).toMatchObject({ properties: { people: { type: 'integer', minimum: 1, maximum: 6 } }, required: ['class_id', 'people'] }); const code = AG03.examples[0].code.Python!; for (const t of [sign_up, find_class]) expect(code).toContain(t.description);
 });
 it('says what the sources say, with the date, and no more', () => {
-  says('查閱日期 2026-12-16'); says('有些模型不接受強制使用工具，送出會得到 400 錯誤'); says('每個請求剛好要有一個結果，失敗的也要'); says('`disable_parallel_tool_use`');
+  says('查閱日期 2026-12-21'); says('有些模型不接受強制使用工具，送出會得到 400 錯誤'); says('每個請求剛好要有一個結果，失敗的也要'); says('`disable_parallel_tool_use`');
   const all = JSON.stringify(AG03); expect(all).not.toMatch(/Opus|Sonnet|GPT|最新的模型|保證選對/); const code = [...AG03.examples.map(e => e.code.Python!), ...AG03.exercises.map(e => e.solution.Python!)].join('\n'); expect(code).not.toMatch(/import (requests|urllib|http|socket|random|time)|https?:|eval\(/);
 });

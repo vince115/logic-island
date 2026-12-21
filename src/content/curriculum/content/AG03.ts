@@ -125,7 +125,7 @@ export const AG03: LessonContent = {
         { type: 'p', text: '下面的模型是課程模擬的，設定成會憑印象回答「要帶什麼」。看看三種設定各有什麼結果：' },
         { type: 'example', id: 'ag03-mode' },
         { type: 'p', text: '由模型決定時，它說「帶一條毛巾就可以了」，可是規定寫的是圍裙和鞋子。改成一定要用工具，它就先查了規定。但是遇到「謝謝」，它也只好隨便查一個，多花一次往返。所以常見的做法是：只在第一次呼叫強制，之後改回由模型決定。每一次都強制，模型就沒有機會結束對話。' },
-        { type: 'callout', tone: 'warning', title: '先查你的模型支不支援', text: '有些模型不接受強制使用工具，送出會得到 400 錯誤。Claude 的文件就列出不支援的模型，並建議改用 `auto` 加上嚴格模式（查閱日期 2026-12-16）。換模型時，這一項要重新確認。' },
+        { type: 'callout', tone: 'warning', title: '先查你的模型支不支援', text: '有些模型不接受強制使用工具，送出會得到 400 錯誤。Claude 的文件就列出不支援的模型，並建議改用 `auto` 加上嚴格模式（查閱日期 2026-12-21）。換模型時，這一項要重新確認。' },
         { type: 'p', text: '強制也只保證它用了工具，不保證用對工具。要讓模型選對，靠的是名稱和說明，這是 AG04 的主題。' },
       ],
     },
@@ -377,7 +377,7 @@ for call in [
       statement: '寫一個小型的檢查。第一行是工具參數的 JSON Schema，之後每一行是模型寫的一份參數。對每一份印出 `ok`，或列出所有的問題。schema 只會用到 `type`（`string` 或 `integer`）、`enum`、`minimum`、`maximum` 和 `required`，沒有寫在 `properties` 的欄位一律不准。',
       inputFormat: '第一行是 JSON Schema。之後每一行是一份參數，可能不是合法的 JSON，也可能不是物件。',
       outputFormat: '每一份一行。沒有問題印 `ok`；不是 JSON 物件印 `not an object`；其他印出問題，用 `, ` 隔開。',
-      constraints: ['先照 `properties` 的順序檢查：缺少必填的欄位是 `missing 名稱`，型別不對是 `type 名稱`，不在 `enum` 裡是 `enum 名稱`，超出範圍是 `range 名稱`', '型別不對就不用再檢查 `enum` 和範圍', '最後照出現的順序列出多的欄位：`unknown 名稱`', '`true` 和 `false` 不是整數'],
+      constraints: ['先照 `properties` 的順序檢查：缺少必填的欄位是 `missing 名稱`，型別不對是 `type 名稱`，不在 `enum` 裡是 `enum 名稱`，超出範圍是 `range 名稱`', '型別不對就不用再檢查 `enum` 和範圍', '最後照出現的順序列出多的欄位：`unknown 名稱`', '`true` 和 `false` 不是整數；`3.0` 這種帶小數點的寫法也算型別不對'],
       samples: [
         { kind: 'normal', input: '{"properties": {"class_id": {"type": "string"}, "people": {"type": "integer", "minimum": 1, "maximum": 6}}, "required": ["class_id", "people"]}\n{"class_id": "c1", "people": 2}\n{"people": 12, "vip": true}\n', output: 'ok\nmissing class_id, range people, unknown vip\n', note: '第二份有三個問題，要全部列出來，模型才能一次改好' },
       ],
