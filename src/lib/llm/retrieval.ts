@@ -1,4 +1,4 @@
-import { cosine } from './embedding';
+import { MIN_GAP, ranked, vectorOf, wordListProblems, wordsOf, type Hit, type Passage, type WordList } from '@/lib/passages';
 
 /*
  * ENG-LLM-H (docs/curriculum/LLM10_APPLICATION_ENGINES.md §5 H), LLM14: passages are looked up, put in a prompt, and an answer is held against
@@ -6,26 +6,7 @@ import { cosine } from './embedding';
  * it cannot tell the order of words or a negation, which the page says. The answers are the course's own; what is looked up, whether a source
  * says what is claimed, and which kind of failure it is, are worked out.
  */
-export interface Passage { id: string; title: string; text: string }
-/** Each word's vector. The words of a text are found from its beginning, the longest one first; what is not in the list is passed over. */
-export interface WordList { dimensions: string[]; words: { [word: string]: number[] } }
-export function wordsOf(list: WordList, text: string): string[] {
-  const all = Object.keys(list.words).sort((a, b) => b.length - a.length || (a < b ? -1 : 1)), found: string[] = [];
-  for (let i = 0; i < text.length;) { const w = all.find(k => text.startsWith(k, i)); if (w) { found.push(w); i += w.length; } else i++; }
-  return found;
-}
-/** Undefined when the list has none of the words: there is nothing to compare. */
-export function vectorOf(list: WordList, text: string): number[] | undefined {
-  const words = wordsOf(list, text); if (!words.length) return undefined;
-  return list.dimensions.map((_, d) => words.reduce((s, w) => s + list.words[w][d], 0));
-}
-export interface Hit { passage: Passage; score: number; words: string[] }
-/** Every passage, best first; a tie keeps the order they were written in (a lesson may not have one where it matters: retrievalProblems). */
-export function ranked(list: WordList, passages: readonly Passage[], question: string): Hit[] {
-  const q = vectorOf(list, question);
-  return passages.map((passage, i) => { const v = vectorOf(list, passage.title + passage.text); return { passage, i, score: q && v ? cosine(q, v) : 0, words: [...new Set(wordsOf(list, passage.title + passage.text))] }; })
-    .sort((a, b) => b.score - a.score || a.i - b.i).map(({ passage, score, words }) => ({ passage, score, words }));
-}
+export { MIN_GAP, ranked, vectorOf, wordListProblems, wordsOf, type Hit, type Passage, type WordList };
 
 /** One sentence of an answer. `cites` is the passage it names; `says` is the part of that passage it rests on, word for word. */
 export interface Claim { text: string; cites?: string; says?: string }
@@ -77,14 +58,6 @@ export function ragRun(x: RagExplorer, questionId: string, k: number): RagRun {
   return { hits, all, prompt, answer, claims, evidenceFound, ...(rank >= 0 ? { evidenceRank: rank + 1 } : {}), outcome };
 }
 
-/** The least two neighbours in a ranking may differ by where the one is kept and the other is not. */
-export const MIN_GAP = 0.001;
-export function wordListProblems(list: WordList): string[] {
-  const problems: string[] = [], d = list.dimensions.length;
-  if (d < 2 || new Set(list.dimensions).size !== d) problems.push('the word list has two or more dimensions with names of their own');
-  for (const [w, v] of Object.entries(list.words)) if (!w || v.length !== d || v.some(n => !Number.isFinite(n) || n < 0) || !v.some(n => n > 0)) problems.push(`the vector of ${w || '(empty)'} has ${d} numbers from 0 up, not all 0`);
-  return problems;
-}
 export function ragProblems(x: RagExplorer): string[] {
   const problems = wordListProblems(x.list); if (problems.length) return problems;
   const ids = (all: { id: string }[], what: string) => { if (new Set(all.map(a => a.id)).size !== all.length) problems.push(`two ${what} have the same id`); };

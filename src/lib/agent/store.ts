@@ -1,4 +1,4 @@
-import { cosine } from '@/lib/llm/embedding';
+import { cosine } from '@/lib/vectors';
 
 /*
  * AE4 `store` (docs/curriculum/AG0_AGENT_CAPABILITY.md §5; AG09): what an assistant keeps between conversations, what is replaced or dropped, and what it finds when

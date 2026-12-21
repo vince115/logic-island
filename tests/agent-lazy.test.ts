@@ -11,6 +11,8 @@ import { clientParts } from './support/client-parts';
 const PAGE = 'src/app/curriculum/[slug]/page.tsx', DIR = 'src/components/curriculum/', LAZY = `${DIR}agent-lazy.tsx`, ENTRY = `${DIR}agent-entry.tsx`;
 const code = (file: string) => readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
 const modules = (file: string) => [...code(file).matchAll(/(?:from|import\(|import)\s*'([^']+)'/g)].map(m => m[1]);
+/** Without `import type`, which leaves nothing in the build. */
+const loaded = (file: string) => [...code(file).replace(/^import type .*$/gm, '').matchAll(/from\s*'([^']+)'/g)].map(m => m[1]);
 const sheets = (file: string) => modules(file).filter(m => m.endsWith('.module.css'));
 const imported = () => [...code(ENTRY).matchAll(/import \{ (\w+) \} from '\.\/([\w-]+-explorer)';/g)].map(m => [`${DIR}${m[2]}.tsx`, m[1]]), explorers = () => imported().map(([file]) => file);
 const views = (file: string) => [...code(file).matchAll(/export (?:function|const) ([A-Z]\w+)/g)].map(m => m[1]);
@@ -35,6 +37,10 @@ describe('the agent explorers behind one lazy entry', () => {
     expect([...parts].flatMap(([, path]) => path ? [path.join(' → ')] : [])).toEqual([]); expect([...parts.keys()]).toContain(LAZY);
     expect(explorers().length).toBeGreaterThanOrEqual(2);
     for (const file of explorers()) expect([...clientParts(file, f => f.startsWith('src/lib/agent/')).values()][0], file).toBeDefined();
+  });
+  it('no agent engine or explorer brings an engine of the language explorers: every agent lesson would download it (LLM-LAZY, e2e/terminal-files.spec.ts)', () => {
+    const files = [...readdirSync('src/lib/agent').map(f => `src/lib/agent/${f}`), ...explorers(), `${DIR}agent-exercise.tsx`], small = ['@/lib/llm/prng', '@/lib/llm/schema-check'];
+    for (const f of files) expect(loaded(f).filter(m => m.includes('/llm/') && !small.includes(m)), f).toEqual([]);
   });
   it('nobody goes past the entry', () => {
     for (const f of readdirSync(DIR).filter(f => f.endsWith('.tsx'))) if (`${DIR}${f}` !== LAZY) expect(code(`${DIR}${f}`).replace(/^import type .*$/gm, ''), f).not.toMatch(/'\.\/agent-entry'/);
