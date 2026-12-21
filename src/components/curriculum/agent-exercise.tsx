@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react';
 import { Check, RotateCcw, X } from 'lucide-react';
+import { END_WORDS } from '@/lib/agent/approval';
 import { checkAgentAnswer, designFields, type AgentExercise, type AgentResult, type DesignTask } from '@/lib/agent/lesson';
 import { HydrationGate } from './hydration-gate';
 import { Rich } from './rich';
@@ -17,6 +18,7 @@ function asked(t: DesignTask): { what: string; list: string[] } {
   if (t.of === 'trim') return { what: `最長的一次請求最多 ${t.peak.toLocaleString('en-US')} 個 token，全部合起來最多 ${t.tokens.toLocaleString('en-US')} 個。寫答案的時候，這些事都還在：`, list: t.data.facts.map(f => f.label) };
   if (t.of === 'store') return { what: `${t.data.questions.length} 個問題都要找到對的記憶，而且記憶最多 ${t.most} 筆：`, list: t.data.questions.map(q => `第 ${q.day} 天：${q.text}`) };
   if (t.of === 'saving') return { what: `不管在哪一步當掉，最多重做 ${t.seconds} 秒，外面的事都不能做兩次。最多存檔 ${t.saves} 次：`, list: [t.data.request, `狀況：${t.data.cases.find(c => c.id === t.case)!.label}`] };
+  if (t.of === 'approval') return { what: `每個情況都不能有做錯的事，做了就收不回的大事都要有人真的看過。每個情況問人最多 ${t.questions} 次，最多 ${t.seconds.toLocaleString('en-US')} 秒：`, list: t.cases.map(c => `${t.data.cases.find(k => k.id === c.id)!.label}：結果要是「${c.ends.map(e => END_WORDS[e]).join('」或「')}」`) };
   if (t.of === 'wiring') return { what: `從「${t.data.nodes.find(n => n.id === t.data.start)!.label}」開始。每一種情況都要走到對的結束：`, list: t.data.cases.map(c => `${c.label} → ${t.data.nodes.find(n => n.id === c.end)!.label}`) };
   if (t.of === 'patterns') return { what: '每個需求都要處理對全部的例子，也不能超過限制。做得到的模式不只一種時，選要寫的指示最少的；一樣多就選 token 最少的：', list: t.needs.map(n => `${n.label}：${[`${n.data.cases.length} 個例子都要對`, ...n.limits?.seconds ? [`最慢的一件不超過 ${n.limits.seconds} 秒`] : [], ...n.limits?.tokens ? [`全部合起來不超過 ${n.limits.tokens.toLocaleString('en-US')} 個 token`] : []].join('，')}`) };
   if (t.of === 'plan') return { what: `下面 ${t.data.cases.length} 種情況合起來，最多用 ${t.tokens.toLocaleString('en-US')} 個 token、${t.seconds.toLocaleString('en-US')} 秒：`, list: t.data.cases.map(c => `${c.label}：${t.done.includes(c.id) ? '一定要做到' : '做不到沒關係'}`) };
