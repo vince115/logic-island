@@ -109,6 +109,19 @@
 - **刪除**：62 個遠端、65 個本機分支，都是 `origin/main` 的祖先；遠端一次原子推送，SHA 不符就不刪。沒有移除 worktree，沒有動進行中的工作與 D-08 的分支。
 - **保留**：`dl/0-inventory`、`sa/md7-sitemap`、`trial/dl-4-pytorch`（有不等價於 main 的 commit）；`fix/preview-move`、`integration/2026-12-16-four`（未併入，還沒判定是否已被取代）；其餘同前兩輪的原因。
 
+#### 第四輪（2026-12-21，520 堂全部發布）
+
+條件、備份與刪除方式和前幾輪相同。
+
+| 項目 | 清理前 | 清理後 |
+|---|---|---|
+| 本機分支（含 main） | 86 | 42 |
+| 遠端分支（含 main） | 43 | 22 |
+
+- **備份**：`~/dev-hub/backups/logic-island/20261221-d02-milestone-520/`（`merged.bundle`、`remote.txt`、`local.txt`、`SHA256SUMS`）。還原到空的 repository 後，65 個 ref 的 SHA 與刪除前逐一相同。
+- **刪除**：21 個遠端、44 個本機分支，都是 `origin/main` 的祖先。沒有移除 worktree。
+- **保留**：worktree 正在使用的 4 個已合併分支；其餘同前幾輪的原因，加上未併入的 `ops/15-20-drafts`。
+
 ## 4. Worktree
 
 | Worktree | Branch | 狀態 | 建議 |

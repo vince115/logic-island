@@ -7,7 +7,7 @@ import { committedLedger, examResolver, planDecisions, planPublication, DECISION
 import { paperView, reviewViews } from '../src/lib/trials/views';
 import { rebuild } from '../scripts/trials/ledger-io';
 import published from '../src/content/trials/published-hashes.json';
-import { hasPrivateBank } from '../src/content/trials/private-bank';
+import { hasPrivateBank, privateFile } from '../src/content/trials/private-bank';
 
 // Shared Trial System T.2C: what can reach a browser, and who can change what (docs/exam-system/19 §4).
 const ROOT = path.join(__dirname, '..');
@@ -69,7 +69,8 @@ describe.skipIf(!hasPrivateBank)('the gate, end to end, without writing a file',
     const onlyApproved = rebuild(approved, committedLedger);
     expect(onlyApproved.ok).toBe(true);
     expect(onlyApproved.statuses.get(q.id)).toBe('approved');
-    expect(onlyApproved.files.map(f => path.relative(ROOT, f.path))).toEqual(['private/question-bank/generated/2026-11-03-ipas-aiap-basic-a.json', 'src/content/trials/ledger.json']);
+    // The private bank is where it is checked out: under private/ or at LOGIC_ISLAND_PRIVATE_BANK (P1-52).
+    expect(onlyApproved.files.map(f => f.path)).toEqual([privateFile('generated/2026-11-03-ipas-aiap-basic-a.json'), path.join(ROOT, 'src/content/trials/ledger.json')]);
 
     const gated = planPublication([`${q.id}@${rev.revision}`], trialBank.questions, approved, 'owner', '2026-11-05', 1, published, examResolver(trialBank)).ledger!;
     const result = rebuild(gated, committedLedger);
