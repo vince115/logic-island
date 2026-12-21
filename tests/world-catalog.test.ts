@@ -66,11 +66,8 @@ describe('lesson catalog (F.0)', () => {
     // Course production published PL in five batches; PL20, the island's capstone, was written last.
     expect(getCatalogLesson('PL01')).toMatchObject({ islandId: 'programming-languages', lessonStatus: 'complete', href: '/curriculum/programming-paradigms' });
     expect(getCatalogLesson('PL20')).toMatchObject({ islandId: 'programming-languages', lessonStatus: 'complete', href: '/curriculum/programming-languages-capstone', activity: 'challenge-stages' });
-    // An outline lesson has no page. The example is whichever lesson is still an outline, so publishing any one island
-    // never breaks this test (PL20 was the example until batch 5 published it).
-    const outline = catalogLessons.find(l => l.lessonStatus === 'planned');
-    expect(outline, 'the catalog still has an outline lesson').toBeDefined();
-    expect(outline?.href).toBeUndefined();
+    // Batch 168 published the last two lessons of the plan: no outline is left. What an outline is: tests/world-outlines.test.ts.
+    expect(catalogLessons.filter(l => l.lessonStatus !== 'complete')).toEqual([]);
     expect(getCatalogLesson('D01')).toMatchObject({ islandId: 'structures', lessonStatus: 'complete' });
   });
 
@@ -133,11 +130,12 @@ describe('lesson catalog (F.0)', () => {
     expect(validateCatalog(mutate('PL01', { recommended: ['F13'] })).join('\n')).toMatch(/PL01: a lesson is both required and recommended/);
     // F.1b: the planned lesson comes from the registry (DB10 was planned until F.1b published it; F.1d wrote the whole
     // database island, so it is the first planned lesson of any island).
-    const planned = catalogLessons.find(l => l.lessonStatus === 'planned')!, id = planned.lessonId;
-    expect([planned.lessonStatus, planned.href, isLearnable(id)]).toEqual(['planned', undefined, false]);
-    expect(validateCatalog(mutate(id, { prerequisites: ['DB99' as 'DB01'] })).join('\n')).toMatch(new RegExp(`${id}: unknown lesson DB99`));
-    expect(validateCatalog(mutate(id, { href: '/curriculum/relational-model' })).join('\n')).toMatch(new RegExp(`${id}: a planned lesson has no page`));
-    expect(validateCatalog(mutate(id, { slug: 'programs-and-algorithms' })).join('\n')).toMatch(/duplicate slug programs-and-algorithms/);
+    // Since batch 168 no lesson is planned, so the example is AG25 put back to an outline.
+    const id = 'AG25', outline = { lessonStatus: 'planned' as const, href: undefined };
+    expect(validateCatalog(mutate(id, outline))).toEqual([]);
+    expect(validateCatalog(mutate(id, { ...outline, prerequisites: ['DB99' as 'DB01'] })).join('\n')).toMatch(new RegExp(`${id}: unknown lesson DB99`));
+    expect(validateCatalog(mutate(id, { ...outline, href: '/curriculum/relational-model' })).join('\n')).toMatch(new RegExp(`${id}: a planned lesson has no page`));
+    expect(validateCatalog(mutate(id, { ...outline, slug: 'programs-and-algorithms' })).join('\n')).toMatch(/duplicate slug programs-and-algorithms/);
     // And the other direction: a published lesson must link to its page.
     expect(validateCatalog(mutate('DB10', { href: undefined })).join('\n')).toMatch(/DB10: a complete lesson links to its page/);
   });

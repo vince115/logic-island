@@ -427,7 +427,9 @@ test('系統分析與設計島、管理資訊系統島、UI 設計島與互動�
   // web-code first with case exercises.
   // CLD-1: + cloud-infrastructure (CLD01, CLD02, case-analysis first; their boards are in the per-lesson test above).
   // UX-1: + UX 研究島 (UX01–UX04, UX-2: + UX05–UX09, case-analysis alone; UX02 also BPMN, e2e/model-diagram.spec.ts), between UI and IXD.
-  expect(caseIslands).toEqual(['systems-analysis', 'information-systems', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'cloud-infrastructure']);
+  // GEN-8: + 生成式 AI 島 (GEN19, case-analysis alone).
+  expect(caseLessonsOf('generative-ai').map(l => [l.lessonId, l.capabilities, l.activity, curriculum.contents[l.lessonId]!.cases!.exercises.map(e => e.kind)])).toEqual([['GEN19', ['case-analysis'], 'case-analysis', ['classify', 'classify', 'order', 'matrix']]]);
+  expect(caseIslands).toEqual(['systems-analysis', 'information-systems', 'generative-ai', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'cloud-infrastructure']);
   expect(caseLessonsOf('ui-design').map(l => l.lessonId)).toEqual(['UI01', 'UI02', 'UI03', 'UI10', 'UI11', 'UI14', 'UI15']);
   expect(caseLessonsOf('ui-design').map(l => [l.lessonId, l.capabilities, l.activity])).toEqual([
     ['UI01', ['web-code', 'case-analysis'], 'dom-explorer'], ['UI02', ['web-code', 'case-analysis'], 'visual-hierarchy'], ['UI03', ['web-code', 'case-analysis'], 'visual-hierarchy'],

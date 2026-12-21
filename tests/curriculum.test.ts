@@ -143,7 +143,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'docker-containers').map(l => l.lessonId)).toEqual(ids('DKR', DKR_DONE));
     expect(LLM_DONE).toBe(25); // LLM-1: LLM01–LLM03; LLM-2a: LLM04, LLM05; LLM-2b: LLM06, LLM07; LLM-2c: LLM08, LLM09; LLM-3a: LLM10, LLM11; LLM-3b: LLM12, LLM13; LLM-3c: LLM14, LLM15; LLM-3d: LLM16, LLM17; LLM-3e: LLM18, LLM19; LLM-3f: LLM20; LLM-4a: LLM21; LLM-4b: LLM22, LLM23; LLM-4c: LLM24; LLM-4d: the capstone LLM25, the island's last
     expect(lessons.filter(l => l.islandId === 'large-language-models').map(l => l.lessonId)).toEqual(ids('LLM', LLM_DONE));
-    expect(GEN_DONE).toBeGreaterThanOrEqual(19); // GEN-1: GEN01–GEN02; GEN-2: GEN03–GEN05; GEN-3: GEN06–GEN08; GEN-4: GEN09–GEN12; GEN-7: GEN16; GEN-8: GEN17–GEN19
+    expect(GEN_DONE).toBeGreaterThanOrEqual(20); // GEN-1: GEN01–GEN02; GEN-2: GEN03–GEN05; GEN-3: GEN06–GEN08; GEN-4: GEN09–GEN12; GEN-7: GEN16; GEN-8: GEN17–GEN19; GEN-9: GEN20
     expect(lessons.filter(l => l.islandId === 'generative-ai').map(l => l.lessonId)).toEqual(ids('GEN', GEN_DONE));
     expect(AG_DONE).toBeGreaterThanOrEqual(24); // AG-1: AG01, AG02; AG-2: AG03–AG09; AG-3: AG10–AG14; AG-4: AG15–AG18; AG-5: AG19–AG24
     expect(lessons.filter(l => l.islandId === 'ai-agents').map(l => l.lessonId)).toEqual(ids('AG', AG_DONE));
@@ -230,7 +230,7 @@ describe('curriculum (E.1)', () => {
     // KUB-4: the devops-explorer is also on kubernetes-reliability's monitoring-dashboard lessons KUB12–KUB14; KUB-5: and on
     // the capstone KUB15 (D3, D5, D6); no other island declares it.
     // OPS-3: and the ai-engineering island's deployment patterns, OPS06 alone (deployment-simulator, like CICD10).
-    expect(lessons.filter(l => hasCapability(l, 'devops-explorer') && l.islandId !== 'devops-cicd' && l.islandId !== 'kubernetes-reliability').map(l => l.lessonId)).toEqual(['GEN18', 'OPS06', 'OPS08', 'OPS09', 'OPS11', 'OPS12', 'OPS13', 'OPS14', 'OPS18', 'OPS19', 'OPS20']);
+    expect(lessons.filter(l => hasCapability(l, 'devops-explorer') && l.islandId !== 'devops-cicd' && l.islandId !== 'kubernetes-reliability').map(l => l.lessonId)).toEqual(['GEN18', 'GEN20', 'OPS06', 'OPS08', 'OPS09', 'OPS11', 'OPS12', 'OPS13', 'OPS14', 'OPS18', 'OPS19', 'OPS20']);
     expect(lessons.filter(l => hasCapability(l, 'devops-explorer') && l.islandId === 'kubernetes-reliability').map(l => l.lessonId)).toEqual(['KUB12', 'KUB13', 'KUB14', 'KUB15']);
     // KUB-1: the Kubernetes lessons follow kubeFromBlueprint's per-lesson table (KUB_SHAPES); KUB01, KUB03 and KUB04 are
     // the terminal with a simulated cluster (terminal-sim), KUB02 pairs it with a network-protocol scene (network-sequence).
@@ -348,7 +348,7 @@ describe('curriculum (E.1)', () => {
     }
     expect(lessons.filter(l => hasCapability(l, 'llm-explorer')).map(l => l.lessonId)).toEqual([...ids('LLM', LLM_DONE).filter(id => !LLM_ON_ML[id]), ...ids('GEN', GEN_DONE).filter(id => !GEN_SHAPES[id] && !GEN_ELSEWHERE[id])]);
     // GEN-8: GEN18 is on the pipelines of the devops-explorer (D7), GEN19 on cases (the blueprint's case-study-board).
-    expect(lessons.filter(l => GEN_ELSEWHERE[l.lessonId]).map(l => [l.lessonId, l.capabilities, l.activity, blueprint.get(l.lessonId)])).toEqual([['GEN18', ['devops-explorer'], 'pipeline-diagram', 'pipeline-diagram'], ['GEN19', ['case-analysis'], 'case-analysis', 'case-study-board']]);
+    expect(lessons.filter(l => GEN_ELSEWHERE[l.lessonId]).map(l => [l.lessonId, l.capabilities, l.activity, blueprint.get(l.lessonId)])).toEqual([['GEN18', ['devops-explorer'], 'pipeline-diagram', 'pipeline-diagram'], ['GEN19', ['case-analysis'], 'case-analysis', 'case-study-board'], ['GEN20', ['devops-explorer', 'visualization'], 'challenge-stages', 'challenge-stages']]);
     // LLM-2a: LLM04 stands on the ml-explorer capability: the attention and block explorers of DL16–DL18, with NumPy programs beside them.
     // LLM-2b: LLM06 on the same capability's scaling explorer, without programs; its blueprint says cost-calculator, a name other islands use for another sum.
     expect(lessons.filter(l => LLM_ON_ML[l.lessonId]).map(l => [l.lessonId, l.capabilities, l.activity, l.pythonEnvironment, !!curriculum.contents[l.lessonId]?.ml, blueprint.get(l.lessonId)])).toEqual([

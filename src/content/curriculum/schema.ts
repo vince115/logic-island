@@ -850,6 +850,8 @@ export function validateCurriculum({ islands, lessons, contents, visualizations,
     if (capabilities.includes('agent-explorer')) {
       if (capabilities.some(c => !AGENT_COMPANIONS.includes(c))) fail(at, `agent-explorer is combined with ${AGENT_COMPANIONS.slice(1).join(', ')} only`);
       if (![...AGENT_ACTIVITIES, ...capabilities.includes('visualization') ? ['challenge-stages'] : []].includes(lesson.activity ?? '')) fail(at, `an agent-explorer lesson names one of ${AGENT_ACTIVITIES.join(', ')} as its activity`);
+      // AG-25: the stages (visualization) beside the agent explorers are the capstone's alone; an ordinary lesson has none.
+      if (capabilities.includes('visualization') && lesson.activity !== 'challenge-stages') fail(at, 'the visualization capability beside agent-explorer is the capstone\'s: its activity is challenge-stages');
     }
     // ENG-ML1a: ml-explorer stands alone or beside python-code, and its activity is its own (or, in the capstone, the stages').
     if (capabilities.includes('ml-explorer')) {

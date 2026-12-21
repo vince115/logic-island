@@ -18,10 +18,10 @@ export const AGENT_NOTES: Readonly<Record<AgentPartProps['kind'], OnItsWay>> = {
   calls: { words: '工具呼叫正在載入…', height: 1000 }, choice: { words: '工具說明正在載入…', height: 600 }, rounds: { words: '多輪檢索正在載入…', height: 1000 },
   approval: { words: '人工審批正在載入…', height: 1000 },
   team: { words: '多 Agent 分工正在載入…', height: 1000 },
-  gates: { words: '護欄檢查正在載入…', height: 1000 }, exposure: { words: '外來文字的路徑正在載入…', height: 1000 }, scope: { words: '沙箱與權限正在載入…', height: 1000 },
+  gates: { words: '護欄檢查正在載入…', height: 1000 }, exposure: { words: '外來文字的路徑正在載入…', height: 1000 }, scope: { words: '沙箱與權限正在載入…', height: 1150 },
   trials: { words: '重複執行的結果正在載入…', height: 1000 }, benchmark: { words: '基準測試正在載入…', height: 1000 },
-  cost: { words: '成本與延遲正在載入…', height: 1000 },
-  trace: { words: '執行追蹤正在載入…', height: 1000 },
+  cost: { words: '成本與延遲正在載入…', height: 1600 },
+  trace: { words: '執行追蹤正在載入…', height: 1200 },
   exercise: { words: '練習正在載入…', height: 260 },
 };
 

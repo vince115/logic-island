@@ -604,14 +604,16 @@ export const GEN_SHAPES: Readonly<Record<string, { activity: 'latent-space' | 't
 export const GEN_ELSEWHERE: Readonly<Record<string, { blueprint: string; activity: LessonActivity; capability: 'devops-explorer' | 'case-analysis' }>> = {
   GEN18: { blueprint: 'pipeline-diagram', activity: 'pipeline-diagram', capability: 'devops-explorer' },
   GEN19: { blueprint: 'case-study-board', activity: 'case-analysis', capability: 'case-analysis' },
+  // GEN-9 (batch 168): the capstone, its seven stages (the visualization) beside the same pipelines as GEN18.
+  GEN20: { blueprint: 'challenge-stages', activity: 'challenge-stages', capability: 'devops-explorer' },
 };
 export function genElsewhere(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = GEN_ELSEWHERE[lessonId];
   if (!b || b.islandId !== 'generative-ai') throw new Error(`${lessonId} is not a generative-ai lesson of the blueprint`);
   if (!shape || shape.blueprint !== b.activity) throw new Error(`${lessonId}: no lesson shape for the blueprint activity ${b.activity}`);
   return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
-    minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: 'none',
-    status: 'complete', version: '1.0.0', activity: shape.activity, capabilities: [shape.capability], blueprintId: lessonId };
+    minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: shape.activity === 'challenge-stages' ? 'challenge-stages' : 'none',
+    status: 'complete', version: '1.0.0', activity: shape.activity, capabilities: [shape.capability, ...shape.activity === 'challenge-stages' ? ['visualization' as const] : []], blueprintId: lessonId };
 }
 export function genFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = GEN_SHAPES[lessonId];
@@ -627,7 +629,7 @@ export function genFromBlueprint(lessonId: string, summary: string, minutes: num
  * A lesson without a row waits for its engine. `on: 'network-protocol'` (AG12): the lesson is about messages between a client and a server, so its body
  * is the network capability's scenes, and the blueprint's protocol-sequence becomes network-sequence, as on the networks island.
  */
-type AgentShape = { activity: typeof AGENT_ACTIVITIES[number]; python?: true; on?: undefined } | { activity: 'network-sequence'; on: 'network-protocol'; python?: undefined };
+type AgentShape = { activity: typeof AGENT_ACTIVITIES[number]; python?: true; on?: undefined } | { activity: 'challenge-stages'; python?: undefined; on?: undefined } | { activity: 'network-sequence'; on: 'network-protocol'; python?: undefined };
 export const AG_SHAPES: Readonly<Record<string, AgentShape>> = {
   AG01: { activity: 'agent-workflow' },
   AG02: { activity: 'prompt-lab' },
@@ -658,6 +660,8 @@ export const AG_SHAPES: Readonly<Record<string, AgentShape>> = {
   AG22: { activity: 'tool-call-trace', python: true },
   AG23: { activity: 'cost-calculator' },
   AG24: { activity: 'tool-call-trace' },
+  // AG-6 (batch 168): the capstone, its seven stages (the visualization) beside the explorers of AE1, AE2, AE4, AE5 and AE6.
+  AG25: { activity: 'challenge-stages' },
 };
 export function agentFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = AG_SHAPES[lessonId];
@@ -665,8 +669,8 @@ export function agentFromBlueprint(lessonId: string, summary: string, minutes: n
   if (!shape) throw new Error(`${lessonId}: no agent lesson shape yet`);
   if (b.activity !== (shape.on ? 'protocol-sequence' : shape.activity)) throw new Error(`${lessonId}: the blueprint's activity is ${b.activity}, not ${shape.activity}`);
   return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
-    minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: 'none',
-    status: 'complete', version: '1.0.0', activity: shape.activity, capabilities: [...shape.python ? ['python-code' as const] : [], shape.on ?? 'agent-explorer'], blueprintId: lessonId };
+    minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: shape.activity === 'challenge-stages' ? 'challenge-stages' : 'none',
+    status: 'complete', version: '1.0.0', activity: shape.activity, capabilities: [...shape.python ? ['python-code' as const] : [], shape.on ?? 'agent-explorer', ...shape.activity === 'challenge-stages' ? ['visualization' as const] : []], blueprintId: lessonId };
 }
 /**
  * CICD-0 (2026-11-23): a lesson of the devops-cicd island written from its blueprint outline (slug, title, objectives,
@@ -1837,13 +1841,14 @@ const generativeAi: Outline[] = [
   llmFromBlueprint('GEN17', '新設定的分數比較好，眼睛卻不同意，要聽誰的？學四種量法：整批圖像不像真的、有沒有照提示畫、請人比較、請模型比較。看每一種忽略了什麼、要多少張圖才穩定、評審會不會偏心，再把它們放在一起，替海報選出一個設定。', 55),
   genElsewhere('GEN18', '用節點式管線走一遍生成式創作：批次生成、機器初篩與人工挑選、修補與放大、最後審查。學會記下提示、種子與每個編修步驟，讓結果追得回來；用快取少重做，把人看的步驟放在對的位置，也知道重新生成不保證得到一樣的圖。', 55),
   genElsewhere('GEN19', '生成的圖能不能用、要不要標示、像不像某個人？分清創作者的權利、本人的肖像與聲音、模型與平台的條款，比較可見標示、隱形浮水印與來源資訊各能證明什麼、又怎麼失效，再替一次活動決定用法與揭露方式。法律內容待專業人士審閱。', 50),
+  genElsewhere('GEN20', '賞鳥小站要一張秋季活動的傳單主圖。用同一個專案走過七個階段：寫出能數的驗收標準、批次生成、局部修補與放大、請 VLM 與人檢查、用評估表選定稿、加上來源標示與使用說明，最後寫一份說明模型選擇、成本與風險的報告。', 75),
 ];
 
 /** AG-1 (batch 157, 2026-12-17): the ai-agents island's first lessons, on the agent-explorer capability (AG0_AGENT_CAPABILITY.md); they need no tool calling, which is LLM12's. */
 const aiAgents: Outline[] = [
   agentFromBlueprint('AG01', '同樣五個借書的要求，讓固定流程和 Agent 各做一次，看誰決定下一步、哪裡卡住、哪裡做錯；認識模型、工具、記憶與環境，把應用分成四個自主等級，為停止和先問人訂規則，最後判斷一件事需不需要 Agent 並畫出架構圖。', 45),
   agentFromBlueprint('AG02', '逐步檢查五份寫了步驟的回答，找出第一個錯在哪裡：編出來的數字、算錯，還是用錯規定；算出多問幾次取最多的答案能準多少、多花多少，什麼時候沒有用；把計算交給工具，再寫一份可以檢查的推理提示。', 45),
-  // AG-2 (batch 164, 2026-12-21): tools, the loop, the plan, what is sent again and what is remembered. AG-3 (batch 165): AG10–AG14. AG-4 (batch 166): AG15–AG18. AG-5 (batch 167): AG19–AG24.
+  // AG-2 (batch 164, 2026-12-21): tools, the loop, the plan, what is sent again and what is remembered. AG-3 (batch 165): AG10–AG14. AG-4 (batch 166): AG15–AG18. AG-5 (batch 167): AG19–AG24. AG-6 (batch 168): AG25.
   agentFromBlueprint('AG03', '社區活動中心想用 Agent 回答課程問題，也替人報名。模型只會寫出想用哪個工具、參數是什麼，動手的是你的程式。寫出工具的說明與輸入格式，控制要不要用工具，跑完一輪接一輪的往返，把同一輪的好幾個請求和結果配對；執行前檢查參數，把錯誤寫成結果送回去，讓模型有機會改正。', 60),
   agentFromBlueprint('AG04', '露營用品店的客服工具都正常，卻常把「租的睡袋哪天要還」當成查庫存。問題在模型看到的說明。把工具當成給模型用的介面：名稱和說明怎麼寫、合成一個還是分成好幾個、只回傳用得到的欄位、讓錯誤訊息說出下一步，最後用固定的案例測試改版有沒有變好。', 50),
   agentFromBlueprint('AG05', '活動中心的問答 Agent 說淨灘那天會下雨，其實是晴天，它還寫了理由。沿著思考、行動、觀察一輪一輪往回找，找出最早走錯的一步；比較查資料和只憑印象回答，設定次數上限與重複偵測，再看 2022 年論文的數字，以及現在的模型怎麼做 ReAct。', 55),
@@ -1866,6 +1871,7 @@ const aiAgents: Outline[] = [
   agentFromBlueprint('AG22', '工具會逾時，也會做到一半沒有回音。看重試、等待加亂數、期限、冪等鍵、備援、斷路器與降級各解決什麼，又各自帶來什麼新問題；分清哪些錯誤值得再試，哪些重試會讓同一件事做兩次，再用 Python 寫出一個不會重複付款的呼叫。', 60),
   agentFromBlueprint('AG23', '一次 Agent 任務的費用和等待花在哪裡？用旅行社的行程小幫手，把 token 費用與秒數一格一格算出來，比較提示快取、同時呼叫、模型分級、回合與預算上限各省下什麼、又犧牲什麼。價格全是示意資料，學的是算法，不是哪一家便宜。', 45),
   agentFromBlueprint('AG24', '圖書館櫃台的 Agent 答錯了，要從哪裡查起？打開它的執行追蹤，看每一段的時間與 token，找出最早做錯的那一步，而不是最後出錯的那一步；比較修正前後，把案例加進評估集再重跑舊案例，並遮住追蹤裡的個人資料。', 45),
+  agentFromBlueprint('AG25', '合作社想讓訂單助理小禾上線。走過七關：成功指標、流程與工具、記憶、人的核准、護欄與權限、評估與追蹤、成本與回復計畫，用同一批訂單把數字一路帶下去，最後寫出上線檢查清單，並決定要不要上線。全是示意資料，不能證明真的 Agent 已經可以上線。', 100),
 ];
 
 /** OPS-1 (2026-12-09): the ai-engineering island's first lessons (OPS0_AI_ENGINEERING_CAPABILITY.md, AI_ENGINEERING_ISLAND.md), none of which needs the ML or DL islands: the overview on a network-protocol scene, the serving API and the model gateway in standard-library Python, containers on the terminal's simulated Docker. */

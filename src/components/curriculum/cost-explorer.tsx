@@ -57,21 +57,21 @@ export function CostExplorerView({ explorer }: { explorer: CostExplorer }) {
     <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="每一次呼叫">
       <table className={styles.table}><caption>每一次呼叫模型：從第幾秒開始、做哪一步、用哪個模型、讀進多少、從快取讀多少、寫出多少，花多少點。</caption>
         <thead><tr><th scope="col">次</th><th scope="col">開始（秒）</th><th scope="col">步驟</th><th scope="col">模型</th><th scope="col">讀進</th><th scope="col">從快取讀</th><th scope="col">寫出</th><th scope="col">點數</th><th scope="col">讀加寫（秒）</th><th scope="col">等工具（秒）</th></tr></thead>
-        <tbody>{run.calls.slice(0, shown).map((k, i) => <tr key={i}><th scope="row">{i + 1}</th><td>{sec(k.at)}</td><td>{step(k.step).label}{k.redo && '（重做）'}</td><td>{TIER_WORDS[k.tier]}</td><td>{n(k.input)}</td><td>{n(k.cached)}</td><td>{n(k.output)}</td><td>{n(k.cost)}</td><td>{sec(k.read + k.write)}</td><td>{k.tools.length ? `${sec(k.wait)}（${k.tools.map(t => tool(t).label).join('、')}）` : '沒有工具'}</td></tr>)}</tbody>
+        <tbody>{run.calls.slice(0, shown).map((k, i) => <tr key={i}><th scope="row">{i + 1}</th><td className={styles.num}>{sec(k.at)}</td><td>{step(k.step).label}{k.redo && '（重做）'}</td><td>{TIER_WORDS[k.tier]}</td><td className={styles.num}>{n(k.input)}</td><td className={styles.num}>{n(k.cached)}</td><td className={styles.num}>{n(k.output)}</td><td className={styles.num}>{n(k.cost)}</td><td className={styles.num}>{sec(k.read + k.write)}</td><td>{k.tools.length ? `${sec(k.wait)}（${k.tools.map(t => tool(t).label).join('、')}）` : '沒有工具'}</td></tr>)}</tbody>
       </table>
     </div>
     <h4 className={styles.subhead}>只改一個設定，會怎樣</h4>
     <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="只改一個設定">
       <table className={styles.table}><caption>同一件任務，其他設定不變，只換一個。</caption>
         <thead><tr><th scope="col">設定</th><th scope="col">結果</th><th scope="col">呼叫</th><th scope="col">點數</th><th scope="col">秒</th></tr></thead>
-        <tbody>{[{ label: '現在這個設定', run }, ...variants].map(v => <tr key={v.label}><th scope="row">{v.label}</th><td>{END_WORDS[v.run.end]}</td><td>{v.run.calls.length}</td><td>{n(v.run.cost)}</td><td>{sec(v.run.ms)}</td></tr>)}</tbody>
+        <tbody>{[{ label: '現在這個設定', run }, ...variants].map(v => <tr key={v.label}><th scope="row">{v.label}</th><td>{END_WORDS[v.run.end]}</td><td>{v.run.calls.length}</td><td className={styles.num}>{n(v.run.cost)}</td><td className={styles.num}>{sec(v.run.ms)}</td></tr>)}</tbody>
       </table>
     </div>
     <h4 className={styles.subhead}>全部的任務合起來</h4>
     <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="全部的任務">
       <table className={styles.table}><caption>用現在的設定，每一件任務各做一次。</caption>
         <thead><tr><th scope="col">任務</th><th scope="col">結果</th><th scope="col">呼叫</th><th scope="col">點數</th><th scope="col">秒</th></tr></thead>
-        <tbody>{explorer.cases.map(k => { const r = costRun(explorer, k.id, set); return <tr key={k.id}><th scope="row">{k.label}</th><td>{END_WORDS[r.end]}</td><td>{r.calls.length}</td><td>{n(r.cost)}</td><td>{sec(r.ms)}</td></tr>; })}</tbody>
+        <tbody>{explorer.cases.map(k => { const r = costRun(explorer, k.id, set); return <tr key={k.id}><th scope="row">{k.label}</th><td>{END_WORDS[r.end]}</td><td>{r.calls.length}</td><td className={styles.num}>{n(r.cost)}</td><td className={styles.num}>{sec(r.ms)}</td></tr>; })}</tbody>
       </table>
     </div>
     <p className={base.muted}>做完而且正確的有 {now.right}／{explorer.cases.length} 件，共 {n(now.cost)} 點，最慢的一件 {sec(now.slowest)} 秒。</p>

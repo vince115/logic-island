@@ -52,7 +52,7 @@ describe('learning paths (F.0)', () => {
     expect(h.completion).toMatchObject({ lessonCount: 56, completeLessons: 56, plannedLessons: 0, learnable: true });
   });
 
-  it('keeps path A to the 60 complete lessons; CN-5 makes path C (network and systems) learnable too, FE-5 path G (前端工程), CLD-2 path K (全端部署), SA-6 path B (軟體工程), MIS-5 path D (企業資訊系統), UX-4 path H (產品設計), CLD-4 path M (雲端與 DevOps 基礎), LLM-2c path L (AI 基礎設施), AG-5 path J (AI 架構), the others not yet', () => {
+  it('keeps path A to the 60 complete lessons; CN-5 makes path C (network and systems) learnable too, FE-5 path G (前端工程), CLD-2 path K (全端部署), SA-6 path B (軟體工程), MIS-5 path D (企業資訊系統), UX-4 path H (產品設計), CLD-4 path M (雲端與 DevOps 基礎), LLM-2c path L (AI 基礎設施), AG-5 path J (AI 架構), GEN-9 and AG-6 the last two, E (AI 研究) and F (AI 應用工程)', () => {
     expect(path('A-apcs-cs-foundations').completion).toEqual({ lessonCount: 60, completeLessons: 60, plannedLessons: 0, learnable: true, rule: 'all-lessons' });
     // CN20 completes the networks island, the last planned lesson on path C.
     expect(path('C-network-and-systems').completion).toMatchObject({ plannedLessons: 0, learnable: true });
@@ -66,7 +66,8 @@ describe('learning paths (F.0)', () => {
     expect(path('M-cloud-devops-foundations').completion).toMatchObject({ lessonCount: 48, completeLessons: 48, plannedLessons: 0, learnable: true });
     // LLM-2c: LLM09 was path L's (AI 基礎設施) last planned lesson (60/60).
     expect(path('L-ai-infrastructure').completion).toMatchObject({ lessonCount: 60, completeLessons: 60, plannedLessons: 0, learnable: true });
-    expect(learningPaths.filter(p => p.completion.learnable).map(p => p.id)).toEqual(['A-apcs-cs-foundations', 'B-software-engineering', 'C-network-and-systems', 'D-enterprise-information-systems', 'G-frontend-engineering', 'H-product-design', 'J-ai-architecture', 'K-fullstack-deployment', 'L-ai-infrastructure', 'M-cloud-devops-foundations']);
+    for (const id of ['E-ai-research', 'F-ai-application-engineering']) expect(path(id).completion, id).toMatchObject({ plannedLessons: 0, learnable: true });
+    expect(learningPaths.filter(p => p.completion.learnable).map(p => p.id)).toEqual(['A-apcs-cs-foundations', 'B-software-engineering', 'C-network-and-systems', 'D-enterprise-information-systems', 'E-ai-research', 'F-ai-application-engineering', 'G-frontend-engineering', 'H-product-design', 'J-ai-architecture', 'K-fullstack-deployment', 'L-ai-infrastructure', 'M-cloud-devops-foundations']);
   });
 
   it('counts the written database lessons as available on every path that has them, and the rest as planned (F.1a)', () => {

@@ -11,7 +11,7 @@ import { percent, pipelineById, pipelineChecks, runsOf } from '@/lib/devops/pipe
 import { changed } from './support/validate-lessons';
 import { textOf } from './support/lesson-facts';
 
-/* GEN20's prose against D7. Not registered: the lesson is given a planned LessonMeta, as tests/gen18-facts.test.ts does. */
+/* GEN20's prose against D7. Its checks give the lesson a LessonMeta of their own, as tests/gen18-facts.test.ts does; the registered one is compared with it. */
 const prose = textOf(GEN20), says = (part: string) => expect(prose).toContain(part), c = GEN20.devops!;
 const FILE = readFileSync('src/content/curriculum/content/GEN20.ts', 'utf8');
 const x = (id: string) => pipelineById(c, id), runs = (id: string) => runsOf(x(id)).runs, minutes = (id: string) => runs(id).map(r => r.minutes);
@@ -39,7 +39,7 @@ describe('GEN20', () => {
     expect(changed('DKR04', { ...own, capabilities: ['devops-explorer'] }).join('\n')).toMatch(refused);
     expect(changed('DKR04', { ...own, activity: 'case-analysis' }).join('\n')).toMatch(refused);
     expect(changed('DKR04', { capabilities: ['devops-explorer'], activity: 'pipeline-diagram' }).join('\n')).not.toMatch(refused);
-    expect(lessons.some(l => l.lessonId === 'GEN20')).toBe(false);
+    expect(lessons.find(l => l.lessonId === 'GEN20')).toMatchObject(own);
   });
   it('the gates: 6 of 10, 8 of 10 and 9 of 10', () => {
     expect([GATES.clean, GATES.vlm, GATES.human]).toEqual([6, 8, 9]);
