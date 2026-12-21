@@ -10,6 +10,24 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 
 第一份暫存副本直接呼叫 pnpm 時，pnpm 12 的依賴驗證自動嘗試 install，因 snapshot store／網路限制失敗，甚至暫存 node_modules 被重整；**那不是 lint／unit 的產品測試結果**。後續建立第二份完整副本，直接呼叫 node CLI，避免自動 install。原專案的依賴與 lockfile 不變。未下載新工具或安裝 JDK；本輪不將 wrapper 網路失敗冒充應用錯誤。
 
+## 在 Safari 答對 RWD10 的 `sizes` 練習會通過（RWD10-SAFARI，2026-12-21，`fix/rwd10-safari-sizes`，同步 main `bc141826`，520 堂，+0）
+
+- **問題**：`rwd10-ex-sizes` 的照片沒有 CSS 寬度，寬度由 `sizes` 決定。只有視窗寬度改變時，WebKit 不會重新算，所以正確答案在 699 px 量到 400（應該是 699），在 1000 px 量到 350（應該是 500）。用 Safari 的學習者答對了，檢查卻不通過（KNOWN_ISSUES P1-51）。
+- **修正**：`src/lib/webcode/harness.ts`。在 WebKit，檢查的 `resize` 與預覽換寬度之後，把用寬度選圖的圖片的 `sizes` 重寫一次再放回原樣。正確答案、判斷條件、沙盒與網路限制都沒有改。
+- **測試**：`e2e/responsive-images.spec.ts`（4 項）：正確答案的四種寫法都通過；四種常見錯誤仍然不通過，而且只錯在該錯的寬度；`sizes` 寫在 `<source>` 上；預覽由窄到寬、再由寬到窄。GitHub 的 `isolation` 工作（main 更新後）也在 WebKit 與 Firefox 跑這一份。
+
+| `responsive-images.spec.ts` | 桌機、手機 Chromium | 桌機 Firefox | 桌機、手機 WebKit |
+|---|---|---|---|
+| 沒有修正 | 4 項、4 項通過（手機的預覽那一項先失敗，原因是測試沒有把預覽捲進畫面，已改測試） | 4 項通過 | **4 項、4 項都失敗** |
+| 有修正 | 4 項、4 項通過 | 4 項通過 | 4 項、4 項通過 |
+
+- **沒有退步**：9 份與網頁課、預覽有關的 E2E（含每一堂網頁課的起始內容與參考解答），五種瀏覽器設定共 1,185 項：1,157 項通過、15 項依設計略過、13 項失敗。Chromium 兩種尺寸都是 237 項全部通過。失敗的都是 P1-43 已經列出的，錯誤訊息也相同：WebKit 的 WEB02、IXD14、DSY12、UX15、UI15、UI12（桌機與手機各 6 項），Firefox 的 RWD11 1 項。P1-43 列的 Firefox WEB03 這一次通過。
+- **對學習者的頁面有什麼影響**：量過圖片的 `load` 事件。Chromium 與 Firefox 和修正前完全相同；WebKit 每換一次寬度多一次，偶爾兩次，Firefox 本來就是每次多一次。
+- **其他課程**：查過全部網頁課的程式碼，只有 RWD10 用到 `srcset`、`sizes`。
+- **其他檢查**：TypeScript 0 錯誤；ESLint 0 錯誤（12 個原有的警告）；正式建置通過；完整單元測試 12,321 項通過、996 項略過（這台 Mac 沒有 Java、科學運算套件與 PyTorch，由 CI 執行）、1 項失敗。失敗的是「預覽引擎改過，要重新量預覽的高度」：用 `preview-heights --all` 重新量了 95 課，高度都一樣，只更新標記；那一份測試再跑一次，全部通過。
+- **iOS 的 Safari**：在 iPhone 17 模擬器（iOS 27.2）的 Safari 開本機建置的這一課，填入正確寫法，按「檢查」：全部通過（699 px 量到 699，1000 px 量到 500）；預覽換到 699 px 照片佔滿，換到 1000 px 佔一半。
+- **沒有涵蓋**：真機。Playwright 的 WebKit 不是 iPhone 的 Safari。
+
 ## 預覽不能用 `<link>` 送出請求（LINK-HINTS，2026-12-21，`security/connection-allowlist`，從 main `ee646183` 開始，+0）
 
 - **問題**：Chromium 的 `<link rel="prerender">` 會從封閉的預覽送出完整的請求；`preconnect` 會先連線（KNOWN_ISSUES P1-44，issue #340）。
