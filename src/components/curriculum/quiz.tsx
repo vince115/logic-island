@@ -18,16 +18,18 @@ import styles from './curriculum.module.css';
 export function Quiz({ lessonId, questions, tokens }: { lessonId: string; questions: QuizQuestion[]; tokens?: Record<string, HlLines> }) {
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [submitted, setSubmitted] = useState(false);
-  const [missing, setMissing] = useState(false);
+  const [tried, setTried] = useState(false);
   const { update } = useProgress();
   // FIX-HYDRATION: until hydrated, answering is lost and 「提交答案」 would have the browser submit the form, so each
   // question and the button are disabled, described by a note (hydration-gate.tsx); the quiz keeps its own structure.
   const hydrated = useHydrated(), loading = hydrated ? undefined : 'quiz-loading';
+  // Said after a submit with questions left out, and only as long as one is.
+  const left = questions.some(q => answers[q.id] === undefined), missing = tried && left;
   const correct = questions.filter(q => answers[q.id] === q.answer).length;
   const needed = Math.ceil(questions.length * PASS_RATIO);
   const submit = () => {
-    if (questions.some(q => answers[q.id] === undefined)) { setMissing(true); return; }
-    setMissing(false);
+    setTried(left);
+    if (left) return;
     setSubmitted(true);
     update(p => recordQuiz(p, lessonId, correct, questions.length, new Date().toISOString()));
   };
