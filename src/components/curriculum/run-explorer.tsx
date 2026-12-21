@@ -54,7 +54,7 @@ export function RunExplorerView({ explorer }: { explorer: RunExplorer }) {
     <h4 className={styles.subhead}>經過</h4>
     <ol className={styles.ranking}>{run.steps.slice(0, shown).map((s, i) => <li key={i}><StepText step={s}/></li>)}</ol>
     {shown >= run.steps.length && <><h4 className={styles.subhead}>資料表最後的改變</h4>
-      {changed.length ? <ul>{changed.map(c => <li key={`${c.table} ${c.id}`}>「{c.table}」{c.added ? '多了' : '改了'}一列（{c.id}）：{fields(c.row)}</li>)}</ul> : <p className={base.muted}>沒有任何改變。</p>}
+      {changed.length ? <ul className={styles.ranking}>{changed.map(c => <li key={`${c.table} ${c.id}`}>「{c.table}」{c.added ? '多了' : '改了'}一列（{c.id}）：{fields(c.row)}</li>)}</ul> : <p className={base.muted}>沒有任何改變。</p>}
       <p className={base.muted}>有沒有做到，是程式看這些資料判斷的，不是看模型怎麼說。</p></>}
     <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="每一種要求的結果">
       <table className={styles.table}><caption>每一種要求的結果</caption>
