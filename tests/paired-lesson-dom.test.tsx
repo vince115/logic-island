@@ -22,6 +22,8 @@ vi.mock('next/dynamic', async () => {
   return { default: () => (props: { example?: { id: string }; exercise?: { id: string } }) => createElement('div', { 'data-lazy': props.example?.id ?? props.exercise?.id ?? '' }) };
 });
 afterEach(cleanup);
+// Issue 340: WebKit and Firefox still connect to a host that the page names (e2e/link-hints-gap.spec.ts), so no notice says that nothing gets out.
+const saysWhatIsLeft = (text: string) => { expect(text).not.toMatch(/不能連線到網路|無法連線到網路/); expect(text).toContain('Safari 與 Firefox 仍可能先連到程式裡寫的主機'); };
 
 const web02 = curriculum.lessons.find(l => l.lessonId === 'WEB02')!;
 /** A synthetic lesson on a curriculum island (the page needs one), pairing a W18 panel lesson with two case exercises. */
@@ -66,6 +68,7 @@ describe('a lesson pairing web-code with case-analysis', () => {
     // The design notice only above the pages, the case notice only above the cases.
     expect(note(exercises)).toMatch(/^設計練習的頁面在這個瀏覽器的沙盒框架裡顯示/);
     expect(note(exercises)).not.toContain(CASE_EXERCISE_NOTICE);
+    saysWhatIsLeft(note(exercises)!);
     expect(note(exercises)).toMatch(/網站不會上傳或儲存你的答案；練習不計入學習進度。$/);
     expect(note(cases)).toBe(`${CASE_EXERCISE_NOTICE}網站不會上傳或儲存你的答案；練習不計入學習進度。`);
     expect(cases.getAttribute('aria-labelledby')).toBe('case-exercises-heading');
@@ -74,6 +77,7 @@ describe('a lesson pairing web-code with case-analysis', () => {
     const { container } = page(pairedMeta(), pairedContent(webContent()));
     expect(headings(container).slice(-2)).toEqual(['網頁練習', '個案分析練習']);
     expect(note(container.querySelector('#exercises')!)).toMatch(/^網頁練習在這個瀏覽器的沙盒框架裡執行/);
+    saysWhatIsLeft(note(container.querySelector('#exercises')!)!);
   });
   it('keeps one exercise section when only one of the two has exercises (the cases or the pages are examples only)', () => {
     const onlyPages = pairedContent();

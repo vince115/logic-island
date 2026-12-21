@@ -21,7 +21,7 @@ export function LearningNavigation({islands,selectedId,onSelect,listMode,more}:{
       {islands.map((island,index)=><button type="button" key={island.id}
         className={`${styles.choice} ${selectedId===island.id?styles.choiceSelected:''}`}
         aria-pressed={selectedId===island.id} data-island-choice={island.id} onClick={()=>onSelect(island.id)}>
-        <span className={styles.choiceNumber} style={{color:island.accent}}>0{index+1}</span>
+        <span className={styles.choiceNumber} style={{color:`color-mix(in srgb, ${island.accent} 60%, var(--text))`}}>0{index+1}</span>
         <span><strong>{island.name}</strong><small>{island.planned?<><em className={status.plannedTag}>規劃中</em> 預計 {island.planned.lessonCount} 堂</>:island.units?`${island.units.reduce((n,u)=>n+u.lessons.length,0)} 堂課 · ${island.units.length} 個科目`:island.labGroups?`${island.lessons.length} 個互動實驗`:island.lessons.length?`${island.lessons.length} 份現有教材`:'學習起點 · 導覽入口'}</small></span><ArrowRight size={15}/>
       </button>)}
     </div>
