@@ -924,11 +924,11 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 | 檢查 | 結果 |
 |---|---|
 | TypeScript、會列出課程的檔案與 AG、LLM、GEN 的 Vitest（疊在 #346 上） | 0 個錯誤；143 個檔案，3,688 項通過、4 項略過（既有） |
-| `agent-lessons`、`lesson-lists`（同步 #346 之前） | Chromium 桌機、手機各 106 項通過 |
-| `agent-lessons`（同步 #346 之前） | 手機 WebKit、桌機 Firefox 各 28 項通過 |
-| 200% 文字，AI 代理島（同步 #346 之前） | 14 項通過 |
+| `agent-lessons`、`lesson-lists`、`curriculum`、`navigation`、`catalog-accordion`（疊在 #346 上） | Chromium 桌機 196 項通過；手機跑前兩份，106 項通過 |
+| `agent-lessons`（疊在 #346 上） | 手機 WebKit、桌機 Firefox 各 28 項通過 |
+| 200% 文字，AG10–AG14（疊在 #346 上） | 手機 Chromium 5 項通過 |
+| 發布前檢查（540 頁的建置與執行）、私有題庫外洩掃描 | 通過 |
 
-- 同步 #346 之後的瀏覽器測試還沒有重跑，送 PR 前會補。
 - 沒有驗證：真機、螢幕閱讀器、慢速網路。AG13 的 Python 只在本機的 3.15 跑過，CI 會用自己的版本再跑。
 
 ### AG-2：AG03–AG09（2026-12-21，批次 164，接在 #346 之後，482 → 489）
