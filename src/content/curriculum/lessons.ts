@@ -418,7 +418,7 @@ export function dockerFromBlueprint(lessonId: string, summary: string, minutes: 
  * (Python examples and exercises beside the explorers, e.g. BPE merges or cosine similarity with the standard library);
  * `python` overrides that. LLM-2a: a lesson of LLM_ON_ML stands on the ml-explorer capability instead, beside python-code in
  * the science environment (LLM04: DL16–DL18's attention and block explorers, and NumPy programs). Other blueprint activities
- * (prompt-lab, rag-explorer…) are not built: their lessons cannot be written with this builder yet.
+ * (guardrail-sim, eval-dashboard…) are not built: their lessons cannot be written with this builder yet.
  */
 export const LLM_ON_ML: Readonly<Record<string, { activity: 'attention-explorer' | 'scaling-budget'; /** The blueprint's name for it, when it is another: cost-calculator is also what OPS16, AG23 and LLM23 call a different sum. */ blueprint?: string }>> = {
   LLM04: { activity: 'attention-explorer' },
@@ -1710,6 +1710,15 @@ const largeLanguageModels: Outline[] = [
   // LLM-3a (2026-12-16, batch 151): better instructions, measured on a fixed set of situations, and what to send of a long conversation.
   llmFromBlueprint('LLM10', '把「幫我分類這則留言」改成清楚的指示：角色、任務、限制、輸出格式與例子。用同樣的 8 則留言比較五個版本，算出誰通過、誰變好、誰變差，把複雜的任務拆成兩步，記下每一次修改，最後親手改寫一則提示並檢查結果。', 45),
   llmFromBlueprint('LLM11', '聊天程式要自己保存對話。算出每一輪送出的 token，替回答留位置；比較截斷、摘要與檢索各留下什麼、忘了什麼；再看提示的排列順序怎樣影響快取命中與費用。用 Python 寫出保留最近幾輪與計算命中長度的程式，不呼叫任何模型。', 55),
+  // LLM-3b (2026-12-16, batch 152): an answer a program can use, and a model that asks for a tool.
+  llmFromBlueprint('LLM12', '讀者用一段話建議買書，程式要的是固定的欄位。用 JSON Schema 寫清楚格式，檢查五份輸出各停在哪一關：是不是 JSON、合不合規格、內容對不對。用 Python 一次找出所有問題，把問題放回下一次的請求，並看受限解碼怎樣一步一步排除不合格的 token。', 55),
+  llmFromBlueprint('LLM13', '模型不知道器材室今天剩幾顆球，只能開口請你的程式去查。寫清楚函式的名稱、用途與參數，走過提問、請求、檢查、執行、送回、回答六個步驟，用 Python 擋下不存在的函式和不合格的參數，並分清楚「找不到」和「剩 0 個」。模型由程式裡的函式扮演，不連網路。', 50),
+  // LLM-3c: look the answer up before saying it, and find the nearest vectors without looking at all of them.
+  llmFromBlueprint('LLM14', '模型沒有看過你們圖書館的公告，卻能寫出像真的一樣的規定。先用向量找出相關的段落，編號放進提示，要求每一句寫出處，再用 Python 檢查編號。最後把錯誤分成兩種：檢索沒找到，或是找到了卻說錯。向量來自課程的小詞典，回答由課程撰寫。', 55),
+  llmFromBlueprint('LLM15', '100 萬個向量不能每次都全部比一遍。先寫暴力搜尋的 top-k，再走一張鄰近圖，看它少算了幾次、漏掉了誰，用 recall@k 量出來。比較先過濾和先搜尋的差別，並判斷什麼時候才需要近似搜尋。探索器只走一層的圖，不是完整的 HNSW。', 60),
+  // LLM-3d: cut the documents so that an answer stays whole, and look by words and by vectors together.
+  llmFromBlueprint('LLM16', '同一份公告，切法不同，找到的也不同。比較固定長度、遞迴與依標題三種切法，調整大小與重疊，看高分的段落為什麼可能沒有答案。再用 Python 從 HTML 抽出文字與標題，用雜湊值找出要重新算向量的段落。PDF 只說明難處，不實作。', 55),
+  llmFromBlueprint('LLM17', '問錯誤代碼要靠關鍵字，換句話說要靠向量。寫出 BM25，用倒數排名融合（RRF）合併兩份排名，再看重排序和改寫問題各補上什麼，每加一步都用 MRR 量一次。向量來自課程的小詞典，重排序的分數由課程撰寫，都不是模型的輸出。', 60),
 ];
 
 /** GEN-1 (2026-11-23): the generative-ai island's first lessons, on the llm-explorer capability (GEN02 with python-code too). */
