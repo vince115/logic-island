@@ -13,9 +13,7 @@ const REGIONS = ['cs', 'ai', 'design', 'web', 'sys'] as const;
 // CN-1 opened the networks island (its map stays planned): the CS islands still planned were SA and MIS; SA-1 opened SA,
 // so MIS was the only one; MIS-1 opened MIS (its map stays planned too): the CS region has no planned island left.
 const PLANNED: readonly string[] = [];
-/** MIS-1: what a planned island shows is checked on another region's map: the systems region's 雲端基礎設施島 until CLD-1 opened it
- * (the systems region has no planned island left), now the AI region's AI 代理島 (still an outline; it waits on the ML and LLM islands). */
-const ELSEWHERE_PLANNED = [['ai', 'ai-agents', 'AI 代理島']] as const;
+/** AG-1 opened AI 代理島, the last planned island of any region; what a planned one says is checked in tests/outline-island-dom.test.tsx. */
 const drawn = (page: Page) => page.locator('[data-p9-world]').getAttribute('data-p9-world').then(text => JSON.parse(text!) as {
   time: string; regions: { id: string; source: string; scale: number; islands: string[]; bridges: string[]; landmarks: string[]; trees: number }[]; links: { id: string; kind: string }[] });
 const CS_ISLANDS = ['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', ...PLANNED].sort();
@@ -175,7 +173,7 @@ test.describe('P9.1b prototype: one geography and one time of day on every level
 
 test.describe('P9.1 prototype: CS region and island', () => {
   test.skip(!P9, 'needs a build with LOGIC_ISLAND_P9_PROTOTYPE=1');
-  test('lists eight islands, none of them planned (MIS-1: one before, SA-1: two), and a planned island opens no lesson', async ({ page }) => {
+  test('lists eight islands, none of them planned (MIS-1: one before, SA-1: two), and no region labels an island 規劃中', async ({ page }) => {
     await openMap(page, '/cs');
     // No mist: a planned island is drawn as an island; that it is planned is said in words, on the map and in the list.
     await expect(page.locator('button[aria-label^="聚焦"]')).toHaveCount(8, { timeout: 30_000 });
@@ -188,23 +186,10 @@ test.describe('P9.1 prototype: CS region and island', () => {
       // MIS-1: 管理資訊系統島, the planned one until MIS-1, is listed as an open island.
       await expect(page.locator('[data-island-choice="information-systems"]')).not.toContainText('規劃中');
     }
-    // The explorer itself: the site header's own 開始學習 link is not part of the island. The CS region has no planned
-    // island left, so a planned island of another region stands in for it (MIS-1).
-    const explorer = page.locator('section[aria-label$="地圖"]');
-    for (const [region, id, name] of ELSEWHERE_PLANNED) {
-      // On its region's map, before it is focused, its label says 規劃中.
-      await openMap(page, `/${region}`);
-      await expect(page.locator(`button[aria-label="聚焦${name}（規劃中）"]`), `${region}: ${id} is planned`).toBeAttached({ timeout: 30_000 });
-    }
-    for (const [region, id] of [...PLANNED.map(id => ['cs', id] as const), ...ELSEWHERE_PLANNED]) {
-      await page.goto(`/${region}?island=${id}`);
-      await expect(page.locator('canvas')).toBeVisible({ timeout: 30_000 });
-      await expect(page.getByText('尚未開放課程').first(), id).toBeVisible();
-      await expect(explorer).toBeVisible();
-      expect(await explorer.locator('a[href^="/curriculum/"]').count(), `${id} lesson links`).toBe(0);
-      expect(await explorer.locator('a[href^="/learn/"]').count(), `${id} lab links`).toBe(0);
-      await expect(page.locator('section[aria-label$="地點"]'), `${id} has no place to enter`).toHaveCount(0);
-    }
+    // AG-1: the AI region's map, where the last planned island was.
+    await openMap(page, '/ai');
+    await expect(page.locator('button[aria-label="聚焦AI 代理島"]')).toBeAttached({ timeout: 30_000 });
+    await expect(page.locator('button[aria-label$="（規劃中）"]')).toHaveCount(0);
   });
   test('the foundations island keeps its targets, lessons, address and the way back', async ({ page }) => {
     await openMap(page, '/cs?island=foundations');

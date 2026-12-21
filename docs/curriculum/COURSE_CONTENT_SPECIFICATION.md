@@ -86,6 +86,8 @@
 | LLM-3b | LLM12–13 | 結構化輸出、函式呼叫基礎；兩個新探索器：依 schema 檢查與受限解碼（`prompt-lab`）、一次工具呼叫的六個步驟（活動 `tool-call-trace`，屬於 `llm-explorer`） |
 | LLM-3c | LLM14–15 | RAG 檢索增強生成、向量檢索；兩個新探索器：找資料再回答，並分辨是檢索還是生成出錯（活動 `rag-explorer`，屬於 `llm-explorer`）、在一層鄰近圖上找最近的點（`embedding-space`） |
 | LLM-3d | LLM16–17 | 文件切塊與索引、混合檢索與重排序；兩個新探索器：同一份文件的三種切法，以及關鍵字、向量、融合與重排序四種排法（活動都是 `rag-explorer`，屬於 `llm-explorer`） |
+| LLM-3e | LLM18–19 | 幻覺與安全、偏好對齊；兩個新探索器：模型前後的四道檢查，看誤擋與漏擋（活動 `guardrail-sim`），以及獎勵怎麼改變回答的機率、兩位標註者的選擇（新活動 `preference-lab`，藍圖是 `pipeline-diagram`），都屬於 `llm-explorer` |
+| LLM-3f | LLM20 | LLM 評估；一個新探索器，兩種畫面：兩個模型做同一批題目的通過率、95% 範圍與成對比較，以及評審在兩種順序下的翻轉率與一致率（活動 `eval-dashboard`），屬於 `llm-explorer` |
 | GEN-1 | GEN01–02 | llm-explorer（GEN02 加上 python-code）＋兩課 |
 | DKR-1 | DKR01–04 | 引擎階段 E20（`containers`）＋四課 |
 | DKR-2 | DKR05–06 | 引擎階段 E21（`images`：Dockerfile 建置、分層與建置快取）＋兩課 |
@@ -185,6 +187,8 @@
 | GEN-2（見 [GENERATIVE_AI_ISLAND](GENERATIVE_AI_ISLAND.md)） | GEN03–05 | 沿用 `ml-explorer`，多了活動 `latent-space`（自編碼器與 VAE）與 `diffusion-steps`（擴散），GAN 用既有的 `training-curves`；引擎階段 ENG-GEN2（[GEN2_GENERATIVE_ENGINES](GEN2_GENERATIVE_ENGINES.md)）。`GEN_SHAPES`／`genFromBlueprint`；三課都沒有 Python。自編碼器與 GAN 在瀏覽器裡當場訓練；擴散不訓練網路，直接算出最好的猜測，課文與畫面都說明這是示意模型 |
 | GEN-3（見 [GENERATIVE_AI_ISLAND](GENERATIVE_AI_ISLAND.md)） | GEN06–08 | 沒有新的能力或活動。GEN06、GEN07 沿用 `diffusion-steps`：引擎階段 ENG-GEN3（[GEN2_GENERATIVE_ENGINES](GEN2_GENERATIVE_ENGINES.md) §6）多了 `warp`（可逆轉換與密度）與 `flow`（flow matching、rectified flow）兩種探索器，`diffusion` 探索器多了 `seeds` 檢視；`GEN_SHAPES` 加上兩列。GEN08 用 `llmFromBlueprint`（`embedding-space`），嵌入空間多了圖片與文字兩種媒介的標示（`media`）；它是生成式 AI 島第一課用 `science` 環境（NumPy、pandas）的 Python |
 | GEN-4（見 [GENERATIVE_AI_ISLAND](GENERATIVE_AI_ISLAND.md)） | GEN09–12 | 沿用 `ml-explorer`，多了活動 `multimodal-pipeline`（GEN09、GEN11）；GEN10、GEN12 用既有的 `diffusion-steps`。引擎階段 ENG-GEN4（[GEN2_GENERATIVE_ENGINES](GEN2_GENERATIVE_ENGINES.md) §7）多了五種探索器：`guide`（引導強度與負面提示）、`edit`（加噪強度與遮罩）、`stages`（管線每一站的大小與次數）、`attention`（交叉注意力）與 `control`（多個條件的權重）。`GEN_SHAPES` 加上四列。四課都沒有 Python，也不訓練網路；課文與畫面說明這是示意模型，沒有放生成的圖 |
+| GEN-7（見 [GENERATIVE_AI_ISLAND](GENERATIVE_AI_ISLAND.md)） | GEN16 | 沿用 `multimodal-pipeline`，多了 `image-tokens` 探索器：圖的寬高、每一塊的邊長與縮放上限決定 token 數，只做整數運算。`GEN_SHAPES` 的列可以有 `python: true`；目前只有 GEN16，程式只用標準函式庫，請求只組出來，不送出 |
+| AG-1（見 [AI_AGENTS_ISLAND](AI_AGENTS_ISLAND.md)） | AG01、AG02 | AI 代理島（`ai-agents`，前綴 AG，在 `generative-ai` 之後）的第一批，也是最後一座開放的島。新能力 `agent-explorer`，內容放在 `content.agents`：`runs`（同一個要求由固定流程與 Agent 各跑一次）、`repeats`（推理步驟的檢查與多數決）、`exercises`。活動 `agent-workflow` 是新的，`prompt-lab` 與 `llm-explorer` 共用。每一步由劇本決定，驗證規則會檢查劇本前後一致；頁面不呼叫模型，也不執行工具 |
 | 之後 | 依 [AUTONOMOUS_CURRICULUM_PROGRESS](../planning/AUTONOMOUS_CURRICULUM_PROGRESS.md) 自動選擇 | 先修已滿足、能力已備妥、解鎖其他島最多的島優先；缺少的共用能力先做最小可用版本 |
 
 進度記錄在 [COURSE_PRODUCTION_PROGRESS](COURSE_PRODUCTION_PROGRESS.md)。

@@ -124,7 +124,7 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   ],
   // LLM-0 (2026-11-22): the large-language-models and generative-ai islands are prepared for authoring; their units come
   // with their first lessons.
-  // LLM-1: LLM01–LLM03. LLM-2a (2026-12-16): LLM04, LLM05. LLM-2b (batch 142): LLM06 (scaling explorer), LLM07 (decoder explorer). LLM-2c (batch 143): LLM08 (chat explorer), LLM09 (call explorer). LLM-3a (batch 151): LLM10 (evals explorer), LLM11 (context explorer). LLM-3b (batch 152): LLM12 (structured explorer), LLM13 (tool explorer). LLM-3c: LLM14 (passage explorer), LLM15 (the graph walk). LLM-3d: LLM16 (chunk explorer), LLM17 (hybrid explorer).
+  // LLM-1: LLM01–LLM03. LLM-2a (2026-12-16): LLM04, LLM05. LLM-2b (batch 142): LLM06 (scaling explorer), LLM07 (decoder explorer). LLM-2c (batch 143): LLM08 (chat explorer), LLM09 (call explorer). LLM-3a (batch 151): LLM10 (evals explorer), LLM11 (context explorer). LLM-3b (batch 152): LLM12 (structured explorer), LLM13 (tool explorer). LLM-3c: LLM14 (passage explorer), LLM15 (the graph walk). LLM-3d: LLM16 (chunk explorer), LLM17 (hybrid explorer). LLM-3e: LLM18 (guard explorer), LLM19 (preference explorers). LLM-3f: LLM20 (scores and judge explorers).
   // ML-1 (2026-12-11): 機器學習島 opens with ML01–ML04, ML-2 adds ML05–ML07, ML-3 ML08–ML10, ML-4 ML11–ML13, ML-4b ML14, ML-4c ML15, ML-5a ML16, ML-5b ML17, ML-5c ML18, ML-6a ML19, ML-6b ML20, ML-6c ML21, ML-6d ML22, ML-7a ML23, ML-7b ML24, ML-7c ML25, the capstone.
   'machine-learning': [
     { title: '從問題到可以訓練的資料', summary: '機器學習的流程與任務類型、規則或機器學習、訓練與測試分開、基準；NumPy 陣列與 pandas 資料表；描述統計、圖表、離群值與相關；缺值、縮放、編碼、切分與資料洩漏', lessonIds: range('ML', 1, 4) },
@@ -170,14 +170,21 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '提示與上下文', summary: '角色、任務、限制、格式與分隔符、few-shot 範例、固定的測試情境、變好與變差、提示鏈、版本紀錄；多輪對話的狀態、token 預算、截斷、摘要與檢索、prompt caching', lessonIds: ['LLM10', 'LLM11'] },
     { title: '結構化輸出與函式呼叫', summary: 'JSON Schema 的型別、必填、選項與範圍，JSON、規格與內容三個問題，附上問題的重試，JSON 模式與受限解碼；函式的說明、六個步驟、執行前的檢查、附編號的結果、找不到與剩 0 個、只能查詢的函式', lessonIds: ['LLM12', 'LLM13'] },
     { title: '檢索增強生成', summary: '檢索、增強、生成三個步驟，提示裡的編號與出處，檢索失敗與生成失敗，RAG、微調與長上下文的選擇；索引與 metadata，暴力搜尋的 top-k，鄰近圖與 HNSW，recall@k，過濾的順序；三種切塊方法、大小與重疊、增量索引；BM25、RRF、重排序與改寫問題', lessonIds: ['LLM14', 'LLM15', 'LLM16', 'LLM17'] },
+    { title: '安全與對齊', summary: '三種幻覺，grounding、引用檢查與說「不知道」的代價，輸入與輸出的檢查，個資，越獄與提示注入；偏好資料，RLHF 的三個階段，DPO，獎勵駭客與過度拒答，標註品質', lessonIds: ['LLM18', 'LLM19'] },
+    { title: '評估', summary: '基準測試、任務評估集與人工評估，標準答案與規則評分，通過率的 95% 範圍與成對比較，基準污染，跨模型比較要先問的事，LLM-as-judge 的位置與長度偏誤、翻轉率與一致率', lessonIds: ['LLM20'] },
   ],
-  // GEN-1: GEN01–GEN02; GEN-2 (batch 117): GEN03–GEN05, on the generative engines; GEN-3 (batch 118): GEN06–GEN08; GEN-4 (batch 119): GEN09–GEN12; GEN-5 (batch 120): GEN13–GEN14; GEN-5b (batch 120b): GEN15.
+  // GEN-1: GEN01–GEN02; GEN-2 (batch 117): GEN03–GEN05, on the generative engines; GEN-3 (batch 118): GEN06–GEN08; GEN-4 (batch 119): GEN09–GEN12; GEN-5 (batch 120): GEN13–GEN14; GEN-5b (batch 120b): GEN15; GEN-7 (batch 157): GEN16.
   'generative-ai': [
     { title: '生成模型與自回歸生成', summary: '判別式與生成式模型、學習資料分布再取樣、似然、自回歸、VAE、GAN、流模型與擴散模型的家族地圖；機率連鎖律、生成迴圈、greedy 與取樣、log 機率與下溢、teacher forcing 與 exposure bias、圖像與音訊的離散化', lessonIds: range('GEN', 1, 2) },
     { title: '潛在空間、對抗與擴散', summary: '自編碼器與 VAE、潛在向量、重參數化、KL 散度與後驗崩潰、潛在插值；生成器與判別器、極小極大目標、訓練不穩定、模式崩潰、條件 GAN；前向加噪、雜訊預測、反向去噪、雜訊排程與取樣步數', lessonIds: range('GEN', 3, 5) },
     { title: '流模型、取樣與圖文對齊', summary: '可逆轉換、變數變換與精確的密度、速度場、flow matching、rectified flow；DDPM 與 DDIM、步數與品質的取捨、雜訊排程、可重現的種子；對比學習、共享嵌入空間、零樣本分類、文字編碼器與圖文嵌入的偏誤', lessonIds: range('GEN', 6, 8) },
     { title: '文字生圖、控制與編輯', summary: '潛在擴散的管線、交叉注意力、圖像提示詞、解析度與長寬比；classifier-free guidance、引導強度與負面提示；ControlNet、LoRA 與參考圖適配器、控制權重；加噪強度、遮罩修補、外擴、接縫檢查與指令式編輯', lessonIds: range('GEN', 9, 12) },
     { title: '影片、語音與音訊', summary: '影格分開、只看前面幾格與整段一起生成，閃爍、跳格與時間一致性，時空潛在表示與 Diffusion Transformer，文字生成影片、圖像生成影片與影片編輯，長度與解析度的計算量；TTS 管線、文字正規化與多音字、梅爾頻譜與聲碼器、神經音訊編解碼器與位元率、串流合成的延遲與語調、語音複製的同意；一次接一個音的自回歸、上下文長短與長程結構、照抄範例、文字／旋律／節奏條件、頻譜擴散、音樂授權', lessonIds: range('GEN', 13, 15) },
+    { title: '看圖回答的模型', summary: '影像編碼器、投影層與語言模型、圖像切成的 token、縮小圖片的代價與分段送出、用圖像佔多少上下文與費用；在請求裡放圖、要求結構化的輸出、計數與小字的常見錯誤、用算式與格式檢查擷取結果', lessonIds: ['GEN16'] },
+  ],
+  // AG-1 (batch 157): AG01–AG02, which need no tool calling (LLM12).
+  'ai-agents': [
+    { title: 'Agent 與推理', summary: '模型、工具、記憶與環境、固定流程與自己決定下一步的 Agent、停止的條件、自主的四個等級、先問人再做；逐步推理、推理模型、多問幾次取最多的答案、虛構的步驟與算錯的步驟、把計算交給工具', lessonIds: range('AG', 1, 2) },
   ],
   // OPS-1 (2026-12-09): OPS01–OPS04, the lessons that need no ML or DL background. OPS-2 (2026-12-15): OPS05. OPS-3 (2026-12-16): OPS06. OPS-4 (2026-12-16): OPS07. OPS-5 (2026-12-16): OPS08. OPS-6 (2026-12-16): OPS09. OPS-7 (2026-12-16): OPS10. OPS-8 (2026-12-16): OPS11. OPS-9 (2026-12-16): OPS12. OPS-10 (2026-12-16): OPS13. OPS-11 (2026-12-16): OPS14.
   'ai-engineering': [

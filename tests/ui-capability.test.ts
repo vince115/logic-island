@@ -115,7 +115,7 @@ describe('registration: the ui-design island on web-code, with case-analysis bes
     // ai region's last curriculum island, so UI follows it. DSY-1 opened design-systems right after interaction-design.
     expect(PREPARED_ISLAND_IDS).toEqual([]);
     expect(REGION_IDS).toEqual(['cs', 'ai', 'design', 'web', 'sys']);
-    expect(ISLAND_IDS.slice(ISLAND_IDS.indexOf('generative-ai'), ISLAND_IDS.indexOf('generative-ai') + 7)).toEqual(['generative-ai', 'ai-engineering', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'web-foundations']);
+    expect(ISLAND_IDS.slice(ISLAND_IDS.indexOf('generative-ai'), ISLAND_IDS.indexOf('generative-ai') + 8)).toEqual(['generative-ai', 'ai-agents', 'ai-engineering', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'web-foundations']);
     expect(getIsland('ui-design')).toMatchObject({ regionId: 'design', order: 1 });
     expect(ISLAND_PREFIX['ui-design']).toBe('UI');
     expect(curriculum.islands.map(i => i.id)).toEqual([...ISLAND_IDS]);
@@ -182,7 +182,7 @@ describe('the pairing: web-code with case-analysis (owner decision 1, UI0 §6.2a
     for (const other of ['er-diagram', 'normalization', 'query-plan', 'transaction-timeline', 'driver-code', 'protocol-sequence', 'architecture-diagram', 'network-protocol', 'terminal'] as const)
       expect(pairing('DB01', { capabilities: [other, 'case-analysis'], queryLanguage: undefined, activity: 'case-analysis' }), other).toEqual([`DB01: ${combined}`]);
     expect(pairing('DB01', { capabilities: ['llm-explorer', 'case-analysis'], queryLanguage: undefined, activity: 'case-analysis' }))
-      .toEqual(['DB01: an llm-explorer lesson names one of token-explorer, sampling-explorer, embedding-space, prompt-lab, tool-call-trace, rag-explorer as its activity', `DB01: ${combined}`]);
+      .toEqual(['DB01: an llm-explorer lesson names one of token-explorer, sampling-explorer, embedding-space, prompt-lab, tool-call-trace, rag-explorer, guardrail-sim, preference-lab, eval-dashboard as its activity', `DB01: ${combined}`]);
     expect(pairing('DB01', { capabilities: ['devops-explorer', 'case-analysis'], queryLanguage: undefined, activity: 'case-analysis' })).toEqual([
       'DB01: devops-explorer is combined with terminal and visualization and python-code only', 'DB01: a devops-explorer lesson without the terminal names deployment-simulator or monitoring-dashboard or pipeline-diagram as its activity', `DB01: ${combined}`]);
     expect(pairing('F01', { capabilities: ['program-code', 'case-analysis'] })).toEqual([]);
@@ -191,7 +191,7 @@ describe('the pairing: web-code with case-analysis (owner decision 1, UI0 §6.2a
     // A program lesson with both a page and cases is still no pair: web-code is not program-code's companion.
     expect(pairing('F01', { capabilities: ['program-code', 'case-analysis', 'web-code'] })).toContain(`F01: ${alone}`);
     expect(pairing('A14', { capabilities: ['python-code', 'case-analysis'], supportedLanguages: ['Python'] }))
-      .toEqual(expect.arrayContaining(['A14: python-code stands alone (llm-explorer or ml-explorer or devops-explorer is its only companion)', `A14: ${combined}`]));
+      .toEqual(expect.arrayContaining(['A14: python-code stands alone (llm-explorer or ml-explorer or devops-explorer or agent-explorer is its only companion)', `A14: ${combined}`]));
   });
   it('validates a paired lesson built with uiFromBlueprint (a W18 panel with W15 and W16 checks, and case exercises); it passes the publish gate and the curriculum accepts it on the open island', () => {
     const meta = uiMeta('UI01', true), content = pairedLesson();

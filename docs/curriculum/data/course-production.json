@@ -1998,6 +1998,39 @@
       "commit": "aaf59cec",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 LLM-3d 一節。",
       "notes": "LLM-3d：LLM16 文件切塊與索引（rag-explorer 與 python-code，55 分：三種切法、大小與重疊、HTML 抽取與 metadata、以雜湊值增量更新；1 個探索器、3 支範例、2 題程式練習、2 個練習、8 題）、LLM17 混合檢索與重排序（rag-explorer 與 python-code，60 分：BM25、RRF、cross-encoder 重排序、改寫問題、以 MRR 逐步比較；1 個探索器、3 支範例、2 題程式練習、2 個練習、8 題），放在單元「檢索增強生成」。新引擎：chunking.ts 與 hybrid.ts。公告、問題、小詞典與重排序的分數由課程撰寫，沒有呼叫任何模型。"
+    },
+    {
+      "id": 155,
+      "date": "2026-12-17",
+      "lessons": [
+        "LLM18",
+        "LLM19"
+      ],
+      "commit": "f3c3a5c3",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 LLM-3e 一節。",
+      "notes": "LLM-3e：LLM18 幻覺與安全（guardrail-sim，50 分，中級：三種幻覺、四種減少幻覺的做法、四道檢查的誤擋與漏擋、個資、直接與間接提示注入、最小權限與人工確認；3 個探索器、3 個練習、8 題）、LLM19 偏好對齊（新活動 preference-lab，50 分，進階：偏好資料、RLHF 的三個階段、獎勵駭客、過度拒答、DPO 與前提、標註品質；3 個探索器、3 個練習、8 題），新單元「安全與對齊」。新引擎：guard.ts 與 preference.ts。訊息、分數、獎勵與標註由課程撰寫，沒有呼叫或訓練任何模型。"
+    },
+    {
+      "id": 156,
+      "date": "2026-12-17",
+      "lessons": [
+        "LLM20"
+      ],
+      "commit": "7262f526",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 LLM-3f 一節。",
+      "notes": "LLM-3f：LLM20 LLM 評估（eval-dashboard，50 分，中級：三種評估、建立評估集、95% 範圍、成對比較、基準污染、LLM-as-judge 的偏誤、翻轉率與一致率；3 個探索器、3 個練習、8 題），新單元「評估」。新引擎：scores.ts。只教離線評估；模型的回答與評審的選擇由課程撰寫，沒有呼叫任何模型。"
+    },
+    {
+      "id": 157,
+      "date": "2026-12-21",
+      "lessons": [
+        "GEN16",
+        "AG01",
+        "AG02"
+      ],
+      "commit": "c33eedec",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 GEN-7、AG-1 一節。",
+      "notes": "GEN-7：GEN16 視覺語言模型（multimodal-pipeline 與 python-code，55 分，中級：圖像切成小塊、變成圖像 token、佔用多少上下文、請求裡的圖、計數與小字的錯誤、存檔之前的檢查；2 個探索器、3 支範例、2 題程式練習、3 個練習、6 題；新引擎 image-tokens.ts）。AG-1：AI 代理島開放，這是第 29 座、也是最後一座開放的島：AG01 Agent 架構（新能力 agent-explorer 的 agent-workflow，45 分，入門：固定流程與 Agent 各做一次、模型／工具／記憶／環境、四個自主等級、停止與先問人的規則；3 個探索器、6 個練習、8 題）、AG02 LLM 作為推理核心（prompt-lab，45 分，入門：逐步檢查推理、多次取樣的多數決、交給計算工具；3 個探索器、4 個練習、8 題），新單元「Agent 與推理」。每一步與每一份回答都由課程撰寫，沒有呼叫任何模型或工具。批次 155、156（LLM18–LLM20）在這一批之後送出。"
     }
   ]
 }

@@ -25,11 +25,11 @@ test('every published island\'s syllabus anchor exists on /curriculum and lands 
   // MIS-1 opened the information systems island, after the systems analysis and design island (the cs region's last).
   // UI-1 opened the UI design island, the design region's first open island (between the ai and web regions).
   // IXD-1a opened the interaction design island, the design region's second (after UI; UX between them opened in UX-1).
-  // OPS-1 opened the AI engineering island, the ai region's last open island (after GEN; AG between them is planned).
+  // OPS-1 opened the AI engineering island, the ai region's last island; AG-1 opened the AI agents island, between it and GEN, the last outline of the world.
   // DSY-1 opened the design systems island, the design region's third (after IXD); CLD-1 the cloud infrastructure island,
   // between the server and DevOps islands.
   // ML-1 opened the machine learning island, between the AI foundations and large language models islands.
-  expect(published.map(i => i.id)).toEqual(['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'machine-learning', 'deep-learning', 'large-language-models', 'generative-ai', 'ai-engineering', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'cloud-infrastructure', 'devops-cicd', 'kubernetes-reliability']);
+  expect(published.map(i => i.id)).toEqual(['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'machine-learning', 'deep-learning', 'large-language-models', 'generative-ai', 'ai-agents', 'ai-engineering', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'cloud-infrastructure', 'devops-cicd', 'kubernetes-reliability']);
   for (const island of published) {
     await page.goto(`/curriculum#island-${island.id}`);
     const heading = page.locator(`#island-${island.id}`);
@@ -99,25 +99,12 @@ test.describe('region map (flag on)', () => {
     await expect(places(page, '基礎程式島').locator('button[data-route="labs"]')).toHaveCount(0);
   });
 
-  test('a planned island has no place list and no course entry, in every region that still has one', async ({ page }) => {
-    // DKR-1 opened docker-containers, so the systems region's example is cloud-infrastructure (still planned); SA-1 opened
-    // systems-analysis, so the CS region's example was information-systems. FE-5 completed the frontend island, the web
-    // region's last planned one, and MIS-1 opened information-systems, the CS region's last planned one: neither region
-    // has a planned island left, which this asserts instead. UI-1 opened ui-design, the design region's example before,
-    // and UX-1 ux-research, the one after it: the design region has no planned island left either.
-    expect(islandsInRegion('web').filter(i => i.status === 'planned').map(i => i.id)).toEqual([]);
-    expect(islandsInRegion('cs').filter(i => i.status === 'planned').map(i => i.id)).toEqual([]);
-    // CLD-1 opened cloud-infrastructure, the systems region's last planned island.
-    expect(islandsInRegion('sys').filter(i => i.status === 'planned').map(i => i.id)).toEqual([]);
-    expect(islandsInRegion('design').filter(i => i.status === 'planned').map(i => i.id)).toEqual([]);
-    // ML-1 opened machine-learning and DL-1 deep-learning, the AI region's examples before: ai-agents (still planned) stands in.
-    for (const [region, island] of [['ai', 'ai-agents']] as const) {
-      expect(islandsInRegion(region).find(i => i.id === island)?.status, island).toBe('planned');
-      await openRegion(page, `/world/${region}?island=${island}`);
-      await expect(page.getByRole('region', { name: /地點$/ })).toHaveCount(0);
-      await expect(page.locator('button[data-route]')).toHaveCount(0);
-      await expect(page.locator('main a[href^="/curriculum/"]')).toHaveCount(0);
-      await expect(page.locator('main a[href^="/curriculum#"]')).toHaveCount(0);
-    }
+  // AG-1 opened AI 代理島, the last island that was all outlines: no region has a planned island. What one offers (information
+  // only, no place list, no course entry) is checked in tests/island-interactions.test.ts and tests/outline-island-dom.test.tsx.
+  test('no region has a planned island left: the last one opened, AI 代理島, has its syllabus entry', async ({ page }) => {
+    expect((['cs', 'ai', 'design', 'web', 'sys'] as const).flatMap(r => islandsInRegion(r)).filter(i => i.status === 'planned').map(i => i.id)).toEqual([]);
+    await openRegion(page, '/world/ai?island=ai-agents');
+    await expect(page.getByRole('region', { name: 'AI 代理島教材入口' })).not.toContainText('規劃中');
+    await expect(page.locator('main a[href="/curriculum/agent-architecture"]')).toHaveCount(1);
   });
 });

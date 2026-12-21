@@ -286,13 +286,12 @@ test('級別的錨點展開它所在的島；同一頁換錨點，再按上一�
   await atTop(page, 'ui-design');
 });
 
-test('規劃中的島維持原本的大綱，全部展開不會動到它', async ({ page }) => {
+// AG-1 opened the last island that was all outlines; its closed outline is checked in tests/outline-island-dom.test.tsx.
+test('沒有規劃中的島：全部展開會打開每一座島的清單', async ({ page }) => {
   await page.goto('/curriculum');
-  const outline = page.locator('article[id^="island-"] details');
-  const count = await outline.count();
+  await expect(page.locator('article[id^="island-"] details')).toHaveCount(0);
   await page.getByRole('button', { name: '全部展開' }).first().click();
   await expect(page.locator('main details[data-list][open]')).toHaveCount(islands.length);
-  for (let i = 0; i < count; i++) await expect(outline.nth(i)).not.toHaveAttribute('open');
 });
 
 test('列印時每座島的課名都印得出來', async ({ page }) => {

@@ -21,6 +21,7 @@ import { DensityExplorerView } from '@/components/curriculum/density-explorer';
 import { DiffusionExplorerView } from '@/components/curriculum/diffusion-explorer';
 import { FlowExplorerView, WarpExplorerView } from '@/components/curriculum/flow-explorer';
 import { AttentionExplorerView, ControlExplorerView, StagesExplorerView } from '@/components/curriculum/assemble-explorer';
+import { ImageTokensExplorerView } from '@/components/curriculum/image-tokens-explorer';
 import { VideoExplorerView } from '@/components/curriculum/video-explorer';
 import { MelodyExplorerView } from '@/components/curriculum/melody-explorer';
 import { EditExplorerView, GuideExplorerView } from '@/components/curriculum/steer-explorer';
@@ -80,7 +81,7 @@ function view(x: MlExplorer, of: (id: string) => MlDataset) {
   if (isServing(x)) return <ServingExplorerView explorer={x}/>;
   if (isScaling(x)) return <ScalingExplorerView explorer={x}/>;
   if (isVision(x)) return x.type === 'heatmap' ? <HeatmapExplorerView explorer={x}/> : x.type === 'conv' ? <ConvExplorerView explorer={x}/> : <ArchitectureExplorerView explorer={x}/>;
-  if (isGenerate(x)) return x.type === 'latent' ? <LatentExplorerView explorer={x}/> : x.type === 'duel' ? <DuelExplorerView explorer={x} dataset={of(x.dataset)}/> : x.type === 'diffusion' ? <DiffusionExplorerView explorer={x}/> : x.type === 'warp' ? <WarpExplorerView explorer={x}/> : x.type === 'flow' ? <FlowExplorerView explorer={x}/> : x.type === 'guide' ? <GuideExplorerView explorer={x}/> : x.type === 'edit' ? <EditExplorerView explorer={x}/> : x.type === 'stages' ? <StagesExplorerView explorer={x}/> : x.type === 'attention' ? <AttentionExplorerView explorer={x}/> : x.type === 'control' ? <ControlExplorerView explorer={x}/> : x.type === 'video' ? <VideoExplorerView explorer={x}/> : <MelodyExplorerView explorer={x}/>;
+  if (isGenerate(x)) return x.type === 'latent' ? <LatentExplorerView explorer={x}/> : x.type === 'duel' ? <DuelExplorerView explorer={x} dataset={of(x.dataset)}/> : x.type === 'diffusion' ? <DiffusionExplorerView explorer={x}/> : x.type === 'warp' ? <WarpExplorerView explorer={x}/> : x.type === 'flow' ? <FlowExplorerView explorer={x}/> : x.type === 'guide' ? <GuideExplorerView explorer={x}/> : x.type === 'edit' ? <EditExplorerView explorer={x}/> : x.type === 'stages' ? <StagesExplorerView explorer={x}/> : x.type === 'attention' ? <AttentionExplorerView explorer={x}/> : x.type === 'control' ? <ControlExplorerView explorer={x}/> : x.type === 'image-tokens' ? <ImageTokensExplorerView explorer={x}/> : x.type === 'video' ? <VideoExplorerView explorer={x}/> : <MelodyExplorerView explorer={x}/>;
   const dataset = of(x.dataset);
   switch (x.type) {
     case 'regression': return <RegressionExplorerView explorer={x} dataset={dataset}/>;

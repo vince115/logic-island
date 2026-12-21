@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { OUTLINE_LESSONS, withOutlineIsland } from './support/outline-island';
 import { hexKey, type Axial } from '@/lib/islands/hex';
 import { settlementRoads, type HexWorld } from '@/lib/islands/hex-world';
 import { islandsHomeWorld } from '@/lib/islands/islands-world';
@@ -114,16 +115,21 @@ describe('regional world panel data and flag (M3.1)', () => {
   it('planned islands carry no lesson, unit, progress or "已開放" data, only their planned count', async () => {
     const { regionIslands } = await import('@/lib/world/learning-islands');
     // AIF-1 opened the AI foundations island, LLM-1 the large-language-models island and GEN-1 the generative-ai island;
-    // OPS-1 the ai-engineering island, ML-1 the machine-learning island, DL-1 the deep-learning island; only the ai-agents island is still an outline.
+    // OPS-1 the ai-engineering island, ML-1 the machine-learning island, DL-1 the deep-learning island and AG-1 the ai-agents island, the last outline of the world.
     const ai = regionIslands('ai');
     expect(ai.map(i => i.id)).toEqual(islandsInRegion('ai').map(i => i.id));
-    expect(ai.filter(i => !i.planned).map(i => i.id)).toEqual(['ai-foundations', 'machine-learning', 'deep-learning', 'large-language-models', 'generative-ai', 'ai-engineering']);
-    for (const island of ai.filter(i => i.planned)) {
-      expect(island.planned, island.id).toEqual({ lessonCount: getIsland(island.id)!.lessonCount });
+    expect(ai.filter(i => !i.planned).map(i => i.id)).toEqual(['ai-foundations', 'machine-learning', 'deep-learning', 'large-language-models', 'generative-ai', 'ai-agents', 'ai-engineering']);
+    expect(ai.filter(i => i.planned)).toEqual([]);
+    // An island of the test's own, all outlines.
+    const planned = withOutlineIsland(() => regionIslands('ai').filter(i => i.planned));
+    expect(planned.map(i => i.id)).toEqual(['outline-island']);
+    for (const island of planned) {
+      expect(island.planned, island.id).toEqual({ lessonCount: OUTLINE_LESSONS });
       expect([island.lessons, island.units, island.published, island.curriculumHref], island.id).toEqual([[], undefined, undefined, undefined]);
       // P8.2 (D4): its one link is its outline on the region's 2D overview, never a lesson page.
       expect(island.outlineHref, island.id).toBe(`/regions/ai#island-${island.id}`);
     }
+    expect(regionIslands('ai').filter(i => i.planned)).toEqual([]);
     const cs = regionIslands('cs');
     // PL (batch 1), CN (CN-1), SA (SA-1) and MIS (MIS-1) opened their first lessons: their page data is a written island's
     // (their maps stay planned). MIS was the region's last planned island: the cs region has none left.
