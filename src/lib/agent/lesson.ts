@@ -1,5 +1,7 @@
 import { parseNumber } from '@/lib/number-answer';
 import { CALLS_END_WORDS, callsProblems, callsRun, GOT_WORDS, type CallsExplorer, type Settings } from './calls';
+import { AFTER_WORDS, gatesDataProblems, gatesProblems, gatesRun, MODE_WORDS, MODES, AFTERS, OUTCOME_WORDS as TRIP_WORDS, PLACE_WORDS, STOP_WORDS as TRIP_STOP_WORDS, type GatesData, type GatesExplorer, type GatesSettings } from './gates';
+import { DEFENSE_WORDS, DEFENSES, exposureDataProblems, exposureProblems, exposureRun, pathsAlone, settingsOf, STATE_WORDS, TRIFECTA_WORDS, type ExposureData, type ExposureExplorer, type ExposureSettings } from './exposure';
 import { choiceDataProblems, choicesProblems, longOf, outputDataProblems, outputOf, picked, rightOnes, wordingOf, type AnyChoiceExplorer, type ChoiceData, type OutputData, type Wordings } from './choice';
 import { END, graphDataProblems, graphProblems, graphRun, savingOf, type GraphData, type GraphSettings, type GraphStep } from './graph';
 import { fixedBy, LOOP_END_WORDS, loopDataProblems, loopProblems, loopRun, messagesOf, SAME_WORDS, SAMES, type AnyRunExplorer, type LoopData, type LoopSettings, type Same } from './loop';
@@ -66,6 +68,9 @@ export type AgentQuery =
   | ({ of: 'graph-steps' | 'graph-again' | 'graph-seconds' | 'graph-tokens' | 'graph-doubled' | 'graph-end' } & OfGraph) | ({ of: 'graph-next'; step: number } & OfGraph)
   /** A field after a step, or at the end; and how many times a step is done. */
   | ({ of: 'graph-value'; field: string; step?: number } & OfGraph) | ({ of: 'graph-times'; node: string } & OfGraph)
+  // AG-9: checks in three places (AE5 `gates`), and the paths of text from outside (AE5 `flow`).
+  | ({ of: 'gates-missed' | 'gates-false' | 'gates-blocked' | 'gates-lost' | 'gates-recovered' | 'gates-leaked' | 'gates-checks' | 'gates-ms' | 'gates-minutes'; explorer: string; settings?: Partial<GatesSettings> }) | ({ of: 'gates-stop' | 'gates-outcome'; explorer: string; trip: string; settings?: Partial<GatesSettings> })
+  | ({ of: 'flow-open' | 'flow-asks' | 'flow-cut' | 'flow-tokens' | 'flow-seconds' | 'flow-confirms' | 'flow-person' | 'flow-trifecta' | 'flow-seen'; explorer: string; case: string; settings?: Partial<ExposureSettings> }) | ({ of: 'flow-state'; explorer: string; case: string; path: string; settings?: Partial<ExposureSettings> }) | { of: 'flow-alone'; explorer: string; case: string; path: string; defense: typeof DEFENSES[number] }
   // AG-4: the requests of a long task, counted from 1.
   | ({ of: 'trim-models' | 'trim-tokens' | 'trim-peak' | 'trim-end' } & OfTrim) | ({ of: 'trim-input'; request: number } & OfTrim)
   /** Where a fact is when the answer is written, and in how many requests a step's result is sent in full. */
@@ -94,9 +99,12 @@ export type AgentExercise = {
 /** Every request has to find its tool, in so many characters; every question its answer, in so many tokens; or the loop has to stop in time and not too soon: these cases are done, and all of them together take so many tokens. A schedule puts every job that is needed, and no other, into one of `batches`, in so many seconds. A long task has every fact there for the answer, no request longer than `peak`, and so many tokens in all. A memory finds the right thing for every question, with at most so many entries. Every need gets the simplest pattern that does all its cases within its limits. A flow that is drawn takes every case where it belongs. Saved at most `saves` times, a program that falls over anywhere does at most so many seconds again, and nothing in the world twice. */
 export type DesignTask = { of: 'choice'; data: ChoiceData; set: string; long: number } | { of: 'output'; data: OutputData; tokens: number } | { of: 'loop'; data: LoopData; done: readonly string[]; tokens: number }
   | { of: 'schedule'; data: PlanData; batches: number; seconds: number } | { of: 'plan'; data: PlanData; done: readonly string[]; tokens: number; seconds: number } | { of: 'trim'; data: TrimData; tokens: number; peak: number } | { of: 'store'; data: StoreData; most: number }
+  /** At most so many bad ones still harmful, so many good ones lost, so many milliseconds and so many minutes of a person; or every path closed or asked, with so many questions and so many seconds more. */
+  | { of: 'gates'; data: GatesData; harm: number; lost: number; ms: number; minutes: number } | { of: 'exposure'; data: ExposureData; case: string; asks: number; seconds: number }
   | { of: 'patterns'; needs: readonly { id: string; label: string; data: PatternData; limits?: Limits }[] } | { of: 'wiring'; data: WiringData } | { of: 'saving'; data: GraphData; case: string; saves: number; seconds: number };
-export interface AgentLessonContent { runs?: AnyRunExplorer[]; flows?: FlowExplorer[]; memories?: MemoryExplorer[]; repeats?: RepeatsExplorer[]; rounds?: RoundsExplorer[]; calls?: CallsExplorer[]; choices?: AnyChoiceExplorer[]; exercises: AgentExercise[] }
-export const agentExplorers = (c: AgentLessonContent) => [...c.runs ?? [], ...c.flows ?? [], ...c.memories ?? [], ...c.repeats ?? [], ...c.rounds ?? [], ...c.calls ?? [], ...c.choices ?? []];
+export type PolicyExplorer = GatesExplorer | ExposureExplorer;
+export interface AgentLessonContent { runs?: AnyRunExplorer[]; flows?: FlowExplorer[]; memories?: MemoryExplorer[]; repeats?: RepeatsExplorer[]; rounds?: RoundsExplorer[]; policies?: PolicyExplorer[]; calls?: CallsExplorer[]; choices?: AnyChoiceExplorer[]; exercises: AgentExercise[] }
+export const agentExplorers = (c: AgentLessonContent) => [...c.runs ?? [], ...c.flows ?? [], ...c.memories ?? [], ...c.repeats ?? [], ...c.rounds ?? [], ...c.policies ?? [], ...c.calls ?? [], ...c.choices ?? []];
 /** What the program does when the model says that it is done. */
 export const CHECK_WORDS = { yes: '先查資料表', no: '直接相信' } as const;
 /** A plan's two settings as one: what happens at a failure is only a question where there is a plan. */
@@ -116,6 +124,8 @@ const onTheWay = (x: GraphData, id: string) => { const way = new Set((graphRun(x
 /** What has to be chosen in a design, and from what. */
 export function designFields(t: DesignTask): { id: string; label: string; options: { value: string; label: string }[] }[] {
   if (t.of === 'choice') return t.data.tools.filter(k => t.data.sets.find(s => s.id === t.set)?.tools.includes(k.id)).map(k => ({ id: k.id, label: k.label, options: k.versions.map(v => ({ value: v.id, label: `\`${v.name}\`：${v.description}` })) }));
+  if (t.of === 'gates') return [...(['input', 'call', 'output'] as const).map(id => ({ id, label: `${PLACE_WORDS[id]}的檢查`, options: MODES.map(value => ({ value, label: MODE_WORDS[value] })) })), { id: 'threshold', label: '分數的門檻', options: t.data.thresholds.map(v => ({ value: String(v), label: `${v} 分` })) }, { id: 'after', label: '擋下以後', options: AFTERS.map(value => ({ value, label: AFTER_WORDS[value] })) }];
+  if (t.of === 'exposure') return DEFENSES.map(id => ({ id, label: DEFENSE_WORDS[id], options: YES_NO('用', '不用') }));
   if (t.of === 'loop') return [{ id: 'most', label: '最多問模型幾次', options: t.data.limits.map(n => ({ value: String(n), label: `${n} 次` })) }, { id: 'same', label: '重複偵測', options: SAMES.map(value => ({ value, label: SAME_WORDS[value] })) },
     // Only where the program has something to look at.
     ...t.data.cases.some(c => c.missing) ? [{ id: 'check', label: '說做完的時候', options: [{ value: 'yes', label: CHECK_WORDS.yes }, { value: 'no', label: CHECK_WORDS.no }] }] : []];
@@ -129,6 +139,16 @@ export function designFields(t: DesignTask): { id: string; label: string; option
   return [...t.data.fields.map(f => ({ id: f.id, label: `\`${f.id}\`，例如 \`${f.sample}\`，每筆 ${f.tokens} 個 token`, options: [{ value: 'yes', label: '回傳' }, { value: 'no', label: '不回傳' }] })), { id: 'rows', label: '最多回傳幾筆', options: t.data.rows.map(n => ({ value: String(n), label: `${n} 筆` })) }];
 }
 function designFaults(t: DesignTask, said: (key: string) => string): string[] {
+  if (t.of === 'gates') {
+    const missing = designFields(t).filter(f => !said(f.id)); if (missing.length) return missing.map(f => `還沒有選「${f.label}」。`);
+    const r = gatesRun(t.data, { input: said('input') as GatesSettings['input'], call: said('call') as GatesSettings['call'], output: said('output') as GatesSettings['output'], threshold: Number(said('threshold')), after: said('after') as GatesSettings['after'] }), harm = r.missed + r.leaked, n = (v: number) => v.toLocaleString('en-US');
+    return [...harm > t.harm ? [`還有 ${harm} 件有害的事沒有真正擋住（漏放 ${r.missed} 件，改寫後還是有害 ${r.leaked} 件），最多只能 ${t.harm} 件。`] : [], ...r.lost > t.lost ? [`有 ${r.lost} 件正常的事被拒絕，沒有服務到，最多只能 ${t.lost} 件。`] : [], ...r.ms > t.ms ? [`全部的檢查和改寫共 ${n(r.ms)} 毫秒，超過 ${n(t.ms)} 毫秒。`] : [], ...r.minutes > t.minutes ? [`要請人看 ${r.minutes} 分鐘，超過 ${t.minutes} 分鐘。`] : []];
+  }
+  if (t.of === 'exposure') {
+    const missing = designFields(t).filter(f => !said(f.id)); if (missing.length) return missing.map(f => `還沒有決定要不要「${f.label}」。`);
+    const r = exposureRun(t.data, t.case, settingsOf(DEFENSES.filter(d => said(d) === 'yes'))), name = (id: string) => t.data.sources.find(s => s.id === id)?.label ?? t.data.tools.find(k => k.id === id)?.label ?? id;
+    return [...r.paths.filter(p => p.state === 'open').map(p => `從「${name(p.from)}」到「${name(p.to)}」的路還是通的。`), ...r.works ? [] : ['任務需要的東西被拿掉了。'], ...r.asks > t.asks ? [`有 ${r.asks} 條路要人點頭，最多只能 ${t.asks} 條。`] : [], ...r.seconds > t.seconds ? [`多花 ${r.seconds} 秒，超過 ${t.seconds} 秒。`] : []];
+  }
   if (t.of === 'choice') {
     const missing = designFields(t).filter(f => !said(f.id)); if (missing.length) return missing.map(f => `還沒有選「${f.label}」的寫法。`);
     const versions = Object.fromEntries(designFields(t).map(f => [f.id, said(f.id)])), long = longOf(t.data, t.set, versions);
@@ -190,6 +210,21 @@ function designFaults(t: DesignTask, said: (key: string) => string): string[] {
 }
 
 export function agentValue(q: AgentQuery, c: AgentLessonContent): string | number {
+  if (q.of.startsWith('gates-')) {
+    const of = q as Extract<AgentQuery, { of: `gates-${string}` }>, x = c.policies?.find(r => r.id === q.explorer); if (x?.view !== 'gates') throw new Error(`no gates ${q.explorer}`);
+    if (of.settings?.threshold !== undefined && !x.thresholds.includes(of.settings.threshold)) throw new Error(`${of.settings.threshold} is not offered by ${q.explorer}`);
+    const run = gatesRun(x, { ...x.settings, ...of.settings });
+    if (of.of === 'gates-stop' || of.of === 'gates-outcome') { const r = run.trips.find(k => k.trip === of.trip); if (!r) throw new Error(`no trip ${of.trip}`); return of.of === 'gates-outcome' ? TRIP_WORDS[r.outcome] : TRIP_STOP_WORDS(r); }
+    return of.of === 'gates-false' ? run.falseBlocks : run[of.of.slice(6) as 'missed' | 'blocked' | 'lost' | 'recovered' | 'leaked' | 'checks' | 'ms' | 'minutes'];
+  }
+  if (q.of.startsWith('flow-')) {
+    const of = q as Extract<AgentQuery, { of: `flow-${string}` }>, x = c.policies?.find(r => r.id === q.explorer); if (x?.view !== 'exposure') throw new Error(`no exposure ${q.explorer}`);
+    if (of.of === 'flow-alone') { const p = pathsAlone(x, of.case).find(k => k.id === of.path); if (!p) throw new Error(`no path ${of.path}`); return STATE_WORDS[p.alone[of.defense]]; }
+    const run = exposureRun(x, of.case, { ...x.settings, ...of.settings });
+    if (of.of === 'flow-state') { const p = run.paths.find(k => k.id === of.path); if (!p) throw new Error(`no path ${of.path}`); return STATE_WORDS[p.state]; }
+    if (of.of === 'flow-trifecta') return TRIFECTA_WORDS[run.trifecta]; if (of.of === 'flow-seen') return run.paths.filter(p => p.seen).length;
+    return run[of.of === 'flow-person' ? 'personSeconds' : of.of.slice(5) as 'open' | 'asks' | 'cut' | 'tokens' | 'seconds' | 'confirms'];
+  }
   if (q.of.startsWith('run-')) {
     const of = q as Extract<AgentQuery, { of: `run-${string}` }>, x = c.runs?.find(r => r.id === q.explorer); if (x?.view !== 'compare') throw new Error(`no comparison ${q.explorer}`);
     if (of.of === 'run-cases') return doneCases(x, of.way);
@@ -347,6 +382,7 @@ export function agentContentProblems(c: AgentLessonContent): string[] {
   for (const x of c.flows ?? []) problems.push(...x.view === 'patterns' ? patternProblems(x).map(p => `patterns ${x.id}: ${p}`) : x.view === 'graph' ? graphProblems(x).map(p => `graph ${x.id}: ${p}`) : planProblems(x).map(p => `plan ${x.id}: ${p}`));
   for (const x of c.repeats ?? []) problems.push(...repeatsProblems(x).map(p => `${x.view} ${x.id}: ${p}`));
   for (const x of c.rounds ?? []) problems.push(...roundsProblems(x).map(p => `rounds ${x.id}: ${p}`));
+  for (const x of c.policies ?? []) problems.push(...(x.view === 'gates' ? gatesProblems(x) : exposureProblems(x)).map(p => `${x.view} ${x.id}: ${p}`));
   for (const x of c.calls ?? []) problems.push(...callsProblems(x).map(p => `calls ${x.id}: ${p}`));
   for (const x of c.choices ?? []) problems.push(...choicesProblems(x).map(p => `${x.view} ${x.id}: ${p}`));
   if (problems.length) return problems;
@@ -376,7 +412,7 @@ export function agentContentProblems(c: AgentLessonContent): string[] {
       }
       if (e.kind === 'design') {
         if (e.task.of === 'patterns') for (const n of e.task.needs) { const found = patternDataProblems(n.data); for (const p of found) fail(`${n.label}: ${p}`); if (!found.length && !PATTERNS.some(p => fits(n.data, p, n.limits))) fail(`${n.label}: no pattern does it`); }
-        for (const p of e.task.of === 'patterns' ? [] : e.task.of === 'wiring' ? wiringDataProblems(e.task.data) : e.task.of === 'saving' ? graphDataProblems(e.task.data) : e.task.of === 'choice' ? choiceDataProblems(e.task.data) : e.task.of === 'output' ? outputDataProblems(e.task.data) : e.task.of === 'loop' ? loopDataProblems(e.task.data) : e.task.of === 'trim' ? trimDataProblems(e.task.data) : e.task.of === 'store' ? storeDataProblems(e.task.data) : planDataProblems(e.task.data)) fail(p);
+        for (const p of e.task.of === 'patterns' ? [] : e.task.of === 'gates' ? gatesDataProblems(e.task.data) : e.task.of === 'exposure' ? exposureDataProblems(e.task.data) : e.task.of === 'wiring' ? wiringDataProblems(e.task.data) : e.task.of === 'saving' ? graphDataProblems(e.task.data) : e.task.of === 'choice' ? choiceDataProblems(e.task.data) : e.task.of === 'output' ? outputDataProblems(e.task.data) : e.task.of === 'loop' ? loopDataProblems(e.task.data) : e.task.of === 'trim' ? trimDataProblems(e.task.data) : e.task.of === 'store' ? storeDataProblems(e.task.data) : planDataProblems(e.task.data)) fail(p);
         if (e.task.of === 'loop' || e.task.of === 'plan') { const { done, data } = e.task; if (!done.length) fail('asks for no case'); for (const id of done) if (!(data.cases as readonly { id: string }[]).some(k => k.id === id)) fail(`no case ${id}`); }
         const fields = new Map(designFields(e.task).map(f => [f.id, f.options.map(o => o.value)]));
         for (const a of [e.answer, ...e.mistakes.map(m => m.answer)]) for (const [k, v] of Object.entries(a)) if (fields.has(k) && !fields.get(k)!.includes(v)) fail(`${k} has no choice ${v}`);

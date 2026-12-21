@@ -2,6 +2,8 @@
 
 import type { CallsExplorer } from '@/lib/agent/calls';
 import type { AnyChoiceExplorer } from '@/lib/agent/choice';
+import type { ExposureExplorer } from '@/lib/agent/exposure';
+import type { GatesExplorer } from '@/lib/agent/gates';
 import type { GraphExplorer } from '@/lib/agent/graph';
 import type { AgentExercise } from '@/lib/agent/lesson';
 import type { LoopExplorer } from '@/lib/agent/loop';
@@ -15,6 +17,8 @@ import type { TrimExplorer } from '@/lib/agent/trim';
 import { AgentExerciseBox } from './agent-exercise';
 import { CallsExplorerView } from './calls-explorer';
 import { ChoicesExplorerView } from './choice-explorer';
+import { ExposureExplorerView } from './exposure-explorer';
+import { GatesExplorerView } from './gates-explorer';
 import { LoopExplorerView } from './loop-explorer';
 import type { OnItsWay } from './part-alone';
 import { PatternExplorerView } from './pattern-explorer';
@@ -33,6 +37,7 @@ import { TrimExplorerView } from './trim-explorer';
 export type AgentPartProps = { /** What stands in its place while its files are on their way. */ note: OnItsWay } & (
   | { kind: 'run'; explorer: CompareExplorer } | { kind: 'loop'; explorer: LoopExplorer } | { kind: 'plan'; explorer: PlanExplorer } | { kind: 'patterns'; explorer: PatternExplorer }
   | { kind: 'graph'; explorer: GraphExplorer } | { kind: 'trim'; explorer: TrimExplorer } | { kind: 'store'; explorer: StoreExplorer } | { kind: 'repeats'; explorer: RepeatsExplorer }
+  | { kind: 'gates'; explorer: GatesExplorer } | { kind: 'exposure'; explorer: ExposureExplorer }
   | { kind: 'calls'; explorer: CallsExplorer } | { kind: 'choice'; explorer: AnyChoiceExplorer } | { kind: 'rounds'; explorer: RoundsExplorer } | { kind: 'exercise'; exercise: AgentExercise });
 
 export function AgentPart(props: AgentPartProps) {
@@ -48,6 +53,8 @@ export function AgentPart(props: AgentPartProps) {
     case 'calls': return <CallsExplorerView explorer={props.explorer}/>;
     case 'choice': return <ChoicesExplorerView explorer={props.explorer}/>;
     case 'rounds': return <RoundsExplorerView explorer={props.explorer}/>;
+    case 'gates': return <GatesExplorerView explorer={props.explorer}/>;
+    case 'exposure': return <ExposureExplorerView explorer={props.explorer}/>;
     case 'exercise': return <AgentExerciseBox exercise={props.exercise}/>;
   }
 }
