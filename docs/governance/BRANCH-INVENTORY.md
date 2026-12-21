@@ -1,6 +1,6 @@
 # 分支、PR 與 Worktree 盤點（BRANCH-INVENTORY）
 
-> 更新日期：2026-12-15（Asia/Taipei）｜驗證基準：`origin/main` `97e6c246`（§3.1 為 2026-12-15 的兩輪例行清理，第二輪的基準是 `f872a836`；其他節的數字是 2026-12-12 的）｜維護者：Project Coordinator｜資訊來源：`git fetch --prune`、`git cherry origin/main <branch>`（patch 等價）、`git merge-base --is-ancestor`、已合併 PR 的 head、檔案內容比對、`gh pr view`、`git wt list`、`leak-scan.ts --history --all`。
+> 更新日期：2026-12-17（Asia/Taipei）｜驗證基準：`origin/main` `97e6c246`（§3.1 為 2026-12-15 的兩輪例行清理，第二輪的基準是 `f872a836`；第三輪 2026-12-17，基準 `40ce9904`；其他節的數字是 2026-12-12 的）｜維護者：Project Coordinator｜資訊來源：`git fetch --prune`、`git cherry origin/main <branch>`（patch 等價）、`git merge-base --is-ancestor`、已合併 PR 的 head、檔案內容比對、`gh pr view`、`git wt list`、`leak-scan.ts --history --all`。
 >
 > 判定規則：落後 main **不等於**無效。分支只有在下列任一成立時才算已整合：(1) 是 `origin/main` 的祖先；(2) `git cherry` 沒有 `+`；(3) 對應 PR 已合併且分支 HEAD 是 PR head 的祖先；(4) 由已合併 PR 的標題與檔案內容逐一確認被取代。
 
@@ -95,6 +95,19 @@
 - **備份**：`~/dev-hub/backups/logic-island/20261215-d02-routine-2/`（`merged-branches.bundle`、`remote-deleted.txt`、`local-deleted.txt`、`SHA256SUMS`）。還原到空的 repository 後，44 個 ref 的 SHA 與刪除前逐一相同，fsck 0 錯誤。
 - **刪除**：21 個遠端、23 個本機分支，都是 `origin/main` 的祖先。沒有移除 worktree，沒有動進行中的工作。
 - **上一輪留下的判定**：`dl/0-inventory` 有 3 個、`sa/md7-sitemap` 有 2 個不等價於 main 的 commit，`trial/dl-4-pytorch` 有 1 個註明不合併的試驗 commit。三者都不符合刪除條件，保留；是否已被取代，下一輪逐一比對內容。
+
+#### 第三輪（2026-12-17，90% 里程碑）
+
+條件、備份與刪除方式和前兩輪相同。
+
+| 項目 | 清理前 | 清理後 |
+|---|---|---|
+| 本機分支（含 main） | 114 | 49 |
+| 遠端分支（含 main） | 80 | 18 |
+
+- **備份**：`~/dev-hub/backups/logic-island/20261217-d02-milestone-90/`（`merged-branches.bundle`、`remote-to-delete.txt`、`local-to-delete.txt`、`SHA256SUMS`）。還原到空的 repository 後，127 個 ref 的 SHA 與刪除前逐一相同，fsck 沒有錯誤。
+- **刪除**：62 個遠端、65 個本機分支，都是 `origin/main` 的祖先；遠端一次原子推送，SHA 不符就不刪。沒有移除 worktree，沒有動進行中的工作與 D-08 的分支。
+- **保留**：`dl/0-inventory`、`sa/md7-sitemap`、`trial/dl-4-pytorch`（有不等價於 main 的 commit）；`fix/preview-move`、`integration/2026-12-16-four`（未併入，還沒判定是否已被取代）；其餘同前兩輪的原因。
 
 ## 4. Worktree
 

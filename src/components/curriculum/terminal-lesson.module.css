@@ -49,6 +49,14 @@
 .screen { height: 240px; overflow: auto; padding: 12px 14px; font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; }
 .line { white-space: pre-wrap; overflow-wrap: anywhere; }
 .line[data-kind='err'] { color: #fca5a5; }
+/* Touch screens: the first lines stand just above the input row, not at the top of an empty screen. With the on-screen keyboard
+   open only about 300–400 px are left, and the row would stay in view without the output. Full screens look the same as before.
+   New lines now push the old ones up; without overflow-anchor: none, Chrome would move the whole page to follow an old line. */
+@media (hover: none) and (pointer: coarse) {
+  .screen { display: flex; flex-direction: column; overflow-anchor: none; }
+  .line { flex: none; }
+  .line:first-child { margin-top: auto; }
+}
 .line[data-kind='cmd'] { color: #f8fafc; }
 .inputRow { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-top: 1px solid #1e293b; font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; }
 .inputRow label { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -543,8 +543,10 @@ ol.list {
   padding: 8px 10px;
   border-bottom: 1px solid #ffffff18;
 }
+/* Four languages with large text are wider than a phone, and .code hides what does not fit. */
 .codeTabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
 }
 .codeTabs button,
@@ -590,6 +592,7 @@ ol.list {
 .lineNo {
   display: inline-block;
   width: 38px;
+  min-width: calc(2ch + 12px);
   padding-right: 12px;
   text-align: right;
   color: #8ea2bf;
