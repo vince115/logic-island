@@ -21,7 +21,7 @@ const Head = ({ x }: { x: RegressionExplorer | FaultsExplorer }) => <><h3>{x.tit
 const Answer = ({ row, passages, label }: { row: Judged; passages: readonly Passage[]; label: string }) => <div>
   <p className={styles.field}>{label}：{row.right ? '答對' : <strong>答錯，{FAULT[row.fault!]}</strong>}</p>
   <p className={base.muted}>取回{row.run.passages.length ? `段落 ${row.run.passages.join('、')}` : '的段落：沒有'}</p>
-  <ul>{row.run.answer.map((s, i) => <li key={i}>{s.text}<br/><span className={base.muted}>{s.support ? `有根據，段落 ${s.support}「${passages.find(p => p.id === s.support)!.text}」` : s.support === '' ? <strong>沒有根據</strong> : '沒有主張，不計算'}。{s.reason}</span></li>)}</ul>
+  <ul className={styles.ranking}>{row.run.answer.map((s, i) => <li key={i}>{s.text}<br/><span className={base.muted}>{s.support ? `有根據，段落 ${s.support}「${passages.find(p => p.id === s.support)!.text}」` : s.support === '' ? <strong>沒有根據</strong> : '沒有主張，不計算'}。{s.reason}</span></li>)}</ul>
 </div>;
 const Asked = ({ row }: { row: Judged }) => <p className={base.muted}>{row.case.kind}{row.case.must && '，必過'}。需要{row.case.needs.length ? `段落 ${row.case.needs.join('、')}` : '拒答，沒有段落可以回答'}。正確答案：{row.case.expected}</p>;
 
