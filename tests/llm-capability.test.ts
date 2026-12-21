@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { curriculum, getLessonBySlug, lessons } from '@/content/curriculum';
-import { GEN_SHAPES, LLM_ON_ML, llmFromBlueprint } from '@/content/curriculum/lessons';
+import { GEN_ELSEWHERE, GEN_SHAPES, LLM_ON_ML, llmFromBlueprint } from '@/content/curriculum/lessons';
 import { ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, LESSON_CAPABILITIES, LLM_ACTIVITIES, PREPARED_ISLAND_IDS, validateContent, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
 import { UNITS } from '@/content/curriculum/units';
 import { getIsland } from '@/content/world';
@@ -402,7 +402,7 @@ describe('the large-language-models island: prepared in LLM-0, written in batche
       expect(getLessonBySlug(l.slug)?.lessonId, l.slug).toBe(l.lessonId);
     }
     // GEN-2: the lessons of GEN_SHAPES have the ml-explorer capability instead.
-    const generative = lessons.filter(l => l.islandId === 'generative-ai' && !GEN_SHAPES[l.lessonId]);
+    const generative = lessons.filter(l => l.islandId === 'generative-ai' && !GEN_SHAPES[l.lessonId] && !GEN_ELSEWHERE[l.lessonId]);
     expect(lessons.filter(l => l.capabilities.includes('llm-explorer')).map(l => l.lessonId)).toEqual([...written.filter(l => !LLM_ON_ML[l.lessonId]), ...generative].map(l => l.lessonId));
     const outline = lessonsOfIsland('large-language-models');
     expect(outline.map(l => l.lessonId)).toEqual(Array.from({ length: 25 }, (_, i) => `LLM${String(i + 1).padStart(2, '0')}`));

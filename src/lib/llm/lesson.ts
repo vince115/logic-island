@@ -234,16 +234,13 @@ export interface LlmLessonContent {
   preferences?: PreferenceExplorer[];
   grades?: GradeExplorer[];
   distances?: DistanceExplorer[];
-  exercises: LlmExercise[];
-}
-export const llmExplorers = (c: LlmLessonContent) => [...c.tokenizers ?? [], ...c.samplers ?? [], ...c.embeddings ?? [], ...c.decoders ?? [], ...c.chats ?? [], ...c.calls ?? [], ...c.evals ?? [], ...c.contexts ?? [], ...c.structured ?? [], ...c.tools ?? [], ...c.passages ?? [], ...c.graphs ?? [], ...c.chunkings ?? [], ...c.hybrids ?? [], ...c.guards ?? [], ...c.preferences ?? [], ...c.grades ?? [], ...c.distances ?? []];
   adapters?: AdapterExplorer[];
   inferences?: InferenceExplorer[];
   quantizers?: QuantizeExplorer[];
   goldens?: GoldenExplorer[];
   exercises: LlmExercise[];
 }
-export const llmExplorers = (c: LlmLessonContent) => [...c.tokenizers ?? [], ...c.samplers ?? [], ...c.embeddings ?? [], ...c.decoders ?? [], ...c.chats ?? [], ...c.calls ?? [], ...c.evals ?? [], ...c.contexts ?? [], ...c.structured ?? [], ...c.tools ?? [], ...c.passages ?? [], ...c.graphs ?? [], ...c.chunkings ?? [], ...c.hybrids ?? [], ...c.guards ?? [], ...c.preferences ?? [], ...c.grades ?? [], ...c.adapters ?? [], ...c.inferences ?? [], ...c.quantizers ?? [], ...c.goldens ?? []];
+export const llmExplorers = (c: LlmLessonContent) => [...c.tokenizers ?? [], ...c.samplers ?? [], ...c.embeddings ?? [], ...c.decoders ?? [], ...c.chats ?? [], ...c.calls ?? [], ...c.evals ?? [], ...c.contexts ?? [], ...c.structured ?? [], ...c.tools ?? [], ...c.passages ?? [], ...c.graphs ?? [], ...c.chunkings ?? [], ...c.hybrids ?? [], ...c.guards ?? [], ...c.preferences ?? [], ...c.grades ?? [], ...c.adapters ?? [], ...c.inferences ?? [], ...c.quantizers ?? [], ...c.goldens ?? [], ...c.distances ?? []];
 /** The keys of a learner's answer: `value` (field, number), `choice` (an option's index), or each blank's id (table). */
 export const answerKeys = (e: LlmExercise): string[] => e.kind === 'table' ? e.blanks.map(b => b.id) : e.kind === 'choice' ? ['choice'] : ['value'];
 export const blanksOf = (e: LlmExercise): LlmBlank[] => e.kind === 'table' ? e.blanks : e.kind === 'choice' ? [] : [e.blank];

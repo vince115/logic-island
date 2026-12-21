@@ -81,11 +81,11 @@ export function LlmPart(props: LlmPartProps) {
     case 'guard': return <GuardExplorerView explorer={props.explorer}/>;
     case 'preference': return <PreferenceExplorerView explorer={props.explorer}/>;
     case 'grade': return <GradeExplorerView explorer={props.explorer}/>;
-    case 'distance': return <DistanceExplorerView explorer={props.explorer}/>;
     case 'adapter': return <AdapterExplorerView explorer={props.explorer}/>;
     case 'inference': return <InferenceExplorerView explorer={props.explorer}/>;
     case 'quantize': return <QuantizeExplorerView explorer={props.explorer}/>;
     case 'golden': return <GoldenExplorerView explorer={props.explorer}/>;
+    case 'distance': return <DistanceExplorerView explorer={props.explorer}/>;
     case 'exercise': return <LlmExerciseBox exercise={props.exercise}/>;
   }
 }

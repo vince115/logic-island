@@ -31,7 +31,6 @@ describe('GEN19', () => {
   it('is a whole lesson of the blueprint, ready for the publish gate', () => {
     expect(blueprint.slug).toBe('generative-copyright-and-watermarking'); expect(blueprint.activity).toBe('case-study-board'); expect(blueprint.prerequisites).toEqual(['GEN01', 'AIF19']); expect(blueprint.recommended).toEqual(['GEN14']);
     expect(validateContent(meta, GEN19, curriculum.visualizations)).toEqual([]); expect(publishProblems(meta, GEN19)).toEqual([]);
-    expect(curriculum.contents).not.toHaveProperty('GEN19'); // GEN17 and GEN18 are not written, so the lesson is not registered
   });
   it('covers the four objectives and the five concepts, in five or six sections, with no bold and no program', () => {
     expect(GEN19.sections.length).toBeGreaterThanOrEqual(5); expect(GEN19.sections.length).toBeLessThanOrEqual(6);

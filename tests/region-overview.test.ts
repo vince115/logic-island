@@ -110,9 +110,9 @@ describe('region overview', () => {
     expect(regionOverview('ai').paths.map(p => p.id)).toEqual(['E-ai-research', 'F-ai-application-engineering', 'J-ai-architecture']);
     const j = regionOverview('ai').paths.find(p => p.id === 'J-ai-architecture')!;
     // Its open lessons are its CS prerequisites (CN-1 to CN-4 opened CN01, CN05, CN09, CN12, CN13, CN14, CN18) and, since
-    // AIF-1, AIF01 and AIF03, and since LLM-1, LLM01–LLM03; most of its AI lessons are still planned, so it is not learnable.
+    // AIF-1, AIF01 and AIF03, and since LLM-1, LLM01–LLM03; since AG-5 (AG19–AG24) all of its lessons are open.
     // SA-1: it leads through SA01, SA04 and SA05 too (23 → 26). OPS-1: and through OPS01–OPS04 (26 → 30). OPS05 is on no path.
-    expect(j).toMatchObject({ title: 'AI 架構', lessonCount: 66, publishedLessons: openOnPath('J-ai-architecture'), learnable: false });
+    expect(j).toMatchObject({ title: 'AI 架構', lessonCount: 66, publishedLessons: openOnPath('J-ai-architecture'), learnable: true });
     // Path E is the one that leads through GEN01 and GEN02: GEN-1 adds both to its open lessons (60 → 62 of 142).
     expect(regionOverview('ai').paths.find(p => p.id === 'E-ai-research')).toMatchObject({ lessonCount: 142, publishedLessons: openOnPath('E-ai-research'), learnable: false });
     expect(getLearningPath('J-ai-architecture')!.lessons.filter(l => getCatalogLesson(l)?.lessonStatus === 'complete').every(l => ['cs', 'ai'].includes(islandOfLesson(l)?.regionId ?? ''))).toBe(true);
