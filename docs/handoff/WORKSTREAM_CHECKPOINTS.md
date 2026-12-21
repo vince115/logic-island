@@ -507,6 +507,14 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - D7 的第二項修正（獨立的 commit）：核准不再沿用；以前核准過的模型要再上線，得重新比較、重新核准。已上線的課沒有用到核准階段，OPS09 也沒有；OPS12 會用到。
 - 下一步：OPS10（只用 `python-code`）、TERMINAL-PREFETCH。
 
+### TERMINAL-KEYBOARD：手機打字時，終端機的輸出留在鍵盤上方（2026-12-17，468 堂，+0）
+
+- 負責 Session：SA 線；由 coordinator 合併。排在 OPS14 之後、OPS19 的本機準備之前。
+- 分支與 worktree：`fix/terminal-keyboard`，worktree `press-kept`，從 main `26de88bb` 開始，#332 合併後同步 `40ce9904`。
+- 改到的檔案：`terminal-lesson.tsx` 與 `terminal-lab.tsx`（捲到最新一行的那個 effect 多呼叫一個函式）、它們的樣式檔（只在觸控裝置）；新的 `src/lib/keyboard-view.ts`。終端機引擎、檢查與紀錄都沒有動。
+- 以後別的元件也需要避開螢幕鍵盤時，用 `aboveKeyboard()` 取得看得見的範圍。不要用 `offsetTop`：鍵盤開著時，iOS 與 Chrome 對它的算法不同，原因寫在檔案的註解裡。
+- 下一步：OPS19、OPS17、OPS15 的本機準備（等 LLM20 才能發布）。
+
 ### ALERT-ALWAYS-ON：告警規則練習不再接受一直在觸發的規則（2026-12-16，+0）
 
 - 負責 Session：SA 線；由 coordinator 合併。排在 OPS12 之後、OPS13 之前；OPS13 以它為底。

@@ -86,7 +86,7 @@ export function ContrastLab() {
       <h2 id="contrast-result"><span>結果</span>WCAG 2.2 對比判定</h2>
       <p className={styles.ratio}><strong>{ratio}</strong><span>：1</span></p>
       <p className={styles.summary} aria-live="polite">{summary}</p>
-      <table className={styles.table}>
+      <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="各種文字與元件的判定"><table className={styles.table}>
         <caption className="visually-hidden">各種文字與元件的 WCAG 對比門檻與結果</caption>
         <thead><tr><th scope="col">項目</th><th scope="col">AA</th><th scope="col">AAA</th></tr></thead>
         <tbody>
@@ -97,7 +97,7 @@ export function ContrastLab() {
           <tr><th scope="row">非文字元件<small>圖示、輸入框外框、焦點樣式（1.4.11）</small></th>
             <td>{THRESHOLDS.nonText}：1 <Verdict pass={result.nonText}/></td><td>—</td></tr>
         </tbody>
-      </table>
+      </table></div>
     </section>
 
     <section className={styles.panel} aria-labelledby="contrast-build">
