@@ -129,11 +129,12 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 
 - 負責 Session：ML 線；分支 `llm/11-batch-4b`（LLM22、LLM23）、`llm/12-batch-4c`（LLM24、LLM25），依序接在 `llm/10-batch-4a` 之後。大型語言模型島 25／25。
 - 共用檔案：`schema.ts` 的 `llmCapstone`（GEN20 若也是語言模型探索器的專題，可以沿用）、`lib/llm/golden.ts` 與 `golden-explorer.tsx`（LLM24、LLM25）。
-- 下一步：等 LLM21 進 main，再同步、跑完整檢查、推送。內容由 coordinator 審閱。
+- 內容已由 coordinator 審閱。LLM21–LLM25 同步 main `9bc3137b` 後放在同一個 PR（482 → 487），由 `llm/12-batch-4c` 推送。
+- 下一步：這條線的課程已全部寫完，等合併後做正式站驗收。
 
 ### LLM-4a：LLM21（批次 160，＋1）
 
-- 負責 Session：ML 線；分支 `llm/10-batch-4a`（接在 `llm/9-batch-3e` 之後），只在本機。課數 **＋1**：大型語言模型島 21／25。
+- 負責 Session：ML 線；分支 `llm/10-batch-4a`（接在 `llm/9-batch-3e` 之後），併入 `llm/12-batch-4c` 一起推送。課數 **＋1**：大型語言模型島 21／25。
 - 新活動 `adapter-lab`，登錄在 `LLM_RENAMED`（藍圖是 `training-curves`）。`src/lib/llm/memory.ts` 的 4 bit 算法由 LLM23 沿用。
 - 下一步：LLM22（`inference-lab`）。
 
