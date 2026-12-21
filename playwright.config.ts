@@ -4,6 +4,8 @@ import { defineConfig, devices } from '@playwright/test';
 // It has NOT been executed while the saved browser access policy blocks localhost.
 export default defineConfig({
   testDir: './e2e',
+  // Needs the whole Chromium: playwright.isolation.config.ts runs it, and shows that its control works.
+  testIgnore: ['link-hints.spec.ts'],
   fullyParallel: false,
   retries: 0,
   use: {

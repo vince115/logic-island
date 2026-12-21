@@ -277,6 +277,11 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16em), 1fr));
   gap: 0 16px;
 }
+/* Cells of a few words stay on one line; the table scrolls on a phone. */
+.phrases th,
+.phrases td {
+  white-space: nowrap;
+}
 .words td {
   min-width: 6em;
 }
@@ -340,6 +345,12 @@
   width: 2px;
   margin-left: -1px;
   background: var(--text);
+}
+/* From one end of a range to the other (LLM20); .barBase is the score itself. */
+.barRange {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: color-mix(in srgb, var(--accent) 45%, var(--panel));
 }
 .barText {
   display: flex;

@@ -1,6 +1,6 @@
 # 統一開發佇列（DEVELOPMENT-QUEUE）
 
-> 更新日期：2026-12-17（Asia/Taipei）｜驗證基準：`origin/main` `9d22b7be` 加上 #337、#338（476／520）｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
+> 更新日期：2026-12-21（Asia/Taipei）｜驗證基準：`origin/main` `ee646183` 加上 #342、#343、#345（482／520）｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
 >
 > 規則：所有工作從這裡取；沒有 Task ID 的工作先向 Coordinator 登記。開發 Session 負責實作、測試、push、開 PR；**合併由 Coordinator 依本表順序進行**（[WORKSTREAM_CHECKPOINTS](../handoff/WORKSTREAM_CHECKPOINTS.md)〈並行工作流的整合協定〉第 3 點：晚合併的先同步 main、重跑 gates）。收斂已於 2026-12-11 驗收（使用者），開發依 §2、§3 進行。
 
@@ -65,12 +65,12 @@
 | HOME-FIRST-FRAME | 3D 地圖 | P1 | 首頁地圖畫第一張時頁面停住，按下的連結要等（M6 Mac 第一次造訪 0.9–1.4 秒；Windows 與手機沒有量）。只改畫布外殼：先在背景編譯著色器。必須附該 SHA 的 Mac GPU 紀錄、畫面逐像素相同、消除 WebGL 錯誤而不是過濾；測試上限維持 5 秒 | DEVOPS-LAZY | md2-engine | **未達合併條件**（2026-12-16，軟體繪圖）：按下到開啟從 0.65–0.75 降到 0.05–0.08 秒，但最長停頓從 1.24–1.38 變成 1.65–2.02 秒，地圖晚 0.6–0.8 秒；四個瀏覽器同時跑時 40 次有 2 次超過 5 秒。OPS06 先走；之後補 main 的對照、查第一次畫圖的時間，只再做一輪 。**不合併**（2026-12-16）：最長停頓沒有改善，依 D-24 的條件停止，現況留在效能紀錄 |
 | OPS-ENGINES | AI／共用引擎 | P1 | 90% 路線的段落 E：OPS06–OPS14（OPS05 已發布，#254、#255），引擎 pipeline-diagram；之前先完成 DEVOPS-LAZY 與 HOME-FIRST-FRAME。只做用得到的能力。見 [PLAN-90](PLAN-90.md) | TERMINAL-LAZY | md2-engine | OPS06（#286）、OPS07（#292）、OPS08（#297）完成；OPS09（#305）完成，同時修正引擎兩處：晉升用同一份題目比較，核准不沿用舊結果。OPS10（#313，只用 python-code）完成；OPS11（#318）、OPS12（#325）、OPS13（#328）完成；OPS14（#332，第 468 堂）完成。之後 OPS15–OPS20（等 LLM20）；OPS15–OPS20 規格已核准，本機先寫 |
 | LLM-2 | AI／LLM | P1 | 90% 路線的段落 F（D-27）：LLM04、LLM05（批次 141）、LLM06、LLM07（142）、LLM08、LLM09（143）。2026-12-16 由 SA 線移到 ML 線，不增加工作線。LLM04 用已核准的 NumPy 環境，不用 PyTorch；LLM09 用錄好的回應，不呼叫付費 API | DL18（完成） | v2 fork | **完成**（#304、#309、#314） |
-| LLM-3 | AI／LLM | P1 | LLM10–LLM25（16 堂） | 468 | v2 fork | LLM10–LLM25 規格全部核准；LLM10、LLM11（批次 151，#335）、LLM12–LLM17（152–154，#338）完成；下一個 PR：LLM18–LLM20（155、156），之後 LLM21–LLM25（160–163） |
+| LLM-3 | AI／LLM | P1 | LLM10–LLM25（16 堂） | 468 | v2 fork | LLM10–LLM25 規格全部核准；LLM10、LLM11（批次 151，#335）、LLM12–LLM17（152–154，#338）、LLM18–LLM20（155、156，#345）完成；下一個 PR：LLM21（160），之後 LLM22–LLM25（161–163） |
 | LLM-ENTRY | Platform／效能 | P2 | 語言模型課第一次開啟時少等一次下載，+0 | LLM-2 | v2 fork | **完成**（#330）：第一版未達條件、沒有推送，第二版量測通過 |
-| AG-0、GEN-7 | AI／AG、GEN | P1 | GEN16–GEN20、AG01–AG25（30 堂）；規格 [AG0](../curriculum/AG0_AGENT_CAPABILITY.md) | LLM10 | v2 | 規格已核准；GEN16、AG01、AG02 是批次 157，LLM12–LLM17 合併後開 PR；AG03–AG09、AG11 在本機寫好 |
+| AG-0、GEN-7 | AI／AG、GEN | P1 | GEN16–GEN20、AG01–AG25（30 堂）；規格 [AG0](../curriculum/AG0_AGENT_CAPABILITY.md) | LLM10 | v2 | 規格已核准；GEN16、AG01、AG02（批次 157，#343）完成；AG03–AG09、AG11–AG13 寫好、待審，已推到開發分支 |
 | WEBRTC-GUARD | Web／安全 | P1 | 預覽不能用 WebRTC 送出文字（D-29） | FRAME-EGRESS | v2 | #323，隨 #327 合併；33 種做法在三種瀏覽器都送不出去 |
 | ALERT-ALWAYS-ON | SYS／CICD、KUB | P1 | CICD11、CICD15、KUB12 的告警規則練習接受「一直在觸發」的規則 | — | md2-engine | #326，隨 #327 合併 |
-| IOS-SIM | Platform／手機 | P1 | 在 iOS 模擬器的 Safari 驗收正式站（D-30） | WEBRTC-GUARD 上線 | v2 | iPhone 17 完成：22 項中 21 項通過，1 項失敗（文字放大時頁首被切掉）；iPad mini 等使用者允許 |
+| IOS-SIM | Platform／手機 | P1 | 在 iOS 模擬器的 Safari 驗收正式站（D-30） | WEBRTC-GUARD 上線 | v2 | iPhone 17 完成：22 項中 21 項通過，1 項失敗（文字放大時頁首被切掉）；iPad mini 已批准（2026-12-21），尚未測 |
 | ANCHORS-HEADER | Platform／手機 | P1 | iOS 模擬器的發現：「本課內容」連結與鍵盤焦點被黏在上方的選單列蓋住；文字放大時頁首被切掉；測驗補答後提示沒有消失。+0 | IOS-SIM | v2 | **完成**（#333，隨 #336 合併），正式站驗收通過 |
 | LARGE-TEXT-ALL | Platform／無障礙 | P2 | 全部文字尺寸放大到 200% 時，`/learn` 與 WEB08 會左右捲動（P1-49）。現有的測試只放大 9 種尺寸中的 4 種：先量全部課程，再修共用樣式，最後把測試改成放大全部尺寸。+0 | ANCHORS-HEADER | v2 | **完成**（#337）：470 堂與其他公開頁面在 320、390 px 都通過；舊版地圖的名牌重疊另列 P1-50 |
 | TERMINAL-KEYBOARD | SYS／手機 | P1 | 終端機課打開螢幕鍵盤後，指令的輸出跑到畫面外。+0 | IOS-SIM | md2-engine | #334，併入 90% 里程碑的整合 PR |
@@ -85,7 +85,7 @@
 
 **整合順序（2026-12-14，正式站已部署，合併恢復）**：#215（ML22、ML23，已合併）→ #214（FIX-LOAD-GATES，已合併）→ #217（E2E-36，已合併）→ #219（治理與停用 Vercel，已合併）→ #221（FE15，已合併）→ ML24、ML25（#220，已合併）→ #222 → #223 → MD7（#224）→ UX10–UX12（#226）→ DL01–DL03（#227）→ HOME-DEADZONE（#225）→ UX13–UX15（#228），→ #229 → #230 → #232 → #233 → #231 → #234 → #236 → #235 → #237 → #238 → #239 → #240 → #242 → #243 → #244 → #245 → #247 → #246 → #241 → #248 → #249 → #252 → #250 → #254 → #255 → #256 → #257 → #259 → #258 → #261 → #260 → #263 → #264 → #265 → #266 → #262 → #267 → #268 → #269 → #271 → #273 → #270 → #274，以上都已合併（2026-12-16，442 堂）。**接下來**：FRAME-EGRESS、DL19 與 DL20、CLD12 與 CLD13，誰先備妥誰先合併；兩次部署之間要隔開，前一次部署結束才合併下一個。依賴、CI 或衝突不同時由 Coordinator 調整。FE15 的逾時問題已解決（2026-12-14）：main 完整 E2E 與正式站驗收在桌機、手機都通過。
 
-各線之後的順序：
+各線之後的順序（使用者 2026-12-21：先保住未發布的工作，再依序發布）：批次 157（→ 479）→ LLM18–LLM20（→ 482）→ OPS15–OPS20（→ 488）、LLM21–LLM25、AG03–AG09、AG11–AG13（共 27 堂已寫好，全部發布後 503）→ 其餘 17 堂（AG10、AG14–AG25、GEN17–GEN20）。寫好不等於驗證過，每一批照樣審查。
 
 - **SA**：OPS15–OPS20 在本機寫好，LLM20 合併後分兩個 PR（批次 158、159）；等待時用桌機 WebKit 與 Firefox 各跑一次完整 E2E（「範例」方框已在桌機加寬，#316）。TERMINAL-PREFETCH 與慢速網路首次操作的紀錄已完成（#312，數字在 TESTING_STATUS）。CS 區已結案（[CS-REGION-CLOSURE](CS-REGION-CLOSURE.md)）。
 - **UX**：批次 157；iPad mini 驗收；GEN16–GEN20 與 AG01–AG25，依 LLM 的先修推進。不新增 UI/UX 課程。Playwright WebKit、iOS 模擬器與實體 iPhone 分開寫。

@@ -134,7 +134,7 @@ describe('smoke.mjs: the check after a deployment', () => {
   const run = () => new Promise<[number, string]>(done => execFile(process.execPath, [path.join(ROOT, 'scripts/deploy/smoke.mjs'), origin], (e, out, err) => done([e ? Number(e.code) : 0, (out + err).trim()])));
   beforeAll(async () => {
     server = createServer((q, r) => {
-      const url = q.url!, send = (status: number, body: string | Buffer = '', headers = {}) => { r.writeHead(status, { 'strict-transport-security': 'x', 'x-content-type-options': 'nosniff', 'referrer-policy': 'x', ...headers }); r.end(body); };
+      const url = q.url!, send = (status: number, body: string | Buffer = '', headers = {}) => { r.writeHead(status, { 'strict-transport-security': 'x', 'x-content-type-options': 'nosniff', 'referrer-policy': 'x', 'connection-allowlist': 'x', ...headers }); r.end(body); };
       if (url.startsWith('/visualize')) return send(308, '', { location: url.replace('/visualize', '/learn') });
       if (url === '/_next/static/chunks/a.js' || url === '/_next/static/chunks/a.css') return send(200, 'x', { 'cache-control': found });
       if (url.startsWith('/_next/static/')) return send(missingStatus, 'x', missing ? { 'cache-control': missing } : {});
