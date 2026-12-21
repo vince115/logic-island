@@ -48,8 +48,8 @@ export function StoreExplorerView({ explorer }: { explorer: StoreExplorer }) {
     </ul> : <p>這一天沒有任何記憶。</p>}
     <details className={base.details}><summary>每一件事後來怎麼了</summary>
       <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="每一件事後來怎麼了">
-        <table className={styles.table}><thead><tr><th scope="col">天</th><th scope="col">發生的事</th><th scope="col">來源</th><th scope="col">鍵</th><th scope="col">向量</th><th scope="col">第 {q.day} 天時</th></tr></thead>
-          <tbody>{explorer.events.map(e => <tr key={e.id}><th scope="row">{e.day}</th><td>{e.text}</td><td>{SOURCES[e.source]}</td><td><code>{e.key}</code></td><td>{e.vector.join('、')}</td><td>{FATE_WORDS[fate[e.id]]}</td></tr>)}</tbody></table>
+        <table className={styles.table}><thead><tr><th scope="col">天</th><th scope="col">發生的事</th><th scope="col">來源</th><th scope="col">鍵</th><th scope="col">向量</th><th scope="col" className={styles.num}>第 {q.day} 天時</th></tr></thead>
+          <tbody>{explorer.events.map(e => <tr key={e.id}><th scope="row" className={styles.num}>{e.day}</th><td className={styles.words}>{e.text}</td><td className={styles.num}>{SOURCES[e.source]}</td><td className={styles.num}><code>{e.key}</code></td><td className={styles.num}>{e.vector.join('、')}</td><td className={styles.num}>{FATE_WORDS[fate[e.id]]}</td></tr>)}</tbody></table>
       </div>
     </details>
   </div></LoadingGate>;

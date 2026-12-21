@@ -224,7 +224,7 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
     // UI-5's UI15 under challenge-stages). IXD-1a: and IXD's (IXD01–IXD03's case exercises; IXD-4's IXD14 under challenge-stages).
     // DSY-1: and DSY's (DSY01 names it; DSY02 and DSY03's case exercises sit beside their pages).
     expect(getIsland('systems-analysis')).toMatchObject({ status: 'complete', mapState: 'planned' });
-    expect(getActivity('case-analysis')).toMatchObject({ availability: 'implemented', subjects: ['systems-analysis', 'information-systems', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'cloud-infrastructure'] }); // CLD-1: CLD01–CLD02
+    expect(getActivity('case-analysis')).toMatchObject({ availability: 'implemented', subjects: ['systems-analysis', 'information-systems', 'generative-ai', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'cloud-infrastructure'] }); // CLD-1: CLD01–CLD02
     expect(getActivity('requirements-board')).toMatchObject({ availability: 'implemented' });
     expect(getActivity('requirements-board')!.subjects).toContain('systems-analysis');
     // MD1: uml-designer stayed planned (with the planned requirement) until SA06 was written. SA-2a: SA06 is complete, so
@@ -273,7 +273,7 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
       // MIS-4b: MIS11 is the information-systems island's SQL lesson (sql-playground on sql and er-diagram, MIS0 §9.1a item 2), not case-analysis.
       // CLD-1: the cloud infrastructure island's case lessons (CLD01, CLD02; CLD-2: CLD05; CLD-3a: CLD06; CLD-3b: CLD08; CLD-5: CLD12, CLD13) are case-analysis only (cloud-capability.test.ts);
       // CLD03 (terminal), CLD04 (network-protocol) and CLD07 (architecture-diagram) are not.
-      const cases = (l.islandId === 'systems-analysis' && !modelOnly) || (l.islandId === 'information-systems' && l.lessonId !== 'MIS11') || ['CLD01', 'CLD02', 'CLD05', 'CLD06', 'CLD08', 'CLD12', 'CLD13'].includes(l.lessonId) || l.islandId === 'ux-research' || ['UI10', 'IXD03', 'IXD08', 'IXD12', 'IXD13', 'DSY01', 'DSY06', 'DSY08', 'DSY09', 'DSY11'].includes(l.lessonId), paired = ['UI01', 'UI02', 'UI03', 'UI11', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD09', 'IXD10', 'IXD11', 'IXD14', 'DSY02', 'DSY03', 'DSY04', 'DSY05', 'DSY07', 'DSY10', 'DSY12'].includes(l.lessonId);
+      const cases = (l.islandId === 'systems-analysis' && !modelOnly) || (l.islandId === 'information-systems' && l.lessonId !== 'MIS11') || ['CLD01', 'CLD02', 'CLD05', 'CLD06', 'CLD08', 'CLD12', 'CLD13'].includes(l.lessonId) || l.islandId === 'ux-research' || l.lessonId === 'GEN19' /* GEN-8: rights and labels */ || ['UI10', 'IXD03', 'IXD08', 'IXD12', 'IXD13', 'DSY01', 'DSY06', 'DSY08', 'DSY09', 'DSY11'].includes(l.lessonId), paired = ['UI01', 'UI02', 'UI03', 'UI11', 'UI14', 'UI15', 'IXD01', 'IXD02', 'IXD04', 'IXD05', 'IXD06', 'IXD07', 'IXD09', 'IXD10', 'IXD11', 'IXD14', 'DSY02', 'DSY03', 'DSY04', 'DSY05', 'DSY07', 'DSY10', 'DSY12'].includes(l.lessonId);
       const model = l.capabilities.includes('model-diagram'), capstone = l.lessonId === 'SA20' || l.lessonId === 'UX15', mis20 = l.lessonId === 'MIS20'; // MIS-5: a case capstone, without diagrams
       expect(l.capabilities.includes('case-analysis'), l.lessonId).toBe(cases || paired);
       expect((CASE_ACTIVITIES as readonly string[]).includes(l.activity ?? ''), l.lessonId).toBe(cases && !mis20 && (!model || keepsCase.includes(l.lessonId)));
@@ -289,6 +289,6 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
     }
     // MIS-BPMN: MIS04 and MIS08 join with BPMN (1.1.0). UX-1: so does UX02; UX-3: UX10 (site maps) and UX12; UX-4: UX15, the capstone. DSY-4: so does DSY11. SA-2c: SA08 and SA09 (class and sequence diagrams). SA-3: SA10 and SA11. SA-4: SA12–SA15. SA-6: SA20.
     expect(curriculum.lessons.filter(l => l.capabilities.includes('model-diagram')).map(l => l.lessonId)).toEqual(['SA06', 'SA07', 'SA08', 'SA09', 'SA10', 'SA11', 'SA12', 'SA13', 'SA14', 'SA15', 'SA20', 'MIS04', 'MIS08', 'UX02', 'UX10', 'UX12', 'UX15', 'DSY11']);
-    expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.islandId).filter((id, i, all) => all.indexOf(id) === i)).toEqual(['systems-analysis', 'information-systems', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'cloud-infrastructure']);
+    expect(curriculum.lessons.filter(l => l.capabilities.includes('case-analysis')).map(l => l.islandId).filter((id, i, all) => all.indexOf(id) === i)).toEqual(['systems-analysis', 'information-systems', 'generative-ai', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'cloud-infrastructure']);
   });
 });

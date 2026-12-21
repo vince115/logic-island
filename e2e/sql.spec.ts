@@ -107,7 +107,7 @@ test('SQL 練習：結果比對（錯誤、參考解答與另一種寫法都正�
   }
 });
 
-test('目錄：資料庫應用島 20 堂全部開放（F.1d），最後一堂不接到其他島；規劃中的島的課沒有頁面', async ({ page }) => {
+test('目錄：資料庫應用島 20 堂全部開放（F.1d），最後一堂不接到其他島；沒有寫的課沒有頁面', async ({ page }) => {
   await page.goto('/curriculum');
   await openLists(page, 'databases');
   const region = page.getByRole('region', { name: /資料庫應用島/ });
@@ -119,10 +119,10 @@ test('目錄：資料庫應用島 20 堂全部開放（F.1d），最後一堂不
   await expect(region.getByRole('link')).toHaveCount(20);
   await region.getByRole('link', { name: DB01.title }).click();
   await expect(page).toHaveURL(`/curriculum/${DB01.slug}`);
-  // A lesson of a planned island has no page.
-  // (Whichever lesson is still an outline: PL was the example until course production batch 5 wrote all of it.)
-  const planned = catalogLessons.find(l => l.lessonStatus === 'planned')!;
-  expect((await page.request.get(`/curriculum/${planned.slug}`)).status()).toBe(404);
+  // A lesson nobody wrote has no page (an outline was the example until batch 168 published the last lessons of the plan),
+  // and none of the plan is left without one.
+  expect((await page.request.get('/curriculum/not-written-yet')).status()).toBe(404);
+  expect(catalogLessons.filter(l => l.lessonStatus !== 'complete')).toEqual([]);
   await page.goto(`/curriculum/${last.slug}`);
   await expect(page.locator('a[rel="next"]')).toHaveCount(0);
   // F.1b: nothing links across to another island as "next"; the end of the island leads back to its syllabus.

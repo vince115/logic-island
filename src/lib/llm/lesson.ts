@@ -18,6 +18,7 @@ import { bitsEach, FORMATS, gridRun, modelGb, packingOf, quantizeProblems, store
 import { goldenProblems, movedTo, regression, report, watched, type Fault, type GoldenExplorer, type Move, type WatchExplorer } from './golden';
 import { GUARD_WORDS, guardCount, guardProblems, guardRun, type GuardExplorer, type GuardSettings } from './guard';
 import { bestBeta, labelCount, preferenceProblems, push, type LabelExplorer, type PreferenceExplorer, type PushExplorer } from './preference';
+import { batchesOf, caseOf, distanceProblems, mean, spread, wholeDistance, SIDES, type DistanceExplorer, type Side } from './distance';
 import { gradeProblems, judgeCount, scoresRun, SCORE_SETS, type GradeExplorer, type JudgeExplorer, type JudgeOrder, type ScoreSet, type ScoresExplorer } from './scores';
 import { meanRecall, nearestProblems, nearestRun, type NearestExplorer } from './graph-search';
 import { OUTCOMES, ragProblems, ragRun, type RagExplorer } from './retrieval';
@@ -154,6 +155,10 @@ export type LlmQuery =
   /** Of a judge asked in both orders: pairs whose verdict flips, choices of the answer shown first, pairs with a verdict, verdicts that people share. */
   | { of: 'judge-flips' | 'judge-first'; explorer: string }
   | { of: 'judge-decided' | 'judge-agree'; explorer: string; order: JudgeOrder }
+  /** Of a real set and a made one (GE12): the distance, of the whole pool or one batch of `size` (`batch` from 1); the least and the greatest distance of the batches of `size`; the mean or the spread of one side. */
+  | { of: 'distance-value'; explorer: string; case: string; size?: number; batch?: number }
+  | { of: 'distance-least' | 'distance-most'; explorer: string; case: string; size: number }
+  | { of: 'distance-mean' | 'distance-spread'; explorer: string; case: string; side: Side }
   /** Of a training with a low rank: how many numbers are learned, the error on the examples learned from and on those held back, at the end or after a shown step. */
   | { of: 'rank-learned' | 'rank-train' | 'rank-held'; explorer: string; method: Method; size: number; step?: number }
   /** How much room tuning takes, in GB (10⁹ bytes), and how many numbers it learns, in millions. */
@@ -228,13 +233,14 @@ export interface LlmLessonContent {
   guards?: GuardExplorer[];
   preferences?: PreferenceExplorer[];
   grades?: GradeExplorer[];
+  distances?: DistanceExplorer[];
   adapters?: AdapterExplorer[];
   inferences?: InferenceExplorer[];
   quantizers?: QuantizeExplorer[];
   goldens?: GoldenExplorer[];
   exercises: LlmExercise[];
 }
-export const llmExplorers = (c: LlmLessonContent) => [...c.tokenizers ?? [], ...c.samplers ?? [], ...c.embeddings ?? [], ...c.decoders ?? [], ...c.chats ?? [], ...c.calls ?? [], ...c.evals ?? [], ...c.contexts ?? [], ...c.structured ?? [], ...c.tools ?? [], ...c.passages ?? [], ...c.graphs ?? [], ...c.chunkings ?? [], ...c.hybrids ?? [], ...c.guards ?? [], ...c.preferences ?? [], ...c.grades ?? [], ...c.adapters ?? [], ...c.inferences ?? [], ...c.quantizers ?? [], ...c.goldens ?? []];
+export const llmExplorers = (c: LlmLessonContent) => [...c.tokenizers ?? [], ...c.samplers ?? [], ...c.embeddings ?? [], ...c.decoders ?? [], ...c.chats ?? [], ...c.calls ?? [], ...c.evals ?? [], ...c.contexts ?? [], ...c.structured ?? [], ...c.tools ?? [], ...c.passages ?? [], ...c.graphs ?? [], ...c.chunkings ?? [], ...c.hybrids ?? [], ...c.guards ?? [], ...c.preferences ?? [], ...c.grades ?? [], ...c.adapters ?? [], ...c.inferences ?? [], ...c.quantizers ?? [], ...c.goldens ?? [], ...c.distances ?? []];
 /** The keys of a learner's answer: `value` (field, number), `choice` (an option's index), or each blank's id (table). */
 export const answerKeys = (e: LlmExercise): string[] => e.kind === 'table' ? e.blanks.map(b => b.id) : e.kind === 'choice' ? ['choice'] : ['value'];
 export const blanksOf = (e: LlmExercise): LlmBlank[] => e.kind === 'table' ? e.blanks : e.kind === 'choice' ? [] : [e.blank];
@@ -435,6 +441,13 @@ export function llmQueryValue(q: LlmQuery, c: LlmLessonContent): LlmValue {
     case 'judge-first': return num(judgeCount(judgeOf(c, q.explorer), 'both').first);
     case 'judge-decided': return num(judgeCount(judgeOf(c, q.explorer), q.order).decided);
     case 'judge-agree': return num(judgeCount(judgeOf(c, q.explorer), q.order).agree);
+    case 'distance-value': case 'distance-least': case 'distance-most': {
+      const k = caseOf(byId(c.distances, q.explorer, 'set of distances'), q.case);
+      if (q.of === 'distance-value' && q.size === undefined) return num(wholeDistance(k));
+      const size = q.size!, batches = batchesOf(k, size).map(b => b.distance); if (q.of === 'distance-value') { const b = batches[(q.batch ?? 1) - 1]; if (b === undefined) throw new Error(`no batch ${q.batch}`); return num(b); }
+      return num(q.of === 'distance-least' ? Math.min(...batches) : Math.max(...batches));
+    }
+    case 'distance-mean': case 'distance-spread': { const k = caseOf(byId(c.distances, q.explorer, 'set of distances'), q.case); if (!SIDES.includes(q.side)) throw new Error(`no side ${q.side}`); return num((q.of === 'distance-mean' ? mean : spread)(k[q.side])); }
     case 'rank-learned': case 'rank-train': case 'rank-held': { const t = train(rankIn(c, q), q.size, q.method), at = q.step === undefined ? t : t.shown.find(s => s.step === q.step); if (!at) throw new Error(`step ${q.step} is not shown`); return num(q.of === 'rank-learned' ? t.learned : q.of === 'rank-train' ? at.train : at.held); }
     case 'tuning-total': return num(inGb(roomOf(roomIn(c, q), q.kind, q.rank).total));
     case 'tuning-frozen': return num(inGb(roomOf(roomIn(c, q), q.kind, q.rank).frozen));
@@ -515,6 +528,7 @@ export function shapeOf(q: LlmQuery): LlmShape {
     case 'chunk-count': case 'chunk-rank': case 'chunk-sent': case 'chunk-best': case 'hybrid-rank': case 'hybrid-score': case 'hybrid-mean':
     case 'guard-stopped': case 'guard-wrongly': case 'guard-missed': case 'guard-leaked': case 'push-probability': case 'push-reward': case 'push-quality': case 'push-best': case 'label-agreed': case 'label-longer':
     case 'score-right': case 'score-only': case 'score-chance': case 'judge-flips': case 'judge-first': case 'judge-decided': case 'judge-agree':
+    case 'distance-value': case 'distance-least': case 'distance-most': case 'distance-mean': case 'distance-spread':
     case 'rank-learned': case 'rank-train': case 'rank-held': case 'tuning-total': case 'tuning-frozen': case 'tuning-millions':
     case 'cache-computed': case 'cache-megabytes': case 'slots-finish': case 'slots-steps': case 'slots-unused': case 'draft-chance': case 'draft-share': case 'speed-words': case 'speed-gain': case 'speed-best':
     case 'stored-value': case 'stored-off': case 'stored-whole': case 'grid-off': case 'grid-used': case 'grid-zeros': case 'grid-gigabytes': case 'grid-bits':
@@ -644,6 +658,7 @@ export function llmContentProblems(c: LlmLessonContent): string[] {
   for (const x of c.guards ?? []) problems.push(...guardProblems(x).map(p => `checks ${x.id}: ${p}`));
   for (const x of c.preferences ?? []) problems.push(...preferenceProblems(x).map(p => `preference ${x.id}: ${p}`));
   for (const x of c.grades ?? []) problems.push(...gradeProblems(x).map(p => `evaluation ${x.id}: ${p}`));
+  for (const x of c.distances ?? []) problems.push(...distanceProblems(x).map(p => `distance ${x.id}: ${p}`));
   for (const x of c.adapters ?? []) problems.push(...adapterProblems(x).map(p => `tuning ${x.id}: ${p}`));
   for (const x of c.inferences ?? []) problems.push(...inferenceProblems(x).map(p => `inference ${x.id}: ${p}`));
   for (const x of c.quantizers ?? []) problems.push(...quantizeProblems(x).map(p => `quantizer ${x.id}: ${p}`));

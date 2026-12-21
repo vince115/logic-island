@@ -177,7 +177,7 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '應用評估', summary: '取回率與忠實度分開量，黃金測試集與必過的題目，三種錯誤與修正的順序，改版前的回歸測試，上線後的成本、延遲、失敗率與拒答率', lessonIds: ['LLM24'] },
     { title: '綜合專題', summary: '圖書館的小幫手：規格、檢索與出處、要確認的動作、十題黃金題目跑三個版本、交付成績與限制', lessonIds: ['LLM25'] },
   ],
-  // GEN-1: GEN01–GEN02; GEN-2 (batch 117): GEN03–GEN05, on the generative engines; GEN-3 (batch 118): GEN06–GEN08; GEN-4 (batch 119): GEN09–GEN12; GEN-5 (batch 120): GEN13–GEN14; GEN-5b (batch 120b): GEN15; GEN-7 (batch 157): GEN16.
+  // GEN-1: GEN01–GEN02; GEN-2 (batch 117): GEN03–GEN05, on the generative engines; GEN-3 (batch 118): GEN06–GEN08; GEN-4 (batch 119): GEN09–GEN12; GEN-5 (batch 120): GEN13–GEN14; GEN-5b (batch 120b): GEN15; GEN-7 (batch 157): GEN16; GEN-8 (batch 167): GEN17–GEN19; GEN-9 (batch 168): GEN20.
   'generative-ai': [
     { title: '生成模型與自回歸生成', summary: '判別式與生成式模型、學習資料分布再取樣、似然、自回歸、VAE、GAN、流模型與擴散模型的家族地圖；機率連鎖律、生成迴圈、greedy 與取樣、log 機率與下溢、teacher forcing 與 exposure bias、圖像與音訊的離散化', lessonIds: range('GEN', 1, 2) },
     { title: '潛在空間、對抗與擴散', summary: '自編碼器與 VAE、潛在向量、重參數化、KL 散度與後驗崩潰、潛在插值；生成器與判別器、極小極大目標、訓練不穩定、模式崩潰、條件 GAN；前向加噪、雜訊預測、反向去噪、雜訊排程與取樣步數', lessonIds: range('GEN', 3, 5) },
@@ -185,14 +185,18 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '文字生圖、控制與編輯', summary: '潛在擴散的管線、交叉注意力、圖像提示詞、解析度與長寬比；classifier-free guidance、引導強度與負面提示；ControlNet、LoRA 與參考圖適配器、控制權重；加噪強度、遮罩修補、外擴、接縫檢查與指令式編輯', lessonIds: range('GEN', 9, 12) },
     { title: '影片、語音與音訊', summary: '影格分開、只看前面幾格與整段一起生成，閃爍、跳格與時間一致性，時空潛在表示與 Diffusion Transformer，文字生成影片、圖像生成影片與影片編輯，長度與解析度的計算量；TTS 管線、文字正規化與多音字、梅爾頻譜與聲碼器、神經音訊編解碼器與位元率、串流合成的延遲與語調、語音複製的同意；一次接一個音的自回歸、上下文長短與長程結構、照抄範例、文字／旋律／節奏條件、頻譜擴散、音樂授權', lessonIds: range('GEN', 13, 15) },
     { title: '看圖回答的模型', summary: '影像編碼器、投影層與語言模型、圖像切成的 token、縮小圖片的代價與分段送出、用圖像佔多少上下文與費用；在請求裡放圖、要求結構化的輸出、計數與小字的常見錯誤、用算式與格式檢查擷取結果', lessonIds: ['GEN16'] },
+    { title: '評估、流程與責任', summary: '整批的分布距離與 FID、CLIP score、檢查表、成對比較與模型評審；節點式管線、批次與挑選、種子與編修紀錄、快取與重跑；著作權、肖像與聲音、使用條款、可見標示、浮水印與來源資訊、揭露的寫法', lessonIds: range('GEN', 17, 19) },
+    { title: '綜合專題', summary: '分七個階段完成一張活動主圖：驗收標準、批次生成、修補與放大、VLM 與人的檢查、評估表與選定稿、來源標示與使用說明，和說明模型選擇、成本與風險的報告', lessonIds: ['GEN20'] },
   ],
-  // AG-1 (batch 157): AG01–AG02, which need no tool calling (LLM12). AG-2 (batch 164): AG03–AG09. AG-3 (batch 165): AG10–AG14. AG-4 (batch 166): AG15–AG18.
+  // AG-1 (batch 157): AG01–AG02, which need no tool calling (LLM12). AG-2 (batch 164): AG03–AG09. AG-3 (batch 165): AG10–AG14. AG-4 (batch 166): AG15–AG18. AG-5 (batch 167): AG19–AG24. AG-6 (batch 168): AG25.
   'ai-agents': [
     { title: 'Agent 與推理', summary: '模型、工具、記憶與環境、固定流程與自己決定下一步的 Agent、停止的條件、自主的四個等級、先問人再做；逐步推理、推理模型、多問幾次取最多的答案、虛構的步驟與算錯的步驟、把計算交給工具', lessonIds: range('AG', 1, 2) },
     { title: '工具與迴圈', summary: '工具的名稱、說明與輸入格式、要不要用工具的設定、一輪要求好幾個、執行前的檢查與錯誤訊息；寫說明、分合工具與回傳欄位；思考、行動、觀察的軌跡、訊息成對、停止的原因、完成的檢查與上限', lessonIds: range('AG', 3, 6) },
     { title: '規劃、上下文與記憶', summary: '拆成子任務、依賴與同時做、先規劃或走一步看一步、失敗後重試或改計畫；請求為什麼越來越長、裁掉舊結果、摘要、筆記與需要時才讀；跨對話的記憶：寫入的規則、更新、期限、檢索與被汙染的記憶；讓 Agent 決定要不要查、查哪裡、夠不夠、換個問法再查、何時停，以及答案的出處怎麼查證', lessonIds: range('AG', 7, 10) },
     { title: '模式與協定', summary: '提示串接、路由、平行化、協調者與工作者、評估者與優化者，先試最簡單的一種；MCP 的主機、客戶端與伺服器，工具、資源與提示，訊息的來回與兩種錯誤；用標準函式庫寫一台 MCP 伺服器並測試；用圖編排流程、檢查點、恢復、冪等鍵與重播', lessonIds: range('AG', 11, 14) },
     { title: '協作與安全', summary: '協調者與子 Agent、交接、任務說明與結果格式、錯誤怎麼傳遞、什麼時候一個 Agent 就夠；動作的風險分級、核准、修改與拒絕、等人時的存檔與恢復、升級；輸入、工具呼叫前與輸出的檢查、規則與分數、漏放與誤擋；直接與間接注入、致命三要素、最小權限、分開處理外來文字與紅隊測試', lessonIds: range('AG', 15, 18) },
+    { title: '權限、評估與營運', summary: '檔案、網路、金鑰與權限模式、影響範圍與複本；任務的成功條件、跑很多次、連續成功、軌跡；基準測試被看過、評分方式與環境；重試、期限、冪等鍵、備援、斷路器與降級；token 費用、快取、同時呼叫與預算；執行追蹤、最早的錯與回歸案例', lessonIds: range('AG', 19, 24) },
+    { title: '綜合專題', summary: '分七關讓一個訂單助理走到上線前：成功指標、流程與冪等鍵、記憶、人的核准、三道檢查與權限、評估集與執行追蹤、成本與回復計畫，最後的上線檢查清單', lessonIds: ['AG25'] },
   ],
   // OPS-1 (2026-12-09): OPS01–OPS04, the lessons that need no ML or DL background. OPS-2 (2026-12-15): OPS05. OPS-3 (2026-12-16): OPS06. OPS-4 (2026-12-16): OPS07. OPS-5 (2026-12-16): OPS08. OPS-6 (2026-12-16): OPS09. OPS-7 (2026-12-16): OPS10. OPS-8 (2026-12-16): OPS11. OPS-9 (2026-12-16): OPS12. OPS-10 (2026-12-16): OPS13. OPS-11 (2026-12-16): OPS14.
   'ai-engineering': [

@@ -34,3 +34,14 @@ it('may be combined with python-code, llm-explorer and visualization, and nothin
   expect(swap({ capabilities: ['agent-explorer', 'terminal'] })).toContain('agent-explorer is combined with python-code, llm-explorer, visualization only'); expect(swap({ capabilities: ['agent-explorer'], activity: 'challenge-stages' })).toContain('names one of agent-workflow, prompt-lab'); expect(swap({ capabilities: ['terminal'], activity: 'prompt-lab' })).toContain('activity prompt-lab needs the llm-explorer or agent-explorer capability');
   expect(swap({ capabilities: ['python-code', 'agent-explorer', 'ml-explorer'], supportedLanguages: ['Python'] })).toContain('python-code stands alone');
 });
+/* AG-25: the stages (the visualization capability) beside the agent explorers belong to the capstone alone. */
+it('lets the capstone alone add its stages, beside any agent explorers', () => {
+  const swap = (patch: Partial<LessonMeta>) => validateCurriculum({ ...curriculum, contents: {}, lessons: lessons.map(l => l.lessonId === 'A14' ? { ...l, supportedLanguages: [], ...patch } : l) }).filter(p => p.startsWith('A14')).join('\n'), stages = /the capstone's: its activity is challenge-stages/;
+  expect(swap({ capabilities: ['agent-explorer', 'visualization'], activity: 'challenge-stages', visualizationType: 'challenge-stages' })).not.toMatch(stages);
+  expect(swap({ capabilities: ['agent-explorer', 'visualization'], activity: 'challenge-stages', visualizationType: 'challenge-stages' })).not.toMatch(/agent-explorer|combined|needs the/);
+  // An ordinary lesson of the island (an activity of its own, with or without python-code or llm-explorer) may not have them.
+  for (const activity of AGENT_ACTIVITIES) expect(swap({ capabilities: ['agent-explorer', 'visualization'], activity, visualizationType: 'challenge-stages' }), activity).toMatch(stages);
+  expect(swap({ capabilities: ['python-code', 'agent-explorer', 'visualization'], activity: 'tool-call-trace', supportedLanguages: ['Python'], visualizationType: 'challenge-stages' })).toMatch(stages);
+  // Without the visualization capability the stages stay refused, as before.
+  expect(swap({ capabilities: ['agent-explorer'], activity: 'challenge-stages' })).toContain('names one of agent-workflow, prompt-lab'); expect(swap({ capabilities: ['agent-explorer'], activity: 'agent-workflow' })).not.toMatch(stages);
+});

@@ -1,3 +1,4 @@
+import { LIMIT, range95, splitChance, Z95 } from '@/lib/shares';
 import { meets, type EvalCase } from './evals';
 
 /*
@@ -13,23 +14,7 @@ export interface ScoresExplorer { view: 'scores'; id: string; title: string; des
 export const SCORE_SETS = ['all', 'unseen'] as const;
 export type ScoreSet = (typeof SCORE_SETS)[number];
 
-/** 95% of a normal distribution is within so many standard deviations. */
-export const Z95 = 1.959963984540054;
-/** Wilson's 95% range of a share, from k right of n. */
-export function range95(k: number, n: number): [number, number] {
-  if (!(n > 0) || k < 0 || k > n) throw new Error(`${k} of ${n} is not a share`);
-  const p = k / n, zz = Z95 * Z95, mid = p + zz / (2 * n), half = Z95 * Math.sqrt(p * (1 - p) / n + zz / (4 * n * n)), down = 1 + zz / n;
-  // With none or all right the end is exactly 0 or 1; the subtraction would leave a rounding error there.
-  return [k === 0 ? 0 : (mid - half) / down, k === n ? 1 : (mid + half) / down];
-}
-/** Two models on the same questions: were there no difference, how often the questions that only one of them gets right would split at least this unevenly (the sign test, both sides). */
-export function splitChance(a: number, b: number): number {
-  const n = a + b, few = Math.min(a, b); let ways = 1, sum = 0;
-  for (let i = 0; i <= few; i++) { sum += ways; ways = ways * (n - i) / (i + 1); }
-  return Math.min(1, 2 * sum / 2 ** n);
-}
-/** Below this the split is hard to put down to luck. */
-export const LIMIT = 0.05;
+export { LIMIT, range95, splitChance, Z95 };
 export interface Score { right: number; of: number; range: [number, number] }
 export interface ScoreRow { case: ScoreCase; answers: [string, string]; right: [boolean, boolean] }
 export interface ScoresRun { rows: ScoreRow[]; scores: [Score, Score]; /** Right in one only. */ only: [number, number]; chance: number }

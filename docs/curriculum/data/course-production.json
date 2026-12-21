@@ -2139,6 +2139,35 @@
       "commit": "f31328ca",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 AG-4 一節。",
       "notes": "AG-4：AI 代理島 AG15–AG18，新單元「協作與安全」；AG15 多 Agent 系統（60 分，引擎 team.ts，新活動 `multi-agent-board`）；AG16 人機協作與審批（55 分，approval.ts）；AG17 Agent 護欄（50 分，gates.ts）與 AG18 提示注入與防禦（55 分，exposure.ts），`guardrail-sim` 由 LLM 與 Agent 兩種能力共用。分數、步驟、token 與秒數都是課程寫的示意資料，沒有呼叫任何模型；AG18 不附攻擊用的句子。"
+    },
+    {
+      "id": 167,
+      "date": "2026-12-21",
+      "lessons": [
+        "AG19",
+        "AG20",
+        "AG21",
+        "AG22",
+        "AG23",
+        "AG24",
+        "GEN17",
+        "GEN18",
+        "GEN19"
+      ],
+      "commit": "08209783",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 AG-5 一節。",
+      "notes": "AG-5 與 GEN-8：AI 代理島 AG19–AG24，新單元「權限、評估與營運」（引擎 AE5 `scope`、AE6 `trials` 與 `benchmark`、AE1 `faults`、`cost`、`trace`；新活動 `cost-calculator`，`eval-dashboard` 開給 agent-explorer）；生成式 AI 島 GEN17–GEN19，新單元「評估、流程與責任」（GE12 分布的距離；GEN18 沿用 D7 管線；GEN19 用 case-analysis，法律內容待專業人士審閱）。數字都是示意資料，沒有呼叫任何模型。"
+    },
+    {
+      "id": 168,
+      "date": "2026-12-21",
+      "lessons": [
+        "AG25",
+        "GEN20"
+      ],
+      "commit": "53be7dde",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 AG-6 一節。",
+      "notes": "AG-6 與 GEN-9：兩座島的綜合專題，計畫的最後兩堂。AG25 用既有的六個探索器走七個關卡（結論是評估沒達標，只縮小範圍上線）；GEN20 用 D7 管線走七個階段。沒有新引擎；schema 只多允許 devops-explorer 的專題寫 challenge-stages。數字都是示意資料。"
     }
   ]
 }

@@ -220,7 +220,9 @@ export const LESSON_ACTIVITIES = ['sql-playground', 'erd-builder', 'normalizatio
   // AG-8 (AG15): a team of agents on one piece of research (AE2 `team`).
   'multi-agent-board',
   // AG-4: what a long task sends again and again (AG08, AE4).
-  'memory-inspector'] as const;
+  'memory-inspector',
+  // AG-12 (AG23): what a task costs in points and in seconds (AE1 `cost`); the blueprint's name, which other islands use for another sum.
+  'cost-calculator'] as const;
 export type LessonActivity = typeof LESSON_ACTIVITIES[number];
 
 /**
@@ -304,7 +306,8 @@ const CAPABILITY_ACTIVITY: Record<LessonActivity, LessonCapability | readonly Le
   // ENG-LLM-I: messages past the checks beside a model (LLM18); ENG-LLM-J: preferences (LLM19).
   'guardrail-sim': ['llm-explorer', 'agent-explorer'], 'preference-lab': 'llm-explorer',
   // ENG-LLM-D: two models on the same questions, and a model as the judge (LLM20).
-  'eval-dashboard': 'llm-explorer',
+  // AG-10 (AG20, AG21): and a task run many times, and a benchmark taken apart (AE6 `trials`, `benchmark`), on agent-explorer.
+  'eval-dashboard': ['llm-explorer', 'agent-explorer'],
   // ENG-LLM-K: what a low rank can learn, and the memory of tuning (LLM21; the blueprint's training-curves is ml-explorer's).
   'adapter-lab': 'llm-explorer',
   // ENG-LLM-L: the cache of keys and values, places in a batch, a draft of a small model (LLM22; the blueprint's attention-explorer is ml-explorer's).
@@ -358,13 +361,15 @@ const CAPABILITY_ACTIVITY: Record<LessonActivity, LessonCapability | readonly Le
   // AG-8 (AG15): a team of agents on one piece of research (AE2 `team`).
   'multi-agent-board': 'agent-explorer',
   // AG-4: the requests of a long task (AE4 `trim`).
-  'memory-inspector': 'agent-explorer' };
+  'memory-inspector': 'agent-explorer',
+  // AG-12 (AG23): what a task costs in points and in seconds.
+  'cost-calculator': 'agent-explorer' };
 /** LLM-0: the activities of the llm-explorer capability, and the explorers of `content.llm` each one needs. */
 export const LLM_ACTIVITIES = ['token-explorer', 'sampling-explorer', 'embedding-space', 'prompt-lab', 'tool-call-trace', 'rag-explorer', 'guardrail-sim', 'preference-lab', 'eval-dashboard', 'adapter-lab', 'inference-lab', 'quantization-lab'] as const satisfies readonly LessonActivity[];
-const LLM_ACTIVITY_PART = { 'token-explorer': ['tokenizers', 'contexts'], 'sampling-explorer': 'samplers', 'embedding-space': ['embeddings', 'graphs'], 'prompt-lab': ['chats', 'calls', 'evals', 'structured'], 'tool-call-trace': 'tools', 'rag-explorer': ['passages', 'chunkings', 'hybrids'], 'guardrail-sim': 'guards', 'preference-lab': 'preferences', 'eval-dashboard': ['grades', 'goldens'], 'adapter-lab': 'adapters', 'inference-lab': 'inferences', 'quantization-lab': 'quantizers' } as const;
+const LLM_ACTIVITY_PART = { 'token-explorer': ['tokenizers', 'contexts'], 'sampling-explorer': 'samplers', 'embedding-space': ['embeddings', 'graphs'], 'prompt-lab': ['chats', 'calls', 'evals', 'structured'], 'tool-call-trace': 'tools', 'rag-explorer': ['passages', 'chunkings', 'hybrids'], 'guardrail-sim': 'guards', 'preference-lab': 'preferences', 'eval-dashboard': ['grades', 'goldens', 'distances'], 'adapter-lab': 'adapters', 'inference-lab': 'inferences', 'quantization-lab': 'quantizers' } as const;
 /** AG-1: the activities of the agent-explorer capability, the explorers of `content.agents` each one needs, and the capabilities it may be combined with. */
-export const AGENT_ACTIVITIES = ['agent-workflow', 'prompt-lab', 'tool-call-trace', 'memory-inspector', 'rag-explorer', 'multi-agent-board', 'guardrail-sim'] as const satisfies readonly LessonActivity[];
-const AGENT_ACTIVITY_PART = { 'agent-workflow': ['runs', 'flows'], 'prompt-lab': ['repeats'], 'tool-call-trace': ['calls', 'choices', 'faults'], 'memory-inspector': ['memories'], 'rag-explorer': ['rounds'], 'multi-agent-board': ['teams'], 'guardrail-sim': ['policies'] } as const;
+export const AGENT_ACTIVITIES = ['agent-workflow', 'prompt-lab', 'tool-call-trace', 'memory-inspector', 'rag-explorer', 'multi-agent-board', 'guardrail-sim', 'eval-dashboard', 'cost-calculator'] as const satisfies readonly LessonActivity[];
+const AGENT_ACTIVITY_PART = { 'agent-workflow': ['runs', 'flows'], 'prompt-lab': ['repeats'], 'tool-call-trace': ['calls', 'choices', 'faults', 'traces'], 'memory-inspector': ['memories'], 'rag-explorer': ['rounds'], 'multi-agent-board': ['teams'], 'guardrail-sim': ['policies'], 'eval-dashboard': ['trials', 'benchmarks'], 'cost-calculator': ['costs'] } as const;
 const AGENT_COMPANIONS: readonly LessonCapability[] = ['agent-explorer', 'python-code', 'llm-explorer', 'visualization'];
 /** ENG-ML1a: the activities of the ml-explorer capability (ME0: data-explorer, docs/curriculum/ML1A_DATA_EXPLORER.md; ME1: regression-explorer, ML2A_REGRESSION_EXPLORER.md; ME2: classification-explorer, ML3A_CLASSIFICATION_EXPLORER.md; ME3: decision-tree-explorer, ML4A_TREE_EXPLORER.md; ME5: clustering-explorer, ML7A_CLUSTERING_EXPLORER.md; ME6: metric-explorer, ML8A_METRIC_EXPLORER.md; DE1 and DE2: nn-forward and gradient-descent, DL1A_NETWORK_SURFACE_ENGINE.md; DE3 and DE4: backprop-graph and training-curves, DL2A_GRAPH_TRAINING_ENGINE.md; GE1 and GE3: latent-space and diffusion-steps, GEN2_GENERATIVE_ENGINES.md). */
 export const ML_ACTIVITIES = ['data-explorer', 'regression-explorer', 'classification-explorer', 'decision-tree-explorer', 'clustering-explorer', 'metric-explorer', 'nn-forward', 'gradient-descent', 'backprop-graph', 'training-curves', 'conv-visualizer', 'inference-queue', 'scaling-budget', 'attention-explorer', 'latent-space', 'diffusion-steps', 'multimodal-pipeline', 'sequence-model'] as const satisfies readonly LessonActivity[];
@@ -845,6 +850,8 @@ export function validateCurriculum({ islands, lessons, contents, visualizations,
     if (capabilities.includes('agent-explorer')) {
       if (capabilities.some(c => !AGENT_COMPANIONS.includes(c))) fail(at, `agent-explorer is combined with ${AGENT_COMPANIONS.slice(1).join(', ')} only`);
       if (![...AGENT_ACTIVITIES, ...capabilities.includes('visualization') ? ['challenge-stages'] : []].includes(lesson.activity ?? '')) fail(at, `an agent-explorer lesson names one of ${AGENT_ACTIVITIES.join(', ')} as its activity`);
+      // AG-25: the stages (visualization) beside the agent explorers are the capstone's alone; an ordinary lesson has none.
+      if (capabilities.includes('visualization') && lesson.activity !== 'challenge-stages') fail(at, 'the visualization capability beside agent-explorer is the capstone\'s: its activity is challenge-stages');
     }
     // ENG-ML1a: ml-explorer stands alone or beside python-code, and its activity is its own (or, in the capstone, the stages').
     if (capabilities.includes('ml-explorer')) {
@@ -854,7 +861,8 @@ export function validateCurriculum({ islands, lessons, contents, visualizations,
     // CICD-0: devops-explorer pairs with terminal, visualization and (OPS12) python-code only; without the terminal its activity is its own.
     if (capabilities.includes('devops-explorer')) {
       if (capabilities.some(c => !DEVOPS_COMPANIONS.includes(c))) fail(at, `devops-explorer is combined with ${DEVOPS_COMPANIONS.slice(1).join(' and ')} only`);
-      if (!capabilities.includes('terminal') && !(DEVOPS_ACTIVITIES as readonly string[]).includes(lesson.activity ?? '')) fail(at, `a devops-explorer lesson without the terminal names ${DEVOPS_ACTIVITIES.join(' or ')} as its activity`);
+      // GEN20: a capstone on D7 (visualization beside it) names challenge-stages; without that capability the rule is as it was.
+      if (!capabilities.includes('terminal') && !(DEVOPS_ACTIVITIES as readonly string[]).includes(lesson.activity ?? '') && !(capabilities.includes('visualization') && lesson.activity === 'challenge-stages')) fail(at, `a devops-explorer lesson without the terminal names ${DEVOPS_ACTIVITIES.join(' or ')} as its activity`);
     }
     // SA-0a: case-analysis pairs with model-diagram (MD1), visualization and web-code (UI-0c, owner decision) only; its
     // activity is its own, model-diagram's when the lesson has that capability too (SA06's uml-designer), web-code's when it

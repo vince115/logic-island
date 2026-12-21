@@ -125,6 +125,14 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 
 課數的預估（從 318 起算，實際以合併當時的 main 為準）：OPS-1 ＋4（已合併，322）、MIS10–MIS14 ＋5、SA07 ＋1、轉接 ＋0、MIS04 與 MIS08 的 BPMN 加強 ＋0，合計 **328／520**。之後的 DSY（設計系統島，12 堂）由課程主 Session 負責，2026-12-09 與 MD2 的 Session 確認（UX 由 MD2 的 Session 負責，CLD 由 AI 工作流負責）。
 
+### AG-5、AG-6、GEN-8、GEN-9：AG19–AG25、GEN17–GEN20（批次 167、168，509 → 520）
+
+- 負責 Session：課程主 Session；分支 `ag/batch-19-25`，接在 #351 之後；由 coordinator 合併。課數 **＋11**：AI 代理島 25／25、生成式 AI 島 20／20，計畫的 520 堂全部撰寫。
+- 共用檔案：`schema.ts`（`devops-explorer` 的專題可以寫 `challenge-stages`）、`lessons.ts`、`units.ts`、`index.ts`、`course-production.json`、`llm-explorer.module.css`（表格的數字不拆行）。
+- 計畫裡沒有大綱課之後，相關規則改由 `tests/world-outlines.test.ts` 用測試資料驗證。
+- 待辦：上線後在正式站驗收 11 堂；GEN19 等專業人士審閱；iPad mini 模擬器檢查。
+- 下一階段建議：正式站驗收與模擬器檢查用 Sonnet＋Medium（步驟固定，結果明確）。
+
 ### AG-4：AG15–AG18（批次 166，494 → 498）
 
 - 負責 Session：課程主 Session；分支 `ag/batch-15-18`，疊在批次 165 上，批次 165 合併後才送 PR。課數 **＋4**：AI 代理島 18／25。

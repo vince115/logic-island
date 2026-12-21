@@ -9,7 +9,7 @@ import { clientParts } from './support/client-parts';
  * LLM-LAZY (docs/curriculum/LLM0_LANGUAGE_MODEL_CAPABILITY.md §15.5): six lessons had a language explorer, and every lesson downloaded them
  * all, with the engine behind them. Only the lessons that show one load them now; since LLM-ENTRY all together, behind one entry.
  */
-const PAGE = 'src/app/curriculum/[slug]/page.tsx', DIR = 'src/components/curriculum/', LAZY = `${DIR}llm-lazy.tsx`, EXPLORER = `${DIR}llm-explorer.tsx`, OTHERS = ['decoder', 'chat', 'call', 'evals', 'context', 'structured', 'tool', 'passage', 'nearest', 'chunk', 'hybrid', 'guard', 'preference', 'grade', 'adapter', 'inference', 'quantize', 'golden'].map(kind => [kind, `${DIR}${kind}-explorer.tsx`] as const);
+const PAGE = 'src/app/curriculum/[slug]/page.tsx', DIR = 'src/components/curriculum/', LAZY = `${DIR}llm-lazy.tsx`, EXPLORER = `${DIR}llm-explorer.tsx`, OTHERS = ['decoder', 'chat', 'call', 'evals', 'context', 'structured', 'tool', 'passage', 'nearest', 'chunk', 'hybrid', 'guard', 'preference', 'grade', 'adapter', 'inference', 'quantize', 'golden', 'distance'].map(kind => [kind, `${DIR}${kind}-explorer.tsx`] as const);
 const code = (file: string) => readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
 const sheets = (file: string) => [...code(file).matchAll(/import (?:\w+ from )?'(\.\/[\w-]+\.module\.css)'/g)].map(m => m[1]);
 

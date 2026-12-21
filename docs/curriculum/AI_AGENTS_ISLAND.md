@@ -26,6 +26,13 @@
 | AG16 | 人機協作與審批<br>`human-in-the-loop-agents` | 進階 | 55 分 | AG14（建議 SA04） | 3 個審批探索器（`agent-workflow`，AE2 `approval`） | 4 個互動練習含審批設計題、8 題；沒有 Python | **完整 v1.0.0** |
 | AG17 | Agent 護欄<br>`agent-guardrails` | 中級 | 50 分 | AG06、LLM12（建議 AIF19） | 3 個護欄探索器（`guardrail-sim`，AE5 `gates`） | 4 個互動練習含設定題、8 題；沒有 Python | **完整 v1.0.0** |
 | AG18 | 提示注入與防禦<br>`prompt-injection-defense` | 進階 | 55 分 | AG17、CN18（建議 AG10、AG13、LLM18） | 3 個路徑探索器（`guardrail-sim`，AE5 `flow`） | 4 個互動練習含防護設計題、8 題；沒有 Python | **完整 v1.0.0** |
+| AG19 | 沙箱與權限：程式與電腦操作 Agent<br>`agent-sandboxing-and-permissions` | 進階 | 45 分 | AG18（建議 PL07、CN18） | 3 個權限探索器（`guardrail-sim`，AE5 `scope`） | 4 個互動練習含設定題、8 題；沒有 Python | **完整 v1.0.0** |
+| AG20 | Agent 評估<br>`agent-evaluation` | 中級 | 45 分 | AG06、LLM20（建議 SA16、AG07） | 3 個多次執行探索器（`eval-dashboard`，AE6 `trials`） | 4 個互動練習含評估設計題、8 題；沒有 Python | **完整 v1.0.0** |
+| AG21 | Agent 基準測試<br>`agent-benchmarks` | 進階 | 50 分 | AG20 | 3 個基準測試探索器（`eval-dashboard`，AE6 `benchmark`） | 4 個互動練習含設計題、8 題；沒有 Python | **完整 v1.0.0** |
+| AG22 | Agent 可靠性：重試與冪等<br>`agent-reliability` | 進階 | 60 分 | AG06（建議 AG14、DB14、CN09） | 3 個故障探索器（`tool-call-trace`，AE1 `faults`） | Python 範例、2 題程式練習、4 個互動練習、8 題 | **完整 v1.0.0** |
+| AG23 | Agent 成本與延遲<br>`agent-cost-and-latency` | 中級 | 45 分 | AG08（建議 AG15） | 3 個費用與延遲探索器（`cost-calculator`，AE1 `cost`） | 4 個互動練習含預算設計題、8 題；沒有 Python | **完整 v1.0.0** |
+| AG24 | Agent 追蹤與除錯<br>`agent-tracing-and-debugging` | 進階 | 45 分 | AG20、AG22（建議 F17） | 3 個追蹤探索器（`tool-call-trace`，AE1 `trace`） | 4 個互動練習、8 題；沒有 Python | **完整 v1.0.0** |
+| AG25 | AI 代理島綜合專題：上線一個 Agent<br>`production-agent-capstone` | 進階 | 100 分 | AG16、AG18、AG24（建議 AG12、AG15、AG21、AG23） | 七個關卡（`challenge-stages`），6 個探索器（AE2 `graph`、`approval`，AE4 `store`，AE5 `gates`，AE6 `trials`，AE1 `cost`） | 6 個互動練習含 3 題設定題與上線清單、8 題；沒有 Python | **完整 v1.0.0** |
 
 AG01 的建議先修 LLM12 已發布（批次 152）；課文不需要它。
 
@@ -38,16 +45,19 @@ AG01 的建議先修 LLM12 已發布（批次 152）；課文不需要它。
 | 規劃、上下文與記憶 | AG07–AG10 |
 | 模式與協定 | AG11–AG14 |
 | 協作與安全 | AG15–AG18 |
+| 權限、評估與營運 | AG19–AG24 |
+| 綜合專題 | AG25 |
 
 ## 不能證明什麼
 
 - 回答、步驟與對錯都由課程撰寫，不是任何模型的輸出，也不代表某個模型的表現。
 - AG17 的分數不是分類器算的，AG18 的路徑只看設計、不讀文字；兩堂都不證明某個 Agent 是安全的。課文不附攻擊用的句子。
-- AG03 到 AG18 的「模型」是課程寫的規則，走錯的步驟、token、秒數與摘要留下什麼都是示意；真的模型要用自己的案例測。
+- AG19 的沙箱是資料，不是真的隔離環境；AG20 的成功率、AG21 的 36 題與 AG23 的價格都是示意，沒有評任何真實的 Agent 或模型。
+- AG03 到 AG24 的「模型」是課程寫的規則，走錯的步驟、token、秒數與摘要留下什麼都是示意；真的模型要用自己的案例測。
 - AG02 的投票機率是在「每次回答互相獨立」的假設下算出來的；課文寫明，同一個誤解會讓每一次都錯在一起。
 
 ## 後續批次
 
-AG19 之後照 [AG0 規格](AG0_AGENT_CAPABILITY.md) §7 的批次。工具呼叫探索器與 LLM13 共用活動名稱 `tool-call-trace`；多輪檢索與 LLM14 共用 `rag-explorer`；護欄與 LLM18 共用 `guardrail-sim`。
+25 堂全部撰寫完成，AG19–AG25 照 [AG0 規格](AG0_AGENT_CAPABILITY.md) §7 的批次。工具呼叫探索器與 LLM13 共用活動名稱 `tool-call-trace`；多輪檢索與 LLM14 共用 `rag-explorer`；護欄與 LLM18 共用 `guardrail-sim`；評估與 LLM20、LLM24 共用 `eval-dashboard`。
 
 課程狀態與 3D 地景分離：AI 代理島的 `mapState` 仍是 `'planned'`。

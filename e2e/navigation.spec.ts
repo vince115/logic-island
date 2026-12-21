@@ -235,9 +235,10 @@ test('規劃中的群島與課程看得到但不能點：側欄停用列與完�
   await expect(gen.locator('a[href^="/curriculum/"]')).toHaveCount(2);
   await expect(gen.locator('a[href="/curriculum/generative-models-overview"]')).toHaveCount(1);
   await expect(gen.locator('a[href="/curriculum/autoregressive-generative-models"]')).toHaveCount(1);
-  // A lesson that is not written yet has no link and no page: GEN20, the island's capstone.
-  await expect(gen.locator('a[href*="generative-ai-capstone"]')).toHaveCount(0);
-  expect((await page.request.get('/curriculum/generative-ai-capstone')).status()).toBe(404);
+  // GEN-9 wrote GEN20, the island's capstone: a link under 進階 and a page. (A lesson nobody wrote has no page: sql.spec.ts.)
+  await gen.getByRole('button', { name: /^進階/ }).click();
+  await expect(gen.locator('a[href="/curriculum/generative-ai-capstone"]')).toHaveCount(1);
+  expect((await page.request.get('/curriculum/generative-ai-capstone')).status()).toBe(200);
 });
 
 // Multi-archipelago v2 (P4): 色彩與無障礙實驗室 computes WCAG ratios as the learner types, and its fix passes.
@@ -317,7 +318,7 @@ test('Linux Terminal Simulator：指令改變虛擬檔案系統、任務依結�
 
 // R6: AI 人工智慧群島 has a way in from the home map, /curriculum and the sidebar; its overview shows the seven islands
 // under their three groups, every one open since AG-1, and links to no lesson page directly.
-test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座島三個主題，AI 基礎島、機器學習島、深度學習島、大型語言模型島與 AI 工程與 MLOps 島全部開放、生成式 AI 島與 AI 代理島部分開放；側欄標示目前群島', async ({ page }, info) => {
+test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座島三個主題，全部開放；側欄標示目前群島', async ({ page }, info) => {
   const phone = info.project.name.startsWith('mobile');
   await page.goto('/');
   if (P9) {
@@ -351,13 +352,15 @@ test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座�
   await expect(main.getByRole('article', { name: /大型語言模型島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-large-language-models');
   await expect(main.getByRole('article', { name: /大型語言模型島/ }).getByRole('link')).toContainText(`${openOn('large-language-models')} 堂已開放`);
   await expect(main.getByRole('article', { name: /大型語言模型島/ }).locator('details')).toHaveCount(0);
-  // GEN-1: 生成式 AI 島 is open with 2 of its 20 lessons (5 since GEN-2), the same way.
-  await expect(main.getByRole('article', { name: /生成式 AI 島/ })).toContainText('部分開放');
+  // GEN-9: 生成式 AI 島 is complete with its 20 lessons (部分開放 from GEN-1 until GEN20).
+  await expect(main.getByRole('article', { name: /生成式 AI 島/ })).toContainText('已開放');
+  await expect(main.getByRole('article', { name: /生成式 AI 島/ })).not.toContainText('部分開放');
   await expect(main.getByRole('article', { name: /生成式 AI 島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-generative-ai');
   await expect(main.getByRole('article', { name: /生成式 AI 島/ }).getByRole('link')).toContainText(`${openOn('generative-ai')} 堂已開放`);
   await expect(main.getByRole('article', { name: /生成式 AI 島/ }).locator('details')).toHaveCount(0);
-  // AG-1: AI 代理島, the last one to open, the same way. OPS-17: AI 工程與 MLOps 島 is complete with its 20 lessons (部分開放 from OPS-1 until OPS20).
-  await expect(main.getByRole('article', { name: /AI 代理島/ })).toContainText('部分開放');
+  // AG-6: AI 代理島, the last one to open, is complete with its 25 lessons. OPS-17: AI 工程與 MLOps 島 is complete with its 20 lessons (部分開放 from OPS-1 until OPS20).
+  await expect(main.getByRole('article', { name: /AI 代理島/ })).toContainText('已開放');
+  await expect(main.getByRole('article', { name: /AI 代理島/ })).not.toContainText('部分開放');
   await expect(main.getByRole('article', { name: /AI 代理島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-ai-agents');
   await expect(main.getByRole('article', { name: /AI 代理島/ }).getByRole('link')).toContainText(`${openOn('ai-agents')} 堂已開放`);
   await expect(main.getByRole('article', { name: /AI 代理島/ }).locator('details')).toHaveCount(0);
@@ -382,7 +385,7 @@ test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座�
   await expect(main.locator('article > div:first-child').getByText('規劃中', { exact: true })).toHaveCount(0);
   await expect(main.locator('article details')).toHaveCount(0);
   await expect(main.locator('a[href^="/curriculum/"]')).toHaveCount(0);
-  // The learning paths through the region, path J (AI 架構) among them, still 規劃中.
+  // The learning paths through the region, path J (AI 架構) among them: since batch 168 every lesson of the three is open.
   const paths = main.locator('section[aria-labelledby="region-paths"] li');
   await expect(paths).toHaveCount(3);
   // A path's length is lessons to take, never lessons written: the open and planned counts are spelled out (R7).

@@ -939,6 +939,27 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 
 - 沒有驗證：真機、螢幕閱讀器、慢速網路。
 
+### AG-5、AG-6 與 GEN-8、GEN-9：AG19–AG25、GEN17–GEN20（2026-12-21，批次 167、168，接在 #351 之後，509 → 520）
+
+- 計畫的最後 11 堂。新引擎只有 AG19–AG24 用的幾個（`src/lib/agent/`）；GEN18、GEN20 用 D7 管線，AG25 用既有的六個探索器。
+- **審稿後改正的內容**：GEN20 提到作者的檔案與另一課的內部說法；AG25 同一個探索器放了兩次（識別碼重複）。
+- **瀏覽器抓到的版面問題**：成本表的數字在格子裡被拆成兩行，320 px 時步驟欄只剩一個字寬；記憶表的天數也被拆開，來源與下場兩欄同樣只剩一個字寬。現在數字不拆，表格在自己的框裡捲動。
+- **計畫裡不再有大綱課**，所以原本拿真實大綱課當例子的測試改用測試資料：`tests/world-outlines.test.ts` 讓三堂課回到大綱狀態，跑真正的目錄、導覽、路線與驗證程式。規則沒有減少，只有例子換了。
+- **coordinator 審閱後改正的內容**：前九堂 24 點、AG25 與 GEN20 共 13 點。最重要的是 AG25 原本說「改收件地址」由第四關接住，其實沒有一關接住；現在照實寫，並列為上線前要補的事。
+- `load-gates`（每一課的文字與水合前的狀態）曾在 #351 漏跑，被 CI 抓到 AG13 的反引號；現在列入登錄課程後必跑的清單。
+
+| 檢查 | 結果 |
+|---|---|
+| TypeScript、ESLint | 0 個錯誤 |
+| 完整的 Vitest（改完審閱意見的版本） | 565 個檔案，12,323 項通過、996 項略過（6 個檔案），0 失敗 |
+| 建置 | 552 頁 |
+| `gen-closing`（新）＋ `agent-lessons` ＋ `terminal-files`（按需載入） | Chromium 桌機、手機各 186 項通過 |
+| `gen-closing` ＋ `agent-lessons` | 手機 WebKit、桌機 Firefox 各 59 項通過 |
+| `case-analysis` ＋ 200% 文字（`large-text`） | Chromium 桌機 642 項通過 |
+| `navigation`、`sql`、`case-analysis`、`curriculum`、`catalog-accordion`、`island-interactions`、`regional-world` | Chromium 桌機通過（`curriculum` 也跑手機） |
+
+- 沒有驗證：真機、螢幕閱讀器、慢速網路。完整的 E2E 由 CI 執行。
+
 ### AG-3：AG10–AG14（2026-12-21，批次 165，接在 #350 之後，500 → 505）
 
 - 新的引擎只有 AG10 的多輪檢索（`src/lib/agent/rounds.ts`）；它讀 `src/lib/llm/retrieval.ts`，沒有改那個檔案。AG12 沿用網路場景的時序圖。
