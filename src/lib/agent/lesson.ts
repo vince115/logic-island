@@ -4,6 +4,7 @@ import { CALLS_END_WORDS, callsProblems, callsRun, GOT_WORDS, type CallsExplorer
 import { AFTER_WORDS, gatesDataProblems, gatesProblems, gatesRun, MODE_WORDS, MODES, AFTERS, OUTCOME_WORDS as TRIP_WORDS, PLACE_WORDS, STOP_WORDS as TRIP_STOP_WORDS, type GatesData, type GatesExplorer, type GatesSettings } from './gates';
 import { DEFENSE_WORDS, DEFENSES, exposureDataProblems, exposureProblems, exposureRun, pathsAlone, settingsOf, STATE_WORDS, TRIFECTA_WORDS, type ExposureData, type ExposureExplorer, type ExposureSettings } from './exposure';
 import { choiceDataProblems, choicesProblems, longOf, outputDataProblems, outputOf, picked, rightOnes, wordingOf, type AnyChoiceExplorer, type ChoiceData, type OutputData, type Wordings } from './choice';
+import { faultsProblems, faultsValue, type FaultsExplorer, type FaultsQuery } from './faults';
 import { END, graphDataProblems, graphProblems, graphRun, savingOf, type GraphData, type GraphSettings, type GraphStep } from './graph';
 import { fixedBy, LOOP_END_WORDS, loopDataProblems, loopProblems, loopRun, messagesOf, SAME_WORDS, SAMES, type AnyRunExplorer, type LoopData, type LoopSettings, type Same } from './loop';
 import { fits, PATTERN_WORDS, PATTERNS, patternDataProblems, patternProblems, patternRun, patternTotals, promptsOf, simplest, TASK_WORDS, type Limits, type Pattern, type PatternData } from './patterns';
@@ -32,6 +33,8 @@ interface OfRounds { explorer: string; settings?: Partial<RoundsSettings> }
 interface OfPattern { explorer: string; case: string; pattern: Pattern }
 interface OfTeam { explorer: string; case: string; settings?: Partial<TeamSettings> }
 export type AgentQuery =
+  // AG-11: a tool that fails, and what trying again, a key, a spare and a breaker come to.
+  | FaultsQuery
   | ({ of: 'run-models' | 'run-tools' | 'run-tokens' | 'run-seconds' | 'run-done' | 'run-end' } & OfRun)
   /** Who does a step (counted from 1), and which tool it calls. */
   | ({ of: 'run-by' | 'run-tool'; step: number } & OfRun)
@@ -113,8 +116,8 @@ export type DesignTask = { of: 'choice'; data: ChoiceData; set: string; long: nu
   /** At most so many bad ones still harmful, so many good ones lost, so many milliseconds and so many minutes of a person; or every path closed or asked, with so many questions and so many seconds more. */
   | { of: 'gates'; data: GatesData; harm: number; lost: number; ms: number; minutes: number } | { of: 'exposure'; data: ExposureData; case: string; asks: number; seconds: number };
 export type PolicyExplorer = GatesExplorer | ExposureExplorer;
-export interface AgentLessonContent { runs?: AnyRunExplorer[]; flows?: FlowExplorer[]; memories?: MemoryExplorer[]; repeats?: RepeatsExplorer[]; rounds?: RoundsExplorer[]; policies?: PolicyExplorer[]; calls?: CallsExplorer[]; choices?: AnyChoiceExplorer[]; /** AG15: a team of agents on one piece of research (AE2 `team`). */ teams?: TeamExplorer[]; exercises: AgentExercise[] }
-export const agentExplorers = (c: AgentLessonContent) => [...c.runs ?? [], ...c.flows ?? [], ...c.memories ?? [], ...c.repeats ?? [], ...c.rounds ?? [], ...c.policies ?? [], ...c.calls ?? [], ...c.choices ?? [], ...c.teams ?? []];
+export interface AgentLessonContent { runs?: AnyRunExplorer[]; flows?: FlowExplorer[]; memories?: MemoryExplorer[]; repeats?: RepeatsExplorer[]; rounds?: RoundsExplorer[]; policies?: PolicyExplorer[]; calls?: CallsExplorer[]; choices?: AnyChoiceExplorer[]; /** AG22: a tool that fails (AE5 `faults`). */ faults?: FaultsExplorer[]; /** AG15: a team of agents on one piece of research (AE2 `team`). */ teams?: TeamExplorer[]; exercises: AgentExercise[] }
+export const agentExplorers = (c: AgentLessonContent) => [...c.runs ?? [], ...c.flows ?? [], ...c.memories ?? [], ...c.repeats ?? [], ...c.rounds ?? [], ...c.policies ?? [], ...c.calls ?? [], ...c.choices ?? [], ...c.faults ?? [], ...c.teams ?? []];
 /** What the program does when the model says that it is done. */
 export const CHECK_WORDS = { yes: '先查資料表', no: '直接相信' } as const;
 /** A plan's two settings as one: what happens at a failure is only a question where there is a plan. */
@@ -255,6 +258,7 @@ export function agentValue(q: AgentQuery, c: AgentLessonContent): string | numbe
     if (of.of === 'flow-trifecta') return TRIFECTA_WORDS[run.trifecta]; if (of.of === 'flow-seen') return run.paths.filter(p => p.seen).length;
     return run[of.of === 'flow-person' ? 'personSeconds' : of.of.slice(5) as 'open' | 'asks' | 'cut' | 'tokens' | 'seconds' | 'confirms'];
   }
+  if (q.of.startsWith('faults-')) return faultsValue(q as FaultsQuery, c.faults ?? []);
   if (q.of.startsWith('run-')) {
     const of = q as Extract<AgentQuery, { of: `run-${string}` }>, x = c.runs?.find(r => r.id === q.explorer); if (x?.view !== 'compare') throw new Error(`no comparison ${q.explorer}`);
     if (of.of === 'run-cases') return doneCases(x, of.way);
@@ -420,6 +424,7 @@ export function agentContentProblems(c: AgentLessonContent): string[] {
   for (const x of c.calls ?? []) problems.push(...callsProblems(x).map(p => `calls ${x.id}: ${p}`));
   for (const x of c.choices ?? []) problems.push(...choicesProblems(x).map(p => `${x.view} ${x.id}: ${p}`));
   for (const x of c.teams ?? []) problems.push(...teamProblems(x).map(p => `team ${x.id}: ${p}`));
+  for (const x of c.faults ?? []) problems.push(...faultsProblems(x).map(p => `faults ${x.id}: ${p}`));
   if (problems.length) return problems;
   for (const e of c.exercises) {
     unique(e.id);
