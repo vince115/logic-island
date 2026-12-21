@@ -20,7 +20,7 @@ describe('what the site says about itself', () => {
   it('the panel of an island with lessons does not say it has none', () => {
     const open = new Set(lessons.filter(l => l.lessonStatus === 'complete').map(l => l.islandId as string));
     const wrong = islands.filter(i => open.has(i.id)).filter(i => {
-      const { container } = render(<LearningNavigation islands={islands.map(x => ({ ...x, lessons: [] }))} selectedId={i.id} onSelect={() => {}}/>);
+      const { container } = render(<LearningNavigation islands={islands.map(x => ({ ...x, lessons: [] }))} selectedId={i.id} onSelect={() => {}} listMode={false}/>);
       const text = container.textContent!; cleanup();
       return /尚無|規劃中|尚未開放/.test(text);
     });
