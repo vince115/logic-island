@@ -20,7 +20,7 @@ export const LLM_NOTES: Readonly<Record<LlmPartProps['kind'], OnItsWay>> = {
   structured: { words: '結構化輸出正在載入…', height: 680 }, tool: { words: '工具呼叫正在載入…', height: 900 },
   passage: { words: '檢索探索器正在載入…', height: 1040 }, nearest: { words: '鄰近圖正在載入…', height: 1440 },
   chunk: { words: '切塊探索器正在載入…', height: 1210 }, hybrid: { words: '混合檢索正在載入…', height: 860 },
-  guard: { words: '護欄探索器正在載入…', height: 1380 }, preference: { words: '偏好探索器正在載入…', height: 1200 }, grade: { words: '評估探索器正在載入…', height: 1730 },
+  guard: { words: '護欄探索器正在載入…', height: 1380 }, preference: { words: '偏好探索器正在載入…', height: 1200 }, grade: { words: '評估探索器正在載入…', height: 1730 }, distance: { words: '分布距離正在載入…', height: 1300 },
   exercise: { words: '練習正在載入…', height: 180 },
 };
 
@@ -45,6 +45,7 @@ export function llmExamples(content: LessonContent): [string, React.ReactNode][]
     ...(llm.guards ?? []).map(x => [x.id, <LlmPart key={x.id} kind="guard" note={LLM_NOTES.guard} explorer={x}/>] as [string, React.ReactNode]),
     ...(llm.preferences ?? []).map(x => [x.id, <LlmPart key={x.id} kind="preference" note={LLM_NOTES.preference} explorer={x}/>] as [string, React.ReactNode]),
     ...(llm.grades ?? []).map(x => [x.id, <LlmPart key={x.id} kind="grade" note={LLM_NOTES.grade} explorer={x}/>] as [string, React.ReactNode]),
+    ...(llm.distances ?? []).map(x => [x.id, <LlmPart key={x.id} kind="distance" note={LLM_NOTES.distance} explorer={x}/>] as [string, React.ReactNode]),
   ];
 }
 
