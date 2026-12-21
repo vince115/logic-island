@@ -60,7 +60,7 @@ describe('registration: the information-systems island on the case-analysis capa
     expect(CASE_ACTIVITIES).toEqual(['case-analysis', 'requirements-board', 'kpi-dashboard']);
     expect(LESSON_ACTIVITIES).toContain('kpi-dashboard');
     // The other blueprint names of the MIS lessons stay unregistered (§4.3).
-    for (const a of ['case-study-board', 'decision-simulation', 'cost-calculator']) expect(LESSON_ACTIVITIES, a).not.toContain(a);
+    for (const a of ['case-study-board', 'decision-simulation']) expect(LESSON_ACTIVITIES, a).not.toContain(a);
     // ENG-ML1a registered data-explorer on ml-explorer, the machine-learning island's; MIS06 stays a case-analysis lesson.
     expect(MIS_SHAPES.MIS06.activity).toBe('case-analysis');
     // MD2 registered process-model on model-diagram (SA07's); MIS04 and MIS08 keep the case-analysis activity.
@@ -214,9 +214,9 @@ describe('misFromBlueprint (MIS_SHAPES)', () => {
       // MD2–MD6 are built (2026-12-09, 2026-12-11, 2026-12-12); a model-diagram stage after them is not.
       rows.MIS08 = { blueprint: 'process-model', activity: 'case-analysis', capabilities: ['case-analysis'], visualization: 'none', stages: ['CA1', 'MD8'] };
       expect(() => misFromBlueprint('MIS08', 's', 45)).toThrow('MIS08: the model-diagram stage MD8 is not built yet (the lesson needs CA1, MD8)');
-      // kpi-dashboard is registered since MIS-3a, and data-explorer since ENG-ML1a; the blueprint's cost-calculator is not (§4.3).
-      rows.MIS06 = { blueprint: 'data-explorer', activity: 'cost-calculator', capabilities: ['case-analysis'], visualization: 'none', stages: ['CA1'] };
-      expect(() => misFromBlueprint('MIS06', 's', 45)).toThrow('MIS06: the cost-calculator activity is not registered yet');
+      // kpi-dashboard is registered since MIS-3a, and data-explorer since ENG-ML1a; the blueprint's cost-calculator has been registered since AG23 for the agent-explorer.
+      rows.MIS06 = { blueprint: 'data-explorer', activity: 'decision-simulation', capabilities: ['case-analysis'], visualization: 'none', stages: ['CA1'] };
+      expect(() => misFromBlueprint('MIS06', 's', 45)).toThrow('MIS06: the decision-simulation activity is not registered yet');
       rows.MIS02 = { ...rows.MIS02, stages: ['CA1', 'XY1'] };
       expect(() => misFromBlueprint('MIS02', 's', 45)).toThrow('MIS02: unknown engine stage XY1');
     } finally { for (const id of Object.keys(rows)) delete rows[id]; Object.assign(rows, saved); }

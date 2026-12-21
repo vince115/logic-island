@@ -3,6 +3,7 @@
 import type { ApprovalExplorer } from '@/lib/agent/approval';
 import type { CallsExplorer } from '@/lib/agent/calls';
 import type { FaultsExplorer } from '@/lib/agent/faults';
+import type { CostExplorer } from '@/lib/agent/cost';
 import type { AnyChoiceExplorer } from '@/lib/agent/choice';
 import type { ExposureExplorer } from '@/lib/agent/exposure';
 import type { GatesExplorer } from '@/lib/agent/gates';
@@ -28,6 +29,7 @@ import { ChoicesExplorerView } from './choice-explorer';
 import { ExposureExplorerView } from './exposure-explorer';
 import { GatesExplorerView } from './gates-explorer';
 import { FaultsExplorerView } from './faults-explorer';
+import { CostExplorerView } from './cost-explorer';
 import { LoopExplorerView } from './loop-explorer';
 import type { OnItsWay } from './part-alone';
 import { PatternExplorerView } from './pattern-explorer';
@@ -54,6 +56,7 @@ export type AgentPartProps = { /** What stands in its place while its files are 
   | { kind: 'approval'; explorer: ApprovalExplorer }
   | { kind: 'gates'; explorer: GatesExplorer } | { kind: 'exposure'; explorer: ExposureExplorer } | { kind: 'scope'; explorer: ScopeExplorer }
   | { kind: 'faults'; explorer: FaultsExplorer }
+  | { kind: 'cost'; explorer: CostExplorer }
   | { kind: 'calls'; explorer: CallsExplorer } | { kind: 'choice'; explorer: AnyChoiceExplorer } | { kind: 'rounds'; explorer: RoundsExplorer } | { kind: 'exercise'; exercise: AgentExercise });
 
 export function AgentPart(props: AgentPartProps) {
@@ -77,6 +80,7 @@ export function AgentPart(props: AgentPartProps) {
     case 'scope': return <ScopeExplorerView explorer={props.explorer}/>;
     case 'trials': return <TrialsExplorerView explorer={props.explorer}/>;
     case 'benchmark': return <BenchmarkExplorerView explorer={props.explorer}/>;
+    case 'cost': return <CostExplorerView explorer={props.explorer}/>;
     case 'exercise': return <AgentExerciseBox exercise={props.exercise}/>;
   }
 }

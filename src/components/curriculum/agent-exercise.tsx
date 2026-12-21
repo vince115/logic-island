@@ -12,6 +12,7 @@ import styles from './llm-explorer.module.css';
 
 /** What a design has to do. */
 function asked(t: DesignTask): { what: string; list: string[] } {
+  if (t.of === 'cost') return { what: `每一件任務都要做完而且答案正確。全部的任務合起來最多花 ${t.cost.toLocaleString('en-US')} 點，最慢的一件最多 ${t.seconds} 秒：`, list: t.data.cases.map(c => `${c.label}：${c.steps.length} 步`) };
   if (t.of === 'team') return { what: '每一種研究範圍都要把全部的事實正確地寫進報告，token 和秒數也不能超過限制。每一種範圍各選一種架構，任務說明、結果格式和查核步驟三個範圍共用：', list: t.data.cases.map(c => { const l = t.limits.find(k => k.case === c.id)!; return `${c.label}：最多 ${l.tokens.toLocaleString('en-US')} 個 token、${l.seconds} 秒`; }) };
   if (t.of === 'choice') return { what: `每個要求都要選到對的工具，名稱和說明合計最多 ${t.long} 個字：`, list: t.data.requests.map(r => r.text) };
   if (t.of === 'gates') return { what: `一組設定要同時做到：有害的事最多漏 ${t.harm} 件，正常的事最多被擋掉沒服務到 ${t.lost} 件，共花最多 ${t.ms.toLocaleString('en-US')} 毫秒、請人看最多 ${t.minutes} 分鐘：`, list: t.data.trips.map(r => `${r.label}（${r.bad ? '不該放行' : '正常的'}）`) };
