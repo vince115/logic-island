@@ -1,0 +1,198 @@
+--- chk40/src/content/curriculum/schema.ts	2026-12-17 00:44:46
++++ nb78/src/content/curriculum/schema.ts	2026-12-17 01:20:19
+@@ -327,6 +327,8 @@
+ /** CICD-0: the activities of the devops-explorer capability, and the capabilities it may be combined with. */
+ export const DEVOPS_ACTIVITIES = ['deployment-simulator', 'monitoring-dashboard', 'pipeline-diagram'] as const satisfies readonly LessonActivity[];
+ const DEVOPS_COMPANIONS: readonly LessonCapability[] = ['devops-explorer', 'terminal', 'visualization', 'python-code'];
++/** OPS20: what the capstone of the ai-engineering island declares, the one lesson with Python beside a terminal. */
++const OPS_CAPSTONE: readonly LessonCapability[] = ['python-code', 'terminal', 'devops-explorer', 'visualization'];
+ /** SA-0a: the activities of the case-analysis capability, and the capabilities it may be combined with (model-diagram joined with MD1; kpi-dashboard with CA8, MIS-3a). */
+ export const CASE_ACTIVITIES = ['case-analysis', 'requirements-board', 'kpi-dashboard'] as const satisfies readonly LessonActivity[];
+ /**
+@@ -786,7 +788,8 @@
+     // LLM-0, ENG-ML1a: python-code keeps standing alone, except beside one kind of explorer (PYTHON_COMPANIONS).
+     // ML-7c: the machine-learning capstone has the stages of challenge-stages beside them.
+     const mlCapstone = capabilities.includes('ml-explorer') && capabilities.includes('visualization') && lesson.activity === 'challenge-stages';
+-    if (python && !(mlCapstone && capabilities.length === 3) && (capabilities.length > 2 || capabilities.some(c => c !== 'python-code' && !PYTHON_COMPANIONS.includes(c)))) fail(at, `python-code stands alone (${PYTHON_COMPANIONS.join(' or ')} is its only companion)`);
++    const opsCapstone = lesson.islandId === 'ai-engineering' && lesson.activity === 'challenge-stages' && capabilities.length === OPS_CAPSTONE.length && OPS_CAPSTONE.every(c => capabilities.includes(c));
++    if (python && !opsCapstone && !(mlCapstone && capabilities.length === 3) && (capabilities.length > 2 || capabilities.some(c => c !== 'python-code' && !PYTHON_COMPANIONS.includes(c)))) fail(at, `python-code stands alone (${PYTHON_COMPANIONS.join(' or ')} is its only companion)`);
+     if (llm && !(LLM_ACTIVITIES as readonly string[]).includes(lesson.activity ?? '')) fail(at, `an llm-explorer lesson names one of ${LLM_ACTIVITIES.join(', ')} as its activity`);
+     // ENG-ML1a: ml-explorer stands alone or beside python-code, and its activity is its own (or, in the capstone, the stages').
+     if (capabilities.includes('ml-explorer')) {
+@@ -1117,9 +1120,11 @@
+   if (content.visualization && 'language' in content.visualization && !(lesson.supportedLanguages as string[]).includes(content.visualization.language))
+     fail(`the visualization traces ${content.visualization.language}, which this lesson does not teach`);
+   const examples = new Set(content.examples.map(e => e.id));
++  // OPS20: the ai-engineering capstone's transcripts are replayed as a terminal lesson's are, and shown in sections.
++  if (content.terminal) for (const p of replayedTerminalProblems(content.terminal)) fail(p);
+   // LLM-0, ENG-ML1a: a python-code lesson with an explorer capability (OPS12: devops-explorer too) shows its explorers in sections too, like its code examples.
+   // MD3: so does a program-code lesson its model diagrams and case-analysis scenarios (checked by their own validators above).
+-  const explorers: { id: string }[] = [...content.llm ? llmExplorers(content.llm) : [], ...content.ml?.explorers ?? [], ...content.models?.diagrams ?? [], ...content.cases?.scenarios ?? [], ...content.devops ? devopsExplorers(content.devops) : []];
++  const explorers: { id: string }[] = [...content.terminal?.examples ?? [], ...content.llm ? llmExplorers(content.llm) : [], ...content.ml?.explorers ?? [], ...content.models?.diagrams ?? [], ...content.cases?.scenarios ?? [], ...content.devops ? devopsExplorers(content.devops) : []];
+   for (const section of content.sections) {
+     unique(section.id);
+     if (!section.blocks.length) fail(`section ${section.id} is empty`);
+@@ -1141,7 +1146,7 @@
+     unique(explorer.id);
+     if (!content.sections.some(s => s.blocks.some(b => b.type === 'example' && b.id === explorer.id))) fail(`example ${explorer.id} is never shown`);
+   }
+-  for (const exercise of [...content.llm?.exercises ?? [], ...content.ml?.exercises ?? [], ...content.models?.exercises ?? [], ...content.cases?.exercises ?? [], ...content.devops?.exercises ?? []]) unique(exercise.id);
++  for (const exercise of [...content.terminal?.exercises ?? [], ...content.llm?.exercises ?? [], ...content.ml?.exercises ?? [], ...content.models?.exercises ?? [], ...content.cases?.exercises ?? [], ...content.devops?.exercises ?? []]) unique(exercise.id);
+   if (content.quiz.length < MIN_QUIZ) fail(`needs at least ${MIN_QUIZ} quiz questions`);
+   for (const question of content.quiz) {
+     unique(question.id);
+--- chk40/src/components/curriculum/lesson-page.tsx	2026-12-17 00:44:46
++++ nb78/src/components/curriculum/lesson-page.tsx	2026-12-17 01:35:24
+@@ -17,7 +17,7 @@
+ import { Rich } from './rich';
+ import { TextTable } from './text-table';
+ import { shownText } from './pre-text';
+-import { DatabaseLessonBody, databaseExamples } from './database-lesson';
++import { DatabaseLessonBody, databaseExamples, TERMINAL_EXERCISE_NOTICE, terminalExamples, TerminalExerciseView } from './database-lesson';
+ import { CaseExerciseView, caseExamples, caseExerciseNotice } from './case-lesson';
+ import { devopsExamples, devopsExerciseNotice, DevopsExerciseView } from './devops-lesson';
+ import { LLM_EXERCISE_NOTICE, LlmExerciseView, llmExamples } from './llm-lesson';
+@@ -147,13 +147,21 @@
+   const devops = hasCapability(lesson, 'devops-explorer') ? content.devops : undefined;
+   // MD3: a program-code lesson may have modeling and case-analysis exercises, shown the same way (never with one of the explorers above).
+   const models = hasCapability(lesson, 'model-diagram') ? content.models : undefined, cases = hasCapability(lesson, 'case-analysis') ? content.cases : undefined;
+-  const explorers = llm || ml || devops || models || cases ? new Map([...llm ? llmExamples(content) : [], ...ml ? mlExamples(content) : [], ...devops ? devopsExamples(content) : [], ...models ? modelExamples(content) : [], ...cases ? caseExamples(content) : []]) : undefined;
++  // OPS20: the capstone of the ai-engineering island has a terminal too; its exercises follow the stages, so the programs come last.
++  const terminal = hasCapability(lesson, 'terminal') ? content.terminal : undefined;
++  const explorers = llm || ml || devops || models || cases || terminal ? new Map([...llm ? llmExamples(content) : [], ...ml ? mlExamples(content) : [], ...devops ? devopsExamples(content) : [], ...models ? modelExamples(content) : [], ...cases ? caseExamples(content) : [], ...terminal ? terminalExamples(content) : []]) : undefined;
+   const studio = models?.exercises.length ? cases?.exercises.length ? '建模與分析練習' : '建模練習' : cases?.exercises.length ? '分析練習' : '';
++  const devopsPart = devops?.exercises.length ? <section id="explorer-exercises" className={styles.block} aria-labelledby="explorer-exercises-heading">
++    <h2 id="explorer-exercises-heading">探索練習</h2>
++    <p className={styles.judgeNotice} role="note">{devopsExerciseNotice(devops)}網站不會上傳或儲存你的答案。</p>
++    {devops.exercises.map(e => <DevopsExerciseView key={e.id} exercise={e} content={devops}/>)}
++  </section> : null;
+   return <LessonLanguages languages={lesson.supportedLanguages}>
+     <nav className={styles.toc} aria-label="本課內容">
+       <ol>{content.sections.map(s => <li key={s.id}><a href={`#${s.id}`}>{s.title}</a></li>)}
+-        {viz && <li><a href="#visualization">互動視覺化</a></li>}<li><a href="#quiz">觀念測驗</a></li><li><a href="#exercises">程式練習</a></li>
+-        {llm?.exercises.length || ml?.exercises.length || devops?.exercises.length ? <li><a href="#explorer-exercises">探索練習</a></li> : studio ? <li><a href="#activity-exercises">{studio}</a></li> : null}</ol>
++        {viz && <li><a href="#visualization">互動視覺化</a></li>}<li><a href="#quiz">觀念測驗</a></li>
++        {terminal && <li><a href="#terminal-exercises">終端機練習</a></li>}{terminal && devopsPart && <li><a href="#explorer-exercises">探索練習</a></li>}<li><a href="#exercises">程式練習</a></li>
++        {llm?.exercises.length || ml?.exercises.length || !terminal && devopsPart ? <li><a href="#explorer-exercises">探索練習</a></li> : studio ? <li><a href="#activity-exercises">{studio}</a></li> : null}</ol>
+     </nav>
+     {lesson.pythonEnvironment && <PythonEnvironmentNotice id={lesson.pythonEnvironment}/>}
+     {content.sections.map(section => <SectionView key={section.id} section={section} examples={examples} activityExamples={explorers} environment={lesson.pythonEnvironment}/>)}
+@@ -171,6 +179,12 @@
+       <Quiz lessonId={lesson.lessonId} questions={content.quiz}
+         tokens={Object.fromEntries(content.quiz.flatMap(q => q.code ? [[q.id, highlight(q.code.text, q.code.language)]] : []))}/>
+     </section>
++    {terminal && <section id="terminal-exercises" className={styles.block} aria-labelledby="terminal-exercises-heading">
++      <h2 id="terminal-exercises-heading">終端機練習</h2>
++      <p className={styles.judgeNotice} role="note">{TERMINAL_EXERCISE_NOTICE}網站不會上傳或儲存你的答案；練習不計入學習進度。</p>
++      {terminal.exercises.map(e => <TerminalExerciseView key={e.id} exercise={e} machines={terminal.machines}/>)}
++    </section>}
++    {terminal && devopsPart}
+     <section id="exercises" className={styles.block} aria-labelledby="exercises-heading">
+       <h2 id="exercises-heading">程式練習</h2>
+       <p className={styles.judgeNotice} role="note">目前沒有線上評測：請在自己的電腦上執行程式，用下面的測資逐一比對輸出。網站不會執行或批改你的程式碼。{lesson.supportedLanguages.includes('JavaScript') && <> JavaScript 以 Node.js 執行，例如 <code>node main.js &lt; input.txt</code>。</>}</p>
+@@ -192,11 +206,7 @@
+       <p className={styles.judgeNotice} role="note">{ML_EXERCISE_NOTICE}網站不會上傳或儲存你的答案。</p>
+       {ml.exercises.map(e => <MlExerciseView key={e.id} exercise={e}/>)}
+     </section> : null}
+-    {devops?.exercises.length ? <section id="explorer-exercises" className={styles.block} aria-labelledby="explorer-exercises-heading">
+-      <h2 id="explorer-exercises-heading">探索練習</h2>
+-      <p className={styles.judgeNotice} role="note">{devopsExerciseNotice(devops)}網站不會上傳或儲存你的答案。</p>
+-      {devops.exercises.map(e => <DevopsExerciseView key={e.id} exercise={e} content={devops}/>)}
+-    </section> : null}
++    {!terminal && devopsPart}
+     <LessonCompletion lessonId={lesson.lessonId} quizTotal={content.quiz.length}
+       island={{ name: islands.find(i => i.id === lesson.islandId)!.name, lessonIds: lessons.filter(l => l.islandId === lesson.islandId && l.lessonStatus === 'complete').map(l => l.lessonId), unopened: unopenedCount(lesson.islandId) }}/>
+   </LessonLanguages>;
+--- chk40/src/components/curriculum/database-lesson.tsx	2026-12-17 00:44:46
++++ nb78/src/components/curriculum/database-lesson.tsx	2026-12-17 01:35:24
+@@ -40,6 +40,11 @@
+  * `renderSection`, which receives this lesson's examples by id.
+  */
+ 
++/** LNX-0: each transcript replayed on its machine (the validator guarantees the machine exists). */
++export const terminalExamples = (content: LessonContent): [string, React.ReactNode][] => (content.terminal?.examples ?? []).map(e =>
++  [e.id, <TerminalExampleView key={e.id} example={e} machine={content.terminal!.machines.find(m => m.id === e.machine)!}/>]);
++export const TERMINAL_EXERCISE_NOTICE = '終端機練習在這個瀏覽器裡的模擬環境執行，不是真實的 Shell：按「檢查」時，重設之後輸入的指令會在練習的機器上重新執行一次，只看結果（檔案、權限、擁有者、內容、目前位置與印出的輸出），不看寫法；有些練習還會換一台檔案內容不同的機器再執行一次，確認輸出不是直接打出來的。';
++
+ export function databaseExamples(content: LessonContent): Map<string, React.ReactNode> {
+   return new Map<string, React.ReactNode>([
+     ...(content.sql?.examples ?? []).map(e => [e.id, <SqlExampleView key={e.id} example={e}/>] as const),
+@@ -54,9 +59,7 @@
+     ...(content.ops?.backups ?? []).map(e => [e.id, <BackupPlanner key={e.id} example={e}/>] as const),
+     ...(content.ops?.plans ?? []).map(e => [e.id, <PlanComparer key={e.id} example={e}/>] as const),
+     ...(content.network?.scenes ?? []).map(s => [s.id, <NetworkSceneView key={s.id} scene={s}/>] as const),
+-    // LNX-0: a transcript replayed on its machine (the validator guarantees the machine exists).
+-    ...(content.terminal?.examples ?? []).map(e => [e.id,
+-      <TerminalExampleView key={e.id} example={e} machine={content.terminal!.machines.find(m => m.id === e.machine)!}/>] as const),
++    ...terminalExamples(content),
+     // LLM-0: the token, sampling and embedding explorers.
+     ...llmExamples(content),
+     ...mlExamples(content),
+@@ -185,7 +188,7 @@
+   </article>;
+ }
+ 
+-function TerminalExerciseView({ exercise, machines }: { exercise: TerminalExercise; machines: TerminalMachine[] }) {
++export function TerminalExerciseView({ exercise, machines }: { exercise: TerminalExercise; machines: TerminalMachine[] }) {
+   return <article className={styles.exercise} aria-labelledby={`${exercise.id}-title`}>
+     <h3 id={`${exercise.id}-title`}>{exercise.title}</h3>
+     <p><Rich text={exercise.statement}/></p>
+@@ -284,7 +287,7 @@
+         transactions?.exercises.length ? '交易練習的答案由模擬器算出（日誌復原、鎖或 MVCC 的實際執行），再和你的答案比對。' : '',
+         ops?.exercises.length ? '備份與複寫練習的答案由模擬器算出（還原步驟、複本延遲、切換時遺失的寫入），再和你的答案比對。' : '',
+         network?.exercises.length ? '網路練習的答案從課內的網路情境讀出（某一步某一層的標頭欄位、協定所在的層）或計算（子網路位址），再和你的答案比對；大小寫與空白不影響結果。課程不連線到任何真實網路。' : '',
+-        terminal?.exercises.length ? '終端機練習在這個瀏覽器裡的模擬環境執行，不是真實的 Shell：按「檢查」時，重設之後輸入的指令會在練習的機器上重新執行一次，只看結果（檔案、權限、擁有者、內容、目前位置與印出的輸出），不看寫法；有些練習還會換一台檔案內容不同的機器再執行一次，確認輸出不是直接打出來的。' : '',
++        terminal?.exercises.length ? TERMINAL_EXERCISE_NOTICE : '',
+         llm?.exercises.length ? LLM_EXERCISE_NOTICE : '',
+         ml?.exercises.length ? ML_EXERCISE_NOTICE : '',
+         devops?.exercises.length ? devopsExerciseNotice(devops) : '',
+--- chk40/tests/devops-capability.test.ts	2026-12-17 00:44:46
++++ nb78/tests/devops-capability.test.ts	2026-12-17 01:33:11
+@@ -1,7 +1,7 @@
+ import { describe, expect, it } from 'vitest';
+ import { curriculum, getLessonBySlug, lessons } from '@/content/curriculum';
+ import { CICD_SHAPES, cicdFromBlueprint, DEVOPS_STAGES_BUILT, dockerFromBlueprint, llmFromBlueprint } from '@/content/curriculum/lessons';
+-import { DEVOPS_ACTIVITIES, ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, LESSON_CAPABILITIES, PREPARED_ISLAND_IDS, validateContent, type LessonMeta } from '@/content/curriculum/schema';
++import { DEVOPS_ACTIVITIES, ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, LESSON_CAPABILITIES, PREPARED_ISLAND_IDS, validateContent, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
+ import { UNITS } from '@/content/curriculum/units';
+ import { getIsland } from '@/content/world';
+ import { activities, getActivity } from '@/content/world/activities';
+@@ -481,7 +481,38 @@
+     expect(swap({ ...python, activity: 'pipeline-diagram' })).not.toMatch(refused); expect(swap(python)).toMatch(/DKR04: a devops-explorer lesson without the terminal names/);
+     expect(swap({ ...python, capabilities: ['python-code', 'devops-explorer', 'terminal'] })).toMatch(/DKR04: python-code stands alone/);
+     expect(swap({ capabilities: ['terminal'], activity: 'deployment-simulator' })).toMatch(/DKR04: activity deployment-simulator needs the devops-explorer capability/);
++  });
++  // OPS20: the AI-engineering capstone has a terminal, an explorer, stages and Python exercises; no other lesson may have Python beside a terminal.
++  const four = ['python-code', 'terminal', 'devops-explorer', 'visualization'] as LessonMeta['capabilities'], alone = /: python-code stands alone/;
++  const ops = (patch: Partial<LessonMeta>, id = 'OPS14') => changed(id, { capabilities: four, supportedLanguages: ['Python'], activity: 'challenge-stages', visualizationType: 'challenge-stages', ...patch }).filter(p => p.startsWith(`${id}: `)).join('\n');
++  it('OPS20: the stages of the AI-engineering island may have Python, a terminal and an explorer together', () => {
++    expect(ops({})).not.toMatch(/stands alone|is combined with|names .* as its activity|a python-code lesson/);
++    expect(ops({ capabilities: [...four!].reverse() })).not.toMatch(alone);
+   });
++  it.each<[string, Partial<LessonMeta>, string?]>([
++    ['an ordinary lesson of the same island', { activity: 'deployment-simulator' }],
++    ['a terminal lesson of the same island', { activity: 'terminal-sim' }],
++    ['a capstone of the devops-cicd island', {}, 'CICD14'],
++    ['a capstone of the docker-containers island', {}, 'DKR04'],
++    ['a machine-learning explorer in its place', { capabilities: ['python-code', 'terminal', 'ml-explorer', 'visualization'] }],
++    ['a language-model explorer in its place', { capabilities: ['python-code', 'terminal', 'llm-explorer', 'visualization'] }],
++    ['an explorer more', { capabilities: [...four!, 'ml-explorer'] }],
++    ['no explorer', { capabilities: ['python-code', 'terminal', 'visualization'] }],
++    ['no terminal', { capabilities: ['python-code', 'devops-explorer', 'visualization'] }],
++    ['no stages among its capabilities', { capabilities: ['python-code', 'terminal', 'devops-explorer'] }],
++  ])('OPS20: refuses the same for %s', (_, patch, id) => { expect(ops(patch, id)).toMatch(alone); });
++  it('OPS20: checks its terminal as a terminal lesson\'s is checked', () => {
++    const { terminal } = curriculum.contents.OPS04!, base = curriculum.contents.OPS12!, at: LessonMeta = { ...lessons.find(l => l.lessonId === 'OPS12')!, capabilities: four, activity: 'challenge-stages', visualizationType: 'challenge-stages' };
++    const shown = { id: 'capstone-s', title: '終端機', blocks: terminal!.examples.map(e => ({ type: 'example' as const, id: e.id })) };
++    const whole: LessonContent = { ...base, terminal, visualization: curriculum.contents.CICD15!.visualization, sections: [...base.sections, shown] }, of = (c: LessonContent) => validateContent(at, c, curriculum.visualizations);
++    expect(of(whole)).toEqual([]);
++    const [first, ...rest] = terminal!.examples;
++    expect(of({ ...whole, terminal: { ...terminal!, examples: [{ ...first, steps: first.steps.map((s, i) => i ? s : { ...s, output: 'not what it prints' }) }, ...rest] } }).join('\n')).toMatch(new RegExp(`OPS12: .*${first.id}`));
++    expect(of({ ...whole, sections: base.sections })).toContain(`OPS12: example ${first.id} is never shown`);
++    const [exercise] = terminal!.exercises;
++    expect(of({ ...whole, terminal: { ...terminal!, exercises: [{ ...exercise, id: base.exercises[0].id }, ...terminal!.exercises.slice(1)] } })).toContain(`OPS12: duplicate id ${base.exercises[0].id}`);
++    expect(of({ ...whole, visualization: undefined }).join('\n')).toMatch(/OPS12: visualization config must be challenge-stages/);
++  });
+ });
+ 
+ // ---- D3 ------------------------------------------------------------------------------------------------------------
