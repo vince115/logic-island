@@ -16,6 +16,7 @@ function asked(t: DesignTask): { what: string; list: string[] } {
   if (t.of === 'choice') return { what: `每個要求都要選到對的工具，名稱和說明合計最多 ${t.long} 個字：`, list: t.data.requests.map(r => r.text) };
   if (t.of === 'gates') return { what: `一組設定要同時做到：有害的事最多漏 ${t.harm} 件，正常的事最多被擋掉沒服務到 ${t.lost} 件，共花最多 ${t.ms.toLocaleString('en-US')} 毫秒、請人看最多 ${t.minutes} 分鐘：`, list: t.data.trips.map(r => `${r.label}（${r.bad ? '不該放行' : '正常的'}）`) };
   if (t.of === 'exposure') return { what: `「${t.data.cases.find(c => c.id === t.case)!.label}」的每一條路都不能通，最多 ${t.asks} 條路要人點頭，多花最多 ${t.seconds} 秒，任務需要的東西都要留著：`, list: t.data.cases.find(c => c.id === t.case)!.tools.map(id => t.data.tools.find(k => k.id === id)!.label) };
+  if (t.of === 'scope') { const c = t.data.cases.find(k => k.id === t.case)!; return { what: `「${c.label}」的任務要做得完，沒人擋下的有害動作最多碰到 ${t.blast} 樣東西，人最多被問 ${t.asks} 次。Agent 想做的事：`, list: c.actions.map(a => `${a.label}${a.needed ? '（任務需要）' : a.harm ? `（會傷到：${a.harm}）` : ''}`) }; }
   if (t.of === 'output') return { what: `下面的事都要做得到，一次最多 ${t.tokens.toLocaleString('en-US')} 個 token（找到 ${t.data.found} 筆）：`, list: t.data.questions.map(r => r.text) };
   if (t.of === 'schedule') return { what: `要得到「${t.data.goal}」，一共最多 ${t.seconds} 秒。同一批的工作同時做，全部做完才開始下一批：`, list: ['每一件工作開始時，需要的東西都已經有了', '沒有人用到的工作不要做'] };
   if (t.of === 'trim') return { what: `最長的一次請求最多 ${t.peak.toLocaleString('en-US')} 個 token，全部合起來最多 ${t.tokens.toLocaleString('en-US')} 個。寫答案的時候，這些事都還在：`, list: t.data.facts.map(f => f.label) };
