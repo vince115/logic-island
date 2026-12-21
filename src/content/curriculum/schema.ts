@@ -298,7 +298,8 @@ const CAPABILITY_ACTIVITY: Record<LessonActivity, LessonCapability | readonly Le
   // ENG-LLM-I: messages past the checks beside a model (LLM18); ENG-LLM-J: preferences (LLM19).
   'guardrail-sim': 'llm-explorer', 'preference-lab': 'llm-explorer',
   // ENG-LLM-D: two models on the same questions, and a model as the judge (LLM20).
-  'eval-dashboard': 'llm-explorer',
+  // AG-10 (AG20, AG21): and a task run many times, and a benchmark taken apart (AE6 `trials`, `benchmark`), on agent-explorer.
+  'eval-dashboard': ['llm-explorer', 'agent-explorer'],
   // WEB-0: a web lesson's pages run in a sandboxed frame, beside the DOM the browser built from them.
   'dom-explorer': 'web-code',
   // CICD-0: the devops-explorer's deployment histories and rollout simulator (D1, D2), and its dashboards and alert rules (D3); its machine-learning pipelines (D7, OPS09).
@@ -351,8 +352,8 @@ const CAPABILITY_ACTIVITY: Record<LessonActivity, LessonCapability | readonly Le
 export const LLM_ACTIVITIES = ['token-explorer', 'sampling-explorer', 'embedding-space', 'prompt-lab', 'tool-call-trace', 'rag-explorer', 'guardrail-sim', 'preference-lab', 'eval-dashboard'] as const satisfies readonly LessonActivity[];
 const LLM_ACTIVITY_PART = { 'token-explorer': ['tokenizers', 'contexts'], 'sampling-explorer': 'samplers', 'embedding-space': ['embeddings', 'graphs'], 'prompt-lab': ['chats', 'calls', 'evals', 'structured'], 'tool-call-trace': 'tools', 'rag-explorer': ['passages', 'chunkings', 'hybrids'], 'guardrail-sim': 'guards', 'preference-lab': 'preferences', 'eval-dashboard': 'grades' } as const;
 /** AG-1: the activities of the agent-explorer capability, the explorers of `content.agents` each one needs, and the capabilities it may be combined with. */
-export const AGENT_ACTIVITIES = ['agent-workflow', 'prompt-lab', 'tool-call-trace', 'memory-inspector', 'rag-explorer', 'multi-agent-board'] as const satisfies readonly LessonActivity[];
-const AGENT_ACTIVITY_PART = { 'agent-workflow': ['runs', 'flows'], 'prompt-lab': ['repeats'], 'tool-call-trace': ['calls', 'choices'], 'memory-inspector': ['memories'], 'rag-explorer': ['rounds'], 'multi-agent-board': ['teams'] } as const;
+export const AGENT_ACTIVITIES = ['agent-workflow', 'prompt-lab', 'tool-call-trace', 'memory-inspector', 'rag-explorer', 'multi-agent-board', 'eval-dashboard'] as const satisfies readonly LessonActivity[];
+const AGENT_ACTIVITY_PART = { 'agent-workflow': ['runs', 'flows'], 'prompt-lab': ['repeats'], 'tool-call-trace': ['calls', 'choices'], 'memory-inspector': ['memories'], 'rag-explorer': ['rounds'], 'multi-agent-board': ['teams'], 'eval-dashboard': ['trials', 'benchmarks'] } as const;
 const AGENT_COMPANIONS: readonly LessonCapability[] = ['agent-explorer', 'python-code', 'llm-explorer', 'visualization'];
 /** ENG-ML1a: the activities of the ml-explorer capability (ME0: data-explorer, docs/curriculum/ML1A_DATA_EXPLORER.md; ME1: regression-explorer, ML2A_REGRESSION_EXPLORER.md; ME2: classification-explorer, ML3A_CLASSIFICATION_EXPLORER.md; ME3: decision-tree-explorer, ML4A_TREE_EXPLORER.md; ME5: clustering-explorer, ML7A_CLUSTERING_EXPLORER.md; ME6: metric-explorer, ML8A_METRIC_EXPLORER.md; DE1 and DE2: nn-forward and gradient-descent, DL1A_NETWORK_SURFACE_ENGINE.md; DE3 and DE4: backprop-graph and training-curves, DL2A_GRAPH_TRAINING_ENGINE.md; GE1 and GE3: latent-space and diffusion-steps, GEN2_GENERATIVE_ENGINES.md). */
 export const ML_ACTIVITIES = ['data-explorer', 'regression-explorer', 'classification-explorer', 'decision-tree-explorer', 'clustering-explorer', 'metric-explorer', 'nn-forward', 'gradient-descent', 'backprop-graph', 'training-curves', 'conv-visualizer', 'inference-queue', 'scaling-budget', 'attention-explorer', 'latent-space', 'diffusion-steps', 'multimodal-pipeline', 'sequence-model'] as const satisfies readonly LessonActivity[];
