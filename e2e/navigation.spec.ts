@@ -313,7 +313,7 @@ test('Linux Terminal Simulator：指令改變虛擬檔案系統、任務依結�
 
 // R6: AI 人工智慧群島 has a way in from the home map, /curriculum and the sidebar; its overview shows the seven islands
 // under their three groups, every one open since AG-1, and links to no lesson page directly.
-test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座島三個主題，AI 基礎島、機器學習島與深度學習島全部開放、大型語言模型島、生成式 AI 島、AI 代理島與 AI 工程與 MLOps 島部分開放；側欄標示目前群島', async ({ page }, info) => {
+test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座島三個主題，AI 基礎島、機器學習島、深度學習島與 AI 工程與 MLOps 島全部開放、大型語言模型島、生成式 AI 島與 AI 代理島部分開放；側欄標示目前群島', async ({ page }, info) => {
   const phone = info.project.name.startsWith('mobile');
   await page.goto('/');
   if (P9) {
@@ -351,12 +351,13 @@ test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座�
   await expect(main.getByRole('article', { name: /生成式 AI 島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-generative-ai');
   await expect(main.getByRole('article', { name: /生成式 AI 島/ }).getByRole('link')).toContainText(`${openOn('generative-ai')} 堂已開放`);
   await expect(main.getByRole('article', { name: /生成式 AI 島/ }).locator('details')).toHaveCount(0);
-  // OPS-1: AI 工程與 MLOps 島 is open with 4 of its 20 lessons (12 since OPS-9), the same way. AG-1: so is AI 代理島, the last one to open.
+  // AG-1: AI 代理島, the last one to open, the same way. OPS-17: AI 工程與 MLOps 島 is complete with its 20 lessons (部分開放 from OPS-1 until OPS20).
   await expect(main.getByRole('article', { name: /AI 代理島/ })).toContainText('部分開放');
   await expect(main.getByRole('article', { name: /AI 代理島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-ai-agents');
   await expect(main.getByRole('article', { name: /AI 代理島/ }).getByRole('link')).toContainText(`${openOn('ai-agents')} 堂已開放`);
   await expect(main.getByRole('article', { name: /AI 代理島/ }).locator('details')).toHaveCount(0);
-  await expect(main.getByRole('article', { name: /AI 工程與 MLOps 島/ })).toContainText('部分開放');
+  await expect(main.getByRole('article', { name: /AI 工程與 MLOps 島/ })).toContainText('已開放');
+  await expect(main.getByRole('article', { name: /AI 工程與 MLOps 島/ })).not.toContainText('部分開放');
   await expect(main.getByRole('article', { name: /AI 工程與 MLOps 島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-ai-engineering');
   await expect(main.getByRole('article', { name: /AI 工程與 MLOps 島/ }).getByRole('link')).toContainText(`${openOn('ai-engineering')} 堂已開放`);
   await expect(main.getByRole('article', { name: /AI 工程與 MLOps 島/ }).locator('details')).toHaveCount(0);
