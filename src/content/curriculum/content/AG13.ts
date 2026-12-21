@@ -54,7 +54,7 @@ const REPLIES: CallsExplorer = {
     ] },
   ],
 };
-const WAYS = ['`error`：請求本身有問題', '`isError`：工具沒有做到', '成功的結果'], GATES = ['401', '403', '讓它執行'];
+const WAYS = ['error：請求本身有問題', 'isError：工具沒有做到', '成功的結果'], GATES = ['401', '403', '讓它執行'];
 
 export const AG13: LessonContent = {
   lessonId: 'AG13',
