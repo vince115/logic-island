@@ -1,4 +1,4 @@
-import { cosine } from '@/lib/llm/embedding';
+import { cosine } from '@/lib/vectors';
 
 /*
  * AE3 (docs/curriculum/AG0_AGENT_CAPABILITY.md §5), AG04: which tool is taken for a request, and what a tool gives back. The "model" only knows a

@@ -1,4 +1,4 @@
-import { MIN_GAP, ranked, vectorOf, wordListProblems, type Passage, type WordList } from '@/lib/llm/retrieval';
+import { MIN_GAP, ranked, vectorOf, wordListProblems, type Passage, type WordList } from '@/lib/passages';
 
 /*
  * AE `rounds` (docs/curriculum/AG0_AGENT_CAPABILITY.md §5, "H 加一個多輪的檢視"; AG10): an agent that decides whether to look something up, in which of three

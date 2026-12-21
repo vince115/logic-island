@@ -1,3 +1,5 @@
+import { cosine, dot, norm } from '@/lib/vectors';
+
 /*
  * LLM-0 (docs/curriculum/LLM0_LANGUAGE_MODEL_CAPABILITY.md §3.4): the embedding-space explorer's engine. A lesson writes
  * small vectors by hand (2–16 dimensions; 示意資料, never a real model's embeddings) and the page computes everything
@@ -28,18 +30,7 @@ export type EmbeddingItem = TokenEmbedding | DocumentEmbedding;
 export const MIN_DIMENSIONS = 2, MAX_DIMENSIONS = 16;
 export const labelOf = (item: EmbeddingItem) => 'token' in item ? item.token : item.text;
 
-export function dot(a: readonly number[], b: readonly number[]): number {
-  if (a.length !== b.length) throw new Error(`vectors of ${a.length} and ${b.length} dimensions`);
-  let s = 0;
-  for (let i = 0; i < a.length; i++) s += a[i] * b[i];
-  return s;
-}
-export const norm = (a: readonly number[]) => Math.sqrt(dot(a, a));
-export function cosine(a: readonly number[], b: readonly number[]): number {
-  const n = norm(a) * norm(b);
-  if (!(n > 0)) throw new Error('cosine similarity of a zero vector');
-  return dot(a, b) / n;
-}
+export { cosine, dot, norm };
 
 export type Metric = 'cosine' | 'dot';
 export interface Neighbour { id: string; label: string; score: number }
