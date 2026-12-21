@@ -18,7 +18,7 @@
 | 課程完成度 | 468／520 | 有 | 法規課未經專業審閱 |
 | 正式站與 main 一致 | 一致，見 §3 | 有 | — |
 | 互動引擎 | 穩定 | 有 | 部分 |
-| 網頁預覽的安全 | WebRTC 已修正並在正式站驗收；預先連線仍是已知缺口 | 有 | — |
+| 網頁預覽的安全 | WebRTC 已修正並在正式站驗收；預先載入（Chromium）已修正，等上線；預先連線在 WebKit 與 Firefox 仍是已知缺口 | 有 | — |
 | 跨瀏覽器 | Chromium 完整，另兩種部分 | 部分 | 沒有測正式版 Safari、Firefox |
 | 手機 | 手機尺寸的 Chromium，加上 iOS 模擬器（iPhone 17） | 有 | 實機**沒有測** |
 | 無障礙 | 有自動檢查，不宣稱符合 WCAG | 部分 | **沒有測** |
@@ -68,7 +68,8 @@
 |---|---|
 | 一般連線（圖片、指令稿、fetch、表單、連結、換網址） | 擋住，三種瀏覽器都有測試 |
 | WebRTC | **已修正**（#323，正式站 `87e266e0`）：試過的 33 種做法都送不出去。正式站的驗收見下方 |
-| 預先連線（`preconnect`） | **擋不住**：WebKit 與 Firefox 會連到頁面指定的主機，主機名稱可以夾帶文字 |
+| 預先載入（`prerender`，只有 Chromium） | **2026-12-21 發現會送出完整的請求**；已修正，等上線後驗收 |
+| 預先連線（`preconnect`） | Chromium 由同一個標頭擋住；**WebKit 與 Firefox 擋不住**：會連到頁面指定的主機，主機名稱可以夾帶文字 |
 
 **所以不能說預覽「完全不能連線」。** 細節在 [KNOWN_ISSUES](KNOWN_ISSUES.md) P1-44。
 
@@ -86,17 +87,18 @@
 - 隔離測試 `e2e/preview-isolation.spec.ts` 對正式站跑：三種瀏覽器共 105 項通過。其中課程頁的項目使用正式站，其餘使用測試自己組成的頁面。
 - 抽查 WEB08、FE01、FE05、MOB09、UI13、IXD05：每個練習的起始內容未通過，填入參考解答後全部通過，三種瀏覽器都一樣。連同 MOB09 與 UI13 的操作測試共 24 項，23 項通過、**1 項失敗**：MOB09 的操作測試在 WebKit 停在「按鈕被頁首列蓋住」，是當時既有的失敗，不算通過；2026-12-17 已由 PAGE-BARS 修正（KNOWN_ISSUES P1-43），要等上線後再驗收。
 
-### 預先連線：等使用者決定
+### 預先連線與預先載入
 
-| 選項 | 效果 | 代價 |
-|---|---|---|
-| A. 先接受並寫明（只是建議，等使用者決定） | 缺口還在。送得出去的只有貼進編輯器的程式自己帶的文字，以及學習者的 IP 位址 | 無 |
-| B. 預覽改由獨立網域提供，加 `Connection-Allowlist` 標頭 | **目前不能確定有效**：這是草案，文件點名 DNS 預先查詢與 WebRTC，沒有點名 `preconnect`；WebKit 沒有表態 | 多一個網域與一次請求，預覽的架構要改 |
-| C. 從學習者的 HTML 拿掉 `<link rel="preconnect">` | 只擋最直接的寫法，用程式或子框架就繞得過去 | 小，但容易被誤會成已經解決 |
+2026-12-21 使用者決定：這個缺口先當成**暫時的已知限制**，不是永久的例外，另開 [issue #340](https://github.com/vince115/logic-island/issues/340) 追蹤。同一天重新量測，發現 Chromium 的 `prerender` 會送出完整的請求，比原本記錄的嚴重，所以先修這一項。
 
-建議 A 的理由：有問題的兩種瀏覽器，現在都沒有確定可用的解法。出現下列情況就重新評估：網站開始儲存或分享別人寫的程式，或瀏覽器開始支援這個標頭。草案也提到 `<iframe>` 屬性的做法，將來可能不需要獨立網域。
+| 瀏覽器 | 狀態 |
+|---|---|
+| Chromium 156、Chrome 159 | **已修正，等上線後驗收**：每一頁帶 `Connection-Allowlist` 標頭，`prerender` 與 `preconnect` 都送不出去 |
+| WebKit 27.2、Firefox 157 | **仍擋不住**：`preconnect` 會把主機名稱送到指定的主機；Firefox 還會查 `dns-prefetch` 的名稱。這兩個引擎不認得這個標頭，目前沒有確定可用的解法 |
 
-資料來源（2026-12-16 查閱）：[Connection Allowlists](https://github.com/w3c/connection-allowlists)、[iframe 的說明](https://github.com/w3c/connection-allowlists/blob/main/iframe-embedded-enforcement-explainer.md)、[Mozilla 的立場](https://github.com/mozilla/standards-positions/issues/1322)（標示為正面）、[WebKit 的討論](https://github.com/WebKit/standards-positions/issues/583)（沒有標示立場）。
+- 送得出去的只有學習者自己寫或貼上的文字，以及 IP 位址。
+- 選項裡的「預覽改由獨立網域提供」對 WebKit 與 Firefox 沒有幫助，因為靠的是同一個標頭。
+- 量測方法、代價與重新評估的時機在 KNOWN_ISSUES〈P1-44 的預先連線與預先載入〉。
 
 ## 6. 跨瀏覽器
 
@@ -167,7 +169,8 @@
 
 - [ ] 520 堂全部發布，正式站與 main 一致
 - [x] WebRTC 的修正已上線，並在正式站用三種瀏覽器驗收（2026-12-16，`87e266e0`）
-- [ ] 預先連線：使用者選定 A、B 或 C
+- [x] 預先連線：使用者選定暫時接受並追蹤（2026-12-21，issue #340）
+- [ ] 預先載入（Chromium）：`Connection-Allowlist` 上線後在正式站驗收
 - [ ] 導覽的四項小修正已上線
 - [ ] iOS 模擬器的步驟跑完一次，並附截圖（iPhone 17 已完成；iPad mini 沒有測；發現 A、B、F、I 已修正，上線後要再看一次）
 - [ ] 實體 iPhone、Android 與 Windows 各測一次，或由使用者決定先不測

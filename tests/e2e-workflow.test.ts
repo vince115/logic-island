@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import suite from '../playwright.config';
 import config from '../playwright.isolation.config';
 import { lacking, owed, UNSURE } from './support/webcode-isolation';
 
@@ -52,12 +53,16 @@ describe('the browser suite on main', () => {
 
 // ISOLATION-BROWSERS: each engine keeps a learner's page in its frame by rules of its own, so Chromium's pass says nothing of the others'.
 describe('the isolation tests in WebKit and Firefox', () => {
-  it('is a job of its own with the same tests as Chromium has, in both engines', () => {
+  it('is a job of its own with the same tests as Chromium has, in both engines, and with the tests that need the whole Chromium', () => {
     expect(isolation).toBeTruthy();
     expect(config.testMatch).toEqual(['preview-isolation.spec.ts', 'engine-noise.spec.ts']);
-    for (const spec of config.testMatch as string[]) expect(existsSync(path.join(__dirname, '../e2e', spec)), spec).toBe(true);
-    expect(config.projects!.map(p => [p.name, p.use!.defaultBrowserType, p.use!.isMobile ?? false])).toEqual([['mobile-webkit', 'webkit', true], ['desktop-firefox', 'firefox', false]]);
-    expect(isolation).toContain('run: pnpm exec playwright install --with-deps webkit firefox\n');
+    // The suite's browser is the headless shell, which never connects early: there link-hints.spec.ts could not fail.
+    expect(config.testIgnore).toEqual([]);
+    expect(suite.testIgnore).toEqual(['link-hints.spec.ts']);
+    expect(config.projects!.map(p => p.testMatch)).toEqual([undefined, undefined, 'link-hints.spec.ts']);
+    for (const spec of [...config.testMatch as string[], 'link-hints.spec.ts']) expect(existsSync(path.join(__dirname, '../e2e', spec)), spec).toBe(true);
+    expect(config.projects!.map(p => [p.name, p.use!.defaultBrowserType, p.use!.isMobile ?? false])).toEqual([['mobile-webkit', 'webkit', true], ['desktop-firefox', 'firefox', false], ['whole-chromium', 'chromium', false]]);
+    expect(isolation).toContain('run: pnpm exec playwright install --with-deps webkit firefox chromium\n');
     expect(isolation).toContain('run: pnpm exec playwright test --config=playwright.isolation.config.ts --workers=1 --reporter=list,json\n');
   });
   it('takes nothing from the suite, and no pull request waits for it', () => {
@@ -87,7 +92,7 @@ describe('the isolation tests in WebKit and Firefox', () => {
     expect(config.retries).toBe(0);
     expect(isolation).not.toMatch(/continue-on-error|--retries|--pass-with-no-tests|\|\| true/);
     // Both engines, each with all of its tests, and every one passed: an engine or a test that is not there is no pass either.
-    expect(isolation).toContain(`jq -e '[.. | objects | select(has("projectName") and has("results"))] | group_by(.projectName) | length == 2 and all(length >= 26 and all(.status == "expected"))' test-results/report.json\n`);
+    expect(isolation).toContain(`jq -e '[.. | objects | select(has("projectName") and has("results"))] | group_by(.projectName) | length == 3 and all(length >= (if .[0].projectName == "whole-chromium" then 5 else 26 end) and all(.status == "expected"))' test-results/report.json\n`);
     expect(isolation).toMatch(/if: always\(\)\n.*upload-artifact.*\n {8}with:\n {10}name: e2e-\$\{\{ github\.sha \}\}-isolation\n/);
   });
 });
