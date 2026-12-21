@@ -111,6 +111,12 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 
 課數的預估（從 318 起算，實際以合併當時的 main 為準）：OPS-1 ＋4（已合併，322）、MIS10–MIS14 ＋5、SA07 ＋1、轉接 ＋0、MIS04 與 MIS08 的 BPMN 加強 ＋0，合計 **328／520**。之後的 DSY（設計系統島，12 堂）由課程主 Session 負責，2026-12-09 與 MD2 的 Session 確認（UX 由 MD2 的 Session 負責，CLD 由 AI 工作流負責）。
 
+### LLM-4b、LLM-4c、LLM-4d：LLM22–LLM25（批次 161、162、163，＋4）
+
+- 負責 Session：ML 線；分支 `llm/11-batch-4b`（LLM22、LLM23）、`llm/12-batch-4c`（LLM24、LLM25），依序接在 `llm/10-batch-4a` 之後。大型語言模型島 25／25。
+- 共用檔案：`schema.ts` 的 `llmCapstone`（GEN20 若也是語言模型探索器的專題，可以沿用）、`lib/llm/golden.ts` 與 `golden-explorer.tsx`（LLM24、LLM25）。
+- 下一步：等 LLM21 進 main，再同步、跑完整檢查、推送。內容由 coordinator 審閱。
+
 ### LLM-4a：LLM21（批次 160，＋1）
 
 - 負責 Session：ML 線；分支 `llm/10-batch-4a`（接在 `llm/9-batch-3e` 之後），只在本機。課數 **＋1**：大型語言模型島 21／25。
