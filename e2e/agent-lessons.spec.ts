@@ -1,14 +1,14 @@
 import { test, expect, type Page } from '@playwright/test';
 import { curriculum, lessons } from '@/content/curriculum';
 import { hasCapability } from '@/content/curriculum/schema';
-import { agentExplorers, answerKeys, referenceAnswer, type AgentExercise } from '@/lib/agent/lesson';
+import { agentExplorers, answerKeys, designFields, referenceAnswer, type AgentExercise } from '@/lib/agent/lesson';
 
 /*
  * AG-1: every published lesson of the AI agents island in the browser, taken from the catalog like ml-lessons.spec.ts, so a lesson of a later
  * batch is checked as soon as it is published: every setting of its explorers and the way back to the first ones, its exercises
  * (each typical mistake refused, the reference answer accepted), and that a finished lesson is still finished after a reload.
  */
-const agentLessons = lessons.filter(l => l.lessonStatus === 'complete' && hasCapability(l, 'agent-explorer'));
+const agentLessons = lessons.filter(l => l.lessonStatus === 'complete' && l.islandId === 'ai-agents');
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const RESTORE = '恢復預設設定';
 
@@ -19,8 +19,11 @@ async function fill(page: Page, e: AgentExercise, answer: Record<string, string>
   if (e.kind === 'choice') await box.getByRole('radio').nth(Number(answer.choice)).check();
   else for (const [i, key] of answerKeys(e).entries()) {
     if (answer[key] === undefined) continue;
+    const design = e.kind === 'design' ? designFields(e.task)[i] : undefined;
+    // Which wording a tool gets is chosen from whole sentences: radio buttons, one group a tool.
+    if (design && e.kind === 'design' && e.task.of === 'choice') { await box.getByRole('group', { name: design.label, exact: true }).getByRole('radio').nth(design.options.findIndex(o => o.value === answer[key])).check(); continue; }
     const field = box.locator('select, input').nth(i);
-    if (e.kind === 'classify' || e.blanks[i].options) await field.selectOption(answer[key]); else await field.fill(answer[key]);
+    if (e.kind === 'table' && !e.blanks[i].options) await field.fill(answer[key]); else await field.selectOption(answer[key]);
   }
   await box.getByRole('button', { name: '檢查答案' }).click();
   return box;
@@ -29,7 +32,9 @@ async function fill(page: Page, e: AgentExercise, answer: Record<string, string>
 test('AI 代理島有已發布的課', () => { expect(agentLessons.map(l => l.lessonId).slice(0, 2)).toEqual(['AG01', 'AG02']); });
 
 for (const lesson of agentLessons) {
-  const content = curriculum.contents[lesson.lessonId]!, agents = content.agents!;
+  const content = curriculum.contents[lesson.lessonId]!, agents = content.agents;
+  // AG12 is on the network capability: e2e/network-protocol.spec.ts has its scenes.
+  if (hasCapability(lesson, 'agent-explorer') && agents)
   test(`${lesson.lessonId}：探索器的每個設定都能用、能恢復，練習拒絕常見錯誤、接受正確答案，主控台沒有錯誤`, async ({ page }) => {
     test.setTimeout(120_000);
     const errors: string[] = [];

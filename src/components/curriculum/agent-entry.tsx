@@ -1,25 +1,50 @@
 'use client';
 
+import type { CallsExplorer } from '@/lib/agent/calls';
+import type { AnyChoiceExplorer } from '@/lib/agent/choice';
+import type { GraphExplorer } from '@/lib/agent/graph';
 import type { AgentExercise } from '@/lib/agent/lesson';
+import type { LoopExplorer } from '@/lib/agent/loop';
+import type { PatternExplorer } from '@/lib/agent/patterns';
+import type { PlanExplorer } from '@/lib/agent/plan';
 import type { RepeatsExplorer } from '@/lib/agent/repeats';
-import type { RunExplorer } from '@/lib/agent/run';
+import type { CompareExplorer } from '@/lib/agent/run';
+import type { StoreExplorer } from '@/lib/agent/store';
+import type { TrimExplorer } from '@/lib/agent/trim';
 import { AgentExerciseBox } from './agent-exercise';
+import { CallsExplorerView } from './calls-explorer';
+import { ChoicesExplorerView } from './choice-explorer';
+import { LoopExplorerView } from './loop-explorer';
 import type { OnItsWay } from './part-alone';
+import { PatternExplorerView } from './pattern-explorer';
+import { PlanExplorerView } from './plan-explorer';
 import { RepeatsExplorerView } from './repeats-explorer';
 import { RunExplorerView } from './run-explorer';
+import { StateGraphExplorerView } from './state-graph-explorer';
+import { StoreExplorerView } from './store-explorer';
+import { TrimExplorerView } from './trim-explorer';
 
 /*
  * AG-1: what agent-lazy.tsx loads. Only the lessons with an agent explorer get here, and they get all of the explorers: no dynamic() here, or
  * they would wait for one more round trip (llm-entry.tsx, LLM-ENTRY). A new kind goes here and into agent-lesson.tsx.
  */
 export type AgentPartProps = { /** What stands in its place while its files are on their way. */ note: OnItsWay } & (
-  | { kind: 'run'; explorer: RunExplorer } | { kind: 'repeats'; explorer: RepeatsExplorer }
-  | { kind: 'exercise'; exercise: AgentExercise });
+  | { kind: 'run'; explorer: CompareExplorer } | { kind: 'loop'; explorer: LoopExplorer } | { kind: 'plan'; explorer: PlanExplorer } | { kind: 'patterns'; explorer: PatternExplorer }
+  | { kind: 'graph'; explorer: GraphExplorer } | { kind: 'trim'; explorer: TrimExplorer } | { kind: 'store'; explorer: StoreExplorer } | { kind: 'repeats'; explorer: RepeatsExplorer }
+  | { kind: 'calls'; explorer: CallsExplorer } | { kind: 'choice'; explorer: AnyChoiceExplorer } | { kind: 'exercise'; exercise: AgentExercise });
 
 export function AgentPart(props: AgentPartProps) {
   switch (props.kind) {
     case 'run': return <RunExplorerView explorer={props.explorer}/>;
+    case 'loop': return <LoopExplorerView explorer={props.explorer}/>;
+    case 'plan': return <PlanExplorerView explorer={props.explorer}/>;
+    case 'patterns': return <PatternExplorerView explorer={props.explorer}/>;
+    case 'graph': return <StateGraphExplorerView explorer={props.explorer}/>;
+    case 'trim': return <TrimExplorerView explorer={props.explorer}/>;
+    case 'store': return <StoreExplorerView explorer={props.explorer}/>;
     case 'repeats': return <RepeatsExplorerView explorer={props.explorer}/>;
+    case 'calls': return <CallsExplorerView explorer={props.explorer}/>;
+    case 'choice': return <ChoicesExplorerView explorer={props.explorer}/>;
     case 'exercise': return <AgentExerciseBox exercise={props.exercise}/>;
   }
 }

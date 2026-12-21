@@ -35,7 +35,6 @@ export interface CompareExplorer {
   /** The most model calls an agent may make. */ most: number;
   /** Shown first: a case, and a flow or 'agent'. */ case: string; way: string;
 }
-export type RunExplorer = CompareExplorer;
 
 export type Found = Row & { id: string };
 export type Result = { ok: true; rows: Found[] } | { ok: false; error: string };
@@ -53,8 +52,8 @@ export const DONE_WORDS = ['沒有做到', '有做到'] as const;
 
 const AGENT = { id: 'agent', label: 'Agent 自己決定' };
 export const waysOf = (x: CompareExplorer) => [...x.flows.map(({ id, label }) => ({ id, label })), AGENT];
-const isFrom = (v: Value): v is { from: string; field: string } => typeof v === 'object';
-const holds = (world: World, g: Goal) => Object.values(world[g.table] ?? {}).some(row => Object.entries(g.where).every(([f, v]) => row[f] === v)) !== !!g.none;
+export const isFrom = (v: Value): v is { from: string; field: string } => typeof v === 'object';
+export const holds = (world: World, g: Goal) => Object.values(world[g.table] ?? {}).some(row => Object.entries(g.where).every(([f, v]) => row[f] === v)) !== !!g.none;
 
 /** What the tools have done so far. */
 interface State { request: Row; world: World; last: Map<string, Result> }
@@ -70,16 +69,19 @@ function valueOf(s: State, v: Value): Cell {
   if (cell === undefined) throw new Error(v.from === 'request' ? `no ${v.field} in the request` : `no ${v.field} in what ${v.from} gave`);
   return cell;
 }
-function act(x: CompareExplorer, s: State, call: Call): { args: Args; result: Result; tool: Tool } {
-  const tool = x.tools.find(t => t.name === call.tool); if (!tool) throw new Error(`no tool ${call.tool}`);
-  const args = Object.fromEntries(Object.entries(call.args).map(([k, v]) => [k, valueOf(s, v)])), does = tool.act, rows = s.world[does.table];
-  const give = (result: Result) => { s.last.set(tool.name, result); return { args, result, tool }; };
-  if (does.kind === 'find') return give({ ok: true, rows: Object.entries(rows).filter(([, row]) => Object.entries(does.by).every(([field, param]) => row[field] === args[param])).map(([id, row]) => ({ ...row, id })) });
-  const refused = does.needs?.find(n => s.world[n.table][String(args[n.row])]?.[n.field] !== n.is); if (refused) return give({ ok: false, error: refused.error });
+/** What a tool does to the tables and what it gives. The tables it was given stay as they are. */
+export function perform(world: World, does: Act, args: Args): { world: World; result: Result } {
+  const rows = world[does.table];
+  if (does.kind === 'find') return { world, result: { ok: true, rows: Object.entries(rows).filter(([, row]) => Object.entries(does.by).every(([field, param]) => row[field] === args[param])).map(([id, row]) => ({ ...row, id })) } };
+  const refused = does.needs?.find(n => world[n.table][String(args[n.row])]?.[n.field] !== n.is); if (refused) return { world, result: { ok: false, error: refused.error } };
   const id = does.kind === 'add' ? `${does.table}${Object.keys(rows).length + 1}` : String(args[does.row]);
   const row: Row = { ...rows[id], ...Object.fromEntries(Object.entries(does.put).map(([f, v]) => [f, typeof v === 'object' ? args[v.param] : v])) };
-  s.world = { ...s.world, [does.table]: { ...rows, [id]: row } };
-  return give({ ok: true, rows: [{ ...row, id }] });
+  return { world: { ...world, [does.table]: { ...rows, [id]: row } }, result: { ok: true, rows: [{ ...row, id }] } };
+}
+function act(x: CompareExplorer, s: State, call: Call): { args: Args; result: Result; tool: Tool } {
+  const tool = x.tools.find(t => t.name === call.tool); if (!tool) throw new Error(`no tool ${call.tool}`);
+  const args = Object.fromEntries(Object.entries(call.args).map(([k, v]) => [k, valueOf(s, v)])), { world, result } = perform(s.world, tool.act, args);
+  s.world = world; s.last.set(tool.name, result); return { args, result, tool };
 }
 
 function runFlow(x: CompareExplorer, flow: Flow, s: State): { steps: Step[]; end: End } {
@@ -124,6 +126,20 @@ export function totals(run: Run): Totals {
 export const changedRows = (before: World, after: World) => Object.entries(after).flatMap(([table, rows]) => Object.entries(rows).filter(([id, row]) => before[table]?.[id] !== row).map(([id, row]) => ({ table, id, row, added: !before[table]?.[id] })));
 export const doneCases = (x: CompareExplorer, way: string) => x.cases.filter(c => runOf(x, way, c.id).done).length;
 
+/** What is wrong with tools on these tables. */
+export function toolProblems(world: World, tools: readonly Tool[]): string[] {
+  const problems: string[] = [], fail = (what: string) => { problems.push(what); }, table = (name: string) => { if (!Object.hasOwn(world, name)) fail(`no table ${name}`); };
+  for (const t of tools) {
+    const has = (param: string) => { if (!(param in t.params)) fail(`tool ${t.name} has no parameter ${param}`); }, a = t.act;
+    if (!t.does.trim() || Object.values(t.params).some(p => !p.trim())) fail(`tool ${t.name} has an empty text`);
+    table(a.table);
+    if (a.kind === 'find') { if (!Object.keys(a.by).length) fail(`tool ${t.name} finds everything`); Object.values(a.by).forEach(has); continue; }
+    if (a.kind === 'set') has(a.row);
+    for (const v of Object.values(a.put)) if (typeof v === 'object') has(v.param);
+    for (const n of a.needs ?? []) { table(n.table); has(n.row); if (!n.error.trim()) fail(`tool ${t.name} refuses without a reason`); }
+  }
+  return problems;
+}
 export const MAX_CASES = 8, MAX_ROUNDS = 20;
 export function compareProblems(x: CompareExplorer): string[] {
   const problems: string[] = [], fail = (what: string) => { if (!problems.includes(what)) problems.push(what); }, tables = Object.keys(x.world);
@@ -137,15 +153,7 @@ export function compareProblems(x: CompareExplorer): string[] {
   const numbers = [x.model.base, x.model.output, x.model.seconds, ...x.tools.flatMap(t => [t.seconds, t.tokens]), ...x.flows.flatMap(f => f.steps.flatMap(s => s.by === 'model' ? [s.input, s.output] : []))];
   if (numbers.some(n => !Number.isInteger(n) || n < 1)) fail('tokens and seconds are whole numbers above 0');
   const table = (name: string) => { if (!tables.includes(name)) fail(`no table ${name}`); };
-  for (const t of x.tools) {
-    const has = (param: string) => { if (!(param in t.params)) fail(`tool ${t.name} has no parameter ${param}`); }, a = t.act;
-    if (!t.does.trim() || Object.values(t.params).some(p => !p.trim())) fail(`tool ${t.name} has an empty text`);
-    table(a.table);
-    if (a.kind === 'find') { if (!Object.keys(a.by).length) fail(`tool ${t.name} finds everything`); Object.values(a.by).forEach(has); continue; }
-    if (a.kind === 'set') has(a.row);
-    for (const v of Object.values(a.put)) if (typeof v === 'object') has(v.param);
-    for (const n of a.needs ?? []) { table(n.table); has(n.row); if (!n.error.trim()) fail(`tool ${t.name} refuses without a reason`); }
-  }
+  for (const p of toolProblems(x.world, x.tools)) fail(p);
   const facts = (list: readonly Fact[] | undefined) => { for (const f of list ?? []) if (!x.tools.some(t => t.name === f.tool)) fail(`no tool ${f.tool}`); };
   const call = (c: Call) => {
     const tool = x.tools.find(t => t.name === c.tool); if (!tool) { fail(`no tool ${c.tool}`); return; }

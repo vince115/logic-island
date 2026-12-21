@@ -425,18 +425,24 @@ export const LLM_ON_ML: Readonly<Record<string, { activity: 'attention-explorer'
   LLM06: { activity: 'scaling-budget', blueprint: 'cost-calculator' }, // LLM-2b
 };
 /** LLM-3e: an llm-explorer activity the blueprint calls by another name: pipeline-diagram is devops-explorer's, and LLM19 needs sums, not a drawing. */
-export const LLM_RENAMED: Readonly<Record<string, { activity: 'preference-lab'; blueprint: string }>> = { LLM19: { activity: 'preference-lab', blueprint: 'pipeline-diagram' } };
+export const LLM_RENAMED: Readonly<Record<string, { activity: 'preference-lab' | 'adapter-lab' | 'inference-lab' | 'quantization-lab'; blueprint: string }>> = {
+  LLM19: { activity: 'preference-lab', blueprint: 'pipeline-diagram' },
+  LLM21: { activity: 'adapter-lab', blueprint: 'training-curves' }, // LLM-4a: training-curves is ml-explorer's
+  LLM22: { activity: 'inference-lab', blueprint: 'attention-explorer' }, // LLM-4b: and so is attention-explorer
+  LLM23: { activity: 'quantization-lab', blueprint: 'cost-calculator' }, // LLM-4b: a name that OPS16 and AG23 use for another sum
+};
 export const LLM_ISLANDS = ['large-language-models', 'generative-ai'] as const;
 export function llmFromBlueprint(lessonId: string, summary: string, minutes: number, python?: boolean): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
   if (!b || !(LLM_ISLANDS as readonly string[]).includes(b.islandId)) throw new Error(`${lessonId} is not a large-language-models or generative-ai lesson of the blueprint`);
+  const capstone = b.activity === 'challenge-stages';
   const onMl = LLM_ON_ML[lessonId], renamed = LLM_RENAMED[lessonId], named = onMl ?? renamed;
-  if (named ? b.activity !== (named.blueprint ?? named.activity) : !(LLM_ACTIVITIES as readonly string[]).includes(b.activity)) throw new Error(`${lessonId}: no llm-explorer lesson shape for the blueprint activity ${b.activity}`);
+  if (named ? b.activity !== (named.blueprint ?? named.activity) : !capstone && !(LLM_ACTIVITIES as readonly string[]).includes(b.activity)) throw new Error(`${lessonId}: no llm-explorer lesson shape for the blueprint activity ${b.activity}`);
   const withPython = python ?? b.exerciseType === 'code-python';
   return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
-    minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: 'none',
+    minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: capstone ? 'challenge-stages' : 'none',
     status: 'complete', version: '1.0.0', activity: named?.activity ?? b.activity as LessonActivity,
-    capabilities: [...withPython ? ['python-code' as const] : [], onMl ? 'ml-explorer' : 'llm-explorer'], ...(onMl && withPython ? { pythonEnvironment: 'science' as const } : {}), blueprintId: lessonId };
+    capabilities: [...withPython ? ['python-code' as const] : [], onMl ? 'ml-explorer' : 'llm-explorer', ...capstone ? ['visualization' as const] : []], ...(onMl && withPython ? { pythonEnvironment: 'science' as const } : {}), blueprintId: lessonId };
 }
 /**
  * ML-1 (2026-12-11): a lesson of the machine-learning island written from its blueprint outline (slug, title, objectives,
@@ -602,20 +608,31 @@ export function genFromBlueprint(lessonId: string, summary: string, minutes: num
 }
 /**
  * AG-1 (batch 157): a lesson of the ai-agents island from its blueprint outline, on the agent-explorer capability (docs/curriculum/AG0_AGENT_CAPABILITY.md §3).
- * A lesson without a row waits for its engine, or stands on another capability.
+ * A lesson without a row waits for its engine. `on: 'network-protocol'` (AG12): the lesson is about messages between a client and a server, so its body
+ * is the network capability's scenes, and the blueprint's protocol-sequence becomes network-sequence, as on the networks island.
  */
-export const AG_SHAPES: Readonly<Record<string, { activity: typeof AGENT_ACTIVITIES[number]; python?: true }>> = {
+type AgentShape = { activity: typeof AGENT_ACTIVITIES[number]; python?: true; on?: undefined } | { activity: 'network-sequence'; on: 'network-protocol'; python?: undefined };
+export const AG_SHAPES: Readonly<Record<string, AgentShape>> = {
   AG01: { activity: 'agent-workflow' },
   AG02: { activity: 'prompt-lab' },
+  // AG-2 (batch 164): the conversation with tools (AE1 `calls`), the choice of a tool (AE3), the loop (AE1 `loop`) and the plan (AE2 `plan`).
+  AG03: { activity: 'tool-call-trace', python: true },
+  AG04: { activity: 'tool-call-trace' },
+  AG05: { activity: 'agent-workflow' },
+  AG06: { activity: 'agent-workflow', python: true },
+  AG07: { activity: 'agent-workflow' },
+  // And the requests of a long task (AE4 `trim`), what is remembered (AE4 `store`).
+  AG08: { activity: 'memory-inspector' },
+  AG09: { activity: 'memory-inspector', python: true },
 };
 export function agentFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = AG_SHAPES[lessonId];
   if (!b || b.islandId !== 'ai-agents') throw new Error(`${lessonId} is not an ai-agents lesson of the blueprint`);
   if (!shape) throw new Error(`${lessonId}: no agent lesson shape yet`);
-  if (b.activity !== shape.activity) throw new Error(`${lessonId}: the blueprint's activity is ${b.activity}, not ${shape.activity}`);
+  if (b.activity !== (shape.on ? 'protocol-sequence' : shape.activity)) throw new Error(`${lessonId}: the blueprint's activity is ${b.activity}, not ${shape.activity}`);
   return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
     minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: 'none',
-    status: 'complete', version: '1.0.0', activity: shape.activity, capabilities: [...shape.python ? ['python-code' as const] : [], 'agent-explorer'], blueprintId: lessonId };
+    status: 'complete', version: '1.0.0', activity: shape.activity, capabilities: [...shape.python ? ['python-code' as const] : [], shape.on ?? 'agent-explorer'], blueprintId: lessonId };
 }
 /**
  * CICD-0 (2026-11-23): a lesson of the devops-cicd island written from its blueprint outline (slug, title, objectives,
@@ -754,6 +771,12 @@ export const OPS_SHAPES: Readonly<Record<string, OpsShape>> = {
   OPS12: { blueprint: 'pipeline-diagram', activity: 'pipeline-diagram', capabilities: ['python-code', 'devops-explorer'], visualization: 'none' },
   OPS13: { blueprint: 'monitoring-dashboard', activity: 'monitoring-dashboard', capabilities: ['devops-explorer'], visualization: 'none' },
   OPS14: { blueprint: 'monitoring-dashboard', activity: 'monitoring-dashboard', capabilities: ['devops-explorer'], visualization: 'none' },
+  OPS15: { blueprint: 'eval-dashboard', capabilities: ['python-code'], visualization: 'none' },
+  OPS16: { blueprint: 'cost-calculator', capabilities: ['python-code'], visualization: 'none' },
+  OPS17: { blueprint: 'case-study-board', capabilities: ['python-code'], visualization: 'none' },
+  OPS18: { blueprint: 'decision-simulation', activity: 'monitoring-dashboard', capabilities: ['python-code', 'devops-explorer'], visualization: 'none' },
+  OPS19: { blueprint: 'monitoring-dashboard', activity: 'monitoring-dashboard', capabilities: ['python-code', 'devops-explorer'], visualization: 'none' },
+  OPS20: { blueprint: 'challenge-stages', activity: 'challenge-stages', capabilities: ['python-code', 'terminal', 'devops-explorer', 'visualization'], visualization: 'challenge-stages' },
 };
 export function opsFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
@@ -1745,6 +1768,15 @@ const largeLanguageModels: Outline[] = [
   llmFromBlueprint('LLM19', '比較兩個回答，比寫出最好的回答容易。看 RLHF 的三個階段與 DPO 少掉的那一步，用公式算出獎勵怎麼改變每個回答的機率：獎勵一直升，真正的品質卻先升後降。最後檢查兩位標註者的選擇。機率由頁面照公式計算，沒有訓練模型。', 50),
   // LLM-3f: how to tell which model is better, and whether the judge can be trusted.
   llmFromBlueprint('LLM20', '分數比較高，就比較好嗎？用二十題計算題比較兩個模型，看 95% 範圍與只有一個答對的題目；再拿掉公開過的題目，名次就反過來了。接著請模型當評審，對調兩個回答的順序，量它的翻轉率，以及和人工的一致率。題目是真的，回答與評審的選擇由課程撰寫。', 50),
+  // LLM-4a: tune a model by learning a small part of it.
+  llmFromBlueprint('LLM21', '70 億個參數全部微調，光是權重、梯度和最佳化器的狀態就要 84 GB。LoRA 把原本的權重凍結，只學兩個細長的矩陣，降到 14.2 GB，QLoRA 再降到 4.1 GB。在頁面上真的訓練一張小數字表，看秩太低和過擬合的樣子，再用 Python 合併 adapter、切分資料、決定何時停止。這一課沒有微調語言模型。', 60),
+  // LLM-4b: what happens while a model writes.
+  llmFromBlueprint('LLM22', '為什麼第一個字要等很久，後面的字卻很順？一步一步看模型讀提示、逐字寫出，數一數 KV cache 省下多少計算，又要占多少記憶體。再比較靜態批次與連續批次的空位，並親手檢查小模型先寫的草稿，看推測解碼為什麼變快卻不改變結果。句子與機率由課程撰寫。', 55),
+  llmFromBlueprint('LLM23', '同一個模型，為什麼有的檔案 14 GB，有的不到 4 GB？看一個數字在 FP16、BF16、INT8、INT4 變成什麼，把 64 個權重放上格子，找出一個特別大的權重怎麼拖累整組，分組又怎麼補救。再算出含係數的記憶體，用同一組題目分類比較量化前後。題目的回答由課程撰寫。', 55),
+  // LLM-4c: golden questions, and what is watched once people use it.
+  llmFromBlueprint('LLM24', '圖書館小幫手改版後總分沒變，卻有人被多收罰款。把「沒找到」「沒照資料」「資料有問題」三種錯誤分開，用十二題黃金題目逐題比較改版前後，看平均值藏起了什麼；再用二十個請求算 p95、拒答率和每答對一題的成本，排出先修哪一個。段落與回答由課程撰寫。', 55),
+  // LLM-4d: the capstone, with its stages beside Python and the explorers.
+  llmFromBlueprint('LLM25', '圖書館想要一個小幫手：照館內規定回答，還能幫讀者續借。把整座島走一遍：先寫規格與及格線；切塊、檢索、附上出處，找不到就不問模型；續借要本人確認，執行前再檢查；用十題黃金題目跑三個版本，看出分數變高也可能不能發布；最後交出成績、成本、安全措施與限制。模型的回答是錄好的，不連網路。', 90),
 ];
 
 /** GEN-1 (2026-11-23): the generative-ai island's first lessons, on the llm-explorer capability (GEN02 with python-code too). */
@@ -1774,6 +1806,14 @@ const generativeAi: Outline[] = [
 const aiAgents: Outline[] = [
   agentFromBlueprint('AG01', '同樣五個借書的要求，讓固定流程和 Agent 各做一次，看誰決定下一步、哪裡卡住、哪裡做錯；認識模型、工具、記憶與環境，把應用分成四個自主等級，為停止和先問人訂規則，最後判斷一件事需不需要 Agent 並畫出架構圖。', 45),
   agentFromBlueprint('AG02', '逐步檢查五份寫了步驟的回答，找出第一個錯在哪裡：編出來的數字、算錯，還是用錯規定；算出多問幾次取最多的答案能準多少、多花多少，什麼時候沒有用；把計算交給工具，再寫一份可以檢查的推理提示。', 45),
+  // AG-2 (batch 164, 2026-12-21): tools, the loop, the plan, what is sent again and what is remembered. AG11–AG13 are written and follow AG10.
+  agentFromBlueprint('AG03', '社區活動中心想用 Agent 回答課程問題，也替人報名。模型只會寫出想用哪個工具、參數是什麼，動手的是你的程式。寫出工具的說明與輸入格式，控制要不要用工具，跑完一輪接一輪的往返，把同一輪的好幾個請求和結果配對；執行前檢查參數，把錯誤寫成結果送回去，讓模型有機會改正。', 60),
+  agentFromBlueprint('AG04', '露營用品店的客服工具都正常，卻常把「租的睡袋哪天要還」當成查庫存。問題在模型看到的說明。把工具當成給模型用的介面：名稱和說明怎麼寫、合成一個還是分成好幾個、只回傳用得到的欄位、讓錯誤訊息說出下一步，最後用固定的案例測試改版有沒有變好。', 50),
+  agentFromBlueprint('AG05', '活動中心的問答 Agent 說淨灘那天會下雨，其實是晴天，它還寫了理由。沿著思考、行動、觀察一輪一輪往回找，找出最早走錯的一步；比較查資料和只憑印象回答，設定次數上限與重複偵測，再看 2022 年論文的數字，以及現在的模型怎麼做 ReAct。', 55),
+  agentFromBlueprint('AG06', '部落格 Agent 說文章公開了，首頁卻沒有更新；另一次一直重試失敗的步驟，月底看帳單才發現。用 Python 寫出包住模型的迴圈：讓請求與結果成對，依停止的原因決定下一步，結束以前先查資料，再用回合數、token 上限與重複偵測擋住失控，並留下每一步的紀錄。', 60),
+  agentFromBlueprint('AG07', '請 Agent 研究大樓要不要裝太陽能板，它寫到一半才發現還沒有報價。先把大任務拆成小任務，寫清楚需要什麼、得到什麼，排出誰等誰、哪些可以同時做；比較先寫計畫和走一步看一步的 token 與時間。有一步失敗時，決定該再試、改計畫，還是說做不到，並用待辦清單追蹤進度。', 50),
+  agentFromBlueprint('AG08', 'Agent 一開始就讀到「六月底以前不能停用電梯」，十幾步以後卻建議四月換零件。看請求為什麼越做越長、為什麼放得下也不代表看得仔細，再比較四種縮短的做法：裁掉舊的工具結果、整理成摘要、寫進筆記、需要時才讀，並檢查重要的限制有沒有不見。', 45),
+  agentFromBlueprint('AG09', '你說過吃素，隔天的新對話它卻推薦牛排館；改了飲食，它又照舊訂餐。長期記憶要記得住，也要記得對：分辨三種記憶、決定什麼該存，處理新舊說法、刪除與過期，比較用鍵查和用相似度查，再看一封外來的信怎麼汙染記憶。用 Python 寫出寫入規則與只查自己記憶的搜尋。', 60),
 ];
 
 /** OPS-1 (2026-12-09): the ai-engineering island's first lessons (OPS0_AI_ENGINEERING_CAPABILITY.md, AI_ENGINEERING_ISLAND.md), none of which needs the ML or DL islands: the overview on a network-protocol scene, the serving API and the model gateway in standard-library Python, containers on the terminal's simulated Docker. */
@@ -1802,6 +1842,18 @@ const aiEngineering: Outline[] = [
   opsFromBlueprint('OPS13', '那一小時沒有人部署，客人卻說回答變慢，帳單也變高，健康檢查還是綠的。用同一小時的儀表板、抽樣的呼叫紀錄與四次問答的追蹤，找出是誰變了；看懂超過用量上限的時候，回答時間為什麼反而變短；替兩件事故各寫一條不吵也不漏的告警；最後弄清楚為什麼預設不記下問題與回答，決定要記時又該先遮掉什麼。', 60),
   // OPS-11 (2026-12-16): OPS14, on the drift of the questions and the graded answers (D9); the counts are made up, the distances are worked out.
   opsFromBlueprint('OPS14', '回答的速度正常，失敗的比例也正常，助理卻告訴客人早就過期的退貨期限。看包裹客服的十六週：用 PSI 量出客人問的事和以前差多少，用抽樣評分看答對幾成，分清楚是問題變了、正確答案變了，還是回答的方式變了；再替分布與正確率各寫一條告警，並判斷該不處理、更新文件、回滾，還是再訓練。', 65),
+  // OPS-12 (2026-12-21): OPS15, standard-library Python; the chats, the judge's and people's grades are made up, and the A/B test's manners are common practice, not a legal duty.
+  opsFromBlueprint('OPS15', '換上比較短的提示，離線評估贏了，評審模型也說比較好，寄冷藏包裹的客人卻一直抱怨。從真實的問答抽樣並加權，用人工標註校正評審的分數，照事先寫好的計畫做 A/B 測試，知道為什麼不能每天偷看結果；再把回饋變成題目，找出離線評估漏掉了什麼。', 60),
+  // OPS-13 (2026-12-21): OPS16, standard-library Python; every price, token count and rate is made up, and no provider's figure is given.
+  opsFromBlueprint('OPS16', '帳單七萬多元，有人想換便宜的模型，有人想縮短文件，沒有人先看錢花在哪裡。把一次回答的費用拆開，再比較提示快取、語意快取、批次 API 與模型分級路由各省在哪一項、會多付出什麼；注意別人的回答不能從快取拿給另一位客人；最後讓花費突然變大時當天就有人知道，並分清楚通知和自動停用。', 60),
+  // OPS-14 (2026-12-21): OPS17, standard-library Python; keys, customers and files are invented, the law only in principles and waiting for a professional's review.
+  opsFromBlueprint('OPS17', '客戶的問卷問：電話會不會送給供應商、對話留多久、模型檔從哪裡來、誰看過對話。把每一題變成可以檢查的步驟：掃描程式、日誌與提示裡的金鑰，送給模型前把個資換成代號，到期時刪掉每一份副本，不載入就看出模型檔會呼叫什麼，並讓改過的稽核紀錄看得出來。法規只談原則，待專業人士審閱，不是法律意見。', 60),
+  // OPS-15 (2026-12-21): OPS18, on one dashboard with its incident (D3) and standard-library Python; the case, the customers and every number are made up.
+  opsFromBlueprint('OPS18', '助理答應客人公司沒有的全額賠償，失敗率與回答時間卻完全正常，五十二分鐘後才由客服發現。先查提示、文件、模型哪一個變了，再比較五種止血各讓多少人去排隊；設定檔壞掉時不讓退費又打開；照版本而不是照時間，找出要主動更正的客人；最後把事故裡的問題變成下一次發布前的題目。', 60),
+  // OPS-16 (2026-12-21): OPS19, on one error budget (D6) and standard-library Python; every chat, price and speed is made up.
+  opsFromBlueprint('OPS19', '主管問三件事：現在做得夠好嗎、下週可以發布嗎、十二週後要幾台 GPU。先把可用性、延遲與品質的「好」寫成數字，知道百分位為什麼不能平均、品質要評幾題才看得出來；再用剩下的錯誤預算決定從多少流量開始發布；最後預測幾週後的尖峰，模擬排隊算出要幾台、哪一週要訂、一個月多花多少錢。', 60),
+  // OPS-17 (2026-12-21): OPS20, the capstone: a terminal, a rollout plan, an alert rule and standard-library Python (OPS_CAPSTONE in schema.ts).
+  opsFromBlueprint('OPS20', '把一個新的系統送上線：模型看包裹的照片找出破損。從訂目標、打包、漸進式發布、監控與抽樣、成本與應變手冊，走到上線審查，最後寫出一份報告，說明可不可以上線、還缺什麼、有哪些風險。', 120),
 ];
 
 /**

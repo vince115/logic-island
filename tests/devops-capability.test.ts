@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { curriculum, getLessonBySlug, lessons } from '@/content/curriculum';
 import { CICD_SHAPES, cicdFromBlueprint, DEVOPS_STAGES_BUILT, dockerFromBlueprint, llmFromBlueprint } from '@/content/curriculum/lessons';
-import { DEVOPS_ACTIVITIES, ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, LESSON_CAPABILITIES, PREPARED_ISLAND_IDS, validateContent, type LessonMeta } from '@/content/curriculum/schema';
+import { DEVOPS_ACTIVITIES, ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, LESSON_CAPABILITIES, PREPARED_ISLAND_IDS, validateContent, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
 import { UNITS } from '@/content/curriculum/units';
 import { getIsland } from '@/content/world';
 import { activities, getActivity } from '@/content/world/activities';
@@ -155,7 +155,7 @@ describe('the devops-cicd island: prepared in CICD-0, published from CICD-1', ()
   });
   it('makes monitoring-dashboard implemented once a complete lesson uses it (CICD-5: CICD11 on D3)', () => {
     // CICD-6: CICD12 on D4; KUB-4: KUB12 (D3, D4 and the terminal), KUB13 (D5 traces) and KUB14 (D6 SLOs).
-    expect(lessons.filter(l => l.activity === 'monitoring-dashboard').map(l => l.lessonId)).toEqual(['OPS13', 'OPS14', 'CICD11', 'CICD12', 'KUB12', 'KUB13', 'KUB14']);
+    expect(lessons.filter(l => l.activity === 'monitoring-dashboard').map(l => l.lessonId)).toEqual(['OPS13', 'OPS14', 'OPS18', 'OPS19', 'CICD11', 'CICD12', 'KUB12', 'KUB13', 'KUB14']);
     expect(getActivity('monitoring-dashboard')).toMatchObject({ availability: 'implemented', version: '1.0.0' });
     expect(getActivity('monitoring-dashboard')!.accessibility.textAlternative).not.toMatch(/^必要/);
     expect(getActivity('monitoring-dashboard')!.accessibility.textAlternative).toContain('分散式追蹤的瀑布圖有等效的表格'); // D5
@@ -481,6 +481,37 @@ describe('a synthetic CICD10 lesson (deployment-simulator)', () => {
     expect(swap({ ...python, activity: 'pipeline-diagram' })).not.toMatch(refused); expect(swap(python)).toMatch(/DKR04: a devops-explorer lesson without the terminal names/);
     expect(swap({ ...python, capabilities: ['python-code', 'devops-explorer', 'terminal'] })).toMatch(/DKR04: python-code stands alone/);
     expect(swap({ capabilities: ['terminal'], activity: 'deployment-simulator' })).toMatch(/DKR04: activity deployment-simulator needs the devops-explorer capability/);
+  });
+  // OPS20: the AI-engineering capstone has a terminal, an explorer, stages and Python exercises; no other lesson may have Python beside a terminal.
+  const four = ['python-code', 'terminal', 'devops-explorer', 'visualization'] as LessonMeta['capabilities'], alone = /: python-code stands alone/;
+  const ops = (patch: Partial<LessonMeta>, id = 'OPS14') => changed(id, { capabilities: four, supportedLanguages: ['Python'], activity: 'challenge-stages', visualizationType: 'challenge-stages', ...patch }).filter(p => p.startsWith(`${id}: `)).join('\n');
+  it('OPS20: the stages of the AI-engineering island may have Python, a terminal and an explorer together', () => {
+    expect(ops({})).not.toMatch(/stands alone|is combined with|names .* as its activity|a python-code lesson/);
+    expect(ops({ capabilities: [...four!].reverse() })).not.toMatch(alone);
+  });
+  it.each<[string, Partial<LessonMeta>, string?]>([
+    ['an ordinary lesson of the same island', { activity: 'deployment-simulator' }],
+    ['a terminal lesson of the same island', { activity: 'terminal-sim' }],
+    ['a capstone of the devops-cicd island', {}, 'CICD14'],
+    ['a capstone of the docker-containers island', {}, 'DKR04'],
+    ['a machine-learning explorer in its place', { capabilities: ['python-code', 'terminal', 'ml-explorer', 'visualization'] }],
+    ['a language-model explorer in its place', { capabilities: ['python-code', 'terminal', 'llm-explorer', 'visualization'] }],
+    ['an explorer more', { capabilities: [...four!, 'ml-explorer'] }],
+    ['no explorer', { capabilities: ['python-code', 'terminal', 'visualization'] }],
+    ['no terminal', { capabilities: ['python-code', 'devops-explorer', 'visualization'] }],
+    ['no stages among its capabilities', { capabilities: ['python-code', 'terminal', 'devops-explorer'] }],
+  ])('OPS20: refuses the same for %s', (_, patch, id) => { expect(ops(patch, id)).toMatch(alone); });
+  it('OPS20: checks its terminal as a terminal lesson\'s is checked', () => {
+    const { terminal } = curriculum.contents.OPS04!, base = curriculum.contents.OPS12!, at: LessonMeta = { ...lessons.find(l => l.lessonId === 'OPS12')!, capabilities: four, activity: 'challenge-stages', visualizationType: 'challenge-stages' };
+    const shown = { id: 'capstone-s', title: '終端機', blocks: terminal!.examples.map(e => ({ type: 'example' as const, id: e.id })) };
+    const whole: LessonContent = { ...base, terminal, visualization: curriculum.contents.CICD15!.visualization, sections: [...base.sections, shown] }, of = (c: LessonContent) => validateContent(at, c, curriculum.visualizations);
+    expect(of(whole)).toEqual([]);
+    const [first, ...rest] = terminal!.examples;
+    expect(of({ ...whole, terminal: { ...terminal!, examples: [{ ...first, steps: first.steps.map((s, i) => i ? s : { ...s, output: 'not what it prints' }) }, ...rest] } }).join('\n')).toMatch(new RegExp(`OPS12: .*${first.id}`));
+    expect(of({ ...whole, sections: base.sections })).toContain(`OPS12: example ${first.id} is never shown`);
+    const [exercise] = terminal!.exercises;
+    expect(of({ ...whole, terminal: { ...terminal!, exercises: [{ ...exercise, id: base.exercises[0].id }, ...terminal!.exercises.slice(1)] } })).toContain(`OPS12: duplicate id ${base.exercises[0].id}`);
+    expect(of({ ...whole, visualization: undefined }).join('\n')).toMatch(/OPS12: visualization config must be challenge-stages/);
   });
 });
 
@@ -1440,6 +1471,6 @@ describe('D6: the burn-alert task, the exercises and a synthetic lesson with SLO
     expect(getActivity('monitoring-dashboard')!.accessibility.textAlternative).toContain('SLO 的每個時段的 SLI 與剩下的錯誤預算有等效的表格');
     // Published lessons keep their content: CICD11, CICD12, KUB12 and KUB13 have no SLOs; KUB14 (KUB-4) is the lesson of SLOs.
     expect(lessons.filter(l => l.activity === 'monitoring-dashboard').map(l => [l.lessonId, !!curriculum.contents[l.lessonId]?.devops, !!curriculum.contents[l.lessonId]?.devops?.slos]))
-      .toEqual([['OPS13', true, false], ['OPS14', true, false], ['CICD11', true, false], ['CICD12', true, false], ['KUB12', true, false], ['KUB13', true, false], ['KUB14', true, true]]);
+      .toEqual([['OPS13', true, false], ['OPS14', true, false], ['OPS18', true, false], ['OPS19', true, true], ['CICD11', true, false], ['CICD12', true, false], ['KUB12', true, false], ['KUB13', true, false], ['KUB14', true, true]]);
   });
 });

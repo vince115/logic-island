@@ -2031,6 +2031,87 @@
       "commit": "c33eedec",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 GEN-7、AG-1 一節。",
       "notes": "GEN-7：GEN16 視覺語言模型（multimodal-pipeline 與 python-code，55 分，中級：圖像切成小塊、變成圖像 token、佔用多少上下文、請求裡的圖、計數與小字的錯誤、存檔之前的檢查；2 個探索器、3 支範例、2 題程式練習、3 個練習、6 題；新引擎 image-tokens.ts）。AG-1：AI 代理島開放，這是第 29 座、也是最後一座開放的島：AG01 Agent 架構（新能力 agent-explorer 的 agent-workflow，45 分，入門：固定流程與 Agent 各做一次、模型／工具／記憶／環境、四個自主等級、停止與先問人的規則；3 個探索器、6 個練習、8 題）、AG02 LLM 作為推理核心（prompt-lab，45 分，入門：逐步檢查推理、多次取樣的多數決、交給計算工具；3 個探索器、4 個練習、8 題），新單元「Agent 與推理」。每一步與每一份回答都由課程撰寫，沒有呼叫任何模型或工具。批次 155、156（LLM18–LLM20）在這一批之後送出。"
+    },
+    {
+      "id": 158,
+      "date": "2026-12-21",
+      "lessons": [
+        "OPS15",
+        "OPS16",
+        "OPS17"
+      ],
+      "commit": "3246451e",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 OPS-12 到 OPS-17 一節。",
+      "notes": "OPS-12–OPS-14：三堂都是只用標準函式庫的 python-code，沒有新引擎。OPS17 的法規內容待專業人士審閱。"
+    },
+    {
+      "id": 159,
+      "date": "2026-12-21",
+      "lessons": [
+        "OPS18",
+        "OPS19",
+        "OPS20"
+      ],
+      "commit": "7892628a",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 OPS-12 到 OPS-17 一節。",
+      "notes": "OPS-15–OPS-17：OPS18 用 D3 儀表板、OPS19 用 D6 錯誤預算，都加 python-code；OPS20 是綜合專題（OPS_CAPSTONE）。AI 工程與 MLOps 島 20／20 完成。"
+    },
+    {
+      "id": 160,
+      "date": "2026-12-17",
+      "lessons": [
+        "LLM21"
+      ],
+      "commit": "51b23597",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 LLM-4a 一節。",
+      "notes": "LLM-4a：LLM21 微調與 LoRA（adapter-lab，60 分，進階，python-code：三種方法的記憶體、B × A 與合併、秩要多大、QLoRA、切分資料、提早停止、真正的步驟；3 個探索器、3 支程式、2 題程式練習、2 個練習、8 題），新單元「微調」。新引擎：memory.ts、adapter.ts。沒有微調語言模型，藍圖的成果部分達成。"
+    },
+    {
+      "id": 161,
+      "date": "2026-12-17",
+      "lessons": [
+        "LLM22",
+        "LLM23"
+      ],
+      "commit": "14bc5665",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 LLM-4b 一節。",
+      "notes": "LLM-4b：LLM22 推論與 KV Cache（inference-lab，55 分，進階：prefill 與 decode、KV cache 的計算與記憶體、靜態與連續批次、推測解碼與草稿長度；4 個探索器、3 個練習、8 題）；LLM23 模型量化（quantization-lab，55 分，進階：FP16、BF16、INT8、INT4，含係數的記憶體，分組，訓練後量化與量化感知訓練，分類比較量化前後；4 個探索器、3 個練習、8 題）。新單元「推論與部署」。新引擎：inference.ts、quantize.ts。推測解碼的倍數是公式算的，量化前後的回答是示意資料。"
+    },
+    {
+      "id": 162,
+      "date": "2026-12-17",
+      "lessons": [
+        "LLM24"
+      ],
+      "commit": "d3701646",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 LLM-4c 一節。",
+      "notes": "LLM-4c：LLM24 LLM 應用評估（eval-dashboard，55 分，進階：取回率與忠實度、黃金測試集與必過的題目、三種錯誤、改版前的回歸測試、修正的順序、線上指標；3 個探索器、3 個練習、8 題），新單元「應用評估」。新引擎：golden.ts。段落、回答與標記由課程撰寫。"
+    },
+    {
+      "id": 163,
+      "date": "2026-12-17",
+      "lessons": [
+        "LLM25"
+      ],
+      "commit": "be2ccfa1",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 LLM-4d 一節。",
+      "notes": "LLM-4d：LLM25 大型語言模型島綜合專題（challenge-stages，90 分，進階：規格、檢索與出處、要確認的動作、十題黃金題目跑三個版本、交付；4 支範例、2 題程式練習、2 個探索器、3 個練習、8 題），新單元「綜合專題」，島嶼 25／25。沒有新引擎；語言模型的專題可以用三種能力。模型的回答是錄好的。"
+    },
+    {
+      "id": 164,
+      "date": "2026-12-21",
+      "lessons": [
+        "AG03",
+        "AG04",
+        "AG05",
+        "AG06",
+        "AG07",
+        "AG08",
+        "AG09"
+      ],
+      "commit": "293f0892",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 AG-2 一節。",
+      "notes": "AG-2：AI 代理島 AG03–AG09（agent-explorer 的 tool-call-trace、agent-workflow 與 memory-inspector；AG03、AG06、AG09 另有 python-code），新單元「工具與迴圈」與「規劃、上下文與記憶」。AG03 工具呼叫（60 分，入門：3 個工具對話探索器（控制要不要用工具、幾輪往返與誰先回來、出錯的時候誰擋下來）；Python 範例、2 題程式練習、4 個互動練習、8 題）；AG04 工具介面設計（50 分，中級：2 個選工具探索器（改寫說明、工具合或分）、1 個回傳欄位探索器；7 個互動練習（2 題設計）、8 題；沒有 Python）；AG05 ReAct：推理與行動交錯（55 分，中級：3 個迴圈探索器（跟著軌跡走、什麼時候該停、走錯的一步怎麼修）；7 個互動練習、8 題；沒有 Python）；AG06 Agent 迴圈（60 分，中級：1 個迴圈探索器（每一輪的請求、停止原因與紀錄）；Python 範例、3 題程式練習、3 個互動練習、8 題）；AG07 規劃與執行（50 分，中級：3 個計畫探索器（一份計畫怎麼執行、有一步失敗、計畫趕不上變化）；4 個互動練習、8 題；沒有 Python）；AG08 上下文工程與短期記憶（45 分，中級：3 個上下文探索器（請求怎麼變長、裁掉舊的工具結果、只能讀 20,000 個 token）；3 個互動練習、8 題；沒有 Python）；AG09 長期記憶（60 分，中級：3 個記憶探索器（寫入的規則、找法與期限、一封信改掉付款方式）；Python 範例、2 題程式練習、3 個互動練習、8 題）。每一步、token 與秒數都是課程寫的示意資料，沒有呼叫任何模型。AG11–AG13 已寫好，課號要連續，等 AG10。批次 155、156、158–163 由 LLM 線與 OPS 線使用。"
     }
   ]
 }

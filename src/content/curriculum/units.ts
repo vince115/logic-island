@@ -124,7 +124,7 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
   ],
   // LLM-0 (2026-11-22): the large-language-models and generative-ai islands are prepared for authoring; their units come
   // with their first lessons.
-  // LLM-1: LLM01–LLM03. LLM-2a (2026-12-16): LLM04, LLM05. LLM-2b (batch 142): LLM06 (scaling explorer), LLM07 (decoder explorer). LLM-2c (batch 143): LLM08 (chat explorer), LLM09 (call explorer). LLM-3a (batch 151): LLM10 (evals explorer), LLM11 (context explorer). LLM-3b (batch 152): LLM12 (structured explorer), LLM13 (tool explorer). LLM-3c: LLM14 (passage explorer), LLM15 (the graph walk). LLM-3d: LLM16 (chunk explorer), LLM17 (hybrid explorer). LLM-3e: LLM18 (guard explorer), LLM19 (preference explorers). LLM-3f: LLM20 (scores and judge explorers).
+  // LLM-1: LLM01–LLM03. LLM-2a (2026-12-16): LLM04, LLM05. LLM-2b (batch 142): LLM06 (scaling explorer), LLM07 (decoder explorer). LLM-2c (batch 143): LLM08 (chat explorer), LLM09 (call explorer). LLM-3a (batch 151): LLM10 (evals explorer), LLM11 (context explorer). LLM-3b (batch 152): LLM12 (structured explorer), LLM13 (tool explorer). LLM-3c: LLM14 (passage explorer), LLM15 (the graph walk). LLM-3d: LLM16 (chunk explorer), LLM17 (hybrid explorer). LLM-3e: LLM18 (guard explorer), LLM19 (preference explorers). LLM-3f: LLM20 (scores and judge explorers). LLM-4a: LLM21 (adapter explorer). LLM-4b: LLM22 (cache, slots, draft and speed explorers) and LLM23 (format and grid explorers, and scores). LLM-4c: LLM24 (golden questions and requests). LLM-4d: the capstone LLM25; the island is complete.
   // ML-1 (2026-12-11): 機器學習島 opens with ML01–ML04, ML-2 adds ML05–ML07, ML-3 ML08–ML10, ML-4 ML11–ML13, ML-4b ML14, ML-4c ML15, ML-5a ML16, ML-5b ML17, ML-5c ML18, ML-6a ML19, ML-6b ML20, ML-6c ML21, ML-6d ML22, ML-7a ML23, ML-7b ML24, ML-7c ML25, the capstone.
   'machine-learning': [
     { title: '從問題到可以訓練的資料', summary: '機器學習的流程與任務類型、規則或機器學習、訓練與測試分開、基準；NumPy 陣列與 pandas 資料表；描述統計、圖表、離群值與相關；缺值、縮放、編碼、切分與資料洩漏', lessonIds: range('ML', 1, 4) },
@@ -172,6 +172,10 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '檢索增強生成', summary: '檢索、增強、生成三個步驟，提示裡的編號與出處，檢索失敗與生成失敗，RAG、微調與長上下文的選擇；索引與 metadata，暴力搜尋的 top-k，鄰近圖與 HNSW，recall@k，過濾的順序；三種切塊方法、大小與重疊、增量索引；BM25、RRF、重排序與改寫問題', lessonIds: ['LLM14', 'LLM15', 'LLM16', 'LLM17'] },
     { title: '安全與對齊', summary: '三種幻覺，grounding、引用檢查與說「不知道」的代價，輸入與輸出的檢查，個資，越獄與提示注入；偏好資料，RLHF 的三個階段，DPO，獎勵駭客與過度拒答，標註品質', lessonIds: ['LLM18', 'LLM19'] },
     { title: '評估', summary: '基準測試、任務評估集與人工評估，標準答案與規則評分，通過率的 95% 範圍與成對比較，基準污染，跨模型比較要先問的事，LLM-as-judge 的位置與長度偏誤、翻轉率與一致率', lessonIds: ['LLM20'] },
+    { title: '微調', summary: '全部微調、LoRA 與 QLoRA 的記憶體，低秩的 B × A，秩要多大，adapter 合併，切分資料時不讓同一題跨兩邊，用評估集決定何時停止', lessonIds: ['LLM21'] },
+    { title: '推論與部署', summary: 'prefill 與 decode，KV cache 省下的計算與占用的記憶體，靜態批次與連續批次，延遲與吞吐量，推測解碼；數值格式與量化、縮放係數與分組、訓練後量化，分類比較量化前後', lessonIds: ['LLM22', 'LLM23'] },
+    { title: '應用評估', summary: '取回率與忠實度分開量，黃金測試集與必過的題目，三種錯誤與修正的順序，改版前的回歸測試，上線後的成本、延遲、失敗率與拒答率', lessonIds: ['LLM24'] },
+    { title: '綜合專題', summary: '圖書館的小幫手：規格、檢索與出處、要確認的動作、十題黃金題目跑三個版本、交付成績與限制', lessonIds: ['LLM25'] },
   ],
   // GEN-1: GEN01–GEN02; GEN-2 (batch 117): GEN03–GEN05, on the generative engines; GEN-3 (batch 118): GEN06–GEN08; GEN-4 (batch 119): GEN09–GEN12; GEN-5 (batch 120): GEN13–GEN14; GEN-5b (batch 120b): GEN15; GEN-7 (batch 157): GEN16.
   'generative-ai': [
@@ -182,9 +186,11 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '影片、語音與音訊', summary: '影格分開、只看前面幾格與整段一起生成，閃爍、跳格與時間一致性，時空潛在表示與 Diffusion Transformer，文字生成影片、圖像生成影片與影片編輯，長度與解析度的計算量；TTS 管線、文字正規化與多音字、梅爾頻譜與聲碼器、神經音訊編解碼器與位元率、串流合成的延遲與語調、語音複製的同意；一次接一個音的自回歸、上下文長短與長程結構、照抄範例、文字／旋律／節奏條件、頻譜擴散、音樂授權', lessonIds: range('GEN', 13, 15) },
     { title: '看圖回答的模型', summary: '影像編碼器、投影層與語言模型、圖像切成的 token、縮小圖片的代價與分段送出、用圖像佔多少上下文與費用；在請求裡放圖、要求結構化的輸出、計數與小字的常見錯誤、用算式與格式檢查擷取結果', lessonIds: ['GEN16'] },
   ],
-  // AG-1 (batch 157): AG01–AG02, which need no tool calling (LLM12).
+  // AG-1 (batch 157): AG01–AG02, which need no tool calling (LLM12). AG-2 (batch 164): AG03–AG09.
   'ai-agents': [
     { title: 'Agent 與推理', summary: '模型、工具、記憶與環境、固定流程與自己決定下一步的 Agent、停止的條件、自主的四個等級、先問人再做；逐步推理、推理模型、多問幾次取最多的答案、虛構的步驟與算錯的步驟、把計算交給工具', lessonIds: range('AG', 1, 2) },
+    { title: '工具與迴圈', summary: '工具的名稱、說明與輸入格式、要不要用工具的設定、一輪要求好幾個、執行前的檢查與錯誤訊息；寫說明、分合工具與回傳欄位；思考、行動、觀察的軌跡、訊息成對、停止的原因、完成的檢查與上限', lessonIds: range('AG', 3, 6) },
+    { title: '規劃、上下文與記憶', summary: '拆成子任務、依賴與同時做、先規劃或走一步看一步、失敗後重試或改計畫；請求為什麼越來越長、裁掉舊結果、摘要、筆記與需要時才讀；跨對話的記憶：寫入的規則、更新、期限、檢索與被汙染的記憶', lessonIds: range('AG', 7, 9) },
   ],
   // OPS-1 (2026-12-09): OPS01–OPS04, the lessons that need no ML or DL background. OPS-2 (2026-12-15): OPS05. OPS-3 (2026-12-16): OPS06. OPS-4 (2026-12-16): OPS07. OPS-5 (2026-12-16): OPS08. OPS-6 (2026-12-16): OPS09. OPS-7 (2026-12-16): OPS10. OPS-8 (2026-12-16): OPS11. OPS-9 (2026-12-16): OPS12. OPS-10 (2026-12-16): OPS13. OPS-11 (2026-12-16): OPS14.
   'ai-engineering': [
@@ -199,6 +205,12 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '檢查與交付', summary: '提示、設定與模型版本也要觸發 CI、單元測試、提示回歸測試與評估的分工、用評估分數擋住部署、pull request 與 main 各做什麼、模型金鑰與外部的 pull request、閘門悄悄失效的寫法，以及掃描、摘要與固定版本', lessonIds: ['OPS11'] },
     { title: '持續訓練', summary: '排程、資料量與效能下降三種觸發條件各漏掉什麼、新資料沒有通過驗證時怎麼辦、冠軍與挑戰者考同一份最新的題目、自動上線與人工核准、標籤晚到、題目混進訓練資料，以及同時通過兩種學期的設計題', lessonIds: ['OPS12'] },
     { title: '觀測與品質', summary: '健康檢查看不到的事、指標、日誌與追蹤如何用同一個編號連起來、每次呼叫要記的欄位、沒有部署卻換了模型版本、失敗讓延遲看起來變好、不吵也不漏的告警，以及預設不記錄問題與回答；再用 PSI 量分布差多少、用抽樣評分看答對幾成，分清楚資料漂移、概念漂移與預測分布改變，決定不處理、更新文件、回滾或再訓練', lessonIds: ['OPS13', 'OPS14'] },
+    { title: '上線後評估', summary: '離線評估與線上評估的分工、每種問題各抽一些再加權、評審的兩種錯與人工標註、要幾個人和什麼時候看結果、人數不對先別看、每天偷看的代價、「沒幫助」的按鈕能說明什麼，以及離線贏了線上卻輸了該先查什麼', lessonIds: ['OPS15'] },
+    { title: '成本', summary: '一次回答的帳單逐項拆開、以解決一個問題的費用當單位成本、提示快取的期限與命中、語意快取答錯與外洩的風險、可以等的工作改用批次、依難度路由到不同大小的模型，以及花費的通知與自動停用', lessonIds: ['OPS16'] },
+    { title: '安全與法規遵循', summary: '金鑰漏在程式、日誌與提示的哪裡、送給模型前把個資換成代號再換回來、保存期限與每一份副本、不載入就檢查模型檔、看得出被改過的稽核紀錄，以及法規常見的要求可以拿出什麼證據（待專業人士審閱，不是法律意見）', lessonIds: ['OPS17'] },
+    { title: '事故應變', summary: '指標正常時的錯誤回答、先查哪一個變了、分主題的開關與降級、止血與排隊的取捨、止血、恢復與更正三個時刻、受影響客人的名單與保存期限，以及把事故變成發布前的題目', lessonIds: ['OPS18'] },
+    { title: '目標與容量', summary: 'AI 服務的三個目標與哪些算失敗、百分位為什麼不能平均、品質目標要評幾題、用錯誤預算決定從多少流量開始發布、幾週後的尖峰與最晚的訂購時間，以及照延遲的目標算要幾台與多少錢', lessonIds: ['OPS19'] },
+    { title: '綜合專題', summary: '把檢查包裹照片的系統送上線：訂目標、打包、漸進式發布、監控與抽樣、成本與應變，最後寫出上線審查報告', lessonIds: ['OPS20'] },
   ],
   // FE-1 (2026-11-23): the frontend island's first units; FE-2 (2026-12-04) adds modules and the React units; FE-5 the last unit.
   frontend: [

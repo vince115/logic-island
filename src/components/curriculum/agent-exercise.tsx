@@ -2,12 +2,26 @@
 
 import { useId, useState } from 'react';
 import { Check, RotateCcw, X } from 'lucide-react';
-import { checkAgentAnswer, type AgentExercise, type AgentResult } from '@/lib/agent/lesson';
+import { checkAgentAnswer, designFields, type AgentExercise, type AgentResult, type DesignTask } from '@/lib/agent/lesson';
 import { HydrationGate } from './hydration-gate';
 import { Rich } from './rich';
 import base from './curriculum.module.css';
 import activities from './db-activities.module.css';
 import styles from './llm-explorer.module.css';
+
+/** What a design has to do. */
+function asked(t: DesignTask): { what: string; list: string[] } {
+  if (t.of === 'choice') return { what: `每個要求都要選到對的工具，名稱和說明合計最多 ${t.long} 個字：`, list: t.data.requests.map(r => r.text) };
+  if (t.of === 'output') return { what: `下面的事都要做得到，一次最多 ${t.tokens.toLocaleString('en-US')} 個 token（找到 ${t.data.found} 筆）：`, list: t.data.questions.map(r => r.text) };
+  if (t.of === 'schedule') return { what: `要得到「${t.data.goal}」，一共最多 ${t.seconds} 秒。同一批的工作同時做，全部做完才開始下一批：`, list: ['每一件工作開始時，需要的東西都已經有了', '沒有人用到的工作不要做'] };
+  if (t.of === 'trim') return { what: `最長的一次請求最多 ${t.peak.toLocaleString('en-US')} 個 token，全部合起來最多 ${t.tokens.toLocaleString('en-US')} 個。寫答案的時候，這些事都還在：`, list: t.data.facts.map(f => f.label) };
+  if (t.of === 'store') return { what: `${t.data.questions.length} 個問題都要找到對的記憶，而且記憶最多 ${t.most} 筆：`, list: t.data.questions.map(q => `第 ${q.day} 天：${q.text}`) };
+  if (t.of === 'saving') return { what: `不管在哪一步當掉，最多重做 ${t.seconds} 秒，外面的事都不能做兩次。最多存檔 ${t.saves} 次：`, list: [t.data.request, `狀況：${t.data.cases.find(c => c.id === t.case)!.label}`] };
+  if (t.of === 'wiring') return { what: `從「${t.data.nodes.find(n => n.id === t.data.start)!.label}」開始。每一種情況都要走到對的結束：`, list: t.data.cases.map(c => `${c.label} → ${t.data.nodes.find(n => n.id === c.end)!.label}`) };
+  if (t.of === 'patterns') return { what: '每個需求都要處理對全部的例子，也不能超過限制。做得到的模式不只一種時，選要寫的指示最少的；一樣多就選 token 最少的：', list: t.needs.map(n => `${n.label}：${[`${n.data.cases.length} 個例子都要對`, ...n.limits?.seconds ? [`最慢的一件不超過 ${n.limits.seconds} 秒`] : [], ...n.limits?.tokens ? [`全部合起來不超過 ${n.limits.tokens.toLocaleString('en-US')} 個 token`] : []].join('，')}`) };
+  if (t.of === 'plan') return { what: `下面 ${t.data.cases.length} 種情況合起來，最多用 ${t.tokens.toLocaleString('en-US')} 個 token、${t.seconds.toLocaleString('en-US')} 秒：`, list: t.data.cases.map(c => `${c.label}：${t.done.includes(c.id) ? '一定要做到' : '做不到沒關係'}`) };
+  return { what: `下面 ${t.data.cases.length} 種情況合起來，最多用 ${t.tokens.toLocaleString('en-US')} 個 token：`, list: t.data.cases.map(c => `${c.label}：${t.done.includes(c.id) ? '一定要做到' : '做不到沒關係，但是要停下來'}`) };
+}
 
 /** AG-1: the answer form of an agent-explorer exercise; checked in the browser against the exercise's written answer. */
 export function AgentExerciseBox({ exercise }: { exercise: AgentExercise }) {
@@ -17,10 +31,15 @@ export function AgentExerciseBox({ exercise }: { exercise: AgentExercise }) {
     <option value="">請選擇</option>{options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>;
   const rows = exercise.kind === 'table' ? exercise.blanks.map(b => ({ id: b.id, label: b.label, field: b.options ? menu(b.id, b.options.map(o => ({ value: o, label: o })))
     : <input id={`${id}-${b.id}`} className={styles.answerInput} value={values[b.id] ?? ''} inputMode={typeof b.answer === 'number' ? 'decimal' : 'text'} spellCheck={false} autoCapitalize="off" autoComplete="off" onChange={e => set(b.id, e.target.value)}/> }))
+    : exercise.kind === 'design' && exercise.task.of !== 'choice' ? designFields(exercise.task).map(f => ({ id: f.id, label: f.label, field: menu(f.id, f.options) }))
     : exercise.kind === 'classify' ? exercise.items.map(i => ({ id: i.id, label: i.text, field: menu(i.id, exercise.categories.map((c, k) => ({ value: String(k), label: c }))) })) : [];
   return <div className={activities.builder}>
+    {exercise.kind === 'design' && <div className={base.muted}><p>{asked(exercise.task).what}</p><ul className={styles.ranking}>{asked(exercise.task).list.map(t => <li key={t}>{t}</li>)}</ul></div>}
     <HydrationGate>
-    {exercise.kind === 'choice' ? <fieldset className={styles.radios} data-column>
+    {exercise.kind === 'design' && exercise.task.of === 'choice' ? designFields(exercise.task).map(f => <fieldset key={f.id} className={styles.radios} data-column>
+      <legend>{f.label}</legend>
+      {f.options.map(o => <label key={o.value}><input type="radio" name={`${id}-${f.id}`} checked={values[f.id] === o.value} onChange={() => set(f.id, o.value)}/><Rich text={o.label}/></label>)}
+    </fieldset>) : exercise.kind === 'choice' ? <fieldset className={styles.radios} data-column>
       <legend>選擇答案</legend>
       {exercise.options.map((o, i) => <label key={o}><input type="radio" name={`${id}-choice`} checked={values.choice === String(i)} onChange={() => set('choice', String(i))}/><Rich text={o}/></label>)}
     </fieldset> : <div className={styles.controls}>{rows.map(r => [<label key={`${r.id}-label`} htmlFor={`${id}-${r.id}`}><Rich text={r.label}/></label>, <div key={r.id}>{r.field}</div>])}</div>}
