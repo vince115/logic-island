@@ -12,6 +12,7 @@ import styles from './llm-explorer.module.css';
 
 /** What a design has to do. */
 function asked(t: DesignTask): { what: string; list: string[] } {
+  if (t.of === 'team') return { what: '每一種研究範圍都要把全部的事實正確地寫進報告，token 和秒數也不能超過限制。每一種範圍各選一種架構，任務說明、結果格式和查核步驟三個範圍共用：', list: t.data.cases.map(c => { const l = t.limits.find(k => k.case === c.id)!; return `${c.label}：最多 ${l.tokens.toLocaleString('en-US')} 個 token、${l.seconds} 秒`; }) };
   if (t.of === 'choice') return { what: `每個要求都要選到對的工具，名稱和說明合計最多 ${t.long} 個字：`, list: t.data.requests.map(r => r.text) };
   if (t.of === 'output') return { what: `下面的事都要做得到，一次最多 ${t.tokens.toLocaleString('en-US')} 個 token（找到 ${t.data.found} 筆）：`, list: t.data.questions.map(r => r.text) };
   if (t.of === 'schedule') return { what: `要得到「${t.data.goal}」，一共最多 ${t.seconds} 秒。同一批的工作同時做，全部做完才開始下一批：`, list: ['每一件工作開始時，需要的東西都已經有了', '沒有人用到的工作不要做'] };
