@@ -10,7 +10,7 @@
 | 規劃中課程 | 26 |
 | 課程總數 | 520 |
 | 整體覆蓋率 | 95.0% |
-| 最近一批（第 164 批）完成 | 7 堂（AG03、AG04、AG05、AG06、AG07、AG08、AG09） |
+| 最近一批（第 165 批）完成 | 5 堂（AG10、AG11、AG12、AG13、AG14） |
 | 可完整學完的學習路線 | 9 條（APCS／資訊科學基礎、軟體工程、網路與系統、企業資訊系統、前端工程、產品設計、全端部署、AI 基礎設施、雲端與 DevOps 基礎）／12 條 |
 
 ## 批次
@@ -173,6 +173,7 @@
 | 156 | 2026-12-17 | LLM20 | `7262f526` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 LLM-3f 一節。 |
 | 157 | 2026-12-21 | GEN16、AG01、AG02 | `c33eedec` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 GEN-7、AG-1 一節。 |
 | 164 | 2026-12-21 | AG03、AG04、AG05、AG06、AG07、AG08、AG09 | `293f0892` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 AG-2 一節。 |
+| 165 | 2026-12-21 | AG10、AG11、AG12、AG13、AG14 | `79ef2d2c` | — | 未合併 | 見 docs/handoff/TESTING_STATUS.md 的 AG-3 一節。 |
 
 ## 各區域與島嶼
 
@@ -565,11 +566,11 @@
 | AG07 | 規劃與執行 | 完成 | 100% | 活動 agent-workflow | 通過 | `293f0892` | 已完成（待合併） |
 | AG08 | 上下文工程與短期記憶 | 完成 | 100% | 活動 memory-inspector | 通過 | `293f0892` | 已完成（待合併） |
 | AG09 | 長期記憶 | 完成 | 100% | 活動 memory-inspector | 通過 | `293f0892` | 已完成（待合併） |
-| AG10 | Agentic RAG | 完成 | 100% | 活動 rag-explorer | 通過 | 先前階段 | 已發布 |
-| AG11 | 工作流程模式 | 完成 | 100% | 活動 agent-workflow | 通過 | 先前階段 | 已發布 |
-| AG12 | MCP 模型上下文協定 | 完成 | 100% | 活動 network-sequence | 通過 | 先前階段 | 已發布 |
-| AG13 | 實作 MCP 伺服器 | 完成 | 100% | 活動 tool-call-trace | 通過 | 先前階段 | 已發布 |
-| AG14 | 以圖與狀態機編排 Agent | 完成 | 100% | 活動 agent-workflow | 通過 | 先前階段 | 已發布 |
+| AG10 | Agentic RAG | 完成 | 100% | 活動 rag-explorer | 通過 | `79ef2d2c` | 已完成（待合併） |
+| AG11 | 工作流程模式 | 完成 | 100% | 活動 agent-workflow | 通過 | `79ef2d2c` | 已完成（待合併） |
+| AG12 | MCP 模型上下文協定 | 完成 | 100% | 活動 network-sequence | 通過 | `79ef2d2c` | 已完成（待合併） |
+| AG13 | 實作 MCP 伺服器 | 完成 | 100% | 活動 tool-call-trace | 通過 | `79ef2d2c` | 已完成（待合併） |
+| AG14 | 以圖與狀態機編排 Agent | 完成 | 100% | 活動 agent-workflow | 通過 | `79ef2d2c` | 已完成（待合併） |
 | AG15 | 多 Agent 系統 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | AG16 | 人機協作與審批 | 規劃中 | 大綱 | — | — | — | 規劃中 |
 | AG17 | Agent 護欄 | 規劃中 | 大綱 | — | — | — | 規劃中 |
