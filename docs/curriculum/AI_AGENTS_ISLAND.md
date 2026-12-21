@@ -22,6 +22,10 @@
 | AG12 | MCP 模型上下文協定<br>`model-context-protocol` | 中級 | 45 分 | AG03、CN14（建議 AG04、CN12） | 協定訊息圖（`network-sequence`，沿用 `network-protocol`；藍圖寫 `protocol-sequence`） | 互動練習、8 題；沒有 Python | **完整 v1.0.0** |
 | AG13 | 實作 MCP 伺服器<br>`building-mcp-servers` | 中級 | 60 分 | AG12（建議 AG04、CN18） | 工具呼叫探索器（`tool-call-trace`） | Python 範例（只用標準函式庫）、程式練習、8 題 | **完整 v1.0.0** |
 | AG14 | 以圖與狀態機編排 Agent<br>`graph-based-agent-orchestration` | 進階 | 80 分 | AG07、AG11（建議 D16、SA12） | 3 個圖探索器（`agent-workflow`，AE2 `graph`：走一遍、當掉再恢復、回到存檔） | Python 範例 4 個、2 題程式練習、4 個互動練習、8 題 | **完整 v1.0.0** |
+| AG15 | 多 Agent 系統<br>`multi-agent-systems` | 進階 | 60 分 | AG14（建議 AG08） | 分工探索器（`multi-agent-board`，AE2 `team`） | 4 個互動練習含分工設計題、8 題；沒有 Python | **完整 v1.0.0** |
+| AG16 | 人機協作與審批<br>`human-in-the-loop-agents` | 進階 | 55 分 | AG14（建議 SA04） | 3 個審批探索器（`agent-workflow`，AE2 `approval`） | 4 個互動練習含審批設計題、8 題；沒有 Python | **完整 v1.0.0** |
+| AG17 | Agent 護欄<br>`agent-guardrails` | 中級 | 50 分 | AG06、LLM12（建議 AIF19） | 3 個護欄探索器（`guardrail-sim`，AE5 `gates`） | 4 個互動練習含設定題、8 題；沒有 Python | **完整 v1.0.0** |
+| AG18 | 提示注入與防禦<br>`prompt-injection-defense` | 進階 | 55 分 | AG17、CN18（建議 AG10、AG13、LLM18） | 3 個路徑探索器（`guardrail-sim`，AE5 `flow`） | 4 個互動練習含防護設計題、8 題；沒有 Python | **完整 v1.0.0** |
 
 AG01 的建議先修 LLM12 已發布（批次 152）；課文不需要它。
 
@@ -33,15 +37,17 @@ AG01 的建議先修 LLM12 已發布（批次 152）；課文不需要它。
 | 工具與迴圈 | AG03–AG06 |
 | 規劃、上下文與記憶 | AG07–AG10 |
 | 模式與協定 | AG11–AG14 |
+| 協作與安全 | AG15–AG18 |
 
 ## 不能證明什麼
 
 - 回答、步驟與對錯都由課程撰寫，不是任何模型的輸出，也不代表某個模型的表現。
-- AG03 到 AG14 的「模型」是課程寫的規則，走錯的步驟、token、秒數與摘要留下什麼都是示意；真的模型要用自己的案例測。
+- AG17 的分數不是分類器算的，AG18 的路徑只看設計、不讀文字；兩堂都不證明某個 Agent 是安全的。課文不附攻擊用的句子。
+- AG03 到 AG18 的「模型」是課程寫的規則，走錯的步驟、token、秒數與摘要留下什麼都是示意；真的模型要用自己的案例測。
 - AG02 的投票機率是在「每次回答互相獨立」的假設下算出來的；課文寫明，同一個誤解會讓每一次都錯在一起。
 
 ## 後續批次
 
-AG15 之後照 [AG0 規格](AG0_AGENT_CAPABILITY.md) §7 的批次。工具呼叫探索器與 LLM13 共用活動名稱 `tool-call-trace`；多輪檢索與 LLM14 共用 `rag-explorer`。
+AG19 之後照 [AG0 規格](AG0_AGENT_CAPABILITY.md) §7 的批次。工具呼叫探索器與 LLM13 共用活動名稱 `tool-call-trace`；多輪檢索與 LLM14 共用 `rag-explorer`；護欄與 LLM18 共用 `guardrail-sim`。
 
 課程狀態與 3D 地景分離：AI 代理島的 `mapState` 仍是 `'planned'`。

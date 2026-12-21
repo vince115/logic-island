@@ -624,6 +624,11 @@ export const AG_SHAPES: Readonly<Record<string, AgentShape>> = {
   AG12: { activity: 'network-sequence', on: 'network-protocol' },
   AG13: { activity: 'tool-call-trace', python: true },
   AG14: { activity: 'agent-workflow', python: true },
+  // AG-4 (batch 166): a team (AE2 `team`), asking a person (AE2 `approval`), checks in three places and the paths of outside text (AE5).
+  AG15: { activity: 'multi-agent-board' },
+  AG16: { activity: 'agent-workflow' },
+  AG17: { activity: 'guardrail-sim' },
+  AG18: { activity: 'guardrail-sim' },
 };
 export function agentFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = AG_SHAPES[lessonId];
@@ -1791,7 +1796,7 @@ const generativeAi: Outline[] = [
 const aiAgents: Outline[] = [
   agentFromBlueprint('AG01', '同樣五個借書的要求，讓固定流程和 Agent 各做一次，看誰決定下一步、哪裡卡住、哪裡做錯；認識模型、工具、記憶與環境，把應用分成四個自主等級，為停止和先問人訂規則，最後判斷一件事需不需要 Agent 並畫出架構圖。', 45),
   agentFromBlueprint('AG02', '逐步檢查五份寫了步驟的回答，找出第一個錯在哪裡：編出來的數字、算錯，還是用錯規定；算出多問幾次取最多的答案能準多少、多花多少，什麼時候沒有用；把計算交給工具，再寫一份可以檢查的推理提示。', 45),
-  // AG-2 (batch 164, 2026-12-21): tools, the loop, the plan, what is sent again and what is remembered. AG-3 (batch 165): AG10–AG14.
+  // AG-2 (batch 164, 2026-12-21): tools, the loop, the plan, what is sent again and what is remembered. AG-3 (batch 165): AG10–AG14. AG-4 (batch 166): AG15–AG18.
   agentFromBlueprint('AG03', '社區活動中心想用 Agent 回答課程問題，也替人報名。模型只會寫出想用哪個工具、參數是什麼，動手的是你的程式。寫出工具的說明與輸入格式，控制要不要用工具，跑完一輪接一輪的往返，把同一輪的好幾個請求和結果配對；執行前檢查參數，把錯誤寫成結果送回去，讓模型有機會改正。', 60),
   agentFromBlueprint('AG04', '露營用品店的客服工具都正常，卻常把「租的睡袋哪天要還」當成查庫存。問題在模型看到的說明。把工具當成給模型用的介面：名稱和說明怎麼寫、合成一個還是分成好幾個、只回傳用得到的欄位、讓錯誤訊息說出下一步，最後用固定的案例測試改版有沒有變好。', 50),
   agentFromBlueprint('AG05', '活動中心的問答 Agent 說淨灘那天會下雨，其實是晴天，它還寫了理由。沿著思考、行動、觀察一輪一輪往回找，找出最早走錯的一步；比較查資料和只憑印象回答，設定次數上限與重複偵測，再看 2022 年論文的數字，以及現在的模型怎麼做 ReAct。', 55),
@@ -1804,6 +1809,10 @@ const aiAgents: Outline[] = [
   agentFromBlueprint('AG12', '你寫好了查教室的工具，桌面助理、編輯器和聊天室都想用。MCP 讓它們用同一種說法溝通：認識主機、客戶端與伺服器，工具、資源與提示三類能力，跟著一次借教室的訊息走完來回，分辨兩種錯誤與兩種傳輸方式，和有交握的舊版比較，再談連上陌生伺服器以前要注意什麼。', 45),
   agentFromBlueprint('AG13', '能動的 MCP 伺服器幾十行就夠，難的是有人填錯或亂試時，它仍然說得清楚。用 Python 標準函式庫寫一台教室伺服器：登記工具、回答請求，分辨兩種錯誤，擋掉想跳出資料夾的資源位址，檢查權杖與權限，最後用會真的啟動伺服器的測試驗證。', 60),
   agentFromBlueprint('AG14', '以營隊訂 T 恤為例，把流程畫成節點、邊和共享狀態，看條件怎麼決定下一步、循環怎麼設出口。每步存下狀態，當掉就能接著做；可是重做會讓外面的事再發生一次，所以要帶冪等鍵。回到先前的存檔、改一個欄位再走，也不是復原。最後比較圖與單一迴圈各適合什麼。', 80),
+  agentFromBlueprint('AG15', '換電動機車划不划算，要查四件事。同一份研究用單一 Agent、協調者與子 Agent 等四種做法各做一次，比較呼叫次數、token 與時間；看任務說明太短會漏掉什麼、一個錯誤怎麼傳到報告裡，再決定什麼時候拆、什麼時候一個就夠，並設計一份分工。', 60),
+  agentFromBlueprint('AG16', '補習班的行政 Agent 會寄信、催學費、退費和付貨款。替每個動作分風險，決定哪些先給人看過再放行；設計核准、修改、拒絕三種回答，讓流程等人的時候存檔、回來再接著做，並說好等不到人時升級給誰，以及哪些事一開始就不做。', 55),
+  agentFromBlueprint('AG17', '牙醫診所的預約客服 Agent 有十二件事要處理，五件不該放行。在輸入、工具呼叫前與輸出三個地方放檢查，比較規則與分數、調整門檻，數漏放和誤擋各幾件；擋下以後選拒絕、改寫或請人看，最後看清楚護欄一定會漏，還要靠限制權限。', 50),
+  agentFromBlueprint('AG18', '病人上傳的轉診單裡可能夾帶一個指示。沿著外來的文字走，看它能到哪些會改動或送出資料的工具；認識私人資料、不可信內容與對外溝通三樣同時成立的風險，比較分開處理、只給需要的、送出前確認與標明來源各切斷哪條路，再寫紅隊測試案例驗證。', 55),
 ];
 
 /** OPS-1 (2026-12-09): the ai-engineering island's first lessons (OPS0_AI_ENGINEERING_CAPABILITY.md, AI_ENGINEERING_ISLAND.md), none of which needs the ML or DL islands: the overview on a network-protocol scene, the serving API and the model gateway in standard-library Python, containers on the terminal's simulated Docker. */
