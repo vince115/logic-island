@@ -18,12 +18,12 @@ type Wanted = 'all' | 'wrong' | 'split';
 
 function ScoresView({ explorer }: { explorer: ScoresExplorer }) {
   const [set, setSet] = useState<ScoreSet>('all'), [wanted, setWanted] = useState<Wanted>('all'), run = scoresRun(explorer, set), [a, b] = explorer.models;
-  const show = { all: run.rows, wrong: run.rows.filter(r => !r.right[0] || !r.right[1]), split: run.rows.filter(r => r.right[0] !== r.right[1]) }, rows = show[wanted], unseen = explorer.cases.filter(c => !c.seen).length;
+  const show = { all: run.rows, wrong: run.rows.filter(r => !r.right[0] || !r.right[1]), split: run.rows.filter(r => r.right[0] !== r.right[1]) }, rows = show[wanted], unseen = explorer.cases.filter(c => !c.seen).length, kinds = explorer.kinds ?? { seen: '公開題', unseen: '新題' };
   return <div className={base.example} data-llm-explorer="scores">
     <h3>{explorer.title}</h3>
     <p className={base.muted}><Rich text={explorer.description}/></p>
     <p className={styles.illustrative}>示意資料：題目和兩個模型的回答都由課程撰寫，不是任何模型的輸出。對錯、範圍與比較由頁面算出。</p>
-    <Choice name="算哪些題目" all={[{ value: 'all', label: `全部（${explorer.cases.length}）` }, { value: 'unseen', label: `只算新題（${unseen}）` }]} value={set} set={setSet}/>
+    <Choice name="算哪些題目" all={[{ value: 'all', label: `全部（${explorer.cases.length}）` }, { value: 'unseen', label: `只算${kinds.unseen}（${unseen}）` }]} value={set} set={setSet}/>
     <Choice name="列出哪些題目" all={[{ value: 'all', label: `全部（${show.all.length}）` }, { value: 'wrong', label: `有模型答錯（${show.wrong.length}）` }, { value: 'split', label: `只有一個答對（${show.split.length}）` }]} value={wanted} set={setWanted}/>
     <div className={base.vizControls}><button type="button" onClick={() => { setSet('all'); setWanted('all'); }}><RotateCcw size={14} aria-hidden/>恢復預設設定</button></div>
     <div className={styles.note} aria-live="polite">
@@ -39,7 +39,7 @@ function ScoresView({ explorer }: { explorer: ScoresExplorer }) {
     {rows.length ? <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="每一題的回答">
       <table className={`${styles.table} ${styles.sentences}`}><caption>每一題的回答</caption>
         <thead><tr><th scope="col">題目</th>{explorer.models.map(m => <th key={m.id} scope="col">{m.label}</th>)}</tr></thead>
-        <tbody>{rows.map(r => <tr key={r.case.id}><th scope="row">{r.case.input}<br/><span className={base.muted}>{r.case.seen ? '公開題' : '新題'}，答案 {r.case.expected}</span></th>{r.answers.map((t, i) => <td key={i}>{t}<br/>{r.right[i] ? '答對' : <strong>答錯</strong>}</td>)}</tr>)}</tbody>
+        <tbody>{rows.map(r => <tr key={r.case.id}><th scope="row">{r.case.input}<br/><span className={base.muted}>{r.case.seen ? kinds.seen : kinds.unseen}，答案 {r.case.expected}</span></th>{r.answers.map((t, i) => <td key={i}>{t}<br/>{r.right[i] ? '答對' : <strong>答錯</strong>}</td>)}</tr>)}</tbody>
       </table>
     </div> : <p className={base.muted}>沒有這樣的題目。</p>}
   </div>;

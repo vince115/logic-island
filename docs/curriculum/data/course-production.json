@@ -2057,6 +2057,47 @@
       "notes": "OPS-15–OPS-17：OPS18 用 D3 儀表板、OPS19 用 D6 錯誤預算，都加 python-code；OPS20 是綜合專題（OPS_CAPSTONE）。AI 工程與 MLOps 島 20／20 完成。"
     },
     {
+      "id": 160,
+      "date": "2026-12-17",
+      "lessons": [
+        "LLM21"
+      ],
+      "commit": "51b23597",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 LLM-4a 一節。",
+      "notes": "LLM-4a：LLM21 微調與 LoRA（adapter-lab，60 分，進階，python-code：三種方法的記憶體、B × A 與合併、秩要多大、QLoRA、切分資料、提早停止、真正的步驟；3 個探索器、3 支程式、2 題程式練習、2 個練習、8 題），新單元「微調」。新引擎：memory.ts、adapter.ts。沒有微調語言模型，藍圖的成果部分達成。"
+    },
+    {
+      "id": 161,
+      "date": "2026-12-17",
+      "lessons": [
+        "LLM22",
+        "LLM23"
+      ],
+      "commit": "14bc5665",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 LLM-4b 一節。",
+      "notes": "LLM-4b：LLM22 推論與 KV Cache（inference-lab，55 分，進階：prefill 與 decode、KV cache 的計算與記憶體、靜態與連續批次、推測解碼與草稿長度；4 個探索器、3 個練習、8 題）；LLM23 模型量化（quantization-lab，55 分，進階：FP16、BF16、INT8、INT4，含係數的記憶體，分組，訓練後量化與量化感知訓練，分類比較量化前後；4 個探索器、3 個練習、8 題）。新單元「推論與部署」。新引擎：inference.ts、quantize.ts。推測解碼的倍數是公式算的，量化前後的回答是示意資料。"
+    },
+    {
+      "id": 162,
+      "date": "2026-12-17",
+      "lessons": [
+        "LLM24"
+      ],
+      "commit": "d3701646",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 LLM-4c 一節。",
+      "notes": "LLM-4c：LLM24 LLM 應用評估（eval-dashboard，55 分，進階：取回率與忠實度、黃金測試集與必過的題目、三種錯誤、改版前的回歸測試、修正的順序、線上指標；3 個探索器、3 個練習、8 題），新單元「應用評估」。新引擎：golden.ts。段落、回答與標記由課程撰寫。"
+    },
+    {
+      "id": 163,
+      "date": "2026-12-17",
+      "lessons": [
+        "LLM25"
+      ],
+      "commit": "be2ccfa1",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 LLM-4d 一節。",
+      "notes": "LLM-4d：LLM25 大型語言模型島綜合專題（challenge-stages，90 分，進階：規格、檢索與出處、要確認的動作、十題黃金題目跑三個版本、交付；4 支範例、2 題程式練習、2 個探索器、3 個練習、8 題），新單元「綜合專題」，島嶼 25／25。沒有新引擎；語言模型的專題可以用三種能力。模型的回答是錄好的。"
+    },
+    {
       "id": 164,
       "date": "2026-12-21",
       "lessons": [
