@@ -3,6 +3,7 @@ import { getPaper, playableQuestions, trialBank } from '../src/content/trials';
 import { hasPrivateBank } from '../src/content/trials/private-bank';
 import { trialContext } from '../src/content/trials/context';
 import { LICENSE_DISPLAY, revisionHash, validateTrials, type Question, type TrialBank } from '../src/content/trials/schema';
+import { registeredQuestions } from './support/private-register';
 import published from '../src/content/trials/published-hashes.json';
 
 // Shared Trial System T.0: the question bank and its checks (docs/exam-system/04 §4).
@@ -17,9 +18,9 @@ describe('trial bank (T.0)', () => {
   it('holds the MVP papers of original questions and the first official paper (T.1)', () => {
     expect(trialBank.papers.map(p => [p.id, p.items.length])).toEqual([['apcs-reading-mock-a', 7], ['bank-it-mock-a', 6], ['moex-114-pukao-3448', 40]]);
     const byOrigin = (o: string) => trialBank.questions.filter(x => x.provenance.origin === o).length;
-    // T.2B-2 to T.2B-4 and T.2E add iPAS originals in review, T.3B the 25 CCAR-F ones; the 53 playable questions are unchanged.
-    // T.3J: without the private bank only the 53 published questions are in the bank.
-    expect([byOrigin('original'), byOrigin('official-original'), trialBank.questions.length]).toEqual(hasPrivateBank ? [363, 40, 403] : [13, 40, 53]);
+    // T.3J: without the private bank only the 53 published questions are in the bank; with it, what the bank registers comes on top (P1-52).
+    const unpublished = hasPrivateBank ? registeredQuestions().length : 0;
+    expect([byOrigin('original'), byOrigin('official-original'), trialBank.questions.length]).toEqual([13 + unpublished, 40, 53 + unpublished]);
     expect(playableQuestions).toHaveLength(53);
     expect(getPaper('apcs-reading-mock-a')!.items.reduce((a, i) => a + i.points, 0)).toBe(70);
     expect(getPaper('moex-114-pukao-3448')!.items.reduce((a, i) => a + i.points, 0)).toBe(100);

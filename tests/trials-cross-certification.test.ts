@@ -3,6 +3,7 @@ import { playableQuestions, trialBank } from '../src/content/trials';
 import { mockBlueprints } from '../src/content/trials/mock-exams';
 import { hasPrivateBank } from '../src/content/trials/private-bank';
 import { currentRevisionOf, paperOriginOf, paperStatusOf, revisionHash, withdrawnItems } from '../src/content/trials/schema';
+import { registeredQuestions } from './support/private-register';
 import paperVersions from '../src/content/trials/paper-versions.json';
 import published from '../src/content/trials/published-hashes.json';
 import { finish, startSession } from '../src/lib/trials/engine';
@@ -21,8 +22,9 @@ const blueprints = (exam: string) => mockBlueprints.filter(b => b.examId === exa
 // T.3J: every CCAR-F and iPAS question is unpublished, in the private bank.
 describe.skipIf(!hasPrivateBank)('CCAR-F', () => {
   const qs = of('ccarf');
-  it('150 questions, every one in review and none playable (published-only gating)', () => {
-    expect(qs).toHaveLength(150);
+  it('every question the bank registers, once, enough for an exam, all in review and none playable (published-only gating)', () => {
+    expect(qs.map(q => q.id).sort()).toEqual(registeredQuestions('ccarf-'));
+    expect(qs.length).toBeGreaterThanOrEqual(blueprints('ccarf')[0].questionCount);
     expect(new Set(qs.map(q => q.review.status))).toEqual(new Set(['in-review']));
     expect(qs.some(q => playable.has(q.id))).toBe(false);
   });
@@ -39,8 +41,8 @@ describe.skipIf(!hasPrivateBank)('CCAR-F', () => {
 
 describe.skipIf(!hasPrivateBank)('iPAS AI application planner (basic)', () => {
   const qs = of('ipas-aiap-basic');
-  it('200 questions in review, none playable; L11 and L12 each on their own blueprint in both modes', () => {
-    expect(qs).toHaveLength(200);
+  it('every question the bank registers, once, in review, none playable; L11 and L12 each on their own blueprint in both modes', () => {
+    expect(qs.map(q => q.id).sort()).toEqual(registeredQuestions('ipas-aiap-basic-'));
     expect(new Set(qs.map(q => q.review.status))).toEqual(new Set(['in-review']));
     expect(qs.some(q => playable.has(q.id))).toBe(false);
     expect(blueprints('ipas-aiap-basic').map(b => [b.subjectId, b.questionCount, b.modes.map(m => m.examMode).join()])).toEqual([
