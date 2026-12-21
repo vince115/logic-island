@@ -138,7 +138,7 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 負責 Session：SA 線；分支 `fix/rwd10-safari-sizes`，worktree `press-kept`，同步 main `bc141826`；由 coordinator 合併。課數不變。
 - 共用檔案：`src/lib/webcode/harness.ts`（檢查與預覽的引擎，只在 WebKit 多做一步）、`playwright.isolation.config.ts` 與 `tests/e2e-workflow.test.ts`（WebKit 與 Firefox 的工作多跑一份測試）。
 - 沒有改 `.github/workflows/e2e.yml`：改了它，PR 會自動跑整套瀏覽器測試。那裡的下限「每種瀏覽器至少 26 項」現在實際是 44 項，下次改那個檔案時可以一起提高。
-- 下一步：合併之後，在同一個 main SHA 跑桌機 WebKit 與 Firefox 的完整測試，一起查 KUB14 的逾時。Firefox 的 RWD11 已由 ONE-PIXEL 修正（P1-53）。
+- 下一步：合併之後，在同一個 main SHA 跑桌機 WebKit 與 Firefox 的完整測試，一起查 KUB14 的逾時。Firefox 的 RWD11 已由 ONE-PIXEL 修正（P1-56）。
 - 下一階段建議：完整的跨瀏覽器測試用 Sonnet＋Medium（步驟固定）；查 KUB14 與 RWD11 的原因用 Opus＋High（跨瀏覽器疑難）。
 
 ### AG-5、AG-6、GEN-8、GEN-9：AG19–AG25、GEN17–GEN20（批次 167、168，509 → 520）

@@ -12,7 +12,7 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 
 ## 在 Firefox 答對 RWD11 的重排練習會通過（ONE-PIXEL，2026-12-21，`fix/resize-exact-width`，同步 main `759c5785`，520 堂，+0）
 
-- **問題**：`rwd11-ex-reflow` 的隱藏檢查把頁面從 599 px 換到 600 px，再看表格有沒有回來。檢查引擎把「差 1 px 以內」當成已經換好，所以馬上往下看；Firefox 這時還沒套用新的寬度，正確答案被判成不通過（KNOWN_ISSUES P1-53）。
+- **問題**：`rwd11-ex-reflow` 的隱藏檢查把頁面從 599 px 換到 600 px，再看表格有沒有回來。檢查引擎把「差 1 px 以內」當成已經換好，所以馬上往下看；Firefox 這時還沒套用新的寬度，正確答案被判成不通過（KNOWN_ISSUES P1-56）。
 - **修正**：`src/lib/webcode/harness.ts`。差 1 px 的寬度，只有和原來的寬度不同時才算換好（留給會四捨五入的瀏覽器）。正確答案、判斷條件、沙盒與網路限制都沒有改。
 - **測試**：`e2e/one-pixel-resize.spec.ts`（7 項）：找出所有「只差 1 px」的練習，目前 6 題；每一題的正確答案都通過，每一個常見錯誤都不通過，而且每試一個錯誤就再檢查一次正確答案。GitHub 的 `isolation` 工作也在 WebKit 與 Firefox 跑這一份，下限從 46 調到 53。
 

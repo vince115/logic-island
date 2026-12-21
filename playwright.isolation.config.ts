@@ -7,7 +7,7 @@ import base from './playwright.config';
  * `isolation` of .github/workflows/e2e.yml runs this on main. (This WebKit is Playwright's, not Safari on an iPhone.)
  * With it goes the rule for a message of Firefox's own (engine-noise.ts), which only that browser can show to be right,
  * the images chosen by `sizes` (responsive-images.spec.ts, P1-51), which went wrong in WebKit alone, and the checks on
- * both sides of a breakpoint (one-pixel-resize.spec.ts, P1-53), which went wrong in Firefox alone.
+ * both sides of a breakpoint (one-pixel-resize.spec.ts, P1-56), which went wrong in Firefox alone.
  * One size for each engine: WebKit's rules are the same on a desktop, and the job is to take less than ten minutes.
  */
 export default defineConfig({
