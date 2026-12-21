@@ -38,7 +38,7 @@ export function BenchmarkExplorerView({ explorer }: { explorer: BenchExplorer })
     <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="四種算法">
       <table className={styles.table}><caption>範圍：{label(set.group)}。同樣的兩個系統，只換題目和評分方式。</caption>
         <thead><tr><th scope="col">題目</th><th scope="col">評分</th><th scope="col">題數</th><th scope="col">{a.label}</th><th scope="col">{b.label}</th><th scope="col">結論</th></tr></thead>
-        <tbody>{wayOf(explorer, set.group).map(w => <tr key={`${w.unseen}${w.scoring}`} data-near={w.unseen === set.unseen && w.scoring === set.scoring || undefined}><th scope="row">{w.unseen ? '拿掉看過的' : '全部'}</th><td>{w.scoring === 'strict' ? '嚴格' : '寬鬆'}</td><td>{w.run.n}</td><td>{percent(w.run.scores[0].right / w.run.n)}</td><td>{percent(w.run.scores[1].right / w.run.n)}</td><td>{BENCH_WORDS[w.run.verdict]}</td></tr>)}</tbody>
+        <tbody>{wayOf(explorer, set.group).map(w => <tr key={`${w.unseen}${w.scoring}`} data-near={w.unseen === set.unseen && w.scoring === set.scoring || undefined}><th scope="row">{w.unseen ? '拿掉看過的' : '全部'}</th><td>{w.scoring === 'strict' ? '嚴格' : '寬鬆'}</td><td>{w.run.n}</td><td className={styles.num}>{percent(w.run.scores[0].right / w.run.n)}</td><td className={styles.num}>{percent(w.run.scores[1].right / w.run.n)}</td><td>{BENCH_WORDS[w.run.verdict]}</td></tr>)}</tbody>
       </table>
     </div>
     <h4 className={styles.subhead}>每一組</h4>

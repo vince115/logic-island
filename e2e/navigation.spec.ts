@@ -235,9 +235,10 @@ test('規劃中的群島與課程看得到但不能點：側欄停用列與完�
   await expect(gen.locator('a[href^="/curriculum/"]')).toHaveCount(2);
   await expect(gen.locator('a[href="/curriculum/generative-models-overview"]')).toHaveCount(1);
   await expect(gen.locator('a[href="/curriculum/autoregressive-generative-models"]')).toHaveCount(1);
-  // A lesson that is not written yet has no link and no page: GEN20, the island's capstone.
-  await expect(gen.locator('a[href*="generative-ai-capstone"]')).toHaveCount(0);
-  expect((await page.request.get('/curriculum/generative-ai-capstone')).status()).toBe(404);
+  // GEN-9 wrote GEN20, the island's capstone: a link under 進階 and a page. (A lesson nobody wrote has no page: sql.spec.ts.)
+  await gen.getByRole('button', { name: /^進階/ }).click();
+  await expect(gen.locator('a[href="/curriculum/generative-ai-capstone"]')).toHaveCount(1);
+  expect((await page.request.get('/curriculum/generative-ai-capstone')).status()).toBe(200);
 });
 
 // Multi-archipelago v2 (P4): 色彩與無障礙實驗室 computes WCAG ratios as the learner types, and its fix passes.

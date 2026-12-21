@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { curriculum, lessons } from '@/content/curriculum';
 import { referenceAnswer as devopsAnswer } from '@/lib/devops/check';
+import { pipelineChecks } from '@/lib/devops/pipeline-check';
 import { answerKeys, llmExplorers, referenceAnswer as llmAnswer } from '@/lib/llm/lesson';
 
 /*
@@ -51,7 +52,7 @@ for (const id of ['GEN18', 'GEN20'] as const) test(`${id}：管線探索器都�
   test.setTimeout(60_000);
   const { slug, content } = lesson(id), errors = await open(page, slug), devops = content.devops!, explorers = page.locator('main [data-devops-explorer="pipeline"]');
   await expect(explorers).toHaveCount(devops.pipelines!.length);
-  for (const [i, p] of devops.pipelines!.entries()) await expect(explorers.nth(i).getByRole('heading', { name: p.title, exact: true })).toBeVisible();
+  for (const p of devops.pipelines!) await expect(explorers.getByRole('heading', { name: p.title, exact: true }), p.id).toBeVisible();
   for (const e of devops.exercises) {
     const card = page.getByRole('article', { name: e.title, exact: true });
     const answered = async (answer: Record<string, string>) => {
@@ -64,7 +65,7 @@ for (const id of ['GEN18', 'GEN20'] as const) test(`${id}：管線探索器都�
       await card.getByRole('button', { name: '檢查答案' }).click();
     };
     for (const wrong of e.mistakes) { await answered(wrong.answer); await expect(card.getByText('還沒通過：'), `${e.id}：${wrong.why}`).toBeVisible(); }
-    await answered(devopsAnswer(e, devops)); await expect(card.getByText('正確。', { exact: true }), e.id).toBeVisible();
+    await answered(devopsAnswer(e, devops, pipelineChecks)); await expect(card.getByText('正確。', { exact: true }), e.id).toBeVisible();
   }
   expect(await overflow(page)).toBeLessThanOrEqual(0); expect(errors).toEqual([]);
 });
