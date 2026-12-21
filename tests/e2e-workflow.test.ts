@@ -55,7 +55,7 @@ describe('the browser suite on main', () => {
 describe('the isolation tests in WebKit and Firefox', () => {
   it('is a job of its own with the same tests as Chromium has, in both engines, and with the tests that need the whole Chromium', () => {
     expect(isolation).toBeTruthy();
-    expect(config.testMatch).toEqual(['preview-isolation.spec.ts', 'engine-noise.spec.ts']);
+    expect(config.testMatch).toEqual(['preview-isolation.spec.ts', 'engine-noise.spec.ts', 'responsive-images.spec.ts']);
     // The suite's browser is the headless shell, which never connects early: there link-hints.spec.ts could not fail.
     expect(config.testIgnore).toEqual([]);
     expect(suite.testIgnore).toEqual(['link-hints.spec.ts']);
