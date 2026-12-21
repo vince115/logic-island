@@ -1,3 +1,4 @@
+import type { GraphExplorer } from './graph';
 import type { PatternExplorer } from './patterns';
 
 /*
@@ -22,7 +23,7 @@ export interface PlanData {
 }
 export interface PlanExplorer extends PlanData { view: 'plan'; id: string; title: string; description: string; case: string; switches: readonly PlanSwitch[] }
 /** What content.agents.flows holds. */
-export type FlowExplorer = PlanExplorer | PatternExplorer;
+export type FlowExplorer = PlanExplorer | PatternExplorer | GraphExplorer;
 
 export const FAIL_WORDS: Readonly<Record<PlanSettings['fail'], string>> = { stop: '停下來', retry: '同一步再試，最多 3 次', replan: '重新規劃' };
 export const WAY_WORDS: Readonly<Record<PlanSettings['way'], string>> = { plan: '先寫好整份計畫', steps: '一步一步決定' };

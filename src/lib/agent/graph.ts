@@ -30,7 +30,7 @@ export interface GraphData { request: string; start: string; fields: readonly Gr
 export interface GraphExplorer extends GraphData { view: 'graph'; id: string; title: string; description: string; case: string; settings: GraphSettings; switches: readonly GraphSwitch[] }
 
 export type Took = 'on' | 'yes' | 'no' | 'over';
-export interface GraphStep { kind: 'step'; node: string; /** The state when it is done. */ state: State; next: string; took: Took; /** It has been done before. */ again: boolean; /** Nothing of it was saved. */ lost: boolean; /** known: the key had come before, so nothing more was done. */ effect?: 'done' | 'known' }
+export interface GraphStep { kind: 'step'; node: string; /** What it changed, and the state when it is done. */ gave: Readonly<Record<string, Value>>; state: State; next: string; took: Took; /** It has been done before. */ again: boolean; /** Nothing of it was saved. */ lost: boolean; /** known: the key had come before, so nothing more was done. */ effect?: 'done' | 'known' }
 export type GraphEvent = GraphStep | { kind: 'resume'; /** Steps that were saved by then. */ from: number; change?: string; state: State };
 export interface GraphRun { events: GraphEvent[]; state: State; steps: number; again: number; seconds: number; tokens: number; /** How many times each step has done something in the world. */ effects: Record<string, number>; /** Those that were one too many. */ doubled: number }
 
@@ -57,8 +57,8 @@ export function graphRun(x: GraphData, id: string, { save, key, crash, from, cha
     let now = start;
     while (now.at !== END) {
       if (now.steps >= MOST) throw new Error(`${id} never ends`);
-      const n = nodeOf(x, now.at), times = (now.times[n.id] ?? 0) + 1, state = changed(x, now.state, n.gives[Math.min(times, n.gives.length) - 1] ?? {}), { next, took } = wayOf(n.next, state, times), turn = `${n.id} ${times}`, again = seen.has(turn), lost = now.steps + 1 === fall, known = again && has(key, n.id);
-      seen.add(turn); if (n.effect && !known) effects[n.id] = (effects[n.id] ?? 0) + 1; events.push({ kind: 'step', node: n.id, state, next, took, again, lost, effect: n.effect ? known ? 'known' : 'done' : undefined });
+      const n = nodeOf(x, now.at), times = (now.times[n.id] ?? 0) + 1, gave = n.gives[Math.min(times, n.gives.length) - 1] ?? {}, state = changed(x, now.state, gave), { next, took } = wayOf(n.next, state, times), turn = `${n.id} ${times}`, again = seen.has(turn), lost = now.steps + 1 === fall, known = again && has(key, n.id);
+      seen.add(turn); if (n.effect && !known) effects[n.id] = (effects[n.id] ?? 0) + 1; events.push({ kind: 'step', node: n.id, gave, state, next, took, again, lost, effect: n.effect ? known ? 'known' : 'done' : undefined });
       if (lost) return now; now = { state, times: { ...now.times, [n.id]: times }, at: next, steps: now.steps + 1 }; if (save === 'every' || save !== 'none' && save.includes(n.id)) saved.push(now);
     }
     if (fall !== undefined) throw new Error(`there is no step ${fall}`); return now;

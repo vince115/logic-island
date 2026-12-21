@@ -17,6 +17,7 @@ import { AgentExerciseBox } from './agent-exercise';
 const RunExplorerView = dynamic(() => import('./run-explorer').then(m => m.RunExplorerView));
 const LoopExplorerView = dynamic(() => import('./loop-explorer').then(m => m.LoopExplorerView));
 const PlanExplorerView = dynamic(() => import('./plan-explorer').then(m => m.PlanExplorerView));
+const StateGraphExplorerView = dynamic(() => import('./state-graph-explorer').then(m => m.StateGraphExplorerView));
 const PatternExplorerView = dynamic(() => import('./pattern-explorer').then(m => m.PatternExplorerView));
 const TrimExplorerView = dynamic(() => import('./trim-explorer').then(m => m.TrimExplorerView));
 const StoreExplorerView = dynamic(() => import('./store-explorer').then(m => m.StoreExplorerView));
@@ -28,7 +29,7 @@ export type AgentPartProps = { run: AnyRunExplorer } | { flow: FlowExplorer } | 
 export function AgentPart(props: AgentPartProps) {
   if ('run' in props) return props.run.view === 'loop' ? <LoopExplorerView explorer={props.run}/> : <RunExplorerView explorer={props.run}/>;
   if ('memory' in props) return props.memory.view === 'store' ? <StoreExplorerView explorer={props.memory}/> : <TrimExplorerView explorer={props.memory}/>;
-  if ('flow' in props) return props.flow.view === 'patterns' ? <PatternExplorerView explorer={props.flow}/> : <PlanExplorerView explorer={props.flow}/>;
+  if ('flow' in props) return props.flow.view === 'patterns' ? <PatternExplorerView explorer={props.flow}/> : props.flow.view === 'graph' ? <StateGraphExplorerView explorer={props.flow}/> : <PlanExplorerView explorer={props.flow}/>;
   if ('repeats' in props) return <RepeatsExplorerView explorer={props.repeats}/>;
   if ('calls' in props) return <CallsExplorerView explorer={props.calls}/>;
   if ('choice' in props) return <ChoicesExplorerView explorer={props.choice}/>;
