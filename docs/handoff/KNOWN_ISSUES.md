@@ -131,7 +131,7 @@
 
 **什麼情況要重新評估**：網站開始儲存、分享或顯示別人寫的程式；預覽框架拿得到任何本站資料；或瀏覽器出現新的連線 API。
 
-### P1-44 的預先連線（2026-12-16，未解決）
+### P1-44 的預先連線（2026-12-16，未解決，#340）
 
 - 頁面寫 `<link rel="preconnect" href="https://文字.主機">`，瀏覽器就會去連那台主機。**不需要任何程式**，放在沒有程式的子框架裡也一樣，所以上面的做法管不到。
 - 只在這台電腦上量（`*.localhost`，本機的伺服器）：
@@ -145,7 +145,7 @@
 
 - 送得出去的和以前一樣，只有學習者自己寫的文字與 IP 位址。
 - 沒有採用的做法：用程式攔截 `<link>`（子框架的 HTML 不經過程式，攔不到）；Trusted Types（管得到 HTML 字串，管不到直接建立的元素）；不准子框架（CSP 管不到 `srcdoc`）。
-- **目前沒有確定有效的解法**（2026-12-16 查閱）。[Connection Allowlists](https://github.com/w3c/connection-allowlists) 是草案，以 HTTP 標頭宣告可以連到哪裡；文件點名 DNS 預先查詢與 WebRTC，沒有點名 `preconnect`。[Mozilla](https://github.com/mozilla/standards-positions/issues/1322) 標示為正面，[WebKit](https://github.com/WebKit/standards-positions/issues/583) 沒有標示立場，各瀏覽器是否已支援沒有查到。另一份說明提到 `<iframe>` 屬性的做法，將來可能不需要獨立網域。選項與代價寫在 RELEASE_READINESS §5，由使用者決定。
+- **目前沒有確定有效的解法**（2026-12-16 查閱）。[Connection Allowlists](https://github.com/w3c/connection-allowlists) 是草案，以 HTTP 標頭宣告可以連到哪裡；文件點名 DNS 預先查詢與 WebRTC，沒有點名 `preconnect`。[Mozilla](https://github.com/mozilla/standards-positions/issues/1322) 標示為正面，[WebKit](https://github.com/WebKit/standards-positions/issues/583) 沒有標示立場，各瀏覽器是否已支援沒有查到。另一份說明提到 `<iframe>` 屬性的做法，將來可能不需要獨立網域。選項與代價寫在 RELEASE_READINESS §5；使用者 2026-12-21 接受為暫時限制，由 #340 追蹤，不是永久例外。
 
 ## P2：可延後但需有記錄
 

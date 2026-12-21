@@ -8,7 +8,7 @@
 
 ## 1. 責任制度（2026-12-10 起）
 
-- **Coordinator**（唯一）：跨工作線整合、PR 合併（`gh pr merge --merge --match-head-commit`）、分支與 worktree 清理、開發排程、`docs/governance/` 維護。
+- **Coordinator**（唯一）：跨工作線整合、PR 合併（`gh pr merge --merge --match-head-commit`）、分支與 worktree 清理、開發排程、`docs/governance/` 維護。停止運作時由代理人接手，規則見 [WORKSTREAM_CHECKPOINTS](../handoff/WORKSTREAM_CHECKPOINTS.md)〈避免整合停擺〉。
 - **開發 Session**：實作、測試、commit、push、開 PR；把 main 併入自己的分支並重跑 gates；通過後把 PR 編號、head SHA、課數變化、共用檔案傳給 Coordinator；合併後做 Production 驗收並回報。**不自行合併到 main，不改 `docs/governance/`。**
 - 收斂已完成並於 2026-12-11 由使用者驗收。開發依 [DEVELOPMENT-QUEUE](DEVELOPMENT-QUEUE.md)：三條主線 ML、SA、UX（DSY 於 2026-12-12 結案，名額交給 UX）；同時最多三條活躍功能分支（長期規則在該檔 §4）。
 
