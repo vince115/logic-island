@@ -6,6 +6,7 @@ import type { FaultsExplorer } from '@/lib/agent/faults';
 import type { AnyChoiceExplorer } from '@/lib/agent/choice';
 import type { ExposureExplorer } from '@/lib/agent/exposure';
 import type { GatesExplorer } from '@/lib/agent/gates';
+import type { ScopeExplorer } from '@/lib/agent/scope';
 import type { GraphExplorer } from '@/lib/agent/graph';
 import type { AgentExercise } from '@/lib/agent/lesson';
 import type { LoopExplorer } from '@/lib/agent/loop';
@@ -33,6 +34,7 @@ import { PatternExplorerView } from './pattern-explorer';
 import { PlanExplorerView } from './plan-explorer';
 import { RepeatsExplorerView } from './repeats-explorer';
 import { RoundsExplorerView } from './rounds-explorer';
+import { ScopeExplorerView } from './scope-explorer';
 import { RunExplorerView } from './run-explorer';
 import { StateGraphExplorerView } from './state-graph-explorer';
 import { StoreExplorerView } from './store-explorer';
@@ -50,7 +52,7 @@ export type AgentPartProps = { /** What stands in its place while its files are 
   | { kind: 'team'; explorer: TeamExplorer }
   | { kind: 'trials'; explorer: TrialsExplorer } | { kind: 'benchmark'; explorer: BenchExplorer }
   | { kind: 'approval'; explorer: ApprovalExplorer }
-  | { kind: 'gates'; explorer: GatesExplorer } | { kind: 'exposure'; explorer: ExposureExplorer }
+  | { kind: 'gates'; explorer: GatesExplorer } | { kind: 'exposure'; explorer: ExposureExplorer } | { kind: 'scope'; explorer: ScopeExplorer }
   | { kind: 'faults'; explorer: FaultsExplorer }
   | { kind: 'calls'; explorer: CallsExplorer } | { kind: 'choice'; explorer: AnyChoiceExplorer } | { kind: 'rounds'; explorer: RoundsExplorer } | { kind: 'exercise'; exercise: AgentExercise });
 
@@ -72,6 +74,7 @@ export function AgentPart(props: AgentPartProps) {
     case 'team': return <TeamExplorerView explorer={props.explorer}/>;
     case 'gates': return <GatesExplorerView explorer={props.explorer}/>;
     case 'exposure': return <ExposureExplorerView explorer={props.explorer}/>;
+    case 'scope': return <ScopeExplorerView explorer={props.explorer}/>;
     case 'trials': return <TrialsExplorerView explorer={props.explorer}/>;
     case 'benchmark': return <BenchmarkExplorerView explorer={props.explorer}/>;
     case 'exercise': return <AgentExerciseBox exercise={props.exercise}/>;

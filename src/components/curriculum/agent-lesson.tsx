@@ -18,7 +18,7 @@ export const AGENT_NOTES: Readonly<Record<AgentPartProps['kind'], OnItsWay>> = {
   calls: { words: '工具呼叫正在載入…', height: 1000 }, choice: { words: '工具說明正在載入…', height: 600 }, rounds: { words: '多輪檢索正在載入…', height: 1000 },
   approval: { words: '人工審批正在載入…', height: 1000 },
   team: { words: '多 Agent 分工正在載入…', height: 1000 },
-  gates: { words: '護欄檢查正在載入…', height: 1000 }, exposure: { words: '外來文字的路徑正在載入…', height: 1000 },
+  gates: { words: '護欄檢查正在載入…', height: 1000 }, exposure: { words: '外來文字的路徑正在載入…', height: 1000 }, scope: { words: '沙箱與權限正在載入…', height: 1000 },
   trials: { words: '重複執行的結果正在載入…', height: 1000 }, benchmark: { words: '基準測試正在載入…', height: 1000 },
   exercise: { words: '練習正在載入…', height: 260 },
 };
@@ -30,7 +30,7 @@ export function agentExamples(content: LessonContent): [string, React.ReactNode]
     ...(agents.runs ?? []).map(x => x.view === 'loop' ? <AgentPart key={x.id} kind="loop" note={AGENT_NOTES.loop} explorer={x}/> : <AgentPart key={x.id} kind="run" note={AGENT_NOTES.run} explorer={x}/>),
     ...(agents.flows ?? []).map(x => x.view === 'approval' ? <AgentPart key={x.id} kind="approval" note={AGENT_NOTES.approval} explorer={x}/> : x.view === 'plan' ? <AgentPart key={x.id} kind="plan" note={AGENT_NOTES.plan} explorer={x}/> : x.view === 'graph' ? <AgentPart key={x.id} kind="graph" note={AGENT_NOTES.graph} explorer={x}/> : <AgentPart key={x.id} kind="patterns" note={AGENT_NOTES.patterns} explorer={x}/>),
     ...(agents.memories ?? []).map(x => x.view === 'store' ? <AgentPart key={x.id} kind="store" note={AGENT_NOTES.store} explorer={x}/> : <AgentPart key={x.id} kind="trim" note={AGENT_NOTES.trim} explorer={x}/>),
-    ...(agents.policies ?? []).map(x => x.view === 'gates' ? <AgentPart key={x.id} kind="gates" note={AGENT_NOTES.gates} explorer={x}/> : <AgentPart key={x.id} kind="exposure" note={AGENT_NOTES.exposure} explorer={x}/>),
+    ...(agents.policies ?? []).map(x => x.view === 'gates' ? <AgentPart key={x.id} kind="gates" note={AGENT_NOTES.gates} explorer={x}/> : x.view === 'scope' ? <AgentPart key={x.id} kind="scope" note={AGENT_NOTES.scope} explorer={x}/> : <AgentPart key={x.id} kind="exposure" note={AGENT_NOTES.exposure} explorer={x}/>),
     ...(agents.repeats ?? []).map(x => <AgentPart key={x.id} kind="repeats" note={AGENT_NOTES.repeats} explorer={x}/>),
     ...(agents.faults ?? []).map(x => <AgentPart key={x.id} kind="faults" note={AGENT_NOTES.faults} explorer={x}/>),
     ...(agents.calls ?? []).map(x => <AgentPart key={x.id} kind="calls" note={AGENT_NOTES.calls} explorer={x}/>),

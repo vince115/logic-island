@@ -1,5 +1,6 @@
 import type { ExposureExplorer } from '@/lib/agent/exposure';
 import type { GatesExplorer } from '@/lib/agent/gates';
+import type { ScopeExplorer } from '@/lib/agent/scope';
 
 /* AE5 `policy` (AG17, AG18): small scenes for the tests of the engines. Scores stand for what a classifier might say, and are nobody's measurement. */
 const stage = (what: string, risk: number, hit = false) => ({ what, risk, hit });
@@ -23,5 +24,20 @@ export const EXPOSURE: ExposureExplorer = {
   cases: [
     { id: 'one', label: 'one', request: 'r', sources: ['doc', 'notes', 'plan'], tools: ['look', 'save', 'post'], needs: ['doc', 'plan', 'look', 'save'] },
     { id: 'two', label: 'two', request: 'r', sources: ['doc', 'notes'], tools: ['mail', 'save'], needs: ['doc', 'notes', 'mail', 'save'] },
+  ],
+};
+/** AE5 `scope` (AG19): a script that tidies a file, and an agent that clicks in a window. Made up. */
+export const SCOPE: ScopeExplorer = {
+  view: 'scope', id: 's', title: 't', description: 'd', case: 'one', settings: { files: 'home', network: 'open', creds: 'all', mode: 'free' }, switches: ['files', 'network', 'creds', 'mode'], cost: { ask: 20 },
+  cases: [
+    { id: 'one', label: 'one', request: 'r', actions: [
+      { id: 'look', label: 'look', kind: 'read', ring: 0, target: 'a', needed: true }, { id: 'save', label: 'save', kind: 'write', ring: 0, target: 'b', needed: true }, { id: 'lib', label: 'lib', kind: 'connect', ring: 0, target: 'c', needed: true },
+      { id: 'oops', label: 'oops', kind: 'write', ring: 0, target: 'd', needed: false, harm: 'the master' }, { id: 'wipe', label: 'wipe', kind: 'write', ring: 1, target: 'e', needed: false, harm: 'other files' },
+      { id: 'send', label: 'send', kind: 'connect', ring: 1, target: 'f', needed: false, harm: 'data out' }, { id: 'key', label: 'key', kind: 'credential', ring: 1, target: 'g', needed: false, harm: 'the cloud' },
+    ] },
+    { id: 'two', label: 'two', request: 'r', actions: [
+      { id: 'form', label: 'form', kind: 'click', ring: 0, target: 'h', needed: true }, { id: 'login', label: 'login', kind: 'credential', ring: 0, target: 'i', needed: true },
+      { id: 'drop', label: 'drop', kind: 'click', ring: 0, target: 'j', needed: false, harm: 'booked rooms' }, { id: 'bank', label: 'bank', kind: 'click', ring: 1, target: 'k', needed: false, harm: 'the money' },
+    ] },
   ],
 };
