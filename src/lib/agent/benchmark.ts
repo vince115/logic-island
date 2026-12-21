@@ -1,4 +1,4 @@
-import { LIMIT, range95, splitChance } from '@/lib/llm/scores';
+import { LIMIT, range95, splitChance } from '@/lib/shares';
 
 /*
  * AE6 `benchmark` (docs/curriculum/AG0_AGENT_CAPABILITY.md §5), AG21: one list of tasks, two systems, and the ways a score moves without the system

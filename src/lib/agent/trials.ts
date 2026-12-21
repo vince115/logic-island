@@ -1,4 +1,4 @@
-import { range95 } from '@/lib/llm/scores';
+import { range95 } from '@/lib/shares';
 
 /*
  * AE6 `trials` (docs/curriculum/AG0_AGENT_CAPABILITY.md §5), AG20: a set of tasks, each run many times, and what one run does not show. Every run has an
