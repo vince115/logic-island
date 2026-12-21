@@ -17,6 +17,7 @@ import { exitsOf, wiringDataProblems, wiringRun, type WiringData } from './wirin
 import { ARCH_WORDS, ARCHS, BRIEF_WORDS, CHECKED_WORDS, FATE_WORDS as TEAM_FATE_WORDS, FORMAT_WORDS, teamDataProblems, teamProblems, teamRun, teamTotals, type TeamData, type TeamExplorer, type TeamSettings } from './team';
 import { benchDesignProblems, benchFaults, benchFields, benchProblems, benchValue, type BenchDesign, type BenchExplorer, type BenchQuery } from './benchmark';
 import { trialsDesignProblems, trialsFaults, trialsFields, trialsProblems, trialsValue, type TrialsDesign, type TrialsExplorer, type TrialsQuery } from './trials';
+import { traceProblems, traceValue, type TraceExplorer, type TraceQuery } from './trace';
 import { BY_WORDS, compareProblems, DONE_WORDS, doneCases, END_WORDS, runOf, totals } from './run';
 
 /*
@@ -97,7 +98,9 @@ export type AgentQuery =
   // AG-8: what an agent does before a person has said yes.
   | ApprovalQuery
   // AG20, AG21: a task run many times, and a benchmark taken apart.
-  | TrialsQuery | BenchQuery;
+  | TrialsQuery | BenchQuery
+  // AG24: the spans of a run, what is wrong first, and the old cases run again after a fix (AE1 `trace`).
+  | TraceQuery;
 
 export interface AgentBlank { id: string; label: string; query: AgentQuery; answer: string | number; /** For a number that is not whole. */ tolerance?: number; /** A text is chosen from these. */ options?: string[] }
 export type AgentExercise = {
@@ -122,8 +125,8 @@ export type DesignTask = { of: 'choice'; data: ChoiceData; set: string; long: nu
   /** AG20, AG21: how to score so many runs, and which tasks of a benchmark to keep. */
   | ({ of: 'trials' } & TrialsDesign) | ({ of: 'benchmark' } & BenchDesign);
 export type PolicyExplorer = GatesExplorer | ExposureExplorer;
-export interface AgentLessonContent { runs?: AnyRunExplorer[]; flows?: FlowExplorer[]; memories?: MemoryExplorer[]; repeats?: RepeatsExplorer[]; rounds?: RoundsExplorer[]; policies?: PolicyExplorer[]; calls?: CallsExplorer[]; choices?: AnyChoiceExplorer[]; /** AG22: a tool that fails (AE5 `faults`). */ faults?: FaultsExplorer[]; /** AG15: a team of agents on one piece of research (AE2 `team`). */ teams?: TeamExplorer[]; /** AG20: tasks run many times (AE6 `trials`). */ trials?: TrialsExplorer[]; /** AG21: a benchmark taken apart (AE6 `benchmark`). */ benchmarks?: BenchExplorer[]; exercises: AgentExercise[] }
-export const agentExplorers = (c: AgentLessonContent) => [...c.runs ?? [], ...c.flows ?? [], ...c.memories ?? [], ...c.repeats ?? [], ...c.rounds ?? [], ...c.policies ?? [], ...c.calls ?? [], ...c.choices ?? [], ...c.faults ?? [], ...c.teams ?? [], ...c.trials ?? [], ...c.benchmarks ?? []];
+export interface AgentLessonContent { runs?: AnyRunExplorer[]; flows?: FlowExplorer[]; memories?: MemoryExplorer[]; repeats?: RepeatsExplorer[]; rounds?: RoundsExplorer[]; policies?: PolicyExplorer[]; calls?: CallsExplorer[]; choices?: AnyChoiceExplorer[]; /** AG22: a tool that fails (AE5 `faults`). */ faults?: FaultsExplorer[]; /** AG15: a team of agents on one piece of research (AE2 `team`). */ teams?: TeamExplorer[]; /** AG20: tasks run many times (AE6 `trials`). */ trials?: TrialsExplorer[]; /** AG21: a benchmark taken apart (AE6 `benchmark`). */ benchmarks?: BenchExplorer[]; /** AG24: the spans of a run of an agent (AE1 `trace`). */ traces?: TraceExplorer[]; exercises: AgentExercise[] }
+export const agentExplorers = (c: AgentLessonContent) => [...c.runs ?? [], ...c.flows ?? [], ...c.memories ?? [], ...c.repeats ?? [], ...c.rounds ?? [], ...c.policies ?? [], ...c.calls ?? [], ...c.choices ?? [], ...c.faults ?? [], ...c.teams ?? [], ...c.trials ?? [], ...c.benchmarks ?? [], ...c.traces ?? []];
 /** What the program does when the model says that it is done. */
 export const CHECK_WORDS = { yes: '先查資料表', no: '直接相信' } as const;
 /** A plan's two settings as one: what happens at a failure is only a question where there is a plan. */
@@ -270,6 +273,7 @@ export function agentValue(q: AgentQuery, c: AgentLessonContent): string | numbe
     if (of.of === 'flow-trifecta') return TRIFECTA_WORDS[run.trifecta]; if (of.of === 'flow-seen') return run.paths.filter(p => p.seen).length;
     return run[of.of === 'flow-person' ? 'personSeconds' : of.of.slice(5) as 'open' | 'asks' | 'cut' | 'tokens' | 'seconds' | 'confirms'];
   }
+  if (q.of.startsWith('trace-')) return traceValue(q as TraceQuery, c.traces ?? []);
   if (q.of.startsWith('faults-')) return faultsValue(q as FaultsQuery, c.faults ?? []);
   if (q.of.startsWith('run-')) {
     const of = q as Extract<AgentQuery, { of: `run-${string}` }>, x = c.runs?.find(r => r.id === q.explorer); if (x?.view !== 'compare') throw new Error(`no comparison ${q.explorer}`);
@@ -438,6 +442,7 @@ export function agentContentProblems(c: AgentLessonContent): string[] {
   for (const x of c.teams ?? []) problems.push(...teamProblems(x).map(p => `team ${x.id}: ${p}`));
   for (const x of c.faults ?? []) problems.push(...faultsProblems(x).map(p => `faults ${x.id}: ${p}`));
   for (const x of c.trials ?? []) problems.push(...trialsProblems(x).map(p => `trials ${x.id}: ${p}`));
+  for (const x of c.traces ?? []) problems.push(...traceProblems(x).map(p => `trace ${x.id}: ${p}`));
   for (const x of c.benchmarks ?? []) problems.push(...benchProblems(x).map(p => `benchmark ${x.id}: ${p}`));
   if (problems.length) return problems;
   for (const e of c.exercises) {

@@ -17,6 +17,7 @@ import type { CompareExplorer } from '@/lib/agent/run';
 import type { StoreExplorer } from '@/lib/agent/store';
 import type { BenchExplorer } from '@/lib/agent/benchmark';
 import type { TeamExplorer } from '@/lib/agent/team';
+import type { TraceExplorer } from '@/lib/agent/trace';
 import type { TrialsExplorer } from '@/lib/agent/trials';
 import type { TrimExplorer } from '@/lib/agent/trim';
 import { AgentExerciseBox } from './agent-exercise';
@@ -37,6 +38,7 @@ import { RunExplorerView } from './run-explorer';
 import { StateGraphExplorerView } from './state-graph-explorer';
 import { StoreExplorerView } from './store-explorer';
 import { TeamExplorerView } from './team-explorer';
+import { TraceExplorerView } from './trace-explorer';
 import { TrialsExplorerView } from './trials-explorer';
 import { TrimExplorerView } from './trim-explorer';
 
@@ -51,7 +53,7 @@ export type AgentPartProps = { /** What stands in its place while its files are 
   | { kind: 'trials'; explorer: TrialsExplorer } | { kind: 'benchmark'; explorer: BenchExplorer }
   | { kind: 'approval'; explorer: ApprovalExplorer }
   | { kind: 'gates'; explorer: GatesExplorer } | { kind: 'exposure'; explorer: ExposureExplorer }
-  | { kind: 'faults'; explorer: FaultsExplorer }
+  | { kind: 'faults'; explorer: FaultsExplorer } | { kind: 'trace'; explorer: TraceExplorer }
   | { kind: 'calls'; explorer: CallsExplorer } | { kind: 'choice'; explorer: AnyChoiceExplorer } | { kind: 'rounds'; explorer: RoundsExplorer } | { kind: 'exercise'; exercise: AgentExercise });
 
 export function AgentPart(props: AgentPartProps) {
@@ -74,6 +76,7 @@ export function AgentPart(props: AgentPartProps) {
     case 'exposure': return <ExposureExplorerView explorer={props.explorer}/>;
     case 'trials': return <TrialsExplorerView explorer={props.explorer}/>;
     case 'benchmark': return <BenchmarkExplorerView explorer={props.explorer}/>;
+    case 'trace': return <TraceExplorerView explorer={props.explorer}/>;
     case 'exercise': return <AgentExerciseBox exercise={props.exercise}/>;
   }
 }
