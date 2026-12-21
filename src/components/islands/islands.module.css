@@ -677,6 +677,7 @@
   color: var(--text);
 }
 .pageNote a {
+  text-decoration: underline;
   color: var(--accent-ink, var(--accent));
   margin: 0 3px;
 }

@@ -210,7 +210,7 @@ export function TerminalExerciseView({ exercise, machines }: { exercise: Termina
  * with controls that make the page's CSS (or, in the advanced and challenge modes, CSS written by hand), each check tagged
  * with its category.
  */
-const WEB_DESIGN_NOTICE = '設計練習的頁面在這個瀏覽器的沙盒框架裡顯示：框架不能讀取這個網站的資料，也不能連線到網路。用控制項調整顏色、字級、字重、行高與間距，程式依你的設定產生頁面的 CSS（進階的練習也可以直接修改這份 CSS，挑戰的練習由你自己寫）。按「檢查」時，這份 CSS 會載入一份全新、固定大小的頁面，量測瀏覽器實際畫出的結果，所以不同的正確設計都會通過。每一項檢查都標出它的性質：A 標準（客觀、可量測，例如 WCAG 的對比）、B 本課規範（這一課設定的設計限制）、C 設計指引（常見的做法，不代表唯一正確的設計）；通過檢查是好介面的必要條件，不是證明。';
+const WEB_DESIGN_NOTICE = '設計練習的頁面在這個瀏覽器的沙盒框架裡顯示：框架不能讀取這個網站的資料，一般的對外連線也會被擋下；Safari 與 Firefox 仍可能先連到程式裡寫的主機，所以請不要在練習裡放密碼或金鑰。用控制項調整顏色、字級、字重、行高與間距，程式依你的設定產生頁面的 CSS（進階的練習也可以直接修改這份 CSS，挑戰的練習由你自己寫）。按「檢查」時，這份 CSS 會載入一份全新、固定大小的頁面，量測瀏覽器實際畫出的結果，所以不同的正確設計都會通過。每一項檢查都標出它的性質：A 標準（客觀、可量測，例如 WCAG 的對比）、B 本課規範（這一課設定的設計限制）、C 設計指引（常見的做法，不代表唯一正確的設計）；通過檢查是好介面的必要條件，不是證明。';
 
 function WebExerciseView({ exercise }: { exercise: WebExercise }) {
   return <article className={styles.exercise} aria-labelledby={`${exercise.id}-title`} style={previewPlace(previewHeights[exercise.id])}>
@@ -299,7 +299,7 @@ export function DatabaseLessonBody({ lesson, content, renderSection }: {
         cases?.exercises.length && !paired ? caseExerciseNotice(cases) : '',
         modelExerciseNotice(models),
         webCode?.exercises.length && webCode.modes ? WEB_DESIGN_NOTICE : '',
-        webCode?.exercises.length && !webCode.modes ? '網頁練習在這個瀏覽器的沙盒框架裡執行你寫的 HTML、CSS 與 JavaScript：框架不能讀取這個網站的資料，也不能連線到網路。按「檢查」時，你目前的檔案會載入一份全新、固定大小的頁面，依序做練習列出的步驟，只看瀏覽器實際建立的結果（元素、文字、屬性、計算後的樣式、盒子大小、主控台輸出），不看寫法，所以不同的正確寫法都會通過；有些練習還會換一份頁面資料再做一次，確認答案不是直接寫死的。不會結束的迴圈會被停止並顯示錯誤。' : '',
+        webCode?.exercises.length && !webCode.modes ? '網頁練習在這個瀏覽器的沙盒框架裡執行你寫的 HTML、CSS 與 JavaScript：框架不能讀取這個網站的資料，一般的對外連線也會被擋下；Safari 與 Firefox 仍可能先連到程式裡寫的主機，所以請不要在練習裡放密碼或金鑰。按「檢查」時，你目前的檔案會載入一份全新、固定大小的頁面，依序做練習列出的步驟，只看瀏覽器實際建立的結果（元素、文字、屬性、計算後的樣式、盒子大小、主控台輸出），不看寫法，所以不同的正確寫法都會通過；有些練習還會換一份頁面資料再做一次，確認答案不是直接寫死的。不會結束的迴圈會被停止並顯示錯誤。' : '',
         sql?.exercises.some(e => e.plan || e.probes?.some(p => p.plan)) ? '有些 SQL 練習還會檢查查詢計畫（EXPLAIN QUERY PLAN）：只看是否用上索引、是否還要額外排序，不看索引的名稱。' : '',
         '網站不會上傳或儲存你的答案；練習不計入學習進度。',
       ].join('')}</p>

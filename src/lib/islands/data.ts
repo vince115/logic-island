@@ -3,7 +3,7 @@ import type { IslandBounds, IslandDefinition, Vec3 } from './types';
 export const islands: IslandDefinition[] = [
   {
     id: 'foundations', name: '基礎程式島', englishName: 'THE FIRST LIGHT',
-    description: '從這座燈塔出發，找到適合自己的學習起點。此島作為導覽，尚無專屬教材。',
+    description: '從這座燈塔出發，認識變數、條件、迴圈與函式，打好寫程式的基礎。',
     landmark: '燈塔工作坊 · 從理解開始', modelId: 'beacon-workshop',
     // Bounds follow the v2.1 GLB at scale 0.6; beacon-workshop stays as its fallback geometry.
     position: [-6.6, 0, 1.4], bounds: { min: [-3.3, -2, -2.2], max: [3.2, 5.4, 3] }, glbAssetId: 'basics-island-v2.1',
