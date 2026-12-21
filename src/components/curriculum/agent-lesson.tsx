@@ -17,6 +17,7 @@ export const AGENT_NOTES: Readonly<Record<AgentPartProps['kind'], OnItsWay>> = {
   calls: { words: '工具呼叫正在載入…', height: 1000 }, choice: { words: '工具說明正在載入…', height: 600 }, rounds: { words: '多輪檢索正在載入…', height: 1000 },
   approval: { words: '人工審批正在載入…', height: 1000 },
   team: { words: '多 Agent 分工正在載入…', height: 1000 },
+  cost: { words: '成本與延遲正在載入…', height: 1000 },
   exercise: { words: '練習正在載入…', height: 260 },
 };
 
@@ -32,6 +33,7 @@ export function agentExamples(content: LessonContent): [string, React.ReactNode]
     ...(agents.rounds ?? []).map(x => <AgentPart key={x.id} kind="rounds" note={AGENT_NOTES.rounds} explorer={x}/>),
     ...(agents.choices ?? []).map(x => <AgentPart key={x.id} kind="choice" note={AGENT_NOTES.choice} explorer={x}/>),
     ...(agents.teams ?? []).map(x => <AgentPart key={x.id} kind="team" note={AGENT_NOTES.team} explorer={x}/>),
+    ...(agents.costs ?? []).map(x => <AgentPart key={x.id} kind="cost" note={AGENT_NOTES.cost} explorer={x}/>),
   ].map(part => [String(part.key), part]);
 }
 
