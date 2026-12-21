@@ -10,6 +10,23 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 
 第一份暫存副本直接呼叫 pnpm 時，pnpm 12 的依賴驗證自動嘗試 install，因 snapshot store／網路限制失敗，甚至暫存 node_modules 被重整；**那不是 lint／unit 的產品測試結果**。後續建立第二份完整副本，直接呼叫 node CLI，避免自動 install。原專案的依賴與 lockfile 不變。未下載新工具或安裝 JDK；本輪不將 wrapper 網路失敗冒充應用錯誤。
 
+## 在 Firefox 答對 RWD11 的重排練習會通過（ONE-PIXEL，2026-12-21，`fix/resize-exact-width`，同步 main `759c5785`，520 堂，+0）
+
+- **問題**：`rwd11-ex-reflow` 的隱藏檢查把頁面從 599 px 換到 600 px，再看表格有沒有回來。檢查引擎把「差 1 px 以內」當成已經換好，所以馬上往下看；Firefox 這時還沒套用新的寬度，正確答案被判成不通過（KNOWN_ISSUES P1-53）。
+- **修正**：`src/lib/webcode/harness.ts`。差 1 px 的寬度，只有和原來的寬度不同時才算換好（留給會四捨五入的瀏覽器）。正確答案、判斷條件、沙盒與網路限制都沒有改。
+- **測試**：`e2e/one-pixel-resize.spec.ts`（7 項）：找出所有「只差 1 px」的練習，目前 6 題；每一題的正確答案都通過，每一個常見錯誤都不通過，而且每試一個錯誤就再檢查一次正確答案。GitHub 的 `isolation` 工作也在 WebKit 與 Firefox 跑這一份，下限從 46 調到 53。
+
+| `one-pixel-resize.spec.ts`，重複 3 次 | 桌機、手機 Chromium | 桌機 Firefox | 桌機、手機 WebKit |
+|---|---|---|---|
+| 沒有修正 | 21 項、21 項通過 | 18 項通過，**RWD11 3 次都失敗** | 21 項、21 項通過 |
+| 有修正 | 21 項、21 項通過 | 21 項通過 | 21 項、21 項通過 |
+
+- **沒有退步**：10 份與網頁課、預覽有關的 E2E，五種瀏覽器設定共 1,220 項：1,193 項通過、15 項依設計略過、12 項失敗。Chromium 兩種尺寸各 244 項、Firefox 239 項全部通過。失敗的是 WebKit 的 WEB02、IXD14、DSY12、UX15、UI15、UI12（兩種尺寸各 6 項），已逐項分類（KNOWN_ISSUES P1-43）：10 項是 Safari 的 Tab 慣例，2 項是測試本身的問題，沒有產品錯誤。
+- **有沒有讓錯的答案通過**：6 題的 18 個常見錯誤，修正前三種瀏覽器的每一項檢查結果都相同，沒有一個通過。
+- **縮放**：用模擬的像素比例 0.9 到 1.75 倍，三種瀏覽器在 12 種寬度都剛好，沒有差 1 px 的情況，所以一般不會多等。
+- **其他檢查**：GitHub 的 `isolation` 工作用的設定，本機跑一次 111 項全部通過；完整單元測試 12,322 項通過、996 項略過（這台 Mac 沒有 Java、科學運算套件與 PyTorch，由 CI 執行）；TypeScript 0 錯誤；ESLint 0 錯誤（12 個原有的警告）；正式建置通過；95 課的預覽高度重新量過，都一樣，只更新標記。
+- **沒有涵蓋**：真機；Safari 本身（用的是 Playwright 的 WebKit）。
+
 ## 在 Safari 答對 RWD10 的 `sizes` 練習會通過（RWD10-SAFARI，2026-12-21，`fix/rwd10-safari-sizes`，同步 main `bc141826`，520 堂，+0）
 
 - **問題**：`rwd10-ex-sizes` 的照片沒有 CSS 寬度，寬度由 `sizes` 決定。只有視窗寬度改變時，WebKit 不會重新算，所以正確答案在 699 px 量到 400（應該是 699），在 1000 px 量到 350（應該是 500）。用 Safari 的學習者答對了，檢查卻不通過（KNOWN_ISSUES P1-51）。

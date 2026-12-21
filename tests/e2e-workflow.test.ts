@@ -55,7 +55,7 @@ describe('the browser suite on main', () => {
 describe('the isolation tests in WebKit and Firefox', () => {
   it('is a job of its own with the same tests as Chromium has, in both engines, and with the tests that need the whole Chromium', () => {
     expect(isolation).toBeTruthy();
-    expect(config.testMatch).toEqual(['preview-isolation.spec.ts', 'engine-noise.spec.ts', 'responsive-images.spec.ts', 'link-hints-gap.spec.ts']);
+    expect(config.testMatch).toEqual(['preview-isolation.spec.ts', 'engine-noise.spec.ts', 'responsive-images.spec.ts', 'one-pixel-resize.spec.ts', 'link-hints-gap.spec.ts']);
     // The suite's browser is the headless shell, which never connects early: there link-hints.spec.ts could not fail.
     expect(config.testIgnore).toEqual([]);
     expect(suite.testIgnore).toEqual(['link-hints.spec.ts', 'link-hints-gap.spec.ts']);
@@ -92,7 +92,7 @@ describe('the isolation tests in WebKit and Firefox', () => {
     expect(config.retries).toBe(0);
     expect(isolation).not.toMatch(/continue-on-error|--retries|--pass-with-no-tests|\|\| true/);
     // Both engines, each with all of its tests, and every one passed: an engine or a test that is not there is no pass either.
-    expect(isolation).toContain(`jq -e '[.. | objects | select(has("projectName") and has("results"))] | group_by(.projectName) | length == 3 and all(length >= (if .[0].projectName == "whole-chromium" then 5 else 46 end) and all(.status == "expected"))' test-results/report.json\n`);
+    expect(isolation).toContain(`jq -e '[.. | objects | select(has("projectName") and has("results"))] | group_by(.projectName) | length == 3 and all(length >= (if .[0].projectName == "whole-chromium" then 5 else 53 end) and all(.status == "expected"))' test-results/report.json\n`);
     expect(isolation).toMatch(/if: always\(\)\n.*upload-artifact.*\n {8}with:\n {10}name: e2e-\$\{\{ github\.sha \}\}-isolation\n/);
   });
 });

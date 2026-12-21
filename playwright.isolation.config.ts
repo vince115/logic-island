@@ -6,12 +6,13 @@ import base from './playwright.config';
  * in. Each engine keeps a page in by rules of its own, so a pass in Chromium says nothing about them. The job
  * `isolation` of .github/workflows/e2e.yml runs this on main. (This WebKit is Playwright's, not Safari on an iPhone.)
  * With it goes the rule for a message of Firefox's own (engine-noise.ts), which only that browser can show to be right,
- * and the images chosen by `sizes` (responsive-images.spec.ts, P1-51): what went wrong there went wrong in WebKit alone.
+ * the images chosen by `sizes` (responsive-images.spec.ts, P1-51), which went wrong in WebKit alone, and the checks on
+ * both sides of a breakpoint (one-pixel-resize.spec.ts, P1-53), which went wrong in Firefox alone.
  * One size for each engine: WebKit's rules are the same on a desktop, and the job is to take less than ten minutes.
  */
 export default defineConfig({
   ...base,
-  testMatch: ['preview-isolation.spec.ts', 'engine-noise.spec.ts', 'responsive-images.spec.ts', 'link-hints-gap.spec.ts'],
+  testMatch: ['preview-isolation.spec.ts', 'engine-noise.spec.ts', 'responsive-images.spec.ts', 'one-pixel-resize.spec.ts', 'link-hints-gap.spec.ts'],
   testIgnore: [],
   projects: [
     { name: 'mobile-webkit', use: { ...devices['iPhone 13'] } },
