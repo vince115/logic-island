@@ -923,7 +923,19 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **coordinator 審閱後改正的內容**：AG15 三處、AG16 一處、AG17 三處（家屬代為取消改成「櫃台已核對過授權」）、AG18 兩處；AG16–AG18 不再提到還沒發布的課號。
 - AG22 也在這個分支上，還沒登記，要等 AG19–AG21。
 
-@@TABLE@@
+| 檢查（同步 main `834094fa`、改完審閱意見之後；批次 165 與 166 一起） | 結果 |
+|---|---|
+| TypeScript、ESLint | 0 個錯誤；ESLint 10 個警告（未使用的變數） |
+| 課程、AG、LLM、GEN、ML、世界與路由的 Vitest | 122 個檔案跑過；5 項還寫著舊句子，更新後重跑相關的 51 個檔案，3,289 項通過、444 項略過 |
+| `agent-lessons`、`terminal-files`（含 LLM-LAZY） | Chromium 桌機、手機各 160 項通過 |
+| `agent-lessons`，AG10–AG18 | 手機 WebKit、桌機 Firefox 各 17 項通過 |
+| `lesson-lists`、`curriculum`、`navigation`、`catalog-accordion` | Chromium 桌機 168 項通過 |
+| `lesson-lists` 與 200% 文字（AG1x） | 手機 Chromium 87 項通過 |
+| 發布前檢查（555 頁的建置與執行）、私有題庫外洩掃描 | 通過 |
+
+- **LLM-LAZY**：Agent 引擎和語言模型引擎共用的函式搬到 `src/lib/vectors.ts`、`passages.ts`、`retries.ts`、`shares.ts`，原來的檔案照舊匯出；`tests/agent-lazy.test.ts` 防止 Agent 引擎再引入語言模型的引擎。
+- **忙碌時的逾時，照實記錄**：同步之前跑 77 個檔案時，`tests/ml-capability.test.ts` 有一項超過 5 秒；單獨跑 24 項通過。沒有放寬時限。
+- **已知、沒有改的**：AG10 的表格在 320 px 時，工具名稱（例如 `search_docs`）會折成兩行，內容完整。
 
 - 沒有驗證：真機、螢幕閱讀器、慢速網路。
 
