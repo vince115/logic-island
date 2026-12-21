@@ -91,7 +91,7 @@ const imageJob = (o: { cachePath?: string; login?: string[]; outputs?: boolean; 
   ...o.outputs ? ['    outputs:', '      digest: ${{ steps.push.outputs.digest }}'] : [], '    steps:', '      - uses: actions/checkout@v4',
   ...o.cachePath ? CACHE.map(l => l.replace('~/.npm', o.cachePath!)) : CACHE, '      - run: npm ci', '      - run: npm test',
   ...o.tag ? [BUILD.replace('sha-${{ github.sha }}', o.tag)] : [BUILD], ...o.login ?? LOGIN,
-  ...o.outputs ? ['      - name: Push', '        id: push', '        run: |', `          docker push ${IMAGE}:sha-\${{ github.sha }} | tee push.log`,
+  ...o.outputs ? ['      - name: Push', '        id: push', '        run: |', `          docker push ${IMAGE}:sha-\${{ github.sha }} > push.log`, '          cat push.log',
     '          echo "digest=$(tail -n 1 push.log | cut -d \' \' -f 3)" >> "$GITHUB_OUTPUT"'] : [`      - run: docker push ${IMAGE}:${o.tag ?? 'sha-${{ github.sha }}'}`]];
 const RELEASE_YML = wf(...RELEASE_HEAD, ...imageJob());
 const releaseWith = (o: Parameters<typeof imageJob>[0]) => wf(...RELEASE_HEAD, ...imageJob(o));
@@ -395,7 +395,7 @@ const EXAMPLES: TerminalExample[] = [
     steps: [
       { command: "cd orders-api", output: "" },
       { command: "git switch deploy-pipeline", output: "branch 'deploy-pipeline' set up to track 'origin/deploy-pipeline'.\nSwitched to a new branch 'deploy-pipeline'\nYour branch is up to date with 'origin/deploy-pipeline'." },
-      { command: "grep -n -E '^permissions|environment:|IMAGE:|needs:' .github/workflows/release.yml", output: "6:permissions: write-all\n32:    needs: image\n34:    environment: staging\n36:      IMAGE: cr.sprout.example/sprout/orders-api:sha-${{ github.sha }}\n50:    needs: [image, staging]\n54:      IMAGE: cr.sprout.example/sprout/orders-api:sha-${{ github.sha }}" },
+      { command: "grep -n -E '^permissions|environment:|IMAGE:|needs:' .github/workflows/release.yml", output: "6:permissions: write-all\n33:    needs: image\n35:    environment: staging\n37:      IMAGE: cr.sprout.example/sprout/orders-api:sha-${{ github.sha }}\n51:    needs: [image, staging]\n55:      IMAGE: cr.sprout.example/sprout/orders-api:sha-${{ github.sha }}" },
       { command: "cat scripts/deploy.sh", output: "#!/bin/bash\n# Usage: bash scripts/deploy.sh HOST IMAGE\n# Needs DEPLOY_KEY, KNOWN_HOSTS and REGISTRY_TOKEN in the environment.\nset -eu\nhost=\"$1\"\nimage=\"$2\"\nmkdir -p ~/.ssh\nprintf '%s\\n' \"$DEPLOY_KEY\" > ~/.ssh/id_ed25519\nchmod 600 ~/.ssh/id_ed25519\nprintf '%s\\n' \"$KNOWN_HOSTS\" > ~/.ssh/known_hosts\necho \"$REGISTRY_TOKEN\" | ssh \"deploy@$host\" docker login cr.sprout.example -u deploy --password-stdin\nssh \"deploy@$host\" docker pull -q \"$image\"\nssh \"deploy@$host\" 'docker rm -f web 2>/dev/null || true'\nssh \"deploy@$host\" docker run -d --name web -p 8000:8000 \"$image\"" },
       { command: "gh api repos/{owner}/{repo}/environments/production | grep -E '\"(login|prevent_self_review|protected_branches)\"'", output: "      \"prevent_self_review\": true,\n            \"login\": \"ada-nwosu\",\n    \"protected_branches\": true," },
       { command: "gh variable list -e production", output: "NAME         VALUE    UPDATED\nDEPLOY_HOST  prod-01  about 16 hours ago" },
@@ -411,7 +411,7 @@ const EXAMPLES: TerminalExample[] = [
       { command: "gh run list -L 3", output: "STATUS  TITLE                                WORKFLOW  BRANCH  EVENT              ID          ELAPSED  AGE\n✓       Release 1.6.0: loyalty points (#14)  Release   main    push               4100000003  2m24s    about 2 minutes ago\n✓       Release 1.6.0: loyalty points (#14)  CI        main    push               4100000002  38s      about 2 minutes ago\n✓       Release                              Release   main    workflow_dispatch  4100000001  2m48s    about 5 minutes ago" },
       { command: "curl -s http://prod-01:8000/", output: "{\"service\":\"orders-api\",\"version\":\"1.6.0\"}" },
       { command: "curl -s -o /dev/null -w '%{http_code}\\n' http://prod-01:8000/api/pickup-slots", output: "500" },
-      { command: "gh api 'repos/{owner}/{repo}/deployments?environment=production' | grep -E '^    \"(id|sha|created_at)\"'", output: "    \"id\": 1900000004,\n    \"sha\": \"1c621d1ff65ea3848079187ff8ec6d9705e4def9\",\n    \"created_at\": \"2026-11-30T06:03:08Z\",\n    \"id\": 1900000002,\n    \"sha\": \"9736f310940acc6fbab1ec0fc68e73f78c58559f\",\n    \"created_at\": \"2026-11-30T06:00:44Z\"," },
+      { command: "gh api 'repos/{owner}/{repo}/deployments?environment=production' | grep -E '^    \"(id|sha|created_at)\"'", output: "    \"id\": 1900000004,\n    \"sha\": \"fe54591dde3e4fd0a5e476316e05e562780b86a2\",\n    \"created_at\": \"2026-11-30T06:03:08Z\",\n    \"id\": 1900000002,\n    \"sha\": \"4602ac76a87fa977fa8c42c030f2b2ed157b7535\",\n    \"created_at\": \"2026-11-30T06:00:44Z\"," },
       { command: "gh api repos/{owner}/{repo}/deployments/1900000002/statuses | grep -E '\"(state|log_url)\"' | head -n 4", output: "    \"state\": \"inactive\",\n    \"log_url\": \"https://github.example/sprout/orders-api/actions/runs/4100000001/job/11300000003\"\n    \"state\": \"success\",\n    \"log_url\": \"https://github.example/sprout/orders-api/actions/runs/4100000001/job/11300000003\"" },
     ],
   },

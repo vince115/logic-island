@@ -25,7 +25,7 @@ function ChoiceView({ explorer }: { explorer: ChoiceExplorer }) {
     <div className={base.vizControls}><button type="button" onClick={() => { setSet(explorer.set); setVersions(explorer.start); }}><RotateCcw size={14} aria-hidden/>恢復預設設定</button></div>
     <div className={styles.note} aria-live="polite"><p>選對 {rightOnes(explorer, set, versions)}／{explorer.requests.length} 個要求。名稱和說明共 {longOf(explorer, set, versions)} 個字。</p></div>
     <h4 className={styles.subhead}>模型讀到的工具</h4>
-    <ul>{tools.map(id => { const v = wordingOf(explorer, versions, id); return <li key={id}><code>{v.name}</code>：{v.description}</li>; })}</ul>
+    <ul className={styles.ranking}>{tools.map(id => { const v = wordingOf(explorer, versions, id); return <li key={id}><code>{v.name}</code>：{v.description}</li>; })}</ul>
     <h4 className={styles.subhead}>每個要求選到哪一個</h4>
     <ol className={styles.ranking}>{explorer.requests.map(r => {
       const p = picked(explorer, set, versions, r.id), [first, second] = p.scores;
@@ -51,6 +51,6 @@ function OutputView({ explorer }: { explorer: OutputExplorer }) {
     <div className={styles.note} aria-live="polite"><p>一次回傳 {Math.min(rows, explorer.found)} 筆，共 {tokens.toLocaleString('en-US')} 個 token。做得到 {answers.length}／{explorer.questions.length} 件事。</p></div>
     <p className={base.muted}>每一筆的樣子：<code>{`{${shown.map(f => `"${f.id}": "${f.sample}"`).join(', ')}}`}</code></p>
     <h4 className={styles.subhead}>模型接下來要做的事</h4>
-    <ul>{explorer.questions.map(q => <li key={q.id}>{q.text}：{answers.includes(q.id) ? <strong>做得到</strong> : <><strong>做不到</strong>，{missing(q)}</>}。</li>)}</ul>
+    <ul className={styles.ranking}>{explorer.questions.map(q => <li key={q.id}>{q.text}：{answers.includes(q.id) ? <strong>做得到</strong> : <><strong>做不到</strong>，{missing(q)}</>}。</li>)}</ul>
   </div></LoadingGate>;
 }

@@ -51,7 +51,7 @@ export function LogViewer({ explorer }: { explorer: LogsExplorer }) {
     {filter && <>
       <LogResults records={hits} page={page} setPage={setPage} total={records.length}/>
       <p className={styles.subhead}>分組計數</p>
-      <GroupTable id={id} records={hits} fields={fields}/>
+      <GroupTable id={id} records={hits} fields={fields} sums={explorer.sums}/>
     </>}
     <p className={styles.subhead}>以關聯 ID 追蹤一個請求</p>
     <TraceView id={id} records={records} field={cf}/>

@@ -9,7 +9,7 @@
 .understand h2, .lessons h2 { display: flex; flex-direction: column; gap: 2px; font-size: var(--text-lg); margin-bottom: 10px; }
 .understand h2 span { font: 600 var(--text-xs) ui-monospace, monospace; letter-spacing: 1px; color: var(--muted); }
 .understand h3 { font-size: var(--text-sm); margin-top: 12px; }
-.understand p, .understand li { font-size: var(--text-sm); line-height: 1.7; }
+.understand p, .understand li { font-size: var(--text-sm); line-height: 1.7; overflow-wrap: anywhere; }
 .understand ul { padding-left: 1.2em; margin: 6px 0; }
 .lessons ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; }
 .lessons li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--border); font-size: var(--text-sm); }

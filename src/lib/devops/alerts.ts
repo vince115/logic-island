@@ -19,6 +19,8 @@ import { seriesValues, type MetricSeries } from './series';
  *   t − start. An incident with no firing minute inside its window is missed. A firing interval that overlaps no
  *   incident is a false alert (one that starts only after its incident ended is late: the incident is missed and the
  *   interval is a false alert).
+ * - By these counts a rule that never stops firing finds every incident at once, without a false alert. An exercise does not
+ *   take it: see `ringsWhenCalm`.
  */
 
 export const ALERT_OPS = ['>', '>=', '<', '<='] as const;
@@ -72,7 +74,7 @@ export type AlertRun = Omit<AlertResult, 'values'>;
 export const ruleValueText = (v: RuleValue | undefined) => !v ? '—' : v.count === 1 ? String(v.sum) : (roundHalfUp(10 * v.sum, v.count) / 10).toFixed(1);
 export const ruleValueNumber = (v: RuleValue) => v.count === 1 ? v.sum : roundHalfUp(10 * v.sum, v.count) / 10;
 
-const compare = (a: number, op: AlertOp, b: number) => op === '>' ? a > b : op === '>=' ? a >= b : op === '<' ? a < b : a <= b;
+export const holdsFor = (a: number, op: AlertOp, b: number) => op === '>' ? a > b : op === '>=' ? a >= b : op === '<' ? a < b : a <= b;
 
 function valueAt(values: readonly number[], t: number, w: AlertCondition['window']): RuleValue | undefined {
   if (!w) return { sum: values[t], count: 1 };
@@ -82,11 +84,23 @@ function valueAt(values: readonly number[], t: number, w: AlertCondition['window
   return { sum: w.agg === 'max' ? Math.max(...slice) : Math.min(...slice), count: 1 };
 }
 
+/** The steps outside every incident, and on how many of them the alert is firing. */
+export function calmFiring(states: readonly AlertState[], incidents: readonly Pick<Incident, 'start' | 'end'>[]): { calm: number; firing: number } {
+  const calm = states.filter((_, t) => !incidents.some(i => t >= i.start && t < i.end));
+  return { calm: calm.length, firing: calm.filter(s => s === 'firing').length };
+}
+/**
+ * More than a quarter of the calm time: an alert that rings anyway tells nobody anything. Of every rule that can be filled in,
+ * none that a quarter refuses and a half would pass sends its notification during an incident; a tenth would also refuse rules
+ * that do, and ring on for some minutes because of their window (2026-12-16).
+ */
+export const ringsWhenCalm = ({ calm, firing }: { calm: number; firing: number }) => firing * 4 > calm;
+
 /** Evaluates a rule on a series, minute by minute, and matches its firing intervals with the incidents. */
 export function evaluateAlert(rule: AlertCondition, series: MetricSeries, minutes: number, incidents: readonly Incident[] = []): AlertResult {
   const raw = seriesValues(series, minutes);
   const values = raw.map((_, t) => valueAt(raw, t, rule.window));
-  return { values, ...runAlert(values.map(v => !!v && compare(v.sum, rule.op, rule.threshold * v.count)), rule.forMinutes, incidents) };
+  return { values, ...runAlert(values.map(v => !!v && holdsFor(v.sum, rule.op, rule.threshold * v.count)), rule.forMinutes, incidents) };
 }
 
 /**

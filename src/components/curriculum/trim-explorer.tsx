@@ -45,7 +45,7 @@ export function TrimExplorerView({ explorer }: { explorer: TrimExplorer }) {
         <span className={styles.barTrack} aria-hidden><span className={styles.barFill} style={{ width: `${p.tokens / most * 100}%` }}/></span><span>{n(p.tokens)} 個 token</span></li>)}
     </ul>
     <h4 className={styles.subhead}>答案需要的事，現在在哪裡</h4>
-    <ul>{explorer.facts.map(f => <li key={f.id}>{f.label}：<strong>{WHERE_WORDS[r.facts[f.id]]}</strong></li>)}</ul>
+    <ul className={styles.ranking}>{explorer.facts.map(f => <li key={f.id}>{f.label}：<strong>{WHERE_WORDS[r.facts[f.id]]}</strong></li>)}</ul>
     <details className={base.details}><summary>每一次請求的 token</summary>
       <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="每一次請求的 token">
         <table className={styles.table}><thead><tr><th scope="col">次</th><th scope="col">模型決定做什麼</th><th scope="col">讀</th><th scope="col">寫</th></tr></thead>

@@ -29,8 +29,8 @@ function StepText({ step }: { step: Step }) {
   if (step.who === '使用者') return <><strong>使用者</strong>：{step.text}</>;
   const { round } = step;
   if (step.who === '模型') return <><strong>模型</strong>：{round.thought}{round.say !== undefined ? <>回答：「{round.say}」{round.guess && <> <span className={base.muted}>（這句話沒有查過資料）</span></>}</>
-    : <ul>{round.requests.map(r => <li key={r.id}><code>{r.id}</code> <code>{`${r.tool}(${Object.entries(r.args).map(([k, v]) => `${k}=${said(v)}`).join(', ')})`}</code></li>)}</ul>}</>;
-  return <><strong>你的程式</strong>：把結果依編號送回去。<ul>{round.answers.map(a => <li key={a.id}><code>{a.id}</code>：{GOT_WORDS[a.status]}{a.status === 'refused' ? '' : `，第 ${a.at} 秒`}。{a.error ?? a.rows.map(fields).join('；')}</li>)}</ul></>;
+    : <ul className={styles.ranking}>{round.requests.map(r => <li key={r.id}><code>{r.id}</code> <code>{`${r.tool}(${Object.entries(r.args).map(([k, v]) => `${k}=${said(v)}`).join(', ')})`}</code></li>)}</ul>}</>;
+  return <><strong>你的程式</strong>：把結果依編號送回去。<ul className={styles.ranking}>{round.answers.map(a => <li key={a.id}><code>{a.id}</code>：{GOT_WORDS[a.status]}{a.status === 'refused' ? '' : `，第 ${a.at} 秒`}。{a.error ?? a.rows.map(fields).join('；')}</li>)}</ul></>;
 }
 const MODE_LABEL = (m: Mode) => `${MODE_WORDS[m]}（${m}）`;
 
@@ -66,9 +66,9 @@ export function CallsExplorerView({ explorer }: { explorer: CallsExplorer }) {
     <h4 className={styles.subhead}>對話</h4>
     <ol className={styles.ranking}>{steps.slice(0, shown).map((s, i) => <li key={i}><StepText step={s}/></li>)}</ol>
     {shown >= steps.length && <><h4 className={styles.subhead}>資料表最後的改變</h4>
-      {changed.length ? <ul>{changed.map(r => <li key={`${r.table} ${r.id}`}>「{r.table}」{r.added ? '多了' : '改了'}一列（{r.id}）：{fields(r.row)}</li>)}</ul> : <p className={base.muted}>沒有任何改變。</p>}</>}
+      {changed.length ? <ul className={styles.ranking}>{changed.map(r => <li key={`${r.table} ${r.id}`}>「{r.table}」{r.added ? '多了' : '改了'}一列（{r.id}）：{fields(r.row)}</li>)}</ul> : <p className={base.muted}>沒有任何改變。</p>}</>}
     <details className={base.details}><summary>模型拿到的工具（{explorer.tools.length}）</summary>
-      <ul>{explorer.tools.map(t => <li key={t.name}><code>{t.name}</code>：{t.description}<ul>{Object.entries(t.parameters.properties ?? {}).map(([name, s]) => <li key={name}>{paramText(name, s, !!t.parameters.required?.includes(name))}</li>)}</ul></li>)}</ul>
+      <ul className={styles.ranking}>{explorer.tools.map(t => <li key={t.name}><code>{t.name}</code>：{t.description}<ul className={styles.ranking}>{Object.entries(t.parameters.properties ?? {}).map(([name, s]) => <li key={name}>{paramText(name, s, !!t.parameters.required?.includes(name))}</li>)}</ul></li>)}</ul>
     </details>
   </div></LoadingGate>;
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { OUTLINE_LESSONS, withOutlineIsland } from './support/outline-island';
 import { REGION_IDS } from '@/content/world/types';
 import { catalogLessons, getCatalogLesson } from '@/content/world/catalog';
 import { getIsland, islandOfLesson } from '@/content/world';
@@ -17,9 +18,9 @@ const openOnIsland = (islandId: string) => openIn(l => l.islandId === islandId);
 const openInRegion = (regionId: string) => openIn(l => getIsland(l.islandId)?.regionId === regionId);
 const openOnPath = (pathId: string) => getLearningPath(pathId)!.lessons.filter(id => getCatalogLesson(id)?.lessonStatus === 'complete').length;
 describe('region overview', () => {
-  it('AI 人工智慧群島: seven islands under its three groups, 160 outlined lessons; AIF complete since AIF-5, LLM open since LLM-1, GEN open since GEN-1, OPS open since OPS-1, ML complete since ML-7c, DL complete since DL-6d, AG planned', () => {
+  it('AI 人工智慧群島: seven islands under its three groups, 160 outlined lessons; AIF complete since AIF-5, LLM open since LLM-1, GEN open since GEN-1, OPS open since OPS-1, ML complete since ML-7c, DL complete since DL-6d, AG open since AG-1', () => {
     const ai = regionOverview('ai');
-    // AIF01–AIF20, since LLM-1 LLM01–LLM03 (LLM-2a: LLM04, LLM05; LLM-2b: LLM06, LLM07; LLM-2c: LLM08, LLM09), since GEN-1 GEN01–GEN02 since OPS-1 OPS01–OPS04 (OPS-2: and OPS05, OPS-3: OPS06, OPS-4: OPS07, OPS-5: OPS08, OPS-6: OPS09, OPS-7: OPS10, OPS-8: OPS11) and since ML-1 ML01–ML04; since DL-1 DL01–DL03 (DL-6d: all 25).
+    // AIF01–AIF20, since LLM-1 LLM01–LLM03 (LLM-2a: LLM04, LLM05; LLM-2b: LLM06, LLM07; LLM-2c: LLM08, LLM09; LLM-3a: LLM10, LLM11; LLM-3b: LLM12, LLM13; LLM-3c: LLM14, LLM15; LLM-3d: LLM16, LLM17), since GEN-1 GEN01–GEN02 since OPS-1 OPS01–OPS04 (OPS-2: and OPS05, OPS-3: OPS06, OPS-4: OPS07, OPS-5: OPS08, OPS-6: OPS09, OPS-7: OPS10, OPS-8: OPS11, OPS-9: OPS12, OPS-10: OPS13, OPS-11: OPS14) and since ML-1 ML01–ML04; since DL-1 DL01–DL03 (DL-6d: all 25).
     expect(ai).toMatchObject({ name: 'AI 人工智慧群島', status: 'available', islandCount: 7, lessonCount: 160, published: openInRegion('ai'), ungrouped: [] });
     expect(ai.groups.map(g => [g.label, g.islands.map(i => i.code)])).toEqual([
       ['AI 原理與模型', ['AIF', 'ML', 'DL']], ['生成式 AI 與大型語言模型', ['LLM', 'GEN']], ['AI 應用與系統工程', ['AG', 'OPS']]]);
@@ -30,7 +31,7 @@ describe('region overview', () => {
       else if (island.code === 'LLM') { expect(island).toMatchObject({ status: 'available', published: openOnIsland('large-language-models'), href: '/curriculum#island-large-language-models' }); }
       else if (island.code === 'GEN') { expect(island).toMatchObject({ status: 'available', published: openOnIsland('generative-ai'), href: '/curriculum#island-generative-ai' }); }
       else if (island.code === 'OPS') { expect(island).toMatchObject({ status: 'available', published: openOnIsland('ai-engineering'), href: '/curriculum#island-ai-engineering' }); }
-      else { expect([island.code, island.status]).toEqual(['AG', 'planned']); expect(island).not.toHaveProperty('href'); }
+      else { expect(island).toMatchObject({ code: 'AG', status: 'available', published: openOnIsland('ai-agents'), href: '/curriculum#island-ai-agents' }); }
     }
     // The design region was all outlines (planned, no links) until UI-1 opened UI 設計島 with UI01–UI04: the region is
     // available, UI links to its syllabus, and its three planned islands still read as planned, with no links.
@@ -61,6 +62,12 @@ describe('region overview', () => {
       if (island.published) expect(island.href).toBe(`/curriculum#island-${island.id}`);
       else expect(island.href).toBeUndefined();
     }
+    // Every island has published lessons since AG-1, so the other half of the rule is tested on an island of the test's own.
+    withOutlineIsland(() => {
+      const [outline] = regionOverview('ai').ungrouped;
+      expect(outline).toMatchObject({ id: 'outline-island', status: 'planned', published: 0, lessonCount: OUTLINE_LESSONS }); expect(outline).not.toHaveProperty('href');
+    });
+    expect(REGION_IDS.flatMap(id => [...regionOverview(id).groups.flatMap(g => g.islands), ...regionOverview(id).ungrouped]).every(i => i.href)).toBe(true);
     const cs = regionOverview('cs');
     // 80 lessons, then PL01–PL20 (course production batches 1–5) and CN01–CN20 (CN-1 to CN-5): PL and CN link to their syllabus like the other open islands.
     // SA-1: + SA01–SA05 (120 → 125), and SA links to its syllabus too. MIS-1: + MIS01–MIS03 (125 → 128), and MIS links

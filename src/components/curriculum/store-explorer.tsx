@@ -42,7 +42,7 @@ export function StoreExplorerView({ explorer }: { explorer: StoreExplorer }) {
       <p>照現在的規則，{explorer.questions.length} 個問題答對 {run.right} 個。</p>
     </div>
     <h4 className={styles.subhead}>第 {q.day} 天的記憶：{kept.length} 筆</h4>
-    {kept.length ? <ul key={settings.find} className={near ? `${styles.bars} ${styles.aligned}` : undefined} aria-label={`第 ${q.day} 天的記憶`}>
+    {kept.length ? <ul key={settings.find} className={near ? `${styles.bars} ${styles.aligned}` : styles.ranking} aria-label={`第 ${q.day} 天的記憶`}>
       {list.map(e => <li key={e.id}><span>{e.text}<span className={base.muted}>{about(e)}{e.old && <>。<strong>過時</strong></>}{e.id === a.found && <>。<strong>找到的是這一筆</strong></>}</span></span>
         {near && <><span className={styles.barTrack} aria-hidden><span className={styles.barFill} style={{ width: `${Math.max(0, score.get(e.id)!) * 100}%` }}/></span><span>{score.get(e.id)!.toFixed(2)}</span></>}</li>)}
     </ul> : <p>這一天沒有任何記憶。</p>}

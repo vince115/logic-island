@@ -106,10 +106,10 @@ describe('the networks island: prepared in CN-0, written in batches from CN-1', 
   });
   it('rejects a lesson of an island that is not a curriculum island yet', () => {
     // SA-1 moved systems-analysis to ISLAND_IDS and MIS-1 information-systems (prepared in MIS-0); UI-1 moved ui-design,
-    // the example before (prepared in UI-0c), the last prepared island; UX-1 opened ux-research and DL-1 deep-learning, the next examples; ai-agents is still not a curriculum island.
-    const outside = { ...meta, lessonId: 'CN99', islandId: 'ai-agents' } as unknown as LessonMeta;
+    // the example before (prepared in UI-0c), the last prepared island; UX-1 opened ux-research and DL-1 deep-learning, the next examples, and AG-1 ai-agents, the last one: the lab island never has lessons, so it is the example now.
+    const outside = { ...meta, lessonId: 'CN99', islandId: 'labs' } as unknown as LessonMeta;
     const early = problemsWith({ lessons: [...lessons, outside], contents: {} }).join('\n');
-    expect(early).toMatch(/ai-agents is prepared for authoring, not a curriculum island yet/);
+    expect(early).toMatch(/labs is prepared for authoring, not a curriculum island yet/);
   });
 });
 

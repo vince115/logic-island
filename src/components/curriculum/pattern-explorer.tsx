@@ -33,7 +33,7 @@ export function PatternExplorerView({ explorer }: { explorer: PatternExplorer })
       <p>全部 {explorer.cases.length} 個例子：{all.right} 個完全做對，共 {n(all.tokens)} 個 token，最慢的 {all.slowest} 秒。</p>
     </div>
     <h4 className={styles.subhead}>這個例子要做的事</h4>
-    <ul>{run.fates.map(f => <li key={f.task}><strong>{TASK_WORDS[f.fate]}</strong>：{task(f.task).label}</li>)}</ul>
+    <ul className={styles.ranking}>{run.fates.map(f => <li key={f.task}><strong>{TASK_WORDS[f.fate]}</strong>：{task(f.task).label}</li>)}</ul>
     <h4 className={styles.subhead}>經過</h4>
     <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="經過">
       <table className={styles.table}><caption>每一次呼叫從第幾秒到第幾秒，拿到哪些規則，做了什麼。開始時間相同的同時進行。</caption>
@@ -42,7 +42,7 @@ export function PatternExplorerView({ explorer }: { explorer: PatternExplorer })
       </table>
     </div>
     <details className={base.details}><summary>事先寫好的安排</summary>
-      <ul>
+      <ul className={styles.ranking}>
         {explorer.offered.includes('chain') && <li>提示串接的步驟：{explorer.steps.map(list).join(' → ')}</li>}
         {explorer.offered.includes('parallel') && <li>平行化的部分：{explorer.parts.map(list).join('；')}</li>}
         <li>指示只帶一類規則時，一次呼叫最多顧到 {explorer.focus} 件事。</li>

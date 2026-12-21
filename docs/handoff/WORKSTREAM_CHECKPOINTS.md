@@ -111,6 +111,25 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 
 課數的預估（從 318 起算，實際以合併當時的 main 為準）：OPS-1 ＋4（已合併，322）、MIS10–MIS14 ＋5、SA07 ＋1、轉接 ＋0、MIS04 與 MIS08 的 BPMN 加強 ＋0，合計 **328／520**。之後的 DSY（設計系統島，12 堂）由課程主 Session 負責，2026-12-09 與 MD2 的 Session 確認（UX 由 MD2 的 Session 負責，CLD 由 AI 工作流負責）。
 
+### GEN-7、AG-1：GEN16、AG01、AG02（批次 157，476 → 479）
+
+- 負責 Session：課程主 Session；分支 `ag/batch-157-trial`，同步 main `ee646183`；由 coordinator 合併。課數 **＋3**：AI 代理島 2／25（新開放），生成式 AI 島 16／20。
+- 共用檔案：`schema.ts`（能力 `agent-explorer`、島嶼 `ai-agents`）、`lessons.ts`、`units.ts`、`index.ts`、`lesson-page.tsx`、`database-lesson.tsx`、`ml-entry.tsx`、`assemble.ts`、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照、`ml-lessons.spec.ts`，以及六份 E2E 的島嶼名單或註解。
+- 已寫好、還沒發布的來源都在開發分支：AG03–AG09、AG11–AG13 與 AG14 的引擎在 `ag/8-graph`；LLM18–LLM25 在 `llm/12-batch-4c`；OPS15–OPS20 在 `ops/15-20-drafts`。
+- 下一步：批次 155、156（LLM18–LLM20，ML 線）；之後 AG03–AG09、AG11–AG13。後面幾批的探索器有同樣寫法的清單（`<ul>` 沒有放記號的空間），同步時一起改成 `styles.ranking`。
+
+### LLM-3b、LLM-3c、LLM-3d：LLM12–LLM17（批次 152、153、154，470 → 476）
+
+- 負責 Session：ML 線；分支 `llm/8-batch-3d`（包含 `llm/6-batch-3b` 與 `llm/7-batch-3c`）；由 coordinator 合併。課數 **＋6**：大型語言模型島 17／25。
+- 共用檔案：和批次 151 相同，另加 `llm-explorer.module.css`。新活動 `tool-call-trace`（AG03 之後也用）與 `rag-explorer`。`src/lib/llm/schema-check.ts` 和 AG03 的本機副本相同，改名或改錯誤訊息之前先告訴 AG 線。
+- 下一步：批次 155（LLM18、LLM19，分支 `llm/9-batch-3e`）與 156（LLM20），同一個 PR。
+
+### LLM-3a：LLM10 提示工程、LLM11 上下文與對話管理（批次 151，468 → 470）
+
+- 負責 Session：ML 線；分支 `llm/5-batch-3a`，同步 main `40ce9904`；由 coordinator 合併。課數 **＋2**：大型語言模型島 11／25。
+- 共用檔案：`lessons.ts`、`units.ts`、`index.ts`、`schema.ts`（`token-explorer` 的新資料）、`src/lib/llm/lesson.ts`、`llm-entry.tsx`、`llm-lesson.tsx`、`llm-explorer.tsx`、`llm-explorer.module.css`、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照，以及四份 E2E 的課程清單或註解。另有 `ML13.ts`、`ML22.ts` 與它們的 Python 檢查。
+- 下一步：批次 152（LLM12、LLM13），分支 `llm/6-batch-3b` 已在本機完成。
+
 ### LLM-2c：LLM08 指令微調與聊天模型、LLM09 使用 LLM API（批次 143，461 → 463）
 
 - 負責 Session：ML 線；分支 `llm/3-batch-143`，從 main `24568b6b` 開始；由 coordinator 合併。課數 **＋2**：大型語言模型島 9／25。
@@ -378,7 +397,19 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 其他工作線要注意：
   - 有網頁預覽的課程頁有 `frame-src data:`。**瀏覽器不會在站內換頁時收回 `<meta>` 的規則**：開過網頁課之後，同一個分頁的其他頁面也不能用 `<iframe src>` 載入 `data:` 以外的網址，直到重新載入。現有的框架都用 `srcdoc`，不受影響；要新增有網址的框架時先提出。
   - 不要把預覽寫成「不能連線」或「完全隔離」。可以寫「讀不到本站的資料」。
-  - 網站開始儲存、分享或顯示別人寫的程式之前，先重新評估 WebRTC（KNOWN_ISSUES 的〈P1-44 的 WebRTC 評估〉）。
+  - 網站開始儲存、分享或顯示別人寫的程式之前，先重新評估對外連線（KNOWN_ISSUES 的〈P1-44 的 WebRTC 評估〉與〈P1-44 的預先連線〉）。
+
+### WEBRTC-ISOLATION：預覽頁不能再用 WebRTC
+
+- 負責 Session：課程主 Session（e6aa096c），UX 線；由 coordinator 合併。使用者 2026-12-16 指示另開安全分支。
+- 分支與 worktree：`security/webrtc-isolation`，接在 `ci/isolation-browsers`（#317）之後，worktree `dsy`。課數 **＋0**。課程只改一處：WEB08 加一則說明（程式加進頁面的 `<script>` 不會執行），版本 1.0.1。
+- 共用檔案：`src/lib/webcode/lesson.ts`（CSP 改成雜湊清單）、`harness.ts`（主控台說明哪些程式沒有執行）、新檔 `script-policy.ts`。測試：`tests/support/webcode-isolation.ts`、`webcode-frame-page.ts`、新檔 `webcode-plain.ts` 與 `tests/webcode-script-policy.test.ts`。
+- 其他工作線要注意：
+  - **預覽文件組好之後不能再加 `<script>` 或改裡面的程式**：雜湊對不上就不會執行。要加的東西放進 `webDocument`，由它最後計算清單。
+  - 測試要在預覽頁裡多放一段程式時，放在 CSP 的 `<meta>` 之前。
+  - 比對整份文件的文字時，用 `tests/support/webcode-plain.ts` 的 `plainDocument`。
+  - 新課不要用程式建立 `<script>`，也不要分段拼出 `onclick` 這類屬性。
+  - 仍然不能寫成「不能連線」或「完全隔離」：預先連線沒有擋住（KNOWN_ISSUES〈P1-44 的預先連線〉）。
 
 ### FE-NARROW：窄螢幕、大字時不再比畫面寬的 14 堂課
 
@@ -476,6 +507,57 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 兩課共用：`promotion-form.tsx` 與 `pipeline-check.ts` 的晉升規則，OPS12 直接用。
 - D7 的第二項修正（獨立的 commit）：核准不再沿用；以前核准過的模型要再上線，得重新比較、重新核准。已上線的課沒有用到核准階段，OPS09 也沒有；OPS12 會用到。
 - 下一步：OPS10（只用 `python-code`）、TERMINAL-PREFETCH。
+
+### TERMINAL-KEYBOARD：手機打字時，終端機的輸出留在鍵盤上方（2026-12-17，468 堂，+0）
+
+- 負責 Session：SA 線；由 coordinator 合併。排在 OPS14 之後、OPS19 的本機準備之前。
+- 分支與 worktree：`fix/terminal-keyboard`，worktree `press-kept`，從 main `26de88bb` 開始，#332 合併後同步 `40ce9904`。
+- 改到的檔案：`terminal-lesson.tsx` 與 `terminal-lab.tsx`（捲到最新一行的那個 effect 多呼叫一個函式）、它們的樣式檔（只在觸控裝置）；新的 `src/lib/keyboard-view.ts`。終端機引擎、檢查與紀錄都沒有動。
+- 以後別的元件也需要避開螢幕鍵盤時，用 `aboveKeyboard()` 取得看得見的範圍。不要用 `offsetTop`：鍵盤開著時，iOS 與 Chrome 對它的算法不同，原因寫在檔案的註解裡。
+- 下一步：OPS19、OPS17、OPS15 的本機準備（等 LLM20 才能發布）。
+
+### ALERT-ALWAYS-ON：告警規則練習不再接受一直在觸發的規則（2026-12-16，+0）
+
+- 負責 Session：SA 線；由 coordinator 合併。排在 OPS12 之後、OPS13 之前；OPS13 以它為底。
+- 分支與 worktree：`fix/alert-always-on`，worktree `part-failure`，從 main `597c1074` 開始。
+- 共用檔案：`alerts.ts`（新增 `calmFiring`、`ringsWhenCalm`，原本的函式不變）、`dashboard-check.ts`（`checkAlertPlan`）、`devops-exercise.tsx`（一句說明）、CICD11 的一段說明。
+- 之後新增「寫一條告警規則」的題目，不論用哪一種資料，檢查都要包含 `ringsWhenCalm`；`tests/alert-always-on.test.ts` 會把它列進去。
+- 下一步：OPS13。
+
+### PIPE-EXIT：推送映像失敗時，課程的 workflow 會停下來（2026-12-16，465 堂，+0）
+
+- 負責 Session：SA 線；由 coordinator 合併。排在 OPS12 之前。
+- 分支與 worktree：`fix/pipe-exit`，worktree `part-failure`，從 main `b84be2cd` 開始。
+- 只動 CICD09、CICD13、CICD15 的課文（workflow 的一行與重新產生的指令紀錄）和新的 `tests/workflow-pipes.test.ts`。引擎、練習的檢查條件、元件都沒有動。
+- 之後的課程在 workflow 裡寫管線時，這個測試會失敗：先改成寫進檔案再顯示；確定無害的，才加進測試的清單並寫出理由。
+- 下一步：OPS12。
+
+### OPS-9：OPS12 持續訓練與再訓練（批次 148，＋1）
+
+- 負責 Session：SA 線；由 coordinator 合併。課數 **＋1**：AI 工程與 MLOps 島 12／20；全站課數以同步時的 main 為準。
+- 分支與 worktree：`ops/12-retraining`，worktree `press-kept`，從 main `b84be2cd` 開始。
+- 共用檔案：`lessons.ts`、`units.ts`、`index.ts`、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照；`schema.ts`（`python-code` 可以配 `devops-explorer`）與 `lesson-page.tsx`（程式課顯示 DevOps 探索器與「探索練習」）；`src/lib/devops/types.ts`、`check.ts`、`pipeline-check.ts`，以及 `devops-exercise.tsx`、`devops-lazy.tsx`、`devops-lesson.tsx`。
+- 新檔案：`retrain-check.ts`、`retraining-timeline.tsx`、`retrain-form.tsx`、`retrain-exercise.tsx`；瀏覽器測試 `e2e/retraining.spec.ts`。`pipeline.ts` 改了兩件事：兩句給學生看的訊息（「執行」改成「訓練」、「列」改成「筆」），以及第 0 天就在線上的模型一律算已核准。
+- 之後要在程式課放 DevOps 探索器的課，直接用同一個做法，不用再改 `lesson-page.tsx`。
+- 下一步：OPS13（D3＋D4＋D5 與兩個小擴充，規格在 OPS5_ENGINES §7a）。
+
+### OPS-10：OPS13 AI 系統可觀測性（批次 149，＋1）
+
+- 負責 Session：SA 線；由 coordinator 合併。課數 **＋1**：AI 工程與 MLOps 島 13／20；全站課數以同步時的 main 為準。
+- 分支與 worktree：`ops/13-observability`，worktree `part-failure`，接在 OPS12（#325）、告警修正（#326）與整合分支 `integration/2026-12-16-c`（#327）之後。
+- 共用檔案：`lessons.ts`、`units.ts`、`index.ts`、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照；`src/lib/devops/types.ts`、`log-query.ts`、`logs-check.ts`；`log-tables.tsx`、`log-viewer.tsx`、`trace-waterfall.tsx`、`devops-explorer.module.css`。
+- 新檔案：`OPS13.ts`；`tests/ops13-numbers.test.ts`、`tests/ops13-screens.test.tsx`；`e2e/ai-observability.spec.ts`。
+- 影響既有課程：KUB13、KUB15 的追蹤畫面多出 span 的屬性（圖的下方）。
+- 下一步：OPS14（D9 的畫面，規格在 OPS5_ENGINES §7）。
+
+### OPS-11：OPS14 資料漂移與品質監控（批次 150，＋1）
+
+- 負責 Session：SA 線；由 coordinator 合併。課數 **＋1**：AI 工程與 MLOps 島 14／20；全站 467 → 468，跨過 90%。
+- 分支與 worktree：`ops/14-drift`，`part-failure`（沿用 OPS13 的目錄），從 OPS13 的提交開始。
+- 共用檔案：`lessons.ts`、`units.ts`、`index.ts`、`schema.ts`、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照；`src/lib/devops/` 的 `alerts.ts`、`drift.ts`、`types.ts`、`check.ts`；`devops-exercise.tsx`、`devops-lesson.tsx`、`devops-lazy.tsx`。
+- 新檔案：`OPS14.ts`；`drift-check.ts`；`drift-view.tsx`、`drift-form.tsx`、`drift-exercise.tsx`、`drift-case.tsx`；`tests/ops14-numbers.test.ts`、`tests/drift-dom.test.tsx`、`tests/devops-drift-check.test.ts`、`tests/support/drift-fixture.ts`；`e2e/drift-quality.spec.ts`。
+- 單元「觀測」改名為「觀測與品質」，OPS13 與 OPS14 都在裡面。
+- 下一步：OPS15 要等 LLM20；OPS16 起依島內順序。
 
 ### OPS-8：OPS11 AI 系統的 CI／CD（批次 147，464 → 465）
 

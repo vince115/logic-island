@@ -803,18 +803,42 @@ function failure(check: TerminalCheck, start0: FsState, end00: FsState, outputs:
 export interface TerminalCheckResult { check: TerminalCheck; ok: boolean; message: string }
 export interface TerminalVerdict { ok: boolean; results: TerminalCheckResult[] }
 
+/** Where the machines of a check come from, and how its commands are run. */
+export interface Bench { start: (m: TerminalMachine) => FsState; variant: (m: TerminalMachine, v: TerminalVariant) => TerminalMachine; replay: (from: FsState, commands: readonly string[], profile: ShellProfile) => ReturnType<typeof replay> }
+/** The learner's check: everything anew. */
+const ANEW: Bench = { start: machineState, variant: variantMachine, replay };
+/**
+ * For the validation of one lesson, which runs the same commands from the same machines many times (a solution three times on the machine and on
+ * every variant, and mistakes that begin like it): the engine is pure, so a command already run in a state is not run again. KUB12 settled its
+ * cluster 125 times, 110 of them for the same result, and came to 5 s on CI. The learner's check does not keep the states (they hold a machine each).
+ */
+export function sharedBench(): Bench {
+  const starts = new Map<TerminalMachine, FsState>(), variants = new Map<TerminalVariant, Map<TerminalMachine, TerminalMachine>>(), after = new Map<FsState, Map<string, { state: FsState; step: ReplayedStep }>>();
+  const kept = <K, V>(map: Map<K, V>, key: K, make: () => V): V => { let v = map.get(key); if (v === undefined) map.set(key, v = make()); return v; };
+  return {
+    start: m => kept(starts, m, () => machineState(m)),
+    variant: (m, v) => kept(kept(variants, v, () => new Map()), m, () => variantMachine(m, v)),
+    replay(from, commands, profile) {
+      let state = from; const steps: ReplayedStep[] = [];
+      // The profile is the machine's (or the one given for the whole lesson), so the state says which.
+      for (const command of commands) { const r = kept(kept(after, state, () => new Map()), command, () => { const one = replay(state, [command], profile); return { state: one.state, step: one.steps[0] }; }); steps.push(r.step); state = r.state; }
+      return { state, steps };
+    },
+  };
+}
+
 /**
  * Replays the commands on the exercise's machine and on each variant and tests every check there. A check passes only
  * when it holds on all of them; the message names the first machine where it does not. The profile defaults to the
  * machine's (E1).
  */
-export function checkTerminalExercise(exercise: TerminalExercise, machines: readonly TerminalMachine[], commands: readonly string[], given?: ShellProfile): TerminalVerdict {
+export function checkTerminalExercise(exercise: TerminalExercise, machines: readonly TerminalMachine[], commands: readonly string[], given?: ShellProfile, bench: Bench = ANEW): TerminalVerdict {
   const base = machines.find(m => m.id === exercise.machine);
   if (!base) throw new Error(`unknown machine ${exercise.machine}`);
   const profile = given ?? profileOf(base);
-  const runs = [{ label: '', machine: base }, ...(exercise.variants ?? []).map(v => ({ label: v.label, machine: variantMachine(base, v) }))].map(({ label, machine }) => {
-    const start = machineState(machine), learner = replay(start, commands, profile);
-    const reference = replay(start, exercise.solution, profile).steps.at(-1)?.output ?? '';
+  const runs = [{ label: '', machine: base }, ...(exercise.variants ?? []).map(v => ({ label: v.label, machine: bench.variant(base, v) }))].map(({ label, machine }) => {
+    const start = bench.start(machine), learner = bench.replay(start, commands, profile);
+    const reference = bench.replay(start, exercise.solution, profile).steps.at(-1)?.output ?? '';
     return { label, start, end: learner.state, outputs: learner.steps.map(s => s.output), reference };
   });
   const results = exercise.checks.map(check => {
@@ -1136,7 +1160,7 @@ function accountProblems(machine: TerminalMachine, kinds: ReadonlyMap<string, Te
 export function terminalContentProblems(content: TerminalLessonContent, given?: ShellProfile): string[] {
   const problems: string[] = [];
   const fail = (what: string) => problems.push(what);
-  const { machines, examples, exercises } = content;
+  const { machines, examples, exercises } = content, bench = sharedBench();
   if (!machines.length || machines.length > TERMINAL_LIMITS.machines) fail(`terminal content needs 1..${TERMINAL_LIMITS.machines} machines`);
   const ids = new Set<string>();
   for (const m of machines) {
@@ -1164,7 +1188,7 @@ export function terminalContentProblems(content: TerminalLessonContent, given?: 
     if (!machine) continue;
     const profile = given ?? profileOf(machine);
     for (const p of outsideProfile(e.steps.map(s => s.command), machine, profile)) fail(`${at}: ${p}`);
-    replay(machine, e.steps.map(s => s.command), profile).steps.forEach((s, i) => {
+    bench.replay(bench.start(machine), e.steps.map(s => s.command), profile).steps.forEach((s, i) => {
       if (s.output !== e.steps[i].output) fail(`${at}: step ${i + 1} (${e.steps[i].command}) prints ${JSON.stringify(s.output)}, not ${JSON.stringify(e.steps[i].output)}`);
     });
   }
@@ -1235,18 +1259,18 @@ export function terminalContentProblems(content: TerminalLessonContent, given?: 
     if (!variantsOk) continue;
     // E7–E9: standard error also carries information there (ssh's warnings, ssh-copy-id's INFO lines, set -x), so a
     // reference solution's commands must succeed (exit status 0); below, as before, they must print nothing on it.
-    const steps = replay(machine, x.solution, profile).steps;
+    const steps = bench.replay(bench.start(machine), x.solution, profile).steps;
     if (rankOf(machine) >= RANK.remote) for (const s of steps.filter(s => s.status !== undefined && s.status !== 0)) fail(`${at}: the solution's command ${s.command} fails with status ${s.status}: ${s.output}`);
     else for (const s of steps.filter(s => s.lines.some(l => l.kind === 'err'))) fail(`${at}: the solution's command ${s.command} prints an error: ${s.output}`);
-    const verdict = checkTerminalExercise(x, machines, x.solution, profile);
+    const verdict = checkTerminalExercise(x, machines, x.solution, profile, bench);
     for (const r of verdict.results) if (!r.ok) fail(`${at}: the solution fails: ${r.message}`);
-    if (checkTerminalExercise(x, machines, [], profile).ok) fail(`${at}: the machine passes before any command`);
-    for (const m of x.mistakes) if (checkTerminalExercise(x, machines, m.commands, profile).ok) fail(`${at}: the typical mistake "${m.why}" passes the check`);
+    if (checkTerminalExercise(x, machines, [], profile, bench).ok) fail(`${at}: the machine passes before any command`);
+    for (const m of x.mistakes) if (checkTerminalExercise(x, machines, m.commands, profile, bench).ok) fail(`${at}: the typical mistake "${m.why}" passes the check`);
     if (x.checks.some(c => c.kind === 'output')) {
-      const outputOf = (m: TerminalMachine) => replay(m, x.solution, profile).steps.at(-1)?.output ?? '';
+      const outputOf = (m: TerminalMachine) => bench.replay(bench.start(m), x.solution, profile).steps.at(-1)?.output ?? '';
       const reference = outputOf(machine);
       if (!reference) fail(`${at}: an output check needs a solution whose last command prints something`);
-      if (!(x.variants ?? []).some(v => outputOf(variantMachine(machine, v)) !== reference)) fail(`${at}: an output check needs a variant whose reference output differs (or typing the answer would pass)`);
+      if (!(x.variants ?? []).some(v => outputOf(bench.variant(machine, v)) !== reference)) fail(`${at}: an output check needs a variant whose reference output differs (or typing the answer would pass)`);
     }
   }
   return problems;

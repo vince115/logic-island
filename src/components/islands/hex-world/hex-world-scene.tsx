@@ -264,7 +264,7 @@ export function HexWorldContent({world,islands,selectedId,onSelect,onNavigate,re
                 <span/>{island.planned
                   // M3.1: the name with「規劃中」under it (a narrower label); on phones a hollow pin, the words in the list.
                   ?<span className={status.plannedName}><strong className={styles.hexLabelText}>{island.name}</strong><em className={`${status.plannedTag} ${status.plannedMapTag}`}>規劃中</em></span>
-                  :<strong className={styles.hexLabelText}>{island.name}</strong>}<small>↗</small>
+                  :<strong className={styles.hexLabelText}>{island.name}</strong>}<small>{'↗\uFE0E'}</small>
               </button>
             </SceneHtml></group>}
           </group>;

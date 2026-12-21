@@ -29,7 +29,7 @@
 | OPS09 模型註冊與版本管理 | pipeline-diagram／config | `devops-explorer`：**D7** | 版本、階段、核准與血緣都要從執行紀錄算出來 |
 | OPS10 資料與特徵管線 | pipeline-diagram／code-python | `python-code` | 資料驗證、依時間點合併特徵、重跑結果相同，都是可以執行的程式。排程與重跑的全貌在 OPS12 用 D7 看 |
 | OPS11 AI 系統的 CI／CD | pipeline-diagram／config | `devops-explorer`＋`terminal`：**D7**＋E25–E30 | 練習在終端機改 workflow：課程宣告的評估工具低於門檻時結束碼 1，部署 job 就不執行。D7 說明整條管線。這兩個能力已允許並用 |
-| OPS12 持續訓練與再訓練 | pipeline-diagram／design | `devops-explorer`：**D7** | 觸發條件、冠軍與挑戰者、自動晉升與人工核准都用同一個模擬 |
+| OPS12 持續訓練與再訓練 | pipeline-diagram／design | `devops-explorer`＋`python-code`：**D7** | 觸發條件、冠軍與挑戰者、自動晉升與人工核准都用同一個模擬；挑訓練資料與標籤晚到用可以執行的程式 |
 | OPS13 AI 系統可觀測性 | monitoring-dashboard／config | `devops-explorer`：D3＋D4＋D5，加 §7a 的兩個小擴充 | 指標、日誌、追蹤與告警都有，和 KUB13 的組合相同；已用 AI 呼叫的範例資料實際跑過 |
 | OPS14 資料漂移與品質監控 | monitoring-dashboard／analysis | `devops-explorer`：**D9**（告警規則沿用 D3 的 `alerts.ts`） | 缺分布距離。ml-explorer 有直方圖，但沒有分布距離，也沒有告警 |
 
@@ -159,7 +159,10 @@ type PipelineEvent = { day: number } & (
 
 - 已有：`content.devops.pipelines` 與三種畫面（執行、血緣、比較，`pipeline-runs.tsx`）；第 5 點的查詢裡，重跑的階段數、總分鐘數、模型的輸入版本、受影響的模型數，另加「哪一組用同一份題目評估過」；設計題 `promotion-rule`（`pipeline-check.ts`、`pipeline-exercise.tsx`），欄位在 `promotion-form.tsx`，OPS12 共用。
 - OPS11 加上的（2026-12-16）：查詢 `stopped-at`（停在哪個階段，答案是階段的名稱，走完就是「部署完成」）；探索器可填 `product`（最多 6 個字，只能配執行的畫面），說一次執行產生的是什麼，例如「映像」。不填時 OPS09 的畫面與 DOM 不變，由 `tests/ops09-screen.test.tsx` 的快照固定，快照在修改之前就先提交。
-- 留給 OPS12：時間軸、觸發條件、正式版本與再訓練次數的查詢，以及 `retrain-plan`。
+- OPS12 加上的（2026-12-16）：`content.devops.retrainings`，畫面在 `retraining-timeline.tsx`（換觸發條件、換誰決定，列出有事情發生的日子，圖的文字版是表格）；查詢 `retrain`（`retrains`、`days-below`、`live-at-end`）；設計題 `retrain-plan`（`retrain-check.ts`、`retrain-exercise.tsx`）。模擬（`pipeline.ts`）只改一點：第 0 天就在線上的模型一律算已核准，所以上線規則比第一個模型還嚴格時也算得出來。
+  - 觸發條件的三個欄位留空白就是不用，沒有另外的核取方塊。一個數字填到一半時，畫面留著上一次的結果並說明，頁面不會跳動。
+  - 設計題至少兩個學期，而且內容檢查會逐一試過「只用一種條件」：有任何一種單獨通過，這題就不能發布。過關的計畫仍可能有沒證明的事，算通過但畫面提醒：沒有一種條件在看分數；看分數的條件沒有在每個學期都成立；或規則的下限擋不住不該上線的那個模型，這次沒有上線，只是因為剛好沒有訓練到它，或它剛好沒有贏過當時的冠軍。
+  - `retrain-check.ts` 與兩個畫面檔只給 OPS12 下載；OPS09、OPS11 不會因此變大（`tests/devops-lazy.test.ts`、`e2e/terminal-files.spec.ts`）。
 - 和第 3 點的差別：一個探索器多了 `title`、`description`、`runs`（依序執行的輸入版本）、`views` 與 `champion`；管線本身不變。
 - 不畫分層的圖：階段是有順序的清單，寬螢幕並排，手機由上到下。
 
@@ -234,6 +237,15 @@ interface DriftScenario {
 9. **錯誤隔離**：同 §3。
 10. **測試與驗收**：手算例、相同分布得 0、空格、答案延遲；「有漂移但品質沒變」與「沒有輸入漂移但品質下降」兩種情境都要能表示。
 
+完成（2026-12-16，OPS-11）：
+
+- 資料契約多三個選填欄位：特徵的 `output`（這是模型的輸出，不是輸入）、探索器的 `brief`（只畫一張表，不下載程式）、`alert-rule` 的 `plan.drift` 與 `plan.incidents`（規則看哪一份資料、要抓到哪幾件事）。既有的告警題都不變。
+- `drift` 查詢有八個值：某一週的距離、貢獻最大的一格、某一格的比例、第一次超過門檻的一週、品質第一次低於某值的一週、知道這件事的一週、哪一種改變、先做什麼。後兩個照課文的判斷表算。
+- **還沒有評分的週**是「還不知道」：規則不判斷，也不會讓等待中的告警重新計算。規則在知道分數的那一週才評估，所以通知剛好晚 `delay` 週。
+- **練習不接受碰巧過關的規則**：方向相反（例如正確率「大於」某值）、沒有事情時超過四分之一的時間都在觸發（`alerts.ts` 的 `ringsWhenCalm`）。窮舉所有填得出來的規則，通過的只剩說得出道理的幾種（`tests/ops14-numbers.test.ts`）。
+- **往回看時，之後的事都不顯示**：還沒到的週次，事情的名稱、紅底、通知與分數都不畫；正在發生的事只畫到選定的那一週。否則圖停在第 5 週，就已經寫出第 8 週變差的原因。
+- 畫面在 `drift-view.tsx`、`drift-form.tsx`、`drift-exercise.tsx`、`drift-case.tsx`，檢查在 `src/lib/devops/drift-check.ts`，只有 OPS14 下載。
+
 ## 7a. OPS13 的兩個小擴充（D4、D5）
 
 用一份 AI 呼叫的範例資料跑過現有的驗證與查詢（網站 → 檢索 → 向量資料庫，再到模型呼叫）：
@@ -249,9 +261,14 @@ interface DriftScenario {
 擴充：
 
 1. **D4 `sum`**：`logs` 查詢加 `sum`（對符合 `filter` 的紀錄加總一個整數欄位）。欄位缺少的紀錄不算，欄位不是數字時拒絕。分組表可以多顯示一欄加總。
-2. **D5 屬性**：選取 span 時，在說明下方列出它的屬性（名稱與值）；沒有屬性就不顯示。既有課程若已有屬性會多出這一段，PR 要列出是哪幾堂並附前後截圖。
+2. **D5 屬性**：選取 span 時列出它的屬性（名稱與值）；沒有屬性就不顯示。
 
-`sum` 已隨第一批完成；屬性的顯示屬於畫面元件，等 P0 合併後再接。
+完成（2026-12-16，OPS-10）：
+
+- `sum` 的計算隨第一批完成。畫面用 `LogsExplorer.sums`（`{ field, label }[]`）打開，只有 OPS13 有填；CICD12 與 KUB13 的日誌畫面不變，用改動之前錄下的快照證明（`tests/ops13-screens.test.tsx`）。
+- 內容檢查：要加總的欄位必須存在，有這個欄位的每一筆都要是整數。
+- 屬性放在**瀑布圖下方**，不是原先寫的「說明下方」：放在圖的上方，換一個 span 時屬性的行數不同，圖就會上下移動，要點的下一列會離開游標。瀏覽器測試會比對選取前後圖的位置。
+- 會多出這一段的既有課程是 KUB13 與 KUB15。兩堂的練習答案和任何一個屬性值都不相同，沒有提早洩漏答案。
 
 ## 8. 給 LLM、AG 線的擴充點（只留位置，不先實作）
 

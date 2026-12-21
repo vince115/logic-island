@@ -32,6 +32,8 @@ import { isClassification, isClustering, isMetric, isRegression, isTree, mlConte
 import { webContentProblems, type WebLessonContent } from '@/lib/webcode/lesson';
 import { devopsContentProblems } from '@/lib/devops/check';
 import { pipelineChecks } from '@/lib/devops/pipeline-check';
+import { retrainChecks } from '@/lib/devops/retrain-check';
+import { driftChecks } from '@/lib/devops/drift-check';
 import { scalingChecks } from '@/lib/devops/scaling-check';
 import { devopsExplorers, type DevopsLessonContent } from '@/lib/devops/types';
 import { caseContentProblems } from '@/lib/case/validate';
@@ -87,7 +89,9 @@ export const PYTHON_LANGUAGES = ['Python'] as const satisfies readonly Language[
 // registers and publishes in one step, as OPS and DSY did. Every island of the design region is open.
 // DL-1 (2026-12-14): the deep-learning island joins with DL01–DL03 (ml-explorer, its network and loss-surface explorers,
 // ENG-DL1) between machine-learning and large-language-models (the AI region's order), docs/curriculum/DEEP_LEARNING_ISLAND.md.
-export const ISLAND_IDS = ['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'machine-learning', 'deep-learning', 'large-language-models', 'generative-ai', 'ai-engineering', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'cloud-infrastructure', 'devops-cicd', 'kubernetes-reliability'] as const;
+// AG-1 (2026-12-17): the ai-agents island (AI 代理島) joins with AG01 and AG02 (agent-explorer) between generative-ai and ai-engineering (the AI region's
+// order), docs/curriculum/AG0_AGENT_CAPABILITY.md. It was the last one without a lesson: every island of the plan is open.
+export const ISLAND_IDS = ['foundations', 'structures', 'algorithms', 'programming-languages', 'databases', 'networks', 'systems-analysis', 'information-systems', 'ai-foundations', 'machine-learning', 'deep-learning', 'large-language-models', 'generative-ai', 'ai-agents', 'ai-engineering', 'ui-design', 'ux-research', 'interaction-design', 'design-systems', 'web-foundations', 'frontend', 'responsive-design', 'mobile-apps', 'linux-systems', 'docker-containers', 'network-servers', 'cloud-infrastructure', 'devops-cicd', 'kubernetes-reliability'] as const;
 /**
  * CN-0 (2026-11-21): islands registered for authoring before their first lesson is written. Their prefix and lesson
  * capability are known (so their lessons can be written and validated), but they are not curriculum islands yet: no
@@ -140,9 +144,7 @@ export const ISLAND_IDS = ['foundations', 'structures', 'algorithms', 'programmi
 // decision: no IXD lesson is written before it is decided. IXD06 on have no row yet. IXD-1 moves the island to ISLAND_IDS with IXD01.
 // IXD-1a (2026-12-07): the interaction-design island joins ISLAND_IDS with IXD01–IXD03 (they hold under either option of
 // D1); nothing is prepared.
-// AG-1 (2026-12-16): the ai-agents island (AI 代理島) is prepared for authoring, written with the agent-explorer capability
-// (docs/curriculum/AG0_AGENT_CAPABILITY.md). AG01 and AG02 are written; they wait for LLM10, which comes before AG01.
-export const PREPARED_ISLAND_IDS = ['ai-agents'] as const;
+export const PREPARED_ISLAND_IDS = [] as const;
 export type IslandId = typeof ISLAND_IDS[number] | typeof PREPARED_ISLAND_IDS[number];
 /**
  * F = 基礎程式島, D = 資料結構島, A = 演算法島, then a two-digit position (F01..F20). Phase F.0: the number is two digits in
@@ -173,7 +175,7 @@ export type WebLanguage = typeof WEB_LANGUAGES[number];
  */
 export const LESSON_ACTIVITIES = ['sql-playground', 'erd-builder', 'normalization-steps', 'query-plan', 'transaction-timeline',
   'protocol-sequence', 'architecture-diagram', 'ds-comparison', 'challenge-stages', 'packet-journey', 'network-sequence', 'terminal-sim',
-  'token-explorer', 'sampling-explorer', 'embedding-space', 'prompt-lab', 'dom-explorer', 'deployment-simulator', 'monitoring-dashboard', 'pipeline-diagram',
+  'token-explorer', 'sampling-explorer', 'embedding-space', 'prompt-lab', 'tool-call-trace', 'rag-explorer', 'dom-explorer', 'deployment-simulator', 'monitoring-dashboard', 'pipeline-diagram',
   // SA-0a: the case-analysis capability's two activities (uml-designer and process-model come with model-diagram).
   // MIS-3a (CA8): kpi-dashboard, the information-systems island's dashboards (MIS07, MIS09, MIS12), on case-analysis too.
   'case-analysis', 'requirements-board', 'kpi-dashboard',
@@ -207,8 +209,6 @@ export const LESSON_ACTIVITIES = ['sql-playground', 'erd-builder', 'normalizatio
   'process-model',
   // AG-1: the agent-explorer capability's first activity (the AI agents island): one run of a fixed flow or of an agent (AE1).
   'agent-workflow',
-  // AG-2: and its tool calls (AG03) and tool interfaces (AG04).
-  'tool-call-trace',
   // AG-4: what a long task sends again and again (AG08, AE4).
   'memory-inspector'] as const;
 export type LessonActivity = typeof LESSON_ACTIVITIES[number];
@@ -282,9 +282,14 @@ const CAPABILITY_ACTIVITY: Record<LessonActivity, LessonCapability | readonly Le
   'terminal-sim': 'terminal',
   // LLM-0: the three explorers of the language-model lessons.
   'token-explorer': 'llm-explorer', 'sampling-explorer': 'llm-explorer', 'embedding-space': 'llm-explorer',
-  // ENG-LLM-C: a chat as tokens and a set of instructions (LLM08), a call and its retries (LLM09).
+  // ENG-LLM-C: a chat as tokens and a set of instructions (LLM08), a call and its retries (LLM09); ENG-LLM-D: versions of a prompt on the same cases (LLM10); ENG-LLM-E: what a chat sends again, and a prompt cache (LLM11).
   // AG-1: and asking many times, with a chain of reasoning (AG02), on agent-explorer.
   'prompt-lab': ['llm-explorer', 'agent-explorer'],
+  // ENG-LLM-G: one tool, asked for once, in six steps (LLM13).
+  // AG-2: and of the agents: a conversation with tools (AE1 `calls`), and which tool is taken (AE3).
+  'tool-call-trace': ['llm-explorer', 'agent-explorer'],
+  // ENG-LLM-H: passages looked up for a question, and an answer held against them (LLM14).
+  'rag-explorer': 'llm-explorer',
   // WEB-0: a web lesson's pages run in a sandboxed frame, beside the DOM the browser built from them.
   'dom-explorer': 'web-code',
   // CICD-0: the devops-explorer's deployment histories and rollout simulator (D1, D2), and its dashboards and alert rules (D3); its machine-learning pipelines (D7, OPS09).
@@ -329,24 +334,22 @@ const CAPABILITY_ACTIVITY: Record<LessonActivity, LessonCapability | readonly Le
   'sequence-model': 'ml-explorer',
   // AG-1: the same request done by a fixed flow and by an agent (AE1).
   'agent-workflow': 'agent-explorer',
-  // AG-2: a conversation with tools (AE1 `calls`), and which tool is taken (AE3).
-  'tool-call-trace': 'agent-explorer',
   // AG-4: the requests of a long task (AE4 `trim`).
   'memory-inspector': 'agent-explorer' };
 /** LLM-0: the activities of the llm-explorer capability, and the explorers of `content.llm` each one needs. */
-export const LLM_ACTIVITIES = ['token-explorer', 'sampling-explorer', 'embedding-space', 'prompt-lab'] as const satisfies readonly LessonActivity[];
-const LLM_ACTIVITY_PART = { 'token-explorer': 'tokenizers', 'sampling-explorer': 'samplers', 'embedding-space': 'embeddings', 'prompt-lab': ['chats', 'calls'] } as const;
+export const LLM_ACTIVITIES = ['token-explorer', 'sampling-explorer', 'embedding-space', 'prompt-lab', 'tool-call-trace', 'rag-explorer'] as const satisfies readonly LessonActivity[];
+const LLM_ACTIVITY_PART = { 'token-explorer': ['tokenizers', 'contexts'], 'sampling-explorer': 'samplers', 'embedding-space': ['embeddings', 'graphs'], 'prompt-lab': ['chats', 'calls', 'evals', 'structured'], 'tool-call-trace': 'tools', 'rag-explorer': ['passages', 'chunkings', 'hybrids'] } as const;
 /** AG-1: the activities of the agent-explorer capability, the explorers of `content.agents` each one needs, and the capabilities it may be combined with. */
 export const AGENT_ACTIVITIES = ['agent-workflow', 'prompt-lab', 'tool-call-trace', 'memory-inspector'] as const satisfies readonly LessonActivity[];
 const AGENT_ACTIVITY_PART = { 'agent-workflow': ['runs', 'flows'], 'prompt-lab': ['repeats'], 'tool-call-trace': ['calls', 'choices'], 'memory-inspector': ['memories'] } as const;
 const AGENT_COMPANIONS: readonly LessonCapability[] = ['agent-explorer', 'python-code', 'llm-explorer', 'visualization'];
 /** ENG-ML1a: the activities of the ml-explorer capability (ME0: data-explorer, docs/curriculum/ML1A_DATA_EXPLORER.md; ME1: regression-explorer, ML2A_REGRESSION_EXPLORER.md; ME2: classification-explorer, ML3A_CLASSIFICATION_EXPLORER.md; ME3: decision-tree-explorer, ML4A_TREE_EXPLORER.md; ME5: clustering-explorer, ML7A_CLUSTERING_EXPLORER.md; ME6: metric-explorer, ML8A_METRIC_EXPLORER.md; DE1 and DE2: nn-forward and gradient-descent, DL1A_NETWORK_SURFACE_ENGINE.md; DE3 and DE4: backprop-graph and training-curves, DL2A_GRAPH_TRAINING_ENGINE.md; GE1 and GE3: latent-space and diffusion-steps, GEN2_GENERATIVE_ENGINES.md). */
 export const ML_ACTIVITIES = ['data-explorer', 'regression-explorer', 'classification-explorer', 'decision-tree-explorer', 'clustering-explorer', 'metric-explorer', 'nn-forward', 'gradient-descent', 'backprop-graph', 'training-curves', 'conv-visualizer', 'inference-queue', 'scaling-budget', 'attention-explorer', 'latent-space', 'diffusion-steps', 'multimodal-pipeline', 'sequence-model'] as const satisfies readonly LessonActivity[];
-/** The explorer capabilities python-code may be paired with, one at a time (LLM-0, ENG-ML1a); otherwise it stands alone. */
-const PYTHON_COMPANIONS: readonly LessonCapability[] = ['llm-explorer', 'ml-explorer', 'agent-explorer'];
+/** The explorer capabilities python-code may be paired with, one at a time (LLM-0, ENG-ML1a; OPS12: the devops-explorer; AG-1: the agent-explorer); otherwise it stands alone. */
+const PYTHON_COMPANIONS: readonly LessonCapability[] = ['llm-explorer', 'ml-explorer', 'devops-explorer', 'agent-explorer'];
 /** CICD-0: the activities of the devops-explorer capability, and the capabilities it may be combined with. */
 export const DEVOPS_ACTIVITIES = ['deployment-simulator', 'monitoring-dashboard', 'pipeline-diagram'] as const satisfies readonly LessonActivity[];
-const DEVOPS_COMPANIONS: readonly LessonCapability[] = ['devops-explorer', 'terminal', 'visualization'];
+const DEVOPS_COMPANIONS: readonly LessonCapability[] = ['devops-explorer', 'terminal', 'visualization', 'python-code'];
 /** SA-0a: the activities of the case-analysis capability, and the capabilities it may be combined with (model-diagram joined with MD1; kpi-dashboard with CA8, MIS-3a). */
 export const CASE_ACTIVITIES = ['case-analysis', 'requirements-board', 'kpi-dashboard'] as const satisfies readonly LessonActivity[];
 /**
@@ -805,7 +808,7 @@ export function validateCurriculum({ islands, lessons, contents, visualizations,
       fail(at, `capabilities must be distinct values of ${LESSON_CAPABILITIES.join(', ')}`);
     const program = capabilities.includes('program-code'), python = capabilities.includes('python-code'), llm = capabilities.includes('llm-explorer');
     if (program && capabilities.some(c => !PROGRAM_COMPANIONS.includes(c))) fail(at, 'program-code stands alone (model-diagram and case-analysis are its only companions)');
-    // LLM-0, ENG-ML1a: python-code keeps standing alone, except beside one island's explorers (llm-explorer or ml-explorer).
+    // LLM-0, ENG-ML1a: python-code keeps standing alone, except beside one kind of explorer (PYTHON_COMPANIONS).
     // ML-7c: the machine-learning capstone has the stages of challenge-stages beside them.
     const mlCapstone = capabilities.includes('ml-explorer') && capabilities.includes('visualization') && lesson.activity === 'challenge-stages';
     if (python && !(mlCapstone && capabilities.length === 3) && (capabilities.length > 2 || capabilities.some(c => c !== 'python-code' && !PYTHON_COMPANIONS.includes(c)))) fail(at, `python-code stands alone (${PYTHON_COMPANIONS.join(' or ')} is its only companion)`);
@@ -820,7 +823,7 @@ export function validateCurriculum({ islands, lessons, contents, visualizations,
       if (capabilities.some(c => c !== 'ml-explorer' && c !== 'python-code' && !(mlCapstone && c === 'visualization'))) fail(at, 'ml-explorer is combined with python-code only');
       if (!mlCapstone && !(ML_ACTIVITIES as readonly string[]).includes(lesson.activity ?? '')) fail(at, `an ml-explorer lesson names one of ${ML_ACTIVITIES.join(', ')} as its activity`);
     }
-    // CICD-0: devops-explorer pairs with terminal and visualization only; without the terminal its activity is its own.
+    // CICD-0: devops-explorer pairs with terminal, visualization and (OPS12) python-code only; without the terminal its activity is its own.
     if (capabilities.includes('devops-explorer')) {
       if (capabilities.some(c => !DEVOPS_COMPANIONS.includes(c))) fail(at, `devops-explorer is combined with ${DEVOPS_COMPANIONS.slice(1).join(' and ')} only`);
       if (!capabilities.includes('terminal') && !(DEVOPS_ACTIVITIES as readonly string[]).includes(lesson.activity ?? '')) fail(at, `a devops-explorer lesson without the terminal names ${DEVOPS_ACTIVITIES.join(' or ')} as its activity`);
@@ -1096,13 +1099,13 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
     if (parts.length && !parts.some(p => agents[p]?.length)) fail(`the ${lesson.activity} activity needs at least one of content.agents.${parts.join(' or ')}`);
   }
   // CICD-0: the histories', rollouts', dashboards', logs', traces', SLOs' and exercises' data; the deployment-simulator
-  // activity shows a history, a rollout or a scaling, the monitoring-dashboard activity a dashboard (D3), logs (D4), traces (D5) or an SLO (D6), the pipeline-diagram activity a pipeline (D7).
+  // activity shows a history, a rollout or a scaling, the monitoring-dashboard activity a dashboard (D3), logs (D4), traces (D5), an SLO (D6) or a drift (D9), the pipeline-diagram activity a pipeline (D7).
   if (content.devops) {
-    for (const p of devopsContentProblems(content.devops, { ...scalingChecks, ...pipelineChecks })) fail(p);
+    for (const p of devopsContentProblems(content.devops, { ...scalingChecks, ...pipelineChecks, ...retrainChecks, ...driftChecks })) fail(p);
     if (lesson.activity === 'deployment-simulator' && !content.devops.histories?.length && !content.devops.rollouts?.length && !content.devops.scalings?.length) fail('the deployment-simulator activity needs at least one of content.devops.histories, content.devops.rollouts or content.devops.scalings');
-    if (lesson.activity === 'monitoring-dashboard' && !content.devops.dashboards?.length && !content.devops.logs?.length && !content.devops.traces?.length && !content.devops.slos?.length)
-      fail('the monitoring-dashboard activity needs at least one of content.devops.dashboards, content.devops.logs, content.devops.traces or content.devops.slos');
-    if (lesson.activity === 'pipeline-diagram' && !content.devops.pipelines?.length) fail('the pipeline-diagram activity needs content.devops.pipelines');
+    if (lesson.activity === 'monitoring-dashboard' && !content.devops.dashboards?.length && !content.devops.logs?.length && !content.devops.traces?.length && !content.devops.slos?.length && !content.devops.drifts?.length)
+      fail('the monitoring-dashboard activity needs at least one of content.devops.dashboards, content.devops.logs, content.devops.traces, content.devops.slos or content.devops.drifts');
+    if (lesson.activity === 'pipeline-diagram' && !content.devops.pipelines?.length && !content.devops.retrainings?.length) fail('the pipeline-diagram activity needs content.devops.pipelines or retrainings');
   }
   // SA-0a: the scenarios' data and the exercises' answers (references pass, typical mistakes fail on the rule they name).
   if (content.cases) for (const p of caseContentProblems(content.cases)) fail(p);
@@ -1150,9 +1153,9 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
   if (content.visualization && 'language' in content.visualization && !(lesson.supportedLanguages as string[]).includes(content.visualization.language))
     fail(`the visualization traces ${content.visualization.language}, which this lesson does not teach`);
   const examples = new Set(content.examples.map(e => e.id));
-  // LLM-0, ENG-ML1a: a python-code lesson with llm-explorer or ml-explorer shows its explorers in sections too, like its code examples.
+  // LLM-0, ENG-ML1a: a python-code lesson with an explorer capability (OPS12: devops-explorer too) shows its explorers in sections too, like its code examples.
   // MD3: so does a program-code lesson its model diagrams and case-analysis scenarios (checked by their own validators above).
-  const explorers: { id: string }[] = [...content.llm ? llmExplorers(content.llm) : [], ...content.agents ? agentExplorers(content.agents) : [], ...content.ml?.explorers ?? [], ...content.models?.diagrams ?? [], ...content.cases?.scenarios ?? []];
+  const explorers: { id: string }[] = [...content.llm ? llmExplorers(content.llm) : [], ...content.agents ? agentExplorers(content.agents) : [], ...content.ml?.explorers ?? [], ...content.models?.diagrams ?? [], ...content.cases?.scenarios ?? [], ...content.devops ? devopsExplorers(content.devops) : []];
   for (const section of content.sections) {
     unique(section.id);
     if (!section.blocks.length) fail(`section ${section.id} is empty`);
@@ -1174,7 +1177,7 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
     unique(explorer.id);
     if (!content.sections.some(s => s.blocks.some(b => b.type === 'example' && b.id === explorer.id))) fail(`example ${explorer.id} is never shown`);
   }
-  for (const exercise of [...content.llm?.exercises ?? [], ...content.agents?.exercises ?? [], ...content.ml?.exercises ?? [], ...content.models?.exercises ?? [], ...content.cases?.exercises ?? []]) unique(exercise.id);
+  for (const exercise of [...content.llm?.exercises ?? [], ...content.agents?.exercises ?? [], ...content.ml?.exercises ?? [], ...content.models?.exercises ?? [], ...content.cases?.exercises ?? [], ...content.devops?.exercises ?? []]) unique(exercise.id);
   if (content.quiz.length < MIN_QUIZ) fail(`needs at least ${MIN_QUIZ} quiz questions`);
   for (const question of content.quiz) {
     unique(question.id);

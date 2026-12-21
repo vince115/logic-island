@@ -78,6 +78,17 @@ const LESSONS = [
   'LLM07', // decoder explorer beside the sampling explorer
   'LLM08', // chat explorer: its checkbox
   'LLM09', // call explorer
+  'LLM10', // evals explorer
+  'LLM11', // context explorer
+  'LLM12', // structured explorer
+  'LLM13', // tool explorer
+  'LLM14', // passage explorer
+  'LLM15', // the walk over a graph of neighbours
+  'LLM16', // chunk explorer
+  'LLM17', // hybrid explorer
+  'GEN16', // image tokens explorer, beside Python
+  'AG01', // run explorer, and classify exercises
+  'AG02', // repeats explorer
   'CICD11', // devops explorer (alert rules)
   'KUB13',
 ] as const;

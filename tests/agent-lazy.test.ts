@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import { AGENT_NOTES } from '@/components/curriculum/agent-lesson';
 import { clientParts } from './support/client-parts';
 
 /*
@@ -11,12 +12,23 @@ const PAGE = 'src/app/curriculum/[slug]/page.tsx', DIR = 'src/components/curricu
 const code = (file: string) => readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
 const modules = (file: string) => [...code(file).matchAll(/(?:from|import\(|import)\s*'([^']+)'/g)].map(m => m[1]);
 const sheets = (file: string) => modules(file).filter(m => m.endsWith('.module.css'));
-const explorers = () => [...code(ENTRY).matchAll(/import\('\.\/([a-z-]+)'\)/g)].map(m => `${DIR}${m[1]}.tsx`);
+const imported = () => [...code(ENTRY).matchAll(/import \{ (\w+) \} from '\.\/([\w-]+-explorer)';/g)].map(m => [`${DIR}${m[2]}.tsx`, m[1]]), explorers = () => imported().map(([file]) => file);
+const views = (file: string) => [...code(file).matchAll(/export (?:function|const) ([A-Z]\w+)/g)].map(m => m[1]);
 
 describe('the agent explorers behind one lazy entry', () => {
-  it('agent-lazy.tsx has one dynamic(), for agent-entry, and says that the part is on its way', () => {
+  it('agent-lazy.tsx has one dynamic(), for agent-entry, and leaves the words to the lesson', () => {
     expect(modules(LAZY)).toEqual(['next/dynamic', './part-boundary', './db-activities.module.css', './llm-explorer.module.css', './agent-entry']);
-    expect([...code(LAZY).matchAll(/\bdynamic\(/g)]).toHaveLength(1); expect(code(LAZY)).toContain('正在載入…');
+    expect([...code(LAZY).matchAll(/\bdynamic\(/g)]).toHaveLength(1); expect(code(LAZY)).not.toContain('正在載入');
+  });
+  it('the entry brings every explorer itself, with no second dynamic(): the page asks for what the entry imports, and a second one costs a round trip more', () => {
+    const entry = code(ENTRY), drawn = [...entry.matchAll(/case '(\w+)': return <(\w+) /g)]; expect(entry).not.toMatch(/\bdynamic\b|\bimport\(/);
+    for (const [file, view] of imported()) expect(views(file), file).toEqual([view]);
+    expect(drawn.map(m => m[2]).sort()).toEqual([...imported().map(([, view]) => view), 'AgentExerciseBox'].sort()); expect(drawn.map(m => m[1])).toEqual(Object.keys(AGENT_NOTES));
+  });
+  it('each kind says by name that it is on its way, at a height of its own', () => {
+    for (const [kind, { words, height }] of Object.entries(AGENT_NOTES)) { expect(words, kind).toMatch(/正在載入…$/); expect(height, kind).toBeGreaterThan(100); }
+    expect(new Set(Object.values(AGENT_NOTES).map(n => n.words)).size).toBe(Object.keys(AGENT_NOTES).length);
+    const used = [...code(`${DIR}agent-lesson.tsx`).matchAll(/kind="(\w+)" note=\{AGENT_NOTES\.(\w+)\}/g)].map(m => { expect(m[1]).toBe(m[2]); return m[1]; }); expect(used.sort()).toEqual(Object.keys(AGENT_NOTES).sort());
   });
   it('no lesson page carries an explorer or an engine', () => {
     const parts = clientParts(PAGE, file => file.startsWith('src/lib/agent/') || file === ENTRY || explorers().includes(file));

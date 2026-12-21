@@ -41,9 +41,12 @@ function Arriving({ note, OnTheWay, children }: { note: OnItsWay; OnTheWay: Comp
   return linked ? <Suspense fallback={<OnTheWay {...note}/>}>{children}</Suspense> : children;
 }
 
-/** alone(), for pages that say it in these ways: `Failed` in the place of a part that did not arrive, `OnTheWay` of one that has not yet. */
+/**
+ * alone(), for pages that say it in these ways: `Failed` in the place of a part that did not arrive, `OnTheWay` of one that has not yet.
+ * A part that is one of several kinds (LLM-ENTRY) takes its note from its own props, so that only the pages that show one carry the words.
+ */
 export const aloneWith = ({ Failed, OnTheWay }: { Failed: ComponentType; OnTheWay: ComponentType<OnItsWay> }) =>
-  <P extends object>(Part: ComponentType<P>, note?: OnItsWay): ComponentType<P> => function Alone(props: P) {
-    const part = <Part {...props}/>;
+  <P extends object>(Part: ComponentType<P>, say?: OnItsWay | ((props: P) => OnItsWay)): ComponentType<P> => function Alone(props: P) {
+    const part = <Part {...props}/>, note = typeof say === 'function' ? say(props) : say;
     return <Boundary Failed={Failed}><Activity>{note ? <Arriving note={note} OnTheWay={OnTheWay}>{part}</Arriving> : part}</Activity></Boundary>;
   };

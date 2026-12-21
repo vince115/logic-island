@@ -2,7 +2,7 @@ import type { AlgorithmId } from '@/lib/engine';
 import planning from '@/content/world/planning-data.json';
 import type { AnyLessonId } from '@/content/world/lesson-id';
 import type { WebDesignMode } from '@/lib/webcode/lesson';
-import { DATABASE_VISUALIZATIONS, LANGUAGES, LESSON_ACTIVITIES, LLM_ACTIVITIES, OPTIONAL_LANGUAGES, ISLAND_PREFIX, ISLAND_IDS, PYTHON_LANGUAGES, type ApcsRelevance, type Difficulty, type LessonActivity, type LessonCapability, type LessonId, type LessonMeta, type LessonStatus, type VisualizationType } from './schema';
+import { type AGENT_ACTIVITIES, DATABASE_VISUALIZATIONS, LANGUAGES, LESSON_ACTIVITIES, LLM_ACTIVITIES, OPTIONAL_LANGUAGES, ISLAND_PREFIX, ISLAND_IDS, PYTHON_LANGUAGES, type ApcsRelevance, type Difficulty, type LessonActivity, type LessonCapability, type LessonId, type LessonMeta, type LessonStatus, type VisualizationType } from './schema';
 import type { PythonEnvironmentId } from './python-environments';
 
 /*
@@ -418,7 +418,7 @@ export function dockerFromBlueprint(lessonId: string, summary: string, minutes: 
  * (Python examples and exercises beside the explorers, e.g. BPE merges or cosine similarity with the standard library);
  * `python` overrides that. LLM-2a: a lesson of LLM_ON_ML stands on the ml-explorer capability instead, beside python-code in
  * the science environment (LLM04: DL16–DL18's attention and block explorers, and NumPy programs). Other blueprint activities
- * (prompt-lab, rag-explorer…) are not built: their lessons cannot be written with this builder yet.
+ * (guardrail-sim, eval-dashboard…) are not built: their lessons cannot be written with this builder yet.
  */
 export const LLM_ON_ML: Readonly<Record<string, { activity: 'attention-explorer' | 'scaling-budget'; /** The blueprint's name for it, when it is another: cost-calculator is also what OPS16, AG23 and LLM23 call a different sum. */ blueprint?: string }>> = {
   LLM04: { activity: 'attention-explorer' },
@@ -569,7 +569,7 @@ export function dlFromBlueprint(lessonId: string, summary: string, minutes: numb
  * GEN-2 (batch 117): a generative-ai lesson on the ml-explorer capability's generative engines, from its blueprint
  * outline (docs/curriculum/GEN2_GENERATIVE_ENGINES.md). Lessons on the llm-explorer capability stay with llmFromBlueprint.
  */
-export const GEN_SHAPES: Readonly<Record<string, { activity: 'latent-space' | 'training-curves' | 'diffusion-steps' | 'multimodal-pipeline' | 'sequence-model' }>> = {
+export const GEN_SHAPES: Readonly<Record<string, { activity: 'latent-space' | 'training-curves' | 'diffusion-steps' | 'multimodal-pipeline' | 'sequence-model'; /** With Python examples and exercises, in the standard library (GEN16). */ python?: true }>> = {
   GEN03: { activity: 'latent-space' },
   GEN04: { activity: 'training-curves' },
   GEN05: { activity: 'diffusion-steps' },
@@ -586,6 +586,8 @@ export const GEN_SHAPES: Readonly<Record<string, { activity: 'latent-space' | 't
   GEN14: { activity: 'multimodal-pipeline' },
   // GEN-5b (batch 120b): the sequence-model activity.
   GEN15: { activity: 'sequence-model' },
+  // GEN-7 (batch 157): a picture as tokens, beside the programs that send one.
+  GEN16: { activity: 'multimodal-pipeline', python: true },
 };
 export function genFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = GEN_SHAPES[lessonId];
@@ -594,7 +596,24 @@ export function genFromBlueprint(lessonId: string, summary: string, minutes: num
   if (b.activity !== shape.activity) throw new Error(`${lessonId}: the blueprint's activity is ${b.activity}, not ${shape.activity}`);
   return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
     minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: 'none',
-    status: 'complete', version: '1.0.0', activity: shape.activity, capabilities: ['ml-explorer'], blueprintId: lessonId };
+    status: 'complete', version: '1.0.0', activity: shape.activity, capabilities: [...shape.python ? ['python-code' as const] : [], 'ml-explorer'], blueprintId: lessonId };
+}
+/**
+ * AG-1 (batch 157): a lesson of the ai-agents island from its blueprint outline, on the agent-explorer capability (docs/curriculum/AG0_AGENT_CAPABILITY.md §3).
+ * A lesson without a row waits for its engine, or stands on another capability.
+ */
+export const AG_SHAPES: Readonly<Record<string, { activity: typeof AGENT_ACTIVITIES[number]; python?: true }>> = {
+  AG01: { activity: 'agent-workflow' },
+  AG02: { activity: 'prompt-lab' },
+};
+export function agentFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
+  const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = AG_SHAPES[lessonId];
+  if (!b || b.islandId !== 'ai-agents') throw new Error(`${lessonId} is not an ai-agents lesson of the blueprint`);
+  if (!shape) throw new Error(`${lessonId}: no agent lesson shape yet`);
+  if (b.activity !== shape.activity) throw new Error(`${lessonId}: the blueprint's activity is ${b.activity}, not ${shape.activity}`);
+  return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
+    minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: 'none',
+    status: 'complete', version: '1.0.0', activity: shape.activity, capabilities: [...shape.python ? ['python-code' as const] : [], 'agent-explorer'], blueprintId: lessonId };
 }
 /**
  * CICD-0 (2026-11-23): a lesson of the devops-cicd island written from its blueprint outline (slug, title, objectives,
@@ -711,8 +730,11 @@ export function kubeFromBlueprint(lessonId: string, summary: string, minutes: nu
  * the model registry (OPS09, pipeline-diagram) is the devops-explorer's pipelines (D7): the first lesson whose activity is the
  * blueprint's pipeline-diagram. OPS-7: data and feature pipelines (OPS10, pipeline-diagram) are standard-library Python that really
  * validates, joins and reruns small made-up tables. OPS-8: CI/CD for AI systems (OPS11, pipeline-diagram) is the terminal's simulated
- * GitHub Actions (E25–E30) with the same delivery on D7 (what a run makes is an image). The lessons after it are not mapped here yet: the
- * builder refuses a lesson without a row.
+ * GitHub Actions (E25–E30) with the same delivery on D7 (what a run makes is an image). OPS-9: continuous training (OPS12,
+ * pipeline-diagram) is D7 over the days of two terms, beside standard-library Python (the first lesson with both). OPS-10: observability for
+ * AI systems (OPS13, monitoring-dashboard) is the devops-explorer's dashboards, logs and traces (D3–D5) over one hour of requests. OPS-11:
+ * drift and quality (OPS14, monitoring-dashboard) is its stage D9, sixteen weeks of questions and graded answers. The lessons after
+ * it are not mapped here yet: the builder refuses a lesson without a row.
  */
 type OpsShape = { blueprint: string; activity?: LessonActivity; capabilities: LessonCapability[]; visualization: VisualizationType };
 export const OPS_SHAPES: Readonly<Record<string, OpsShape>> = {
@@ -727,6 +749,9 @@ export const OPS_SHAPES: Readonly<Record<string, OpsShape>> = {
   OPS09: { blueprint: 'pipeline-diagram', activity: 'pipeline-diagram', capabilities: ['devops-explorer'], visualization: 'none' },
   OPS10: { blueprint: 'pipeline-diagram', capabilities: ['python-code'], visualization: 'none' },
   OPS11: { blueprint: 'pipeline-diagram', activity: 'pipeline-diagram', capabilities: ['terminal', 'devops-explorer'], visualization: 'none' },
+  OPS12: { blueprint: 'pipeline-diagram', activity: 'pipeline-diagram', capabilities: ['python-code', 'devops-explorer'], visualization: 'none' },
+  OPS13: { blueprint: 'monitoring-dashboard', activity: 'monitoring-dashboard', capabilities: ['devops-explorer'], visualization: 'none' },
+  OPS14: { blueprint: 'monitoring-dashboard', activity: 'monitoring-dashboard', capabilities: ['devops-explorer'], visualization: 'none' },
 };
 export function opsFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
@@ -1701,6 +1726,18 @@ const largeLanguageModels: Outline[] = [
   // LLM-2c (2026-12-16, batch 143): from a base model to one that answers, and a program that calls one.
   llmFromBlueprint('LLM08', '看基礎模型為什麼把問題接下去、不回答，再用監督式微調的示範把它教成聊天模型。把對話排成帶角色標記的一串 token，數出哪些位置計分；檢查一份 12 筆的指令資料，找出重複、空白和偏在一類的問題，最後用前後兩次考試發現災難性遺忘，並判斷到底需不需要微調。', 50),
   llmFromBlueprint('LLM09', '用 Python 組出一次語言模型的呼叫，解析回應的文字、停止的原因與用量，算出費用；讀串流的事件並發現中途斷線，依狀態碼決定該不該重試、要等幾秒，從環境變數讀金鑰並在日誌裡遮住。伺服器是程式裡的假物件，不連網路，也不需要金鑰。', 60),
+  // LLM-3a (2026-12-16, batch 151): better instructions, measured on a fixed set of situations, and what to send of a long conversation.
+  llmFromBlueprint('LLM10', '把「幫我分類這則留言」改成清楚的指示：角色、任務、限制、輸出格式與例子。用同樣的 8 則留言比較五個版本，算出誰通過、誰變好、誰變差，把複雜的任務拆成兩步，記下每一次修改，最後親手改寫一則提示並檢查結果。', 45),
+  llmFromBlueprint('LLM11', '聊天程式要自己保存對話。算出每一輪送出的 token，替回答留位置；比較截斷、摘要與檢索各留下什麼、忘了什麼；再看提示的排列順序怎樣影響快取命中與費用。用 Python 寫出保留最近幾輪與計算命中長度的程式，不呼叫任何模型。', 55),
+  // LLM-3b (2026-12-16, batch 152): an answer a program can use, and a model that asks for a tool.
+  llmFromBlueprint('LLM12', '讀者用一段話建議買書，程式要的是固定的欄位。用 JSON Schema 寫清楚格式，檢查五份輸出各停在哪一關：是不是 JSON、合不合規格、內容對不對。用 Python 一次找出所有問題，把問題放回下一次的請求，並看受限解碼怎樣一步一步排除不合格的 token。', 55),
+  llmFromBlueprint('LLM13', '模型不知道器材室今天剩幾顆球，只能開口請你的程式去查。寫清楚函式的名稱、用途與參數，走過提問、請求、檢查、執行、送回、回答六個步驟，用 Python 擋下不存在的函式和不合格的參數，並分清楚「找不到」和「剩 0 個」。模型由程式裡的函式扮演，不連網路。', 50),
+  // LLM-3c: look the answer up before saying it, and find the nearest vectors without looking at all of them.
+  llmFromBlueprint('LLM14', '模型沒有看過你們圖書館的公告，卻能寫出像真的一樣的規定。先用向量找出相關的段落，編號放進提示，要求每一句寫出處，再用 Python 檢查編號。最後把錯誤分成兩種：檢索沒找到，或是找到了卻說錯。向量來自課程的小詞典，回答由課程撰寫。', 55),
+  llmFromBlueprint('LLM15', '100 萬個向量不能每次都全部比一遍。先寫暴力搜尋的 top-k，再走一張鄰近圖，看它少算了幾次、漏掉了誰，用 recall@k 量出來。比較先過濾和先搜尋的差別，並判斷什麼時候才需要近似搜尋。探索器只走一層的圖，不是完整的 HNSW。', 60),
+  // LLM-3d: cut the documents so that an answer stays whole, and look by words and by vectors together.
+  llmFromBlueprint('LLM16', '同一份公告，切法不同，找到的也不同。比較固定長度、遞迴與依標題三種切法，調整大小與重疊，看高分的段落為什麼可能沒有答案。再用 Python 從 HTML 抽出文字與標題，用雜湊值找出要重新算向量的段落。PDF 只說明難處，不實作。', 55),
+  llmFromBlueprint('LLM17', '問錯誤代碼要靠關鍵字，換句話說要靠向量。寫出 BM25，用倒數排名融合（RRF）合併兩份排名，再看重排序和改寫問題各補上什麼，每加一步都用 MRR 量一次。向量來自課程的小詞典，重排序的分數由課程撰寫，都不是模型的輸出。', 60),
 ];
 
 /** GEN-1 (2026-11-23): the generative-ai island's first lessons, on the llm-explorer capability (GEN02 with python-code too). */
@@ -1723,6 +1760,13 @@ const generativeAi: Outline[] = [
   genFromBlueprint('GEN13', '影片為什麼不能一格一格各自生成：比較各格分開、只看前面幾格與整段一起生成，看閃爍、跳格與中途轉彎從哪裡來；認識時空潛在表示與 Diffusion Transformer，比較文字生成影片、圖像生成影片與影片編輯，估算長度與解析度讓注意力變貴多少，並學會檢查一段生成影片的時間一致性。', 50),
   genFromBlueprint('GEN14', '跟著一句話走過文字前處理、聲學模型與聲碼器，看梅爾頻譜為什麼比波形少得多；把數字、日期與多音字念對；用神經音訊編解碼器把聲音變成 token，算出位元率與語言模型要猜幾次；比較串流合成開口前要算多少與語調的取捨，並判斷語音複製何時需要本人同意。', 50),
   genFromBlueprint('GEN15', '用數次數的示意模型一次接一個音，看上下文長短如何決定長度與結構、又如何變成照抄範例；用條件、開頭與溫度改變下一個音的機率；比較音訊 token 自回歸與一次畫出整張頻譜的擴散，聽出長程結構與音質的常見問題，並在使用生成音樂之前確認授權與相似度。', 55),
+  genFromBlueprint('GEN16', '看一張圖怎麼切成小塊、變成圖像 token，再和你的問題一起交給語言模型；算出它用掉多少上下文，比較縮小圖片和切成幾段送出各換到什麼；用 Python 組出帶圖的請求，再用算式檢查從收據擷取的金額，找出計數與小字常見的錯誤。', 55),
+];
+
+/** AG-1 (batch 157, 2026-12-17): the ai-agents island's first lessons, on the agent-explorer capability (AG0_AGENT_CAPABILITY.md); they need no tool calling, which is LLM12's. */
+const aiAgents: Outline[] = [
+  agentFromBlueprint('AG01', '同樣五個借書的要求，讓固定流程和 Agent 各做一次，看誰決定下一步、哪裡卡住、哪裡做錯；認識模型、工具、記憶與環境，把應用分成四個自主等級，為停止和先問人訂規則，最後判斷一件事需不需要 Agent 並畫出架構圖。', 45),
+  agentFromBlueprint('AG02', '逐步檢查五份寫了步驟的回答，找出第一個錯在哪裡：編出來的數字、算錯，還是用錯規定；算出多問幾次取最多的答案能準多少、多花多少，什麼時候沒有用；把計算交給工具，再寫一份可以檢查的推理提示。', 45),
 ];
 
 /** OPS-1 (2026-12-09): the ai-engineering island's first lessons (OPS0_AI_ENGINEERING_CAPABILITY.md, AI_ENGINEERING_ISLAND.md), none of which needs the ML or DL islands: the overview on a network-protocol scene, the serving API and the model gateway in standard-library Python, containers on the terminal's simulated Docker. */
@@ -1745,6 +1789,12 @@ const aiEngineering: Outline[] = [
   opsFromBlueprint('OPS10', '圖書館的模型用「最近 90 天晚還幾次」猜哪本書會逾期，測試時很準，上線後卻像亂猜。把借還書紀錄變成特徵：一筆一筆驗證，也整批和平常比較；只用借書當時已經知道的事，避免把答案算進線索；用同一份定義供應訓練與服務；分辨批次與串流，決定遲到的事件要等多久；最後讓管線可以放心重跑，並找出今天清晨該跑哪幾天。', 70),
   // OPS-8 (2026-12-16): OPS11, on the simulated GitHub Actions and Docker (E25–E30) and the pipelines (D7); no model is called, nothing is scanned.
   opsFromBlueprint('OPS11', '有人刪掉提示裡的一句話，CI 沒有任何反應，服務上線後開始自己編答案。把提示、設定與模型版本都放進同一條 CI／CD：便宜的單元測試與回歸測試先跑，評估沒有達標就不建映像、也不部署；分清楚 pull request 只檢查、main 才部署；看懂閘門為什麼會悄悄失效，以及外部的 pull request 為什麼拿不到金鑰；最後修好三份有問題的 workflow。', 75),
+  // OPS-9 (2026-12-16): OPS12, on the pipelines over the days of a term (D7) and standard-library Python; every score is made up, the days are computed.
+  opsFromBlueprint('OPS12', '圖書館開始提供場地租借，模型的準確率從 90.5% 掉到 86.0%，過了兩個多星期才有人想到要重新訓練。用兩個學期、各八十天的模擬，比較排程、資料量與效能下降三種觸發條件各漏掉什麼；讓冠軍與挑戰者考同一份最新的題目；看懂標籤晚到和題目混進訓練資料，為什麼都會讓分數騙人；最後設計一個計畫，忙碌與安靜的學期都撐得住，並標出一定要由人把關的地方。', 70),
+  // OPS-10 (2026-12-16): OPS13, on the dashboards, logs and traces (D3–D5); every request is made up, the numbers are counted from them.
+  opsFromBlueprint('OPS13', '那一小時沒有人部署，客人卻說回答變慢，帳單也變高，健康檢查還是綠的。用同一小時的儀表板、抽樣的呼叫紀錄與四次問答的追蹤，找出是誰變了；看懂超過用量上限的時候，回答時間為什麼反而變短；替兩件事故各寫一條不吵也不漏的告警；最後弄清楚為什麼預設不記下問題與回答，決定要記時又該先遮掉什麼。', 60),
+  // OPS-11 (2026-12-16): OPS14, on the drift of the questions and the graded answers (D9); the counts are made up, the distances are worked out.
+  opsFromBlueprint('OPS14', '回答的速度正常，失敗的比例也正常，助理卻告訴客人早就過期的退貨期限。看包裹客服的十六週：用 PSI 量出客人問的事和以前差多少，用抽樣評分看答對幾成，分清楚是問題變了、正確答案變了，還是回答的方式變了；再替分布與正確率各寫一條告警，並判斷該不處理、更新文件、回滾，還是再訓練。', 65),
 ];
 
 /**
@@ -1882,7 +1932,7 @@ const webFoundations: Outline[] = [
   webFromBlueprint('WEB05', '用型別、class、id、後代與子代選擇器及虛擬類別選取元素，依重要性、特異性與原始碼順序判斷串接時哪一條宣告勝出，分辨會繼承與不會繼承的屬性，並以低特異性的 class 寫法取代 id 與 !important。', 50),
   webFromBlueprint('WEB06', '用內容、內距、邊框與外距四層算出元素的實際寬高，以 box-sizing: border-box 讓 width 代表整個盒子，分辨區塊與行內盒子在一般排版流中的排法並用 display 切換成 inline-block，預測上下相鄰與父子之間的外距合併，再用 margin: 0 auto 把有寬度的區塊置中。', 50),
   webFromBlueprint('WEB07', '用 position 的 static、relative、absolute、fixed、sticky 讓盒子位移、離開一般排版流或在捲動時留在畫面上，找出絕對定位的包含區塊，做出角落徽章與固定頁首，並用堆疊順序、z-index 與堆疊環境判斷誰蓋住誰、z-index 為何無效。', 55),
-  webFromBlueprint('WEB08', '從 DOM 樹與指令稿執行的時機開始，用 querySelector 與 querySelectorAll 選取元素並處理找不到的情況，以 textContent、屬性與 classList 修改內容與外觀，再用 createElement 與 append 依陣列資料建立清單並插入頁面。', 55),
+  { ...webFromBlueprint('WEB08', '從 DOM 樹與指令稿執行的時機開始，用 querySelector 與 querySelectorAll 選取元素並處理找不到的情況，以 textContent、屬性與 classList 修改內容與外觀，再用 createElement 與 append 依陣列資料建立清單並插入頁面。', 55), version: '1.0.1' },
   webFromBlueprint('WEB09', '用 addEventListener 登記 click、input、submit 等事件的監聽器，從事件物件讀出 target、currentTarget 與 key，追蹤事件由內往外冒泡的順序，以 preventDefault 接手表單送出，再用事件委派與 closest 讓一個監聽器處理整份清單與之後才加入的項目。', 55),
   webFromBlueprint('WEB10', '說明單一執行緒與事件迴圈如何安排同步程式、微任務與任務的先後，用計時器與 Promise 的 then／catch／finally 接住晚一點才有的結果，以 async／await 寫出依序與 Promise.all 並行的流程，並用 try／catch／finally 處理錯誤，交代載入中、成功與失敗三種狀態。', 60),
   webFromBlueprint('WEB11', '用 fetch 向 API 送出請求並解析回應的 JSON 本文，分清 JSON 文字與 JavaScript 物件，依 HTTP 狀態碼與 response.ok 分辨成功與失敗，在畫面上交代載入中、沒有資料與錯誤狀態，並用 POST 送出 JSON、以 encodeURIComponent 組出查詢字串。', 60),
@@ -2016,7 +2066,7 @@ function idAt(islandId: (typeof ISLAND_IDS)[number], index: number, blueprintId?
 /** F, D and A are taught in the program languages: every lesson there declares program-code. */
 const program = (list: Omit<Outline, 'capabilities'>[]): Outline[] => list.map(o => ({ ...o, capabilities: ['program-code'] }));
 const outlines: Record<(typeof ISLAND_IDS)[number], Outline[]> = {
-  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'systems-analysis': systemsAnalysis, 'information-systems': informationSystems, 'ai-foundations': aiFoundations, 'machine-learning': machineLearning, 'deep-learning': deepLearning, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'ai-engineering': aiEngineering, 'ui-design': uiDesign, 'ux-research': uxResearch, 'interaction-design': interactionDesign, 'design-systems': designSystems, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'cloud-infrastructure': cloudInfrastructure, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
+  foundations: program(foundations), structures: program(structures), algorithms: program(algorithms), databases, 'programming-languages': programmingLanguages, networks, 'systems-analysis': systemsAnalysis, 'information-systems': informationSystems, 'ai-foundations': aiFoundations, 'machine-learning': machineLearning, 'deep-learning': deepLearning, 'large-language-models': largeLanguageModels, 'generative-ai': generativeAi, 'ai-agents': aiAgents, 'ai-engineering': aiEngineering, 'ui-design': uiDesign, 'ux-research': uxResearch, 'interaction-design': interactionDesign, 'design-systems': designSystems, 'web-foundations': webFoundations, frontend, 'responsive-design': responsiveDesign, 'mobile-apps': mobileApps, 'linux-systems': linuxSystems, 'docker-containers': dockerContainers, 'network-servers': networkServers, 'cloud-infrastructure': cloudInfrastructure, 'devops-cicd': devopsCicd, 'kubernetes-reliability': kubernetesReliability };
 
 /** Every lesson the blueprint outlines, written or not (validateCurriculum's recommended-lesson check). */
 export const outlinedLessonIds: readonly string[] = planning.plannedLessons.map(l => l.lessonId);

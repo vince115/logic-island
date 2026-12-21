@@ -138,7 +138,7 @@ describe('registration: the interaction-design island on the UI pairing (prepare
   it('is a curriculum island right after ui-design with the IXD prefix and its units; nothing is prepared; its world island is complete (IXD-4), its map planned', () => {
     // IXD-0 prepared it (PREPARED_ISLAND_IDS was ['interaction-design'], no unit, nothing published, the world island
     // planned); IXD-1a moved it to ISLAND_IDS right after ui-design: the design region's order is UI, UX, IXD, DSY, and UX is not open.
-    expect(PREPARED_ISLAND_IDS).toEqual(['ai-agents']); // AG-1, waiting for its first lesson
+    expect(PREPARED_ISLAND_IDS).toEqual([]);
     expect(ISLAND_IDS.slice(ISLAND_IDS.indexOf('ui-design'), ISLAND_IDS.indexOf('interaction-design') + 1)).toEqual(['ui-design', 'ux-research', 'interaction-design']); // UX-1 opened the island between them
     expect(ISLAND_PREFIX['interaction-design']).toBe('IXD');
     // IXD-1b: + 錯誤預防與表單 (IXD04–IXD05). IXD-2: + 載入、空狀態與導覽 (IXD06–IXD07) and 無障礙、鍵盤與觸控 (IXD08–IXD10).

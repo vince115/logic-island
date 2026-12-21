@@ -44,18 +44,18 @@ export function PlanExplorerView({ explorer }: { explorer: PlanExplorer }) {
       </>}
     </div>
     <h4 className={styles.subhead}>{planned ? '待辦清單' : '做過的事'}</h4>
-    {todo.length ? <ul>{(planned ? todo : todo.filter(t => t.state !== 'todo')).map(t => <li key={t.id}><strong>{TODO_WORDS[t.state]}</strong>：{label(t.id)}</li>)}</ul> : <p className={base.muted}>還沒有計畫。</p>}
+    {todo.length ? <ul className={styles.ranking}>{(planned ? todo : todo.filter(t => t.state !== 'todo')).map(t => <li key={t.id}><strong>{TODO_WORDS[t.state]}</strong>：{label(t.id)}</li>)}</ul> : <p className={base.muted}>還沒有計畫。</p>}
     <h4 className={styles.subhead}>經過</h4>
     <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="經過">
       <table className={styles.table}><caption>每一步從第幾秒到第幾秒，發生了什麼事。</caption>
         <thead><tr><th scope="col">步</th><th scope="col">時間（秒）</th><th scope="col">誰</th><th scope="col">做了什麼</th></tr></thead>
         <tbody>{events.slice(0, shown).map((e, i) => <tr key={i}><th scope="row">{i + 1}</th><td>{e.at}–{e.to}</td><td>{e.kind === 'model' ? '模型' : '工具'}</td>
           <td>{e.kind === 'model' ? <>{ASKED[e.what]}{!e.plan ? '：沒有別的辦法了' : e.what === 'choose' ? `：${label(e.plan[0])}` : e.what === 'finish' ? '' : `：${e.plan.map(label).join(' → ')}`}。 <span className={base.muted}>（讀 {e.input.toLocaleString('en-US')} 個 token，寫 {e.output} 個）</span></>
-            : <ul>{e.jobs.map(g => <li key={g.id}>{label(g.id)}：{g.got === 'done' ? '完成' : `失敗。「${g.error}」`}</li>)}</ul>}</td></tr>)}</tbody>
+            : <ul className={styles.ranking}>{e.jobs.map(g => <li key={g.id}>{label(g.id)}：{g.got === 'done' ? '完成' : `失敗。「${g.error}」`}</li>)}</ul>}</td></tr>)}</tbody>
       </table>
     </div>
     <details className={base.details}><summary>可以做的工作（{explorer.jobs.length}）</summary>
-      <ul>{explorer.jobs.map(j => <li key={j.id}>{j.label}（{j.seconds} 秒）。需要：{things(j.needs)}；得到：{j.gives}</li>)}</ul>
+      <ul className={styles.ranking}>{explorer.jobs.map(j => <li key={j.id}>{j.label}（{j.seconds} 秒）。需要：{things(j.needs)}；得到：{j.gives}</li>)}</ul>
     </details>
   </div></LoadingGate>;
 }

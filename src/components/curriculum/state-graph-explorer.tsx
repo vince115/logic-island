@@ -60,7 +60,7 @@ export function StateGraphExplorerView({ explorer }: { explorer: GraphExplorer }
       </>}
     </div>
     <h4 className={styles.subhead}>現在的狀態</h4>
-    <ul data-graph-state>{explorer.fields.map(f => <li key={f.id}><strong>{f.label}</strong>：{value(f.id)}</li>)}</ul>
+    <ul className={styles.ranking} data-graph-state>{explorer.fields.map(f => <li key={f.id}><strong>{f.label}</strong>：{value(f.id)}</li>)}</ul>
     <h4 className={styles.subhead}>經過</h4>
     <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="經過">
       <table className={styles.table}><caption>每一步寫進狀態的內容，以及下一步為什麼是那裡。</caption>
@@ -70,7 +70,7 @@ export function StateGraphExplorerView({ explorer }: { explorer: GraphExplorer }
       </table>
     </div>
     <details className={base.details}><summary>這張圖的節點（{explorer.nodes.length}）</summary>
-      <ul>{explorer.nodes.map(n => <li key={n.id}>{n.label}（{BY[n.by]}，{n.seconds} 秒{n.tokens > 0 && `，${n.tokens.toLocaleString('en-US')} 個 token`}）。{n.effect && `在外面做的事：${n.effect}。`}{typeof n.next === 'string' ? then(n.next) : `${label(n.next.field)} 沒有超過 ${label(n.next.upTo)}，${go(n.next.yes)}；超過，${go(n.next.no)}${n.next.over === undefined ? '' : `；第 ${n.next.most} 次還是超過，${go(n.next.over)}`}`}。</li>)}</ul>
+      <ul className={styles.ranking}>{explorer.nodes.map(n => <li key={n.id}>{n.label}（{BY[n.by]}，{n.seconds} 秒{n.tokens > 0 && `，${n.tokens.toLocaleString('en-US')} 個 token`}）。{n.effect && `在外面做的事：${n.effect}。`}{typeof n.next === 'string' ? then(n.next) : `${label(n.next.field)} 沒有超過 ${label(n.next.upTo)}，${go(n.next.yes)}；超過，${go(n.next.no)}${n.next.over === undefined ? '' : `；第 ${n.next.most} 次還是超過，${go(n.next.over)}`}`}。</li>)}</ul>
     </details>
   </div></LoadingGate>;
 }

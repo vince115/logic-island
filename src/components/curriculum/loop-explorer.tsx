@@ -70,9 +70,9 @@ export function LoopExplorerView({ explorer }: { explorer: LoopExplorer }) {
         </table>
       </div></>}
     {whole && c.goals && <><h4 className={styles.subhead}>資料表最後的改變</h4>
-      {changed.length ? <ul>{changed.map(r => <li key={`${r.table} ${r.id}`}>「{r.table}」{r.added ? '多了' : '改了'}一列（{r.id}）：{fields(r.row)}</li>)}</ul> : <p className={base.muted}>沒有任何改變。</p>}</>}
+      {changed.length ? <ul className={styles.ranking}>{changed.map(r => <li key={`${r.table} ${r.id}`}>「{r.table}」{r.added ? '多了' : '改了'}一列（{r.id}）：{fields(r.row)}</li>)}</ul> : <p className={base.muted}>沒有任何改變。</p>}</>}
     {loop && <details className={base.details}><summary>模型可以用的工具（{explorer.tools.length}）</summary>
-      <ul>{explorer.tools.map(t => <li key={t.name}><code>{t.name}</code>：{t.does}<ul>{Object.entries(t.params).map(([name, what]) => <li key={name}><code>{name}</code>：{what}</li>)}</ul></li>)}</ul>
+      <ul className={styles.ranking}>{explorer.tools.map(t => <li key={t.name}><code>{t.name}</code>：{t.does}<ul className={styles.ranking}>{Object.entries(t.params).map(([name, what]) => <li key={name}><code>{name}</code>：{what}</li>)}</ul></li>)}</ul>
     </details>}
   </div></LoadingGate>;
 }

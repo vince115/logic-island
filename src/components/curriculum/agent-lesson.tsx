@@ -1,6 +1,8 @@
 import type { LessonContent } from '@/content/curriculum/schema';
 import { designFields, type AgentExercise } from '@/lib/agent/lesson';
+import type { AgentPartProps } from './agent-entry';
 import { AgentPart } from './agent-lazy';
+import type { OnItsWay } from './part-alone';
 import { Rich } from './rich';
 import styles from './curriculum.module.css';
 
@@ -8,11 +10,24 @@ import styles from './curriculum.module.css';
  * AG-1: the agent-explorer capability's part of a lesson page, for both bodies (an agent-explorer lesson's activity body and a python-code
  * lesson's program body): the explorers by id, for the sections that show them, and the exercises.
  */
+/** What stands in the place of each kind while it is on its way (after a link). The heights are the least each kind has in any lesson, at any width. */
+export const AGENT_NOTES: Readonly<Record<AgentPartProps['kind'], OnItsWay>> = {
+  run: { words: '執行過程正在載入…', height: 1080 }, loop: { words: '每一輪的經過正在載入…', height: 1000 }, plan: { words: '計畫與執行正在載入…', height: 1000 }, patterns: { words: '工作流程模式正在載入…', height: 1000 },
+  graph: { words: '狀態圖正在載入…', height: 1000 }, trim: { words: '上下文正在載入…', height: 1000 }, store: { words: '長期記憶正在載入…', height: 1000 }, repeats: { words: '重複提問正在載入…', height: 640 },
+  calls: { words: '工具呼叫正在載入…', height: 1000 }, choice: { words: '工具說明正在載入…', height: 600 }, exercise: { words: '練習正在載入…', height: 260 },
+};
+
 export function agentExamples(content: LessonContent): [string, React.ReactNode][] {
   const agents = content.agents;
   if (!agents) return [];
-  return [...(agents.runs ?? []).map((x): [string, React.ReactNode] => [x.id, <AgentPart key={x.id} run={x}/>]), ...(agents.flows ?? []).map((x): [string, React.ReactNode] => [x.id, <AgentPart key={x.id} flow={x}/>]), ...(agents.memories ?? []).map((x): [string, React.ReactNode] => [x.id, <AgentPart key={x.id} memory={x}/>]), ...(agents.repeats ?? []).map((x): [string, React.ReactNode] => [x.id, <AgentPart key={x.id} repeats={x}/>]),
-    ...(agents.calls ?? []).map((x): [string, React.ReactNode] => [x.id, <AgentPart key={x.id} calls={x}/>]), ...(agents.choices ?? []).map((x): [string, React.ReactNode] => [x.id, <AgentPart key={x.id} choice={x}/>])];
+  return [
+    ...(agents.runs ?? []).map(x => x.view === 'loop' ? <AgentPart key={x.id} kind="loop" note={AGENT_NOTES.loop} explorer={x}/> : <AgentPart key={x.id} kind="run" note={AGENT_NOTES.run} explorer={x}/>),
+    ...(agents.flows ?? []).map(x => x.view === 'plan' ? <AgentPart key={x.id} kind="plan" note={AGENT_NOTES.plan} explorer={x}/> : x.view === 'graph' ? <AgentPart key={x.id} kind="graph" note={AGENT_NOTES.graph} explorer={x}/> : <AgentPart key={x.id} kind="patterns" note={AGENT_NOTES.patterns} explorer={x}/>),
+    ...(agents.memories ?? []).map(x => x.view === 'store' ? <AgentPart key={x.id} kind="store" note={AGENT_NOTES.store} explorer={x}/> : <AgentPart key={x.id} kind="trim" note={AGENT_NOTES.trim} explorer={x}/>),
+    ...(agents.repeats ?? []).map(x => <AgentPart key={x.id} kind="repeats" note={AGENT_NOTES.repeats} explorer={x}/>),
+    ...(agents.calls ?? []).map(x => <AgentPart key={x.id} kind="calls" note={AGENT_NOTES.calls} explorer={x}/>),
+    ...(agents.choices ?? []).map(x => <AgentPart key={x.id} kind="choice" note={AGENT_NOTES.choice} explorer={x}/>),
+  ].map(part => [String(part.key), part]);
 }
 
 /** What the exercises check, said once above them. */
@@ -22,7 +37,7 @@ export function AgentExerciseView({ exercise }: { exercise: AgentExercise }) {
   return <article className={styles.exercise} aria-labelledby={`${exercise.id}-title`}>
     <h3 id={`${exercise.id}-title`}>{exercise.title}</h3>
     <p><Rich text={exercise.statement}/></p>
-    <AgentPart exercise={exercise}/>
+    <AgentPart kind="exercise" note={AGENT_NOTES.exercise} exercise={exercise}/>
     <details className={styles.details}><summary>提示（{exercise.hints.length}）</summary><ul>{exercise.hints.map(h => <li key={h}><Rich text={h}/></li>)}</ul></details>
     <details className={styles.details}><summary>常見錯誤（{exercise.mistakes.length}）</summary><ul>{exercise.mistakes.map(m => <li key={m.why}><Rich text={m.why}/></li>)}</ul></details>
     <details className={styles.details}><summary>參考解答</summary>

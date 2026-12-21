@@ -37,7 +37,7 @@ export function Island({island,selected,hovered,onSelect,onHover,onNavigate}:{
         aria-pressed={selected} aria-label={`聚焦${island.name}`} data-model-source={source}
         onPointerEnter={()=>onHover(island.id)} onPointerLeave={()=>onHover(null)}
         onClick={event=>{event.stopPropagation();onSelect(island.id);}}>
-        <span/>{island.name}<small>↗</small>
+        <span/>{island.name}<small>{'↗\uFE0E'}</small>
       </button>
     </Html>
   </group>;

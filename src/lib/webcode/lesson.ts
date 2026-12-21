@@ -4,6 +4,7 @@ import { designContentProblems } from './controls';
 import { guardInlineScripts, guardLoops } from './loop-guard';
 import { moduleEntries } from './module-entries';
 import { isNextApp, nextNameProblems, nextPageProblems, NEXT_MODEL_RULES, NEXT_MODULE_NAME, type NextModelRule, type NextReport } from './next-model';
+import { guardScripts, handlerScripts, handlerTexts } from './script-policy';
 import { diagnosticLine, type TsDiagnostic, type TsModuleOutput, type TsModulesOutcome, type TsOutcome } from './typescript';
 
 /*
@@ -371,8 +372,13 @@ export const WEB_LIMITS = { file: 20_000, steps: 60, waitStep: 10_000, waitTotal
 // ---- the frame's document ---------------------------------------------------------------------------------------
 /** What the sandboxed frame may do: run scripts and submit forms (to be recorded); no same-origin access, no popups, no top navigation. */
 export const WEB_SANDBOX = 'allow-scripts allow-forms';
-/** No network at all from the page: only inline styles and scripts and data: images, media and fonts. */
-const CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; media-src data:; font-src data:; form-action 'none'; base-uri 'none'";
+/**
+ * No network from the page: only inline styles, data: images, media and fonts, and the scripts of the document built here,
+ * by their hashes (script-policy.ts: no policy reaches WebRTC, so those take it away).
+ */
+const CSP = (scripts: string[]) => `default-src 'none'; style-src 'unsafe-inline'; script-src ${scripts.join(' ')}; img-src data:; media-src data:; font-src data:; form-action 'none'; base-uri 'none'`;
+/** Where the list goes once the document is whole; a page that has the same text in it would only lose its own copy. */
+const SCRIPTS = '__LI_SCRIPTS__';
 /**
  * The rule of the lesson's own page (lesson-page.tsx): where its frames may go. Neither the sandbox nor the page's policy
  * keeps a frame from going somewhere else itself (`location = …`, a refresh, a link), so the page around it says so. A
@@ -448,7 +454,7 @@ export function webDocument(files: WebFiles, nonce: string, live = false, setup:
   const workerTag = (which: string, source: string) => `<script data-li-harness data-file="sw.js">__liWorker('${which}', function (self, caches, fetch, clients, skipWaiting, addEventListener, Response, location, globalThis, window, document, localStorage, sessionStorage, parent, top, alert) { "use strict"; ${guardLoops(source).replace(/<\/script/gi, '<\\/script')}\n});</script>`;
   const workers = (files.sw === undefined ? '' : workerTag('current', files.sw)) + (setup.worker && typeof setup.worker === 'object' && setup.worker.previous !== files.sw ? workerTag('previous', setup.worker.previous) : '')
     + (files.sw === undefined ? '' : '<script data-li-harness>__liWorkersGiven(); document.currentScript.remove();</script>');
-  const first = `<meta data-li-harness http-equiv="Content-Security-Policy" content="${CSP}"><script data-li-harness>${harness}</script>${workers}${styled ? '' : style}`;
+  const first = `<meta data-li-harness http-equiv="Content-Security-Policy" content="${SCRIPTS}"><script data-li-harness>${harness}</script>${handlerScripts(handlerTexts(files))}${workers}${styled ? '' : style}`;
   let doc: string;
   if (!isDocument(html)) doc = `<!DOCTYPE html>\n<html lang="zh-Hant">\n<head>${first}</head>\n<body>\n${html}\n${last}</body>\n</html>`;
   else {
@@ -464,7 +470,8 @@ export function webDocument(files: WebFiles, nonce: string, live = false, setup:
   // W10: sw.js is not in the document; its text goes to the harness with the setup (loops guarded like the page's script).
   const withWorker = { ...setup, ...(files.sw === undefined ? {} : { sw: true }), ...(setup.worker && typeof setup.worker === 'object' ? { worker: setup.worker.previous === files.sw ? true : 'previous' } : {}) };
   const json = JSON.stringify(withWorker).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, '');
-  return doc.replace(HARNESS_SCRIPT_AT, String(scriptAt)).replace(HARNESS_SCRIPT_LINES, String(guarded.split('\n').length)).replace(HARNESS_SETUP, () => json);
+  const { html: whole, hashes } = guardScripts(doc.replace(HARNESS_SCRIPT_AT, String(scriptAt)).replace(HARNESS_SCRIPT_LINES, String(guarded.split('\n').length)).replace(HARNESS_SETUP, () => json));
+  return whole.replace(`content="${SCRIPTS}"`, () => `content="${CSP(hashes)}"`);
 }
 
 /** The page an exercise shows: its fixed files with the edited ones on top. W12: modules merge one by one. */

@@ -29,6 +29,8 @@ export interface DriftFeature {
   id: string; label: string;
   /** Whether the bins have an order (ranges of a number). */
   ordered: boolean;
+  /** What comes out of the model (the kinds of its answers), not what goes in. */
+  output?: true;
   bins: string[];
   /** A count for each bin, and the same for every window. */
   reference: number[]; windows: number[][];

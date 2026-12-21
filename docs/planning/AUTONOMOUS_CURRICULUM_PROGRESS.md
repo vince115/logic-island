@@ -13,21 +13,19 @@
 
 ## 總覽
 
-已發布 **465／520**（89.4%）；規劃中 55。
+已發布 **479／520**（92.1%）；規劃中 41。
 
 | 區域 | 已發布 | 規劃中 | 覆蓋率 |
 |---|---|---|---|
 | 程式與資訊群島 | 160 | 0 | 100.0% |
-| AI 人工智慧群島 | 105 | 55 | 65.6% |
+| AI 人工智慧群島 | 119 | 41 | 74.4% |
 | 數位設計群島 | 56 | 0 | 100.0% |
 | 網頁與應用開發群島 | 55 | 0 | 100.0% |
 | 系統與雲端工程群島 | 89 | 0 | 100.0% |
 
 ## 下一批（自動選擇）
 
-**大型語言模型島（LLM）**：LLM10 提示工程、LLM11 上下文與對話管理、LLM12 結構化輸出、LLM13 函式呼叫基礎、LLM14 RAG 檢索增強生成。島嶼能力：已備妥（可開始撰寫）；這幾堂解鎖其他島的 31 堂。
-
-能力缺口中最優先的是 **AI 工程與 MLOps 島（OPS）**：需要 network-protocol (OPS01) + python-code (OPS02, OPS03, OPS05, OPS07, OPS10: standard-library programs CI runs) + terminal (OPS04, runtime profile E20-E24; OPS11, GitHub Actions E25-E30) + devops-explorer (OPS06: rollouts with a shadow, D2a; OPS08: load, queue and autoscaling, D8; OPS09 and OPS11: pipelines, D7); a per-lesson mapping (OPS_SHAPES) for the lessons that need no ML or DL island；先修已滿足、可依序撰寫的有 3 堂，前 3 堂解鎖其他島的 0 堂。
+**大型語言模型島（LLM）**：LLM18 幻覺與安全、LLM19 偏好對齊：RLHF 與 DPO、LLM20 LLM 評估、LLM21 微調與 LoRA、LLM22 推論與 KV Cache。島嶼能力：已備妥（可開始撰寫）；這幾堂解鎖其他島的 8 堂。
 
 選擇規則：島嶼的課程能力已可用或已備妥 → 先修已滿足（編號即位置，只能從下一個未發布的編號連續往後）→ 解鎖其他島的課程較多 → 區域與島嶼順序。
 
@@ -46,10 +44,10 @@
 | AI 人工智慧群島 | AI 基礎島（AIF） | 20／20 | python-code (Python-only program lessons; search, games, logic and probability on the shared traces) | 可用 | 全島完成 | — |
 | AI 人工智慧群島 | 機器學習島（ML） | 25／25 | ml-explorer (data-explorer: lesson datasets, views, split, preparation, baseline and k-NN scores; regression-explorer: a line by hand, gradient descent, least squares, polynomials, ridge, lasso and elastic net; all computed in the browser), alone or with python-code in the science environment (NumPy, pandas, scikit-learn, run in CI only) | 已備妥（可開始撰寫） | 全島完成 | — |
 | AI 人工智慧群島 | 深度學習島（DL） | 25／25 | ml-explorer (nn-forward: a small network layer by layer, its matrices and its boundary, activation functions, softmax and losses; gradient-descent: one slope, a path, learning rates and batch sizes; backprop-graph: a computational graph forwards and backwards, and a small network's backpropagation with a gradient check; training-curves: a small network trained in the page, ways to draw its first weights, the gradient of every layer, clipping; all computed in the browser); python-code in the deep environment, CPU PyTorch run by CI's dl-python job (DL0B_PYTORCH_CI.md) | 已備妥（可開始撰寫） | 全島完成 | — |
-| AI 人工智慧群島 | 大型語言模型島（LLM） | 9／25 | llm-explorer (token-explorer: byte-level BPE from the lesson's merge table; sampling-explorer: a recorded toy model with temperature, top-k, top-p and a seeded generator; embedding-space: hand-written vectors, cosine similarity and a deterministic PCA; exercises checked by value), alone or with python-code; decoder explorer: beam search, the repetition penalty and stop sequences on the same toy model; prompt-lab: a chat as tokens, two written answers and a set of instructions (prompt.ts), a call with its usage, cost and stream, and its retries (call.ts), with nothing sent anywhere; ml-explorer with NumPy programs for LLM04 (LLM_ON_ML: the attention and block explorers) and with scaling-budget for LLM06 (budget.ts: a loss formula of the course's own) | 已備妥（可開始撰寫） | LLM10–LLM25（16 堂） | — |
-| AI 人工智慧群島 | 生成式 AI 島（GEN） | 15／20 | llm-explorer for GEN01, GEN02 (sampling-explorer) and GEN08 (embedding-space); ml-explorer for GEN03–GEN07 and GEN09–GEN12 (latent-space: a small autoencoder and VAE; training-curves: a generator against a discriminator; diffusion-steps: noise, the best guess and sampling, invertible flows, flow matching and rectified flow, guidance and editing; multimodal-pipeline: the stages of a system, attention and several conditions; all computed in the browser); precomputed pipeline steps (T3) for the rest | 已備妥（可開始撰寫） | — | GEN16 需要尚未發布的 LLM10 |
-| AI 人工智慧群島 | AI 代理島（AG） | 0／25 | agent trace (tool calls and memory as fixed transcripts) | 缺少 | — | 缺少課程能力；AG01 需要尚未發布的 LLM10 |
-| AI 人工智慧群島 | AI 工程與 MLOps 島（OPS） | 11／20 | network-protocol (OPS01) + python-code (OPS02, OPS03, OPS05, OPS07, OPS10: standard-library programs CI runs) + terminal (OPS04, runtime profile E20-E24; OPS11, GitHub Actions E25-E30) + devops-explorer (OPS06: rollouts with a shadow, D2a; OPS08: load, queue and autoscaling, D8; OPS09 and OPS11: pipelines, D7); a per-lesson mapping (OPS_SHAPES) for the lessons that need no ML or DL island | 缺少 | OPS12–OPS14（3 堂） | 缺少課程能力；OPS15 需要尚未發布的 LLM20 |
+| AI 人工智慧群島 | 大型語言模型島（LLM） | 17／25 | llm-explorer (token-explorer: byte-level BPE from the lesson's merge table; sampling-explorer: a recorded toy model with temperature, top-k, top-p and a seeded generator; embedding-space: hand-written vectors, cosine similarity and a deterministic PCA; exercises checked by value), alone or with python-code; decoder explorer: beam search, the repetition penalty and stop sequences on the same toy model; prompt-lab: a chat as tokens, two written answers and a set of instructions (prompt.ts), a call with its usage, cost and stream, and its retries (call.ts), versions of a prompt on the same situations (evals.ts), an answer checked against a part of JSON Schema and decoding held to a format (schema-check.ts, structured.ts), with nothing sent anywhere; tool-call-trace: one tool asked for once, in six steps (tool.ts); rag-explorer: passages looked up with a word list, an answer with its sources and what became of it (retrieval.ts), a document cut in three ways (chunking.ts), and BM25, vectors, RRF and a reranker side by side (hybrid.ts); embedding-space also has a walk over one layer of a graph of neighbours (graph-search.ts); token-explorer also: what a chat sends again, what is left out and what a prompt cache saves (context.ts); ml-explorer with NumPy programs for LLM04 (LLM_ON_ML: the attention and block explorers) and with scaling-budget for LLM06 (budget.ts: a loss formula of the course's own) | 已備妥（可開始撰寫） | LLM18–LLM25（8 堂） | — |
+| AI 人工智慧群島 | 生成式 AI 島（GEN） | 16／20 | llm-explorer for GEN01, GEN02 (sampling-explorer) and GEN08 (embedding-space); ml-explorer for GEN03–GEN07 and GEN09–GEN16 (latent-space: a small autoencoder and VAE; training-curves: a generator against a discriminator; diffusion-steps: noise, the best guess and sampling, invertible flows, flow matching and rectified flow, guidance and editing; multimodal-pipeline: the stages of a system, attention several conditions and the tokens an image costs; all computed in the browser), with python-code in GEN16; precomputed pipeline steps (T3) for the rest | 已備妥（可開始撰寫） | — | GEN17 需要尚未發布的 LLM20 |
+| AI 人工智慧群島 | AI 代理島（AG） | 2／25 | agent-explorer: agent-workflow (the same requests run by a fixed program and by an agent, every turn scripted by the lesson, with limits and an approval step) and prompt-lab (written chains of reasoning checked line by line, and the chance that a majority vote is right); nothing calls a model or runs a tool | 已備妥（可開始撰寫） | AG03–AG19（17 堂） | AG20 需要尚未發布的 LLM20 |
+| AI 人工智慧群島 | AI 工程與 MLOps 島（OPS） | 14／20 | network-protocol (OPS01) + python-code (OPS02, OPS03, OPS05, OPS07, OPS10, OPS12: standard-library programs CI runs) + terminal (OPS04, runtime profile E20-E24; OPS11, GitHub Actions E25-E30) + devops-explorer (OPS06: rollouts with a shadow, D2a; OPS08: load, queue and autoscaling, D8; OPS09 and OPS11: pipelines, D7; OPS12: the same over the days, with triggers; OPS13: dashboards, logs and traces, D3-D5; OPS14: drift and graded answers, D9); a per-lesson mapping (OPS_SHAPES) for the lessons that need no ML or DL island | 缺少 | — | 缺少課程能力；OPS15 需要尚未發布的 LLM20 |
 | 數位設計群島 | UI 設計島（UI） | 15／15 | web-code with design measures (W15 colour and contrast checks, W16 layout and hierarchy checks) and the W18 design control panel (beginner, intermediate and advanced modes), paired with case-analysis (CA1) for the owner-approved † exercises; then a W18 keyword control (font-family, white-space and the line-breaking properties), W17 forced states and case-analysis CA4 contrast; the shared challenge-stages visualization for the capstone (UI15); a per-lesson mapping (UI_SHAPES) | 可用 | 全島完成 | — |
 | 數位設計群島 | UX 研究島（UX） | 15／15 | case-analysis (CA1, CA2; CA7, CA8 for the surveys, journeys and tree tests of UX05, UX09 and UX11), with model-diagram beside it: BPMN (MD1, MD2) in UX02 and UX12, site maps (MD7) in UX10, both in the capstone UX15 (challenge-stages); web-code (W1, W16, W18) beside UX13's cases | 可用 | 全島完成 | — |
 | 數位設計群島 | 互動設計島（IXD） | 14／14 | web-code pages with the W18 design panel in the progressive model the owner approved for D1 (beginner: the controls, no HTML to edit; intermediate: the controls with the page's HTML readable; advanced: the relevant HTML fragment edited in the editor, W18c; challenge: an independent implementation in the capstone), checked by W5's accessibility checks (name, role, label, tab, focus) and the W15/W16 design checks (contrast, not by colour alone, consistency, target sizes) and W17's forced states, paired with case-analysis (CA1, CA2, CA7, CA8) for the judgements a page cannot check; IXD11's reduced motion as approved for D2 (the system preference by default, a labelled page-level simulation); the UI island's pairing and stage families, a per-lesson mapping (IXD_SHAPES) | 可用 | 全島完成 | — |
@@ -71,7 +69,6 @@
 
 | 島嶼 | 需要的能力 | 可依序撰寫 | 解鎖其他島 | 備註 |
 |---|---|---|---|---|
-| AI 工程與 MLOps 島（OPS） | network-protocol (OPS01) + python-code (OPS02, OPS03, OPS05, OPS07, OPS10: standard-library programs CI runs) + terminal (OPS04, runtime profile E20-E24; OPS11, GitHub Actions E25-E30) + devops-explorer (OPS06: rollouts with a shadow, D2a; OPS08: load, queue and autoscaling, D8; OPS09 and OPS11: pipelines, D7); a per-lesson mapping (OPS_SHAPES) for the lessons that need no ML or DL island | 3 | 0 | OPS-0 + OPS-1 mapped and published OPS01-OPS04 on existing capabilities (OPS0_AI_ENGINEERING_CAPABILITY.md); OPS-2 published OPS05 in standard-library Python once DL08 was out. OPS-3 published OPS06 on the rollout simulator with a shadow (D2a). OPS-4 published OPS07 in standard-library Python. OPS-5 published OPS08 on the autoscaling simulator (D8). OPS-6 published OPS09 on the pipelines (D7). OPS-7 published OPS10 in standard-library Python. OPS-8 published OPS11 on the terminal's GitHub Actions with the same delivery on D7. OPS12 onwards mostly need new engines and screens; the status stays missing until they have rows |
 
 ## 學習路線
 
@@ -81,11 +78,11 @@
 | 軟體工程 | 86／86 | 是 |
 | 網路與系統 | 54／54 | 是 |
 | 企業資訊系統 | 84／84 | 是 |
-| AI 研究 | 131／142 | 否 |
-| AI 應用工程 | 44／89 | 否 |
+| AI 研究 | 133／142 | 否 |
+| AI 應用工程 | 56／89 | 否 |
 | 前端工程 | 62／62 | 是 |
 | 產品設計 | 56／56 | 是 |
-| AI 架構 | 35／66 | 否 |
+| AI 架構 | 45／66 | 否 |
 | 全端部署 | 62／62 | 是 |
 | AI 基礎設施 | 60／60 | 是 |
 | 雲端與 DevOps 基礎 | 48／48 | 是 |
@@ -396,22 +393,22 @@
 | LLM07 | 解碼策略與取樣 | 已發布（閘門通過） | LLM02 | sampling-explorer | — |
 | LLM08 | 指令微調與聊天模型 | 已發布（閘門通過） | LLM05 | prompt-lab | — |
 | LLM09 | 使用 LLM API | 已發布（閘門通過） | LLM01、CN14 | prompt-lab | — |
-| LLM10 | 提示工程 | 大綱 | LLM09 | prompt-lab | — |
-| LLM11 | 上下文與對話管理 | 待先修 | LLM10 | token-explorer | 先修 LLM10 |
-| LLM12 | 結構化輸出 | 待先修 | LLM10 | prompt-lab | 先修 LLM10 |
-| LLM13 | 函式呼叫基礎 | 待先修 | LLM12 | tool-call-trace | 先修 LLM12 |
-| LLM14 | RAG 檢索增強生成 | 待先修 | LLM03、LLM10 | rag-explorer | 先修 LLM10 |
-| LLM15 | 向量檢索 | 待先修 | LLM14 | embedding-space | 先修 LLM14 |
-| LLM16 | 文件切塊與索引 | 待先修 | LLM15 | rag-explorer | 先修 LLM15 |
-| LLM17 | 混合檢索與重排序 | 待先修 | LLM16 | rag-explorer | 先修 LLM16 |
-| LLM18 | 幻覺與安全 | 待先修 | LLM14 | guardrail-sim | 先修 LLM14 |
+| LLM10 | 提示工程 | 已發布（閘門通過） | LLM09 | prompt-lab | — |
+| LLM11 | 上下文與對話管理 | 已發布（閘門通過） | LLM10 | token-explorer | — |
+| LLM12 | 結構化輸出 | 已發布（閘門通過） | LLM10 | prompt-lab | — |
+| LLM13 | 函式呼叫基礎 | 已發布（閘門通過） | LLM12 | tool-call-trace | — |
+| LLM14 | RAG 檢索增強生成 | 已發布（閘門通過） | LLM03、LLM10 | rag-explorer | — |
+| LLM15 | 向量檢索 | 已發布（閘門通過） | LLM14 | embedding-space | — |
+| LLM16 | 文件切塊與索引 | 已發布（閘門通過） | LLM15 | rag-explorer | — |
+| LLM17 | 混合檢索與重排序 | 已發布（閘門通過） | LLM16 | rag-explorer | — |
+| LLM18 | 幻覺與安全 | 大綱 | LLM14 | guardrail-sim | — |
 | LLM19 | 偏好對齊：RLHF 與 DPO | 大綱 | LLM08 | pipeline-diagram | — |
-| LLM20 | LLM 評估 | 待先修 | LLM10 | eval-dashboard | 先修 LLM10 |
+| LLM20 | LLM 評估 | 大綱 | LLM10 | eval-dashboard | — |
 | LLM21 | 微調與 LoRA | 大綱 | LLM08、DL19 | training-curves | — |
 | LLM22 | 推論與 KV Cache | 大綱 | LLM04、LLM07 | attention-explorer | — |
 | LLM23 | 模型量化 | 待先修 | LLM22 | cost-calculator | 先修 LLM22 |
-| LLM24 | LLM 應用評估 | 待先修 | LLM17、LLM20 | eval-dashboard | 先修 LLM17、LLM20 |
-| LLM25 | 大型語言模型島綜合專題 | 待先修 | LLM13、LLM18、LLM24 | challenge-stages | 先修 LLM13、LLM18、LLM24 |
+| LLM24 | LLM 應用評估 | 待先修 | LLM17、LLM20 | eval-dashboard | 先修 LLM20 |
+| LLM25 | 大型語言模型島綜合專題 | 待先修 | LLM13、LLM18、LLM24 | challenge-stages | 先修 LLM18、LLM24 |
 
 ### AI 人工智慧群島 · 生成式 AI 島（GEN）
 
@@ -432,9 +429,9 @@
 | GEN13 | 影片生成 | 已發布（閘門通過） | GEN09 | diffusion-steps | — |
 | GEN14 | 語音合成 TTS | 已發布（閘門通過） | GEN02 | multimodal-pipeline | — |
 | GEN15 | 音樂與音訊生成 | 已發布（閘門通過） | GEN05、GEN14 | sequence-model | — |
-| GEN16 | 視覺語言模型 | 待先修 | GEN08、LLM10 | multimodal-pipeline | 先修 LLM10 |
+| GEN16 | 視覺語言模型 | 已發布（閘門通過） | GEN08、LLM10 | multimodal-pipeline | — |
 | GEN17 | 生成結果評估 | 待先修 | GEN09、LLM20 | eval-dashboard | 先修 LLM20 |
-| GEN18 | 生成式創作工作流程 | 待先修 | GEN12、GEN16 | pipeline-diagram | 先修 GEN16 |
+| GEN18 | 生成式創作工作流程 | 大綱 | GEN12、GEN16 | pipeline-diagram | — |
 | GEN19 | 著作權、倫理與浮水印 | 大綱 | GEN01、AIF19 | case-study-board | — |
 | GEN20 | 生成式 AI 島綜合專題 | 待先修 | GEN17、GEN18、GEN19 | challenge-stages | 先修 GEN17、GEN18、GEN19 |
 
@@ -442,31 +439,31 @@
 
 | 課程 | 名稱 | 狀態 | 先修 | 藍圖活動 | 阻礙 |
 |---|---|---|---|---|---|
-| AG01 | Agent 架構 | 待能力 | AIF03、LLM10 | agent-workflow | 課程能力、先修 LLM10 |
-| AG02 | LLM 作為推理核心 | 待能力 | AG01 | prompt-lab | 課程能力、先修 AG01 |
-| AG03 | 工具呼叫 | 待能力 | AG01、LLM12 | tool-call-trace | 課程能力、先修 AG01、LLM12 |
-| AG04 | 工具介面設計 | 待能力 | AG03 | tool-call-trace | 課程能力、先修 AG03 |
-| AG05 | ReAct：推理與行動交錯 | 待能力 | AG02、AG03 | agent-workflow | 課程能力、先修 AG02、AG03 |
-| AG06 | Agent 迴圈 | 待能力 | AG03、AG05 | agent-workflow | 課程能力、先修 AG03、AG05 |
-| AG07 | 規劃與執行 | 待能力 | AG06 | agent-workflow | 課程能力、先修 AG06 |
-| AG08 | 上下文工程與短期記憶 | 待能力 | AG06 | memory-inspector | 課程能力、先修 AG06 |
-| AG09 | 長期記憶 | 待能力 | AG08、LLM15 | memory-inspector | 課程能力、先修 AG08、LLM15 |
-| AG10 | Agentic RAG | 待能力 | AG06、LLM14 | rag-explorer | 課程能力、先修 AG06、LLM14 |
-| AG11 | 工作流程模式 | 待能力 | AG06 | agent-workflow | 課程能力、先修 AG06 |
-| AG12 | MCP 模型上下文協定 | 待能力 | AG03、CN14 | protocol-sequence | 課程能力、先修 AG03 |
-| AG13 | 實作 MCP 伺服器 | 待能力 | AG12 | tool-call-trace | 課程能力、先修 AG12 |
-| AG14 | 以圖與狀態機編排 Agent | 待能力 | AG07、AG11 | agent-workflow | 課程能力、先修 AG07、AG11 |
-| AG15 | 多 Agent 系統 | 待能力 | AG14 | multi-agent-board | 課程能力、先修 AG14 |
-| AG16 | 人機協作與審批 | 待能力 | AG14 | agent-workflow | 課程能力、先修 AG14 |
-| AG17 | Agent 護欄 | 待能力 | AG06、LLM12 | guardrail-sim | 課程能力、先修 AG06、LLM12 |
-| AG18 | 提示注入與防禦 | 待能力 | AG17、CN18 | guardrail-sim | 課程能力、先修 AG17 |
-| AG19 | 沙箱與權限：程式與電腦操作 Agent | 待能力 | AG18 | guardrail-sim | 課程能力、先修 AG18 |
-| AG20 | Agent 評估 | 待能力 | AG06、LLM20 | eval-dashboard | 課程能力、先修 AG06、LLM20 |
-| AG21 | Agent 基準測試 | 待能力 | AG20 | eval-dashboard | 課程能力、先修 AG20 |
-| AG22 | Agent 可靠性：重試與冪等 | 待能力 | AG06 | tool-call-trace | 課程能力、先修 AG06 |
-| AG23 | Agent 成本與延遲 | 待能力 | AG08 | cost-calculator | 課程能力、先修 AG08 |
-| AG24 | Agent 追蹤與除錯 | 待能力 | AG20、AG22 | tool-call-trace | 課程能力、先修 AG20、AG22 |
-| AG25 | AI 代理島綜合專題：上線一個 Agent | 待能力 | AG16、AG18、AG24 | challenge-stages | 課程能力、先修 AG16、AG18、AG24 |
+| AG01 | Agent 架構 | 已發布（閘門通過） | AIF03、LLM10 | agent-workflow | — |
+| AG02 | LLM 作為推理核心 | 已發布（閘門通過） | AG01 | prompt-lab | — |
+| AG03 | 工具呼叫 | 大綱 | AG01、LLM12 | tool-call-trace | — |
+| AG04 | 工具介面設計 | 待先修 | AG03 | tool-call-trace | 先修 AG03 |
+| AG05 | ReAct：推理與行動交錯 | 待先修 | AG02、AG03 | agent-workflow | 先修 AG03 |
+| AG06 | Agent 迴圈 | 待先修 | AG03、AG05 | agent-workflow | 先修 AG03、AG05 |
+| AG07 | 規劃與執行 | 待先修 | AG06 | agent-workflow | 先修 AG06 |
+| AG08 | 上下文工程與短期記憶 | 待先修 | AG06 | memory-inspector | 先修 AG06 |
+| AG09 | 長期記憶 | 待先修 | AG08、LLM15 | memory-inspector | 先修 AG08 |
+| AG10 | Agentic RAG | 待先修 | AG06、LLM14 | rag-explorer | 先修 AG06 |
+| AG11 | 工作流程模式 | 待先修 | AG06 | agent-workflow | 先修 AG06 |
+| AG12 | MCP 模型上下文協定 | 待先修 | AG03、CN14 | protocol-sequence | 先修 AG03 |
+| AG13 | 實作 MCP 伺服器 | 待先修 | AG12 | tool-call-trace | 先修 AG12 |
+| AG14 | 以圖與狀態機編排 Agent | 待先修 | AG07、AG11 | agent-workflow | 先修 AG07、AG11 |
+| AG15 | 多 Agent 系統 | 待先修 | AG14 | multi-agent-board | 先修 AG14 |
+| AG16 | 人機協作與審批 | 待先修 | AG14 | agent-workflow | 先修 AG14 |
+| AG17 | Agent 護欄 | 待先修 | AG06、LLM12 | guardrail-sim | 先修 AG06 |
+| AG18 | 提示注入與防禦 | 待先修 | AG17、CN18 | guardrail-sim | 先修 AG17 |
+| AG19 | 沙箱與權限：程式與電腦操作 Agent | 待先修 | AG18 | guardrail-sim | 先修 AG18 |
+| AG20 | Agent 評估 | 待先修 | AG06、LLM20 | eval-dashboard | 先修 AG06、LLM20 |
+| AG21 | Agent 基準測試 | 待先修 | AG20 | eval-dashboard | 先修 AG20 |
+| AG22 | Agent 可靠性：重試與冪等 | 待先修 | AG06 | tool-call-trace | 先修 AG06 |
+| AG23 | Agent 成本與延遲 | 待先修 | AG08 | cost-calculator | 先修 AG08 |
+| AG24 | Agent 追蹤與除錯 | 待先修 | AG20、AG22 | tool-call-trace | 先修 AG20、AG22 |
+| AG25 | AI 代理島綜合專題：上線一個 Agent | 待先修 | AG16、AG18、AG24 | challenge-stages | 先修 AG16、AG18、AG24 |
 
 ### AI 人工智慧群島 · AI 工程與 MLOps 島（OPS）
 
@@ -483,14 +480,14 @@
 | OPS09 | 模型註冊與版本管理 | 已發布（閘門通過） | OPS05、ML20 | pipeline-diagram | — |
 | OPS10 | 資料與特徵管線 | 已發布（閘門通過） | OPS01、ML02 | none | — |
 | OPS11 | AI 系統的 CI／CD | 已發布（閘門通過） | OPS06、SA16 | pipeline-diagram | — |
-| OPS12 | 持續訓練與再訓練 | 待能力 | OPS09、OPS10、OPS11 | pipeline-diagram | 課程能力 |
-| OPS13 | AI 系統可觀測性 | 待能力 | OPS02 | monitoring-dashboard | 課程能力 |
-| OPS14 | 資料漂移與品質監控 | 待能力 | OPS13 | monitoring-dashboard | 課程能力、先修 OPS13 |
-| OPS15 | 上線後評估管線 | 待能力 | OPS13、LLM20 | eval-dashboard | 課程能力、先修 OPS13、LLM20 |
+| OPS12 | 持續訓練與再訓練 | 已發布（閘門通過） | OPS09、OPS10、OPS11 | pipeline-diagram | — |
+| OPS13 | AI 系統可觀測性 | 已發布（閘門通過） | OPS02 | monitoring-dashboard | — |
+| OPS14 | 資料漂移與品質監控 | 已發布（閘門通過） | OPS13 | monitoring-dashboard | — |
+| OPS15 | 上線後評估管線 | 待能力 | OPS13、LLM20 | eval-dashboard | 課程能力、先修 LLM20 |
 | OPS16 | AI 成本最佳化 | 待能力 | OPS03 | cost-calculator | 課程能力 |
 | OPS17 | AI 系統安全與法規遵循 | 待能力 | OPS11、CN18 | case-study-board | 課程能力 |
-| OPS18 | AI 系統事故應變 | 待能力 | OPS06、OPS13 | decision-simulation | 課程能力、先修 OPS13 |
-| OPS19 | SLO 與容量規劃 | 待能力 | OPS08、OPS13 | monitoring-dashboard | 課程能力、先修 OPS13 |
+| OPS18 | AI 系統事故應變 | 待能力 | OPS06、OPS13 | decision-simulation | 課程能力 |
+| OPS19 | SLO 與容量規劃 | 待能力 | OPS08、OPS13 | monitoring-dashboard | 課程能力 |
 | OPS20 | AI 工程島綜合專題：上線一個 AI 系統 | 待能力 | OPS15、OPS17、OPS18 | challenge-stages | 課程能力、先修 OPS15、OPS17、OPS18 |
 
 ### 數位設計群島 · UI 設計島（UI）
