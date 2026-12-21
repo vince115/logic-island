@@ -242,7 +242,7 @@
 | #342 | 安全：每一頁帶 `Connection-Allowlist`，Chromium 的預覽不能再用 `<link>` 送出請求（P1-44，#340）。WebKit 與 Firefox 的 `preconnect` 仍擋不住 | 476 | `0a2333aa` | success | 停用 | 合併前以同一份網站檔案在本機的 Wrangler 重現缺口並確認擋住，站內換頁也一樣；測試站只准特定分支部署，所以沒有在那裡先驗 |
 | #343 | GEN16、AG01、AG02（批次 157），第 29 座島開放 | 479 | 見 GitHub | 見 GitHub | 停用 | 合在整合 PR |
 | #345 | LLM18–LLM20（批次 155、156） | 482 | 見 GitHub | 見 GitHub | 停用 | 合在整合 PR；OPS15–OPS20 的先修條件隨之滿足 |
-| #344 | CLAUDE.md 新增〈模型、Effort 與 Token 用量〉（使用者 2026-12-21 指示）：預設 Sonnet＋Medium，資安與重大疑難才升級；安全檢查與品質關卡不變 | 479 | 見 GitHub | 見 GitHub | 停用 | 只改 CLAUDE.md；合在整合 PR |
+| #344 | CLAUDE.md 新增〈模型、Effort 與 Token 用量〉（使用者 2026-12-21 指示）：預設 Sonnet＋Medium，資安與重大疑難才升級；安全檢查與品質關卡不變 | 479 | 見 GitHub | 見 GitHub | 停用 | 另加 `.claude/settings.json`（新 Session 的預設模型，使用者同日批准）；Effort 與桌面 App 是否套用未驗證；合在整合 PR |
 
 #250 起的 E2E 欄只算真正通過的項目；每次另有 321 項略過，到 #267 為止每次還有 12 項預期失敗（#268 修正）；非預期失敗除了表中寫明的都是 0（[TEST-COVERAGE](TEST-COVERAGE.md) §3.1、§4）。
 
