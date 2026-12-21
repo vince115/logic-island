@@ -8,7 +8,7 @@ import { planRun, scheduleOf, type PlanExplorer, type PlanSettings } from '@/lib
 import { planned } from './support/agent-fixture';
 import { tableAt, textOf } from './support/lesson-facts';
 
-/* AG07's prose against the engine. Not registered yet: LLM12, which the lessons before it need, is not published. */
+/* AG07's prose against the engine. */
 const prose = textOf(AG07), says = (part: string) => expect(prose).toContain(part), n = (v: number) => v.toLocaleString('en-US'), [calm, hard, unknown] = AG07.agents!.flows! as PlanExplorer[];
 const run = (x: typeof calm, id: string, set: Partial<PlanSettings> = {}) => planRun(x, id, set), steps = { way: 'steps' } as const, replan = { fail: 'replan' } as const, retry = { fail: 'retry' } as const;
 it('is a whole lesson of the capability, ready for the publish gate', () => { const meta = planned('AG07', 'agent-workflow'); expect(validateContent(meta, AG07, curriculum.visualizations)).toEqual([]); expect(publishProblems(meta, AG07)).toEqual([]); });

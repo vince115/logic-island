@@ -8,7 +8,7 @@ import { publishProblems } from '@/lib/curriculum/publish-gate';
 import { planned } from './support/agent-fixture';
 import { tableAt, textOf } from './support/lesson-facts';
 
-/* AG04's prose against the engine: every count it says is worked out here. Not registered yet: LLM10, which comes before AG03, is not published. */
+/* AG04's prose against the engine: every count it says is worked out here. */
 const prose = textOf(AG04), says = (part: string) => expect(prose).toContain(part), n = (v: number) => v.toLocaleString('en-US');
 const [words, size, out] = AG04.agents!.choices as [ChoiceExplorer, ChoiceExplorer, OutputExplorer], VAGUE = words.start, ALL: Wordings = { find: 'clear', mine: 'clear', rent: 'clear' };
 const takes = (x: ChoiceExplorer, set: string, v: Wordings) => x.requests.map(r => { const p = picked(x, set, v, r.id); return p.tool === undefined ? undefined : wordingOf(x, v, p.tool).name; });

@@ -8,7 +8,7 @@ import { loopRun, messagesOf, type LoopExplorer, type LoopSettings } from '@/lib
 import { planned } from './support/agent-fixture';
 import { tableAt, textOf } from './support/lesson-facts';
 
-/* AG06's prose against the engine and its programs. Not registered yet: LLM12, which the lessons before it need, is not published. */
+/* AG06's prose against the engine and its programs. */
 const prose = textOf(AG06), says = (part: string) => expect(prose).toContain(part), x = AG06.agents!.runs![0] as LoopExplorer, run = (id: string, set: Partial<LoopSettings> = {}) => loopRun(x, id, set), n = (v: number) => v.toLocaleString('en-US');
 const output = (id: string) => AG06.examples.find(e => e.id === id)!.output!;
 it('is a whole lesson of the capability, ready for the publish gate', () => {

@@ -600,20 +600,34 @@ export function genFromBlueprint(lessonId: string, summary: string, minutes: num
 }
 /**
  * AG-1 (batch 157): a lesson of the ai-agents island from its blueprint outline, on the agent-explorer capability (docs/curriculum/AG0_AGENT_CAPABILITY.md §3).
- * A lesson without a row waits for its engine, or stands on another capability.
+ * A lesson without a row waits for its engine. `on: 'network-protocol'` (AG12): the lesson is about messages between a client and a server, so its body
+ * is the network capability's scenes, and the blueprint's protocol-sequence becomes network-sequence, as on the networks island.
  */
-export const AG_SHAPES: Readonly<Record<string, { activity: typeof AGENT_ACTIVITIES[number]; python?: true }>> = {
+type AgentShape = { activity: typeof AGENT_ACTIVITIES[number]; python?: true; on?: undefined } | { activity: 'network-sequence'; on: 'network-protocol'; python?: undefined };
+export const AG_SHAPES: Readonly<Record<string, AgentShape>> = {
   AG01: { activity: 'agent-workflow' },
   AG02: { activity: 'prompt-lab' },
+  // AG-2 (batch 164): the conversation with tools (AE1 `calls`), the choice of a tool (AE3), the loop (AE1 `loop`) and the plan (AE2 `plan`).
+  AG03: { activity: 'tool-call-trace', python: true },
+  AG04: { activity: 'tool-call-trace' },
+  AG05: { activity: 'agent-workflow' },
+  AG06: { activity: 'agent-workflow', python: true },
+  AG07: { activity: 'agent-workflow' },
+  // AG-3 (batch 165): the requests of a long task (AE4 `trim`), what is remembered (AE4 `store`), the patterns (AE2 `patterns`) and MCP.
+  AG08: { activity: 'memory-inspector' },
+  AG09: { activity: 'memory-inspector', python: true },
+  AG11: { activity: 'agent-workflow' },
+  AG12: { activity: 'network-sequence', on: 'network-protocol' },
+  AG13: { activity: 'tool-call-trace', python: true },
 };
 export function agentFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId), shape = AG_SHAPES[lessonId];
   if (!b || b.islandId !== 'ai-agents') throw new Error(`${lessonId} is not an ai-agents lesson of the blueprint`);
   if (!shape) throw new Error(`${lessonId}: no agent lesson shape yet`);
-  if (b.activity !== shape.activity) throw new Error(`${lessonId}: the blueprint's activity is ${b.activity}, not ${shape.activity}`);
+  if (b.activity !== (shape.on ? 'protocol-sequence' : shape.activity)) throw new Error(`${lessonId}: the blueprint's activity is ${b.activity}, not ${shape.activity}`);
   return { slug: b.slug, title: b.title, summary, objectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as Difficulty,
     minutes, prerequisites: b.prerequisites as LessonId[], recommended: b.recommended as AnyLessonId[], apcs: ['none'], visualization: 'none',
-    status: 'complete', version: '1.0.0', activity: shape.activity, capabilities: [...shape.python ? ['python-code' as const] : [], 'agent-explorer'], blueprintId: lessonId };
+    status: 'complete', version: '1.0.0', activity: shape.activity, capabilities: [...shape.python ? ['python-code' as const] : [], shape.on ?? 'agent-explorer'], blueprintId: lessonId };
 }
 /**
  * CICD-0 (2026-11-23): a lesson of the devops-cicd island written from its blueprint outline (slug, title, objectives,
@@ -1767,6 +1781,17 @@ const generativeAi: Outline[] = [
 const aiAgents: Outline[] = [
   agentFromBlueprint('AG01', '同樣五個借書的要求，讓固定流程和 Agent 各做一次，看誰決定下一步、哪裡卡住、哪裡做錯；認識模型、工具、記憶與環境，把應用分成四個自主等級，為停止和先問人訂規則，最後判斷一件事需不需要 Agent 並畫出架構圖。', 45),
   agentFromBlueprint('AG02', '逐步檢查五份寫了步驟的回答，找出第一個錯在哪裡：編出來的數字、算錯，還是用錯規定；算出多問幾次取最多的答案能準多少、多花多少，什麼時候沒有用；把計算交給工具，再寫一份可以檢查的推理提示。', 45),
+  // AG-2 (batch 164, 2026-12-21): tools, the loop and the plan. AG-3 (batch 165): what is sent again, what is remembered, patterns and MCP; AG10 waits for its explorer.
+  agentFromBlueprint('AG03', '社區活動中心想用 Agent 回答課程問題，也替人報名。模型只會寫出想用哪個工具、參數是什麼，動手的是你的程式。寫出工具的說明與輸入格式，控制要不要用工具，跑完一輪接一輪的往返，把同一輪的好幾個請求和結果配對；執行前檢查參數，把錯誤寫成結果送回去，讓模型有機會改正。', 60),
+  agentFromBlueprint('AG04', '露營用品店的客服工具都正常，卻常把「租的睡袋哪天要還」當成查庫存。問題在模型看到的說明。把工具當成給模型用的介面：名稱和說明怎麼寫、合成一個還是分成好幾個、只回傳用得到的欄位、讓錯誤訊息說出下一步，最後用固定的案例測試改版有沒有變好。', 50),
+  agentFromBlueprint('AG05', '活動中心的問答 Agent 說淨灘那天會下雨，其實是晴天，它還寫了理由。沿著思考、行動、觀察一輪一輪往回找，找出最早走錯的一步；比較查資料和只憑印象回答，設定次數上限與重複偵測，再看 2022 年論文的數字，以及現在的模型怎麼做 ReAct。', 55),
+  agentFromBlueprint('AG06', '__AG06', 60),
+  agentFromBlueprint('AG07', '__AG07', 50),
+  agentFromBlueprint('AG08', '__AG08', 45),
+  agentFromBlueprint('AG09', '你說過吃素，隔天的新對話它卻推薦牛排館；改了飲食，它又照舊訂餐。長期記憶要記得住，也要記得對：分辨三種記憶、決定什麼該存，處理新舊說法、刪除與過期，比較用鍵查和用相似度查，再看一封外來的信怎麼汙染記憶。用 Python 寫出寫入規則與只查自己記憶的搜尋。', 60),
+  agentFromBlueprint('AG11', '鞋店回信，一封問一件事答得好，問三件就漏掉一件。先試一次呼叫，不夠再加：比較提示串接、路由、平行化、協調者與工作者、評估者與優化者，用同一批信看做對幾封、花多少 token 和時間，選出最簡單又做得到的一種，並把流程畫出來，檢查每一個出口。', 55),
+  agentFromBlueprint('AG12', '你寫好了查教室的工具，桌面助理、編輯器和聊天室都想用。MCP 讓它們用同一種說法溝通：認識主機、客戶端與伺服器，工具、資源與提示三類能力，跟著一次借教室的訊息走完來回，分辨兩種錯誤與兩種傳輸方式，和有交握的舊版比較，再談連上陌生伺服器以前要注意什麼。', 45),
+  agentFromBlueprint('AG13', '能動的 MCP 伺服器幾十行就夠，難的是有人填錯或亂試時，它仍然說得清楚。用 Python 標準函式庫寫一台教室伺服器：登記工具、回答請求，分辨兩種錯誤，擋掉想跳出資料夾的資源位址，檢查權杖與權限，最後用會真的啟動伺服器的測試驗證。', 60),
 ];
 
 /** OPS-1 (2026-12-09): the ai-engineering island's first lessons (OPS0_AI_ENGINEERING_CAPABILITY.md, AI_ENGINEERING_ISLAND.md), none of which needs the ML or DL islands: the overview on a network-protocol scene, the serving API and the model gateway in standard-library Python, containers on the terminal's simulated Docker. */

@@ -100,7 +100,7 @@ export const AG03: LessonContent = {
     {
       id: 'ag03-set', title: '一組工具，三個部分',
       blocks: [
-        { type: 'p', text: '先記住一件事：模型不會執行工具。它只會寫出「我想用哪個工具、參數是什麼」，真的去執行的是你的程式。程式把結果送回去，模型才看得到發生了什麼事。' },
+        { type: 'p', text: '先記住一件事：模型不會執行你寫的工具。它只會寫出「我想用哪個工具、參數是什麼」，真的去執行的是你的程式。程式把結果送回去，模型才看得到發生了什麼事。' },
         { type: 'p', text: '所以每次呼叫模型，都要一起送出工具的說明。每個工具有三個部分：' },
         { type: 'table', head: ['部分', '寫什麼', '活動中心的例子'], rows: [
           ['名稱', '英文字母、數字、底線或連字號', '`sign_up`'],
@@ -122,10 +122,10 @@ export const AG03: LessonContent = {
           ['指定某一個工具', '`tool` 加名稱', '指定函式的名稱', '固定的步驟，例如每則留言都要存分類'],
           ['不給用', '`none`', '`none`', '資料查完了，只要寫總結'],
         ] },
-        { type: 'p', text: '下面的模型被課程寫成會憑印象回答「要帶什麼」。看看三種設定各有什麼結果：' },
+        { type: 'p', text: '下面的模型是課程模擬的，設定成會憑印象回答「要帶什麼」。看看三種設定各有什麼結果：' },
         { type: 'example', id: 'ag03-mode' },
         { type: 'p', text: '由模型決定時，它說「帶一條毛巾就可以了」，可是規定寫的是圍裙和鞋子。改成一定要用工具，它就先查了規定。但是遇到「謝謝」，它也只好隨便查一個，多花一次往返。所以常見的做法是：只在第一次呼叫強制，之後改回由模型決定。每一次都強制，模型就沒有機會結束對話。' },
-        { type: 'callout', tone: 'warning', title: '先查你的模型支不支援', text: '有些模型不接受強制使用工具，送出會得到 400 錯誤。Claude 的文件就列出好幾個這樣的新模型，並建議改用 `auto` 加上嚴格模式（查閱日期 2026-12-16）。換模型時，這一項要重新確認。' },
+        { type: 'callout', tone: 'warning', title: '先查你的模型支不支援', text: '有些模型不接受強制使用工具，送出會得到 400 錯誤。Claude 的文件就列出不支援的模型，並建議改用 `auto` 加上嚴格模式（查閱日期 2026-12-16）。換模型時，這一項要重新確認。' },
         { type: 'p', text: '強制也只保證它用了工具，不保證用對工具。要讓模型選對，靠的是名稱和說明，這是 AG04 的主題。' },
       ],
     },
@@ -500,7 +500,7 @@ for call in ignored:
     exercises: [
       {
         id: 'ag03-p-rounds', kind: 'table', title: '練習一：數一數往返',
-        statement: '用「幾輪往返，誰先回來」。先自己想，再看探索器。',
+        statement: '用「幾輪往返，誰先回來」。先自己想答案，再操作探索器核對。',
         blanks: [
           { id: 'first', label: '「一次問兩件事」，同時執行：第一個回來的是哪個編號', query: { of: 'calls-arrives', explorer: 'ag03-rounds', case: 'both', turn: 1, place: 1 }, answer: 'call_2', options: ['call_1', 'call_2'] },
           { id: 'models', label: '「先比較，再報名」：模型回答幾次', query: { of: 'calls-models', explorer: 'ag03-rounds', case: 'trip' }, answer: 3 },
@@ -520,7 +520,7 @@ for call in ignored:
         id: 'ag03-p-errors', kind: 'table', title: '練習二：關掉檢查，會怎樣',
         statement: '用「出錯的時候，誰擋下來」。',
         blanks: [
-          { id: 'many', label: '「12 個人」，不檢查：結果', query: { of: 'calls-done', explorer: 'ag03-errors', case: 'many', settings: { check: false } }, answer: '沒有做到', options: ['有做到', '沒有做到'] },
+          { id: 'many', label: '「12 個人」，不檢查：有沒有照規定做到', query: { of: 'calls-done', explorer: 'ag03-errors', case: 'many', settings: { check: false } }, answer: '沒有做到', options: ['有做到', '沒有做到'] },
           { id: 'word', label: '「人數寫成文字」，檢查：第一個請求的狀態', query: { of: 'calls-status', explorer: 'ag03-errors', case: 'word', ask: 'in' }, answer: '沒有執行', options: ['完成', '沒有執行', '工具失敗'] },
           { id: 'full', label: '「額滿」，檢查：第一個請求的狀態', query: { of: 'calls-status', explorer: 'ag03-errors', case: 'full', ask: 'in' }, answer: '工具失敗', options: ['完成', '沒有執行', '工具失敗'] },
           { id: 'stop', label: '「額滿」，程式停止：模型回答幾次', query: { of: 'calls-models', explorer: 'ag03-errors', case: 'full', settings: { tell: false } }, answer: 1 },

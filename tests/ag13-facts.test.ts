@@ -7,7 +7,7 @@ import { callsRun, type Settings } from '@/lib/agent/calls';
 import { planned } from './support/agent-fixture';
 import { tableAt, textOf } from './support/lesson-facts';
 
-/* AG13's prose against the engine and its own programs (tests/python-capability.test.ts runs those). Not registered yet: AG12, which comes before it, is not published. */
+/* AG13's prose against the engine and its own programs (tests/python-capability.test.ts runs those). */
 const prose = textOf(AG13), says = (part: string) => expect(prose).toContain(part), [replies] = AG13.agents!.calls!;
 const run = (id: string, set: Partial<Settings> = {}) => callsRun(replies, id, set), first = (id: string, set: Partial<Settings> = {}) => run(id, set).rounds[0].answers[0], booked = (id: string, set: Partial<Settings> = {}) => Object.values(run(id, set).world['預約']);
 const example = (id: string) => AG13.examples.find(e => e.id === id)!, lines = (id: string) => example(id).output.trimEnd().split('\n');

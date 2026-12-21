@@ -7,7 +7,7 @@ import { callsRun, type Settings } from '@/lib/agent/calls';
 import { planned } from './support/agent-fixture';
 import { tableAt, textOf } from './support/lesson-facts';
 
-/* AG03's prose against the engine: every count, time and status it says is worked out here. Not registered yet: LLM10, which comes before it, is not published. */
+/* AG03's prose against the engine: every count, time and status it says is worked out here. */
 const prose = textOf(AG03), says = (part: string) => expect(prose).toContain(part), [mode, rounds, errors] = AG03.agents!.calls!;
 const run = (x: typeof mode, id: string, set: Partial<Settings> = {}) => callsRun(x, id, set), said = (x: typeof mode, id: string, set: Partial<Settings> = {}) => run(x, id, set).rounds.at(-1)!.say;
 it('is a whole lesson of the capability, ready for the publish gate', () => {

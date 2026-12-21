@@ -472,7 +472,7 @@ for line in sys.stdin:
     },
     {
       id: 'ag13-q-stdio', prompt: '一台 stdio 伺服器要呼叫天氣服務，需要一把金鑰。金鑰該從哪裡來？',
-      options: ['寫在工具的說明裡', '請模型從對話裡找', '從環境變數讀取', '寫在程式裡，一起放上公開的倉庫'],
+      options: ['寫在工具的說明裡', '請模型從對話裡找', '從環境變數讀取', '寫在程式裡，一起放上公開的儲存庫'],
       answer: 2, explanation: 'stdio 伺服器從環境拿憑證。寫進說明或對話，模型和其他人都看得到；寫進公開的程式，就等於公開了金鑰。',
     },
   ],
@@ -486,7 +486,7 @@ for line in sys.stdin:
           { id: 'status', label: '「102 在整修」：第一次預約的結果', query: { of: 'calls-status', explorer: 'ag13-replies', case: 'closed', ask: 'first' }, answer: '工具失敗', options: ['完成', '沒有找到', '沒有執行', '工具失敗'] },
           { id: 'ran', label: '「102 在整修」：工具一共執行幾次', query: { of: 'calls-ran', explorer: 'ag13-replies', case: 'closed' }, answer: 4 },
           { id: 'models', label: '「102 在整修」：模型回答幾次', query: { of: 'calls-models', explorer: 'ag13-replies', case: 'closed' }, answer: 4 },
-          { id: 'word', label: '「人數寫成文字」：第一次預約的結果', query: { of: 'calls-status', explorer: 'ag13-replies', case: 'word', ask: 'first' }, answer: '沒有執行', options: ['完成', '沒有找到', '沒有執行', '工具失敗'] },
+          { id: 'word', label: '「人數寫成文字」：第一次預約的結果（工具的函式有沒有執行）', query: { of: 'calls-status', explorer: 'ag13-replies', case: 'word', ask: 'first' }, answer: '沒有執行', options: ['完成', '沒有找到', '沒有執行', '工具失敗'] },
           { id: 'loose', label: '「人數寫成文字」，伺服器不檢查：有沒有做到', query: { of: 'calls-done', explorer: 'ag13-replies', case: 'word', settings: { check: false } }, answer: '沒有做到', options: ['有做到', '沒有做到'] },
         ],
         hints: ['102 的輸入是對的，問題是教室在整修。', '模型在同一輪查了兩間教室。最後用文字回答，也算模型回答一次。'],
@@ -527,7 +527,7 @@ for line in sys.stdin:
           { id: 'both', text: '權杖有效，scope 是 `rooms:read rooms:write`，想查教室', answer: 2, why: '需要的 `rooms:read` 在裡面，多出來的權限不影響。' },
           { id: 'mail', text: '權杖是發給 `https://mail.example/mcp` 的，還沒過期，scope 有 `rooms:read`，想查教室', answer: 0, why: '不是發給這台的，就不能接受，scope 寫什麼都一樣。' },
         ],
-        hints: ['先看權杖能不能用，再看權限夠不夠。', '401 是「我不知道你是誰」，403 是「我知道你是誰，但是你不能做這件事」。'],
+        hints: ['先看權杖能不能用，再看權限夠不夠。', '401 是「這張權杖不能證明你是誰」，403 是「我知道你是誰，但是你不能做這件事」。'],
         explanation: '沒有、過期、給別台的，都是權杖不能用，回 401。權杖能用但是缺少 scope，回 403。順序不能反過來，因為不能用的權杖，裡面寫的 scope 也不能相信。',
         mistakes: [
           { answer: { none: '0', write: '0', old: '0', both: '2', mail: '0' }, why: '重新登入拿到的還是同樣的權限。403 才會讓客戶端去要 `rooms:write`。' },

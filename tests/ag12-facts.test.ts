@@ -6,7 +6,7 @@ import { publishProblems } from '@/lib/curriculum/publish-gate';
 import { planned } from './support/agent-fixture';
 import { tableAt, textOf } from './support/lesson-facts';
 
-/* AG12's messages against the rules of the protocol that the lesson teaches, and its prose against the messages. Not registered yet: AG03, which it needs, is not published. */
+/* AG12's messages against the rules of the protocol that the lesson teaches, and its prose against the messages. */
 type Message = { jsonrpc: string; id?: number; method?: string; params?: Record<string, unknown> & { _meta?: Record<string, unknown> }; result?: Record<string, unknown>; error?: { code: number; message: string } };
 const [rooms, remote, old] = AG12.network!.scenes, IO = 'io.modelcontextprotocol/', prose = textOf(AG12), says = (part: string) => expect(prose).toContain(part);
 const isMcp = (m: (typeof rooms.messages)[number]) => m.headers[0].protocol.includes('JSON-RPC'), read = (m: (typeof rooms.messages)[number]) => JSON.parse(m.payload!) as Message, all = (scene: typeof rooms) => scene.messages.filter(isMcp).map(m => ({ step: m, m: read(m) }));

@@ -9,7 +9,7 @@ import { exitsOf, wiringRun } from '@/lib/agent/wiring';
 import { planned } from './support/agent-fixture';
 import { tableAt, textOf } from './support/lesson-facts';
 
-/* AG11's prose against the engine: what each pattern makes of the shop's letters. Not registered yet: AG06, which it needs, is not published. */
+/* AG11's prose against the engine: what each pattern makes of the shop's letters. */
 const prose = textOf(AG11), says = (part: string) => expect(prose).toContain(part), [fixed, all, quick] = AG11.agents!.flows! as PatternExplorer[], n = (x: number) => x.toLocaleString('en-US');
 const run = (p: Pattern, id: string, x = all) => patternRun(x, p, id), not = (p: Pattern, id: string, x = all) => run(p, id, x).fates.filter(f => f.fate !== 'done').map(f => `${f.task} ${f.fate}`);
 const exercise = (id: string) => AG11.agents!.exercises.find(e => e.id === id) as Extract<AgentExercise, { kind: 'design' }>, every = (e: ReturnType<typeof exercise>) => designFields(e.task).reduce<Record<string, string>[]>((list, f) => list.flatMap(v => f.options.map(o => ({ ...v, [f.id]: o.value }))), [{}]);

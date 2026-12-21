@@ -8,7 +8,7 @@ import { fixedBy, loopRun, type LoopExplorer, type LoopSettings } from '@/lib/ag
 import { planned } from './support/agent-fixture';
 import { tableAt, textOf } from './support/lesson-facts';
 
-/* AG05's prose against the engine: every round, count and token it says is worked out here. Not registered yet: LLM12, which its first lessons need, is not published. */
+/* AG05's prose against the engine: every round, count and token it says is worked out here. */
 const prose = textOf(AG05), says = (part: string) => expect(prose).toContain(part), [trace, repair, stop] = AG05.agents!.runs! as LoopExplorer[], n = (v: number) => v.toLocaleString('en-US');
 const run = (x: LoopExplorer, id: string, set: Partial<LoopSettings> = {}) => loopRun(x, id, set);
 it('is a whole lesson of the capability, ready for the publish gate', () => {

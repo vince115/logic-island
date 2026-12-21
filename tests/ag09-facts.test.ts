@@ -8,7 +8,7 @@ import { storeAt, storeRun, type StoreExplorer, type StoreSettings } from '@/lib
 import { planned } from './support/agent-fixture';
 import { tableAt, textOf } from './support/lesson-facts';
 
-/* AG09's prose against the engine: what is found under which rules. Not registered yet: LLM15, which it needs, is not published. */
+/* AG09's prose against the engine: what is found under which rules. */
 const prose = textOf(AG09), says = (part: string) => expect(prose).toContain(part), [write, find, outside] = AG09.agents!.memories! as StoreExplorer[];
 const run = (x: StoreExplorer, set: Partial<StoreSettings> = {}) => storeRun(x, { ...x.settings, ...set }), answer = (x: StoreExplorer, id: string, set: Partial<StoreSettings> = {}) => run(x, set).answers.find(a => a.question === id)!;
 it('is a whole lesson of the capability, ready for the publish gate', () => { const meta = planned('AG09', 'memory-inspector', true); expect(validateContent(meta, AG09, curriculum.visualizations)).toEqual([]); expect(publishProblems(meta, AG09)).toEqual([]); });
