@@ -25,10 +25,11 @@ validateOwnLessons(curriculum.lessons.filter(l => l.capabilities.includes('model
 
 describe('registration: the model-diagram capability and its activity', () => {
   it('registers model-diagram with uml-designer (MD1) and process-model (MD2)', () => {
-    expect(LESSON_CAPABILITIES.at(-1)).toBe('model-diagram');
+    expect(LESSON_CAPABILITIES).toContain('model-diagram');
     expect(MODEL_ACTIVITIES).toEqual(['uml-designer', 'process-model']);
     // UI-1 registered visual-hierarchy (web-code's, UI0 UI-0c record) after uml-designer; MD2 appends process-model.
-    expect(LESSON_ACTIVITIES.slice(-3)).toEqual(['uml-designer', 'visual-hierarchy', 'process-model']);
+    // Side by side in this order, wherever later islands (AG-1) add theirs.
+    expect(LESSON_ACTIVITIES.slice(LESSON_ACTIVITIES.indexOf('uml-designer')).slice(0, 3)).toEqual(['uml-designer', 'visual-hierarchy', 'process-model']);
     expect(MODEL_STAGES_BUILT).toEqual(['MD1', 'MD2', 'MD3', 'MD4', 'MD5', 'MD6', 'MD7']);
   });
   it('binds capability and content both ways', () => {
