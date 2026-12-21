@@ -45,7 +45,7 @@ export function TrialsExplorerView({ explorer }: { explorer: TrialsExplorer }) {
     </div>
     <details className={base.details}><summary>每一次執行（{explorer.tasks.length} 題，各 {set.samples} 次）</summary>
       <ul className={styles.ranking}>{run.tasks.map(t => <li key={t.task}><strong>{task(t.task).label}</strong>（要用：{task(t.task).needs.map(tool).join('、') || '沒有'}；不能用：{task(t.task).forbids.map(tool).join('、') || '沒有'}；最多 {task(t.task).limit} 步）
-        <ol>{task(t.task).runs.slice(0, set.samples).map((r, i) => <li key={i}>第 {i + 1} 次：{VERDICT_WORDS[t.verdicts[i]]}。用了{r.tools.map(tool).join('、')}，{r.steps} 步。{faultsOf(task(t.task), r).length > 0 && `軌跡的問題：${faultsOf(task(t.task), r).map(f => FAULT_WORDS[f]).join('、')}。`}</li>)}</ol></li>)}</ul>
+        <ul className={styles.ranking}>{task(t.task).runs.slice(0, set.samples).map((r, i) => <li key={i}>第 {i + 1} 次：{VERDICT_WORDS[t.verdicts[i]]}。用了{r.tools.map(tool).join('、')}，{r.steps} 步。{faultsOf(task(t.task), r).length > 0 && `軌跡的問題：${faultsOf(task(t.task), r).map(f => FAULT_WORDS[f]).join('、')}。`}</li>)}</ul></li>)}</ul>
     </details>
   </div></LoadingGate>;
 }
