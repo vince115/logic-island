@@ -9,6 +9,7 @@ import { revisionHash, type GeneratedBatch, type TrialBank } from '../src/conten
 import { batchFileOf, importReport, planImport, type ImportBatch, type ImportQuestion } from '../src/lib/trials/import';
 import { committedLedger, type Ledger } from '../src/lib/trials/lifecycle';
 import { writeAllOrNothing } from '../scripts/trials/write-files';
+import { registeredQuestions } from './support/private-register';
 import published from '../src/content/trials/published-hashes.json';
 
 // Shared Trial System T.1: the question import flow (src/lib/trials/import.ts) and the committed batches.
@@ -48,9 +49,13 @@ describe('committed batches (T.1 first batch)', () => {
   it('are the MVP originals and 114 普考計算機概要', () => {
     expect(files).toEqual(['2026-11-03-moex-114-pukao-computer.json', '2026-11-03-mvp-originals.json']);
   });
-  it.skipIf(!hasPrivateBank)('the private bank holds the iPAS batches (T.2B-2 to T.2B-4, T.2E) and the CCAR-F ones', () => {
-    expect(readdirSync(privateFile('batches')).filter(f => f.endsWith('.json')).sort()).toEqual(['2026-11-03-ipas-aiap-basic-a.json',
-      ...['b', 'c', 'd', 'e', 'f', 'g', 'h'].map(l => `2026-11-04-ipas-aiap-basic-${l}.json`), ...['a', 'b', 'c', 'd', 'e'].map(l => `2026-11-05-ccarf-${l}.json`), ...['f', 'g'].map(l => `2026-11-09-ccarf-${l}.json`)]);
+  it.skipIf(!hasPrivateBank)('the private bank\'s batches, iPAS and CCAR-F alone, each have their generated file, and hold what it registers', () => {
+    const names = (dir: string) => readdirSync(privateFile(dir)).filter(f => f.endsWith('.json')).sort(), batches = names('batches');
+    expect(batches).toEqual(names('generated'));
+    expect(batches.filter(f => !/^\d{4}-\d{2}-\d{2}-(ipas-aiap-basic|ccarf)-[a-z]\.json$/.test(f))).toEqual([]);
+    const ids = (dir: string, file: string) => (read(privateFile(`${dir}/${file}`)).questions as { id: string }[]).map(q => q.id);
+    for (const file of batches) expect(ids('generated', file).sort(), file).toEqual(ids('batches', file).sort());
+    expect(batches.flatMap(file => ids('batches', file)).sort()).toEqual(registeredQuestions());
   });
   // The iPAS and CCAR-F batches are AI-written and have no human approval yet: every question stays in review.
   const statusOf = (file: string) => file.includes('ipas') || file.includes('ccarf') ? 'in-review' : 'published';

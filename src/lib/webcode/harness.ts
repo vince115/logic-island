@@ -625,6 +625,22 @@ const SOURCE = String.raw`(function () {
     });
   }
   function settled() { return document.querySelector('picture, img[srcset], img[sizes]') ? rendered().then(loaded).then(rendered) : tick(); }
+  // P1-51: a browser may choose a page's images again when its window changes, and need not (HTML, "react to environment
+  // changes"). WebKit does so when a media condition turns, not when 100vw alone is another number, and an image without a
+  // CSS width then keeps the width it had. So there, after a new width, each image whose files are told apart by their
+  // width (w descriptors, sizes) has its sizes written anew and put back as it was, and is chosen as on a page opened at
+  // that width. The other browsers do it themselves, and would only tell the page of loads that are none.
+  function byWidth(el) { return el.hasAttribute('sizes') || /\s\d+w\s*(,|$)/.test(el.getAttribute('srcset') || ''); }
+  function chooseImages() {
+    if (!/^Apple/.test(navigator.vendor)) return;
+    for (var i = 0; i < document.images.length; i++) {
+      var img = document.images[i], from = img.parentNode && img.parentNode.nodeName === 'PICTURE' ? img.parentNode.querySelectorAll('source, img') : [img];
+      if (!Array.prototype.some.call(from, byWidth)) continue;
+      var sizes = img.getAttribute('sizes');
+      img.setAttribute('sizes', sizes === null ? '100vw' : sizes + ' ');
+      if (sizes === null) img.removeAttribute('sizes'); else img.setAttribute('sizes', sizes);
+    }
+  }
 
   // W5: what assistive technology is told about an element. A simplified reading of the accessible-name and role rules,
   // enough for the patterns the lessons teach; it is not a full implementation of either specification.
@@ -794,7 +810,7 @@ const SOURCE = String.raw`(function () {
         var w = Number(s.width), h = s.height ? Number(s.height) : 0, waited = 0;
         window.parent.postMessage({ li: NONCE, kind: 'resize', width: w, height: h }, '*');
         (function look() {
-          if (Math.abs(window.innerWidth - w) <= 1 && (!h || Math.abs(window.innerHeight - h) <= 1)) { void document.documentElement.offsetWidth; settled().then(function () { resolve({ ok: true }); }); return; }
+          if (Math.abs(window.innerWidth - w) <= 1 && (!h || Math.abs(window.innerHeight - h) <= 1)) { void document.documentElement.offsetWidth; chooseImages(); settled().then(function () { resolve({ ok: true }); }); return; }
           waited += 20;
           if (waited > 2000) { resolve({ ok: false, error: 'resize' }); return; }
           realSetTimeout(look, 20);
@@ -1042,7 +1058,11 @@ const SOURCE = String.raw`(function () {
       post('ready');
       if (LIVE && typeof MutationObserver === 'function') new MutationObserver(touch).observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
       // RWD-0: a preview switched to a narrower width has a taller page; it reports again so that its frame can grow.
-      if (LIVE) window.addEventListener('resize', touch);
+      var across = window.innerWidth;
+      if (LIVE) window.addEventListener('resize', function () {
+        if (window.innerWidth !== across) { across = window.innerWidth; chooseImages(); }
+        touch();
+      });
     });
   }
   if (document.readyState === 'complete') start(); else window.addEventListener('load', start);
