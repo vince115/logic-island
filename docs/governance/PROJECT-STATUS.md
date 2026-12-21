@@ -1,6 +1,6 @@
 # 專案狀態總入口（PROJECT-STATUS）
 
-> 更新日期：2026-12-21（Asia/Taipei）｜驗證基準：`origin/main` `ee646183`（476 堂）加上 #342、#343（479／520；**90%** 在 `40ce9904` 達到，見[90% 里程碑驗收](MILESTONE-90.md)；[80% 里程碑驗收](MILESTONE-80.md)在 `97e6c246`；[75% 里程碑驗收](MILESTONE-75.md)在 `16c8c42f`，392 堂；[CS 區結案](CS-REGION-CLOSURE.md)）｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
+> 更新日期：2026-12-21（Asia/Taipei）｜驗證基準：`origin/main` `ee646183`（476 堂）加上 #342、#343、#345（482／520；**90%** 在 `40ce9904` 達到，見[90% 里程碑驗收](MILESTONE-90.md)；[80% 里程碑驗收](MILESTONE-80.md)在 `97e6c246`；[75% 里程碑驗收](MILESTONE-75.md)在 `16c8c42f`，392 堂；[CS 區結案](CS-REGION-CLOSURE.md)）｜維護者：Project Coordinator（使用者 2026-12-10 指定的唯一 Coordinator Session；跨工作線合併與 `docs/governance/` 只由它進行）
 >
 > 資訊來源：`git fetch --prune` 後的 `git for-each-ref`／`git cherry`／`git merge-base`、`git worktree list --porcelain`、`gh pr list --state all`、GitHub commit status、`scripts/curriculum-queue.ts --check` 與 `scripts/course-progress.ts --check`（PR 的測試都會檢查）、`src/content/curriculum` 與 `src/content/trials` 的登錄表、Production 路由探測、各開發 Session 的 Production 驗收回報。即時數字用 `scripts/status-report.ts`（在 main 上執行）。本檔是**索引**：數字以登錄表與 Git 為準，過期時重跑上述指令。
 
@@ -19,11 +19,11 @@
 | 區域 | 規劃 | 已實作＝可互動＝已合併＝已部署 | 尚未完成 | 完成% | 缺的引擎與依賴 |
 |---|---|---|---|---|---|
 | 程式與資訊群島（CS） | 160 | 160 | 0 | 100% | —（2026-12-12 結案；限制見 [CS-REGION-CLOSURE](CS-REGION-CLOSURE.md) §4） |
-| AI 人工智慧群島（AI） | 160 | 119 | 41 | 74.4% | OPS15 需 LLM20（D-27） |
+| AI 人工智慧群島（AI） | 160 | 122 | 38 | 76.3% | OPS15 需的 LLM20 已隨 #345 發布 |
 | 數位設計群島（Design） | 56 | 56 | 0 | 100% | —（2026-12-14 結案；限制見 §2.1） |
 | 網頁與應用開發群島（Web） | 55 | 55 | 0 | 100% | — |
 | 系統與雲端工程群島（SYS） | 89 | 89 | 0 | 100% | —（2026-12-16 結案；限制見 §2.1） |
-| **合計** | **520** | **479** | **41** | **92.1%** | 80%（416 堂）在 `06d35c77`（#234）達到；90%（468 堂）在 `40ce9904`（#332）達到 |
+| **合計** | **520** | **482** | **38** | **92.7%** | 80%（416 堂）在 `06d35c77`（#234）達到；90%（468 堂）在 `40ce9904`（#332）達到 |
 
 ### 島嶼數的計法
 
@@ -39,7 +39,7 @@
 | AI | AI 基礎（AIF） | 20／20 | 0 | 全島完成 |
 | AI | 機器學習（ML） | 25／25 | 0 | 全島完成，2026-12-14 結案（§2.1） |
 | AI | 深度學習（DL） | 25／25 | 0 | 全島完成（DL25 為 #289）；DL25 正式站驗收通過，5 種瀏覽器設定（Chromium、WebKit、Firefox，真機未測） |
-| AI | 大型語言模型（LLM） | 17／25 | 8 | LLM04、LLM05（#304）正式站驗收通過；LLM06、LLM07（#309）正式站驗收通過。LLM08、LLM09（#314）正式站驗收通過。LLM10、LLM11（#335）正式站驗收通過；LLM12–LLM17（#338）已發布；LLM18–LLM21 內容已核准，LLM22–LLM25 已寫好、待審 |
+| AI | 大型語言模型（LLM） | 17／25 | 8 | LLM04、LLM05（#304）正式站驗收通過；LLM06、LLM07（#309）正式站驗收通過。LLM08、LLM09（#314）正式站驗收通過。LLM10、LLM11（#335）正式站驗收通過；LLM12–LLM17（#338）、LLM18–LLM20（#345）已發布；LLM21 內容已核准，LLM22–LLM25 已寫好、待審 |
 | AI | 生成式 AI（GEN） | 16／20 | GEN17–GEN20（4） | GEN13、GEN14（#248）、GEN15（#256）、GEN16（#343）已發布 |
 | AI | AI 代理（AG） | 2／25 | 23 | AG01、AG02（#343）已發布；AG03–AG09、AG11–AG13 已寫好、待審；AG10、AG14–AG25 未寫 |
 | AI | AI 工程與 MLOps（OPS） | 14／20 | 6 | OPS06（#286）、OPS07（#292）、OPS08（#297）、OPS09（#305）、OPS10（#313）、OPS11（#318）、OPS12（#325）、OPS13（#328）、OPS14（#332）已發布；OPS15 需 LLM20（D-27）；OPS15–OPS20 規格已核准，OPS17 照 MIS16 標示「待專業人士審閱」 |
@@ -241,6 +241,7 @@
 | #337、#338 | LLM12–LLM17（批次 152–154）；引擎：結構化輸出、函式呼叫、檢索、鄰近圖、切塊、混合檢索；文字放大到 200%（全部 9 種尺寸）時頁面不再左右捲動，按鈕不被裁掉；測試：桌機 Firefox 等捲動停住再量位移（上限仍是 1 px） | 476 | `ee646183` | success | 停用 | 合在整合 PR #339（12-17 檢查全過，12-21 才合併，原因見 WORKSTREAM_CHECKPOINTS〈避免整合停擺〉）；部署後檢查通過；476 個課程網址都是 200；main 的 E2E 0 失敗 |
 | #342 | 安全：每一頁帶 `Connection-Allowlist`，Chromium 的預覽不能再用 `<link>` 送出請求（P1-44，#340）。WebKit 與 Firefox 的 `preconnect` 仍擋不住 | 476 | 見 GitHub | 見 GitHub | 停用 | 合併前以同一份網站檔案在本機的 Wrangler 重現缺口並確認擋住，站內換頁也一樣；測試站只准特定分支部署，所以沒有在那裡先驗 |
 | #343 | GEN16、AG01、AG02（批次 157），第 29 座島開放 | 479 | 見 GitHub | 見 GitHub | 停用 | 合在整合 PR |
+| #345 | LLM18–LLM20（批次 155、156） | 482 | 見 GitHub | 見 GitHub | 停用 | 合在整合 PR；OPS15–OPS20 的先修條件隨之滿足 |
 | #344 | CLAUDE.md 新增〈模型、Effort 與 Token 用量〉（使用者 2026-12-21 指示）：預設 Sonnet＋Medium，資安與重大疑難才升級；安全檢查與品質關卡不變 | 479 | 見 GitHub | 見 GitHub | 停用 | 只改 CLAUDE.md；合在整合 PR |
 
 #250 起的 E2E 欄只算真正通過的項目；每次另有 321 項略過，到 #267 為止每次還有 12 項預期失敗（#268 修正）；非預期失敗除了表中寫明的都是 0（[TEST-COVERAGE](TEST-COVERAGE.md) §3.1、§4）。

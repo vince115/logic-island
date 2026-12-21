@@ -6,6 +6,10 @@
 > **第二批之後（2026-11-20）**：PL06–PL10 發布，已發布 **90**、規劃中 **430**（CS 90／160；PL 10/20，地景仍為規劃中）。
 > **AG-1 與 GEN-7 之後（2026-12-21）**：AI 代理島開放（第 29 座島，沒有任何島還在規劃中），新單元「Agent 與推理」：AG01 Agent 架構（`agent-explorer` 的 `agent-workflow`，45 分）與 AG02 LLM 作為推理核心（`prompt-lab`，45 分），島嶼 2／25；生成式 AI 島加 GEN16 視覺語言模型（`multimodal-pipeline` 與 `python-code`，55 分），島嶼 16／20。已發布 476 → 479，規劃中 41。
 >
+> **LLM-3f 之後（2026-12-17）**：大型語言模型島新增單元「評估」：LLM20 LLM 評估（`eval-dashboard`，50 分，中級，沒有 Python），島嶼 20／25。只教離線評估，線上抽樣與 A/B 測試留給 OPS15。
+>
+> **LLM-3e 之後（2026-12-17）**：大型語言模型島新增單元「安全與對齊」：LLM18 幻覺與安全（`guardrail-sim`，50 分，中級，沒有 Python）與 LLM19 偏好對齊：RLHF 與 DPO（`preference-lab`，50 分，進階，沒有 Python；藍圖的活動是 `pipeline-diagram`），島嶼 19／25。
+>
 > **LLM-3d 之後（2026-12-17）**：大型語言模型島的單元「檢索增強生成」再加 LLM16 文件切塊與索引（`rag-explorer` 與 `python-code`，55 分）與 LLM17 混合檢索與重排序（`rag-explorer` 與 `python-code`，60 分），島嶼 17／25。已發布 474 → 476。
 >
 > **LLM-3c 之後（2026-12-16）**：大型語言模型島新增單元「檢索增強生成」：LLM14 RAG 檢索增強生成（`llm-explorer` 的新活動 `rag-explorer` 與 `python-code`，55 分）與 LLM15 向量檢索（`embedding-space` 與 `python-code`，60 分），島嶼 15／25。已發布 472 → 474。

@@ -132,6 +132,12 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 已寫好、還沒發布的來源都在開發分支：AG03–AG09、AG11–AG13 與 AG14 的引擎在 `ag/8-graph`；LLM18–LLM25 在 `llm/12-batch-4c`；OPS15–OPS20 在 `ops/15-20-drafts`。
 - 下一步：批次 155、156（LLM18–LLM20，ML 線）；之後 AG03–AG09、AG11–AG13。後面幾批的探索器有同樣寫法的清單（`<ul>` 沒有放記號的空間），同步時一起改成 `styles.ranking`。
 
+### LLM-3e、LLM-3f：LLM18–LLM20（批次 155、156，476 → 479）
+
+- 負責 Session：ML 線；分支 `llm/9-batch-3e`（接在 `llm/8-batch-3d` 之後）；由 coordinator 合併。課數 **＋3**：大型語言模型島 20／25。
+- 共用檔案：和批次 152–154 相同。新活動 `guardrail-sim`、`preference-lab`、`eval-dashboard`（OPS15、LLM24 之後也用）。LLM20 的用語（離線／線上評估、人工標註、翻轉率、一致率）寫在 [LARGE_LANGUAGE_MODELS_ISLAND](../curriculum/LARGE_LANGUAGE_MODELS_ISLAND.md)，OPS15 沿用。
+- 下一步：LLM21（分支 `llm/10-batch-4a`），規格見 [LLM21–LLM25](../curriculum/LLM21_MODEL_AND_CAPSTONE_ENGINES.md)。
+
 ### LLM-3b、LLM-3c、LLM-3d：LLM12–LLM17（批次 152、153、154，470 → 476）
 
 - 負責 Session：ML 線；分支 `llm/8-batch-3d`（包含 `llm/6-batch-3b` 與 `llm/7-batch-3c`）；由 coordinator 合併。課數 **＋6**：大型語言模型島 17／25。
