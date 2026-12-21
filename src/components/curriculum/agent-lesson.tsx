@@ -14,7 +14,9 @@ import styles from './curriculum.module.css';
 export const AGENT_NOTES: Readonly<Record<AgentPartProps['kind'], OnItsWay>> = {
   run: { words: '執行過程正在載入…', height: 1080 }, loop: { words: '每一輪的經過正在載入…', height: 1000 }, plan: { words: '計畫與執行正在載入…', height: 1000 }, patterns: { words: '工作流程模式正在載入…', height: 1000 },
   graph: { words: '狀態圖正在載入…', height: 1000 }, trim: { words: '上下文正在載入…', height: 1000 }, store: { words: '長期記憶正在載入…', height: 1000 }, repeats: { words: '重複提問正在載入…', height: 640 },
-  calls: { words: '工具呼叫正在載入…', height: 1000 }, choice: { words: '工具說明正在載入…', height: 600 }, exercise: { words: '練習正在載入…', height: 260 },
+  calls: { words: '工具呼叫正在載入…', height: 1000 }, choice: { words: '工具說明正在載入…', height: 600 },
+  team: { words: '多 Agent 分工正在載入…', height: 1000 },
+  exercise: { words: '練習正在載入…', height: 260 },
 };
 
 export function agentExamples(content: LessonContent): [string, React.ReactNode][] {
@@ -27,6 +29,7 @@ export function agentExamples(content: LessonContent): [string, React.ReactNode]
     ...(agents.repeats ?? []).map(x => <AgentPart key={x.id} kind="repeats" note={AGENT_NOTES.repeats} explorer={x}/>),
     ...(agents.calls ?? []).map(x => <AgentPart key={x.id} kind="calls" note={AGENT_NOTES.calls} explorer={x}/>),
     ...(agents.choices ?? []).map(x => <AgentPart key={x.id} kind="choice" note={AGENT_NOTES.choice} explorer={x}/>),
+    ...(agents.teams ?? []).map(x => <AgentPart key={x.id} kind="team" note={AGENT_NOTES.team} explorer={x}/>),
   ].map(part => [String(part.key), part]);
 }
 

@@ -9,6 +9,7 @@ import { chainOf, fewest, majority, repeatsProblems, VERDICT_WORDS, type ChainEx
 import { FATE_WORDS, storeAt, storeDataProblems, storeProblems, storeRun, VERDICT_WORDS as FOUND_WORDS, type StoreData, type StoreSettings } from './store';
 import { sentInFull, SHOWS, TRIM_END_WORDS, trimDataProblems, trimProblems, trimRun, WHERE_WORDS, type MemoryExplorer, type TrimData, type TrimSettings } from './trim';
 import { exitsOf, wiringDataProblems, wiringRun, type WiringData } from './wiring';
+import { ARCH_WORDS, ARCHS, BRIEF_WORDS, CHECKED_WORDS, FATE_WORDS as TEAM_FATE_WORDS, FORMAT_WORDS, teamDataProblems, teamProblems, teamRun, teamTotals, type TeamData, type TeamExplorer, type TeamSettings } from './team';
 import { BY_WORDS, compareProblems, DONE_WORDS, doneCases, END_WORDS, runOf, totals } from './run';
 
 /*
@@ -24,6 +25,7 @@ interface OfStore { explorer: string; settings?: Partial<StoreSettings> }
 interface OfPlan { explorer: string; case: string; settings?: Partial<PlanSettings> }
 interface OfGraph { explorer: string; case: string; settings?: Partial<GraphSettings> }
 interface OfPattern { explorer: string; case: string; pattern: Pattern }
+interface OfTeam { explorer: string; case: string; settings?: Partial<TeamSettings> }
 export type AgentQuery =
   | ({ of: 'run-models' | 'run-tools' | 'run-tokens' | 'run-seconds' | 'run-done' | 'run-end' } & OfRun)
   /** Who does a step (counted from 1), and which tool it calls. */
@@ -70,6 +72,8 @@ export type AgentQuery =
   | ({ of: 'trim-fact'; fact: string } & OfTrim) | ({ of: 'trim-sent'; step: string } & OfTrim)
   // AG-5: what is in the memory at the time of a question, what is found, and what has become of an event by then.
   | ({ of: 'store-count' | 'store-old' | 'store-found' | 'store-verdict'; question: string } & OfStore) | ({ of: 'store-fate'; question: string; event: string } & OfStore)
+  // AG15: a piece of research by one agent or several; what each fact comes to, and how many cases are all right.
+  | ({ of: 'team-calls' | 'team-tokens' | 'team-seconds' | 'team-peak' | 'team-repeated' | 'team-reported' | 'team-done' | 'team-checked' } & OfTeam) | ({ of: 'team-fate'; task: string } & OfTeam) | { of: 'team-cases'; explorer: string; settings?: Partial<TeamSettings> }
   /** How many of the questions find what they should. */
   | ({ of: 'store-right' } & OfStore);
 
@@ -87,9 +91,13 @@ export type AgentExercise = {
 /** Every request has to find its tool, in so many characters; every question its answer, in so many tokens; or the loop has to stop in time and not too soon: these cases are done, and all of them together take so many tokens. A schedule puts every job that is needed, and no other, into one of `batches`, in so many seconds. A long task has every fact there for the answer, no request longer than `peak`, and so many tokens in all. A memory finds the right thing for every question, with at most so many entries. Every need gets the simplest pattern that does all its cases within its limits. A flow that is drawn takes every case where it belongs. Saved at most `saves` times, a program that falls over anywhere does at most so many seconds again, and nothing in the world twice. */
 export type DesignTask = { of: 'choice'; data: ChoiceData; set: string; long: number } | { of: 'output'; data: OutputData; tokens: number } | { of: 'loop'; data: LoopData; done: readonly string[]; tokens: number }
   | { of: 'schedule'; data: PlanData; batches: number; seconds: number } | { of: 'plan'; data: PlanData; done: readonly string[]; tokens: number; seconds: number } | { of: 'trim'; data: TrimData; tokens: number; peak: number } | { of: 'store'; data: StoreData; most: number }
+  /** Every case is done with the way chosen for it (and the shared brief, format and check), with so many tokens and seconds at most. */
+  | { of: 'team'; data: TeamData; limits: readonly { case: string; tokens: number; seconds: number }[] }
   | { of: 'patterns'; needs: readonly { id: string; label: string; data: PatternData; limits?: Limits }[] } | { of: 'wiring'; data: WiringData } | { of: 'saving'; data: GraphData; case: string; saves: number; seconds: number };
 export interface AgentLessonContent { runs?: AnyRunExplorer[]; flows?: FlowExplorer[]; memories?: MemoryExplorer[]; repeats?: RepeatsExplorer[]; calls?: CallsExplorer[]; choices?: AnyChoiceExplorer[]; exercises: AgentExercise[] }
-export const agentExplorers = (c: AgentLessonContent) => [...c.runs ?? [], ...c.flows ?? [], ...c.memories ?? [], ...c.repeats ?? [], ...c.calls ?? [], ...c.choices ?? []];
+/** AG15: a team of agents on one piece of research (AE2 `team`). */
+export interface AgentLessonContent { teams?: TeamExplorer[] }
+export const agentExplorers = (c: AgentLessonContent) => [...c.runs ?? [], ...c.flows ?? [], ...c.memories ?? [], ...c.repeats ?? [], ...c.calls ?? [], ...c.choices ?? [], ...c.teams ?? []];
 /** What the program does when the model says that it is done. */
 export const CHECK_WORDS = { yes: '先查資料表', no: '直接相信' } as const;
 /** A plan's two settings as one: what happens at a failure is only a question where there is a plan. */
@@ -108,6 +116,8 @@ const YES_NO = (yes: string, no: string) => [{ value: 'yes', label: yes }, { val
 const onTheWay = (x: GraphData, id: string) => { const way = new Set((graphRun(x, id, { save: 'every', key: false }).events as GraphStep[]).map(e => e.node)); return x.nodes.filter(n => way.has(n.id)); };
 /** What has to be chosen in a design, and from what. */
 export function designFields(t: DesignTask): { id: string; label: string; options: { value: string; label: string }[] }[] {
+  if (t.of === 'team') return [...t.data.cases.map(c => ({ id: `arch.${c.id}`, label: `「${c.label}」用哪一種架構`, options: ARCHS.map(value => ({ value, label: ARCH_WORDS[value] })) })), { id: 'brief', label: '任務說明', options: Object.entries(BRIEF_WORDS).map(([value, label]) => ({ value, label })) },
+    { id: 'format', label: '結果格式', options: Object.entries(FORMAT_WORDS).map(([value, label]) => ({ value, label })) }, { id: 'check', label: '查核步驟', options: [{ value: 'yes', label: '有' }, { value: 'no', label: '沒有' }] }];
   if (t.of === 'choice') return t.data.tools.filter(k => t.data.sets.find(s => s.id === t.set)?.tools.includes(k.id)).map(k => ({ id: k.id, label: k.label, options: k.versions.map(v => ({ value: v.id, label: `\`${v.name}\`：${v.description}` })) }));
   if (t.of === 'loop') return [{ id: 'most', label: '最多問模型幾次', options: t.data.limits.map(n => ({ value: String(n), label: `${n} 次` })) }, { id: 'same', label: '重複偵測', options: SAMES.map(value => ({ value, label: SAME_WORDS[value] })) },
     // Only where the program has something to look at.
@@ -122,6 +132,13 @@ export function designFields(t: DesignTask): { id: string; label: string; option
   return [...t.data.fields.map(f => ({ id: f.id, label: `\`${f.id}\`，例如 \`${f.sample}\`，每筆 ${f.tokens} 個 token`, options: [{ value: 'yes', label: '回傳' }, { value: 'no', label: '不回傳' }] })), { id: 'rows', label: '最多回傳幾筆', options: t.data.rows.map(n => ({ value: String(n), label: `${n} 筆` })) }];
 }
 function designFaults(t: DesignTask, said: (key: string) => string): string[] {
+  if (t.of === 'team') {
+    const missing = designFields(t).filter(f => !said(f.id)); if (missing.length) return missing.map(f => `還沒有選「${f.label}」。`);
+    return t.data.cases.flatMap(c => {
+      const set = { arch: said(`arch.${c.id}`), brief: said('brief'), format: said('format'), check: said('check') === 'yes' } as TeamSettings, run = teamRun(t.data, c.id, set), limit = t.limits.find(l => l.case === c.id)!, bad = run.fates.find(f => f.fate !== 'right' && f.fate !== 'fixed'), by = `「${c.label}」用${ARCH_WORDS[set.arch]}`;
+      return [...bad ? [`${by}：「${t.data.tasks.find(k => k.id === bad.task)!.label}」${TEAM_FATE_WORDS[bad.fate]}。`] : [], ...run.tokens > limit.tokens ? [`${by}：共用 ${run.tokens.toLocaleString('en-US')} 個 token，超過 ${limit.tokens.toLocaleString('en-US')} 個。`] : [], ...run.seconds > limit.seconds ? [`${by}：要 ${run.seconds} 秒，超過 ${limit.seconds} 秒。`] : []];
+    });
+  }
   if (t.of === 'choice') {
     const missing = designFields(t).filter(f => !said(f.id)); if (missing.length) return missing.map(f => `還沒有選「${f.label}」的寫法。`);
     const versions = Object.fromEntries(designFields(t).map(f => [f.id, said(f.id)])), long = longOf(t.data, t.set, versions);
@@ -183,6 +200,15 @@ function designFaults(t: DesignTask, said: (key: string) => string): string[] {
 }
 
 export function agentValue(q: AgentQuery, c: AgentLessonContent): string | number {
+  if (q.of.startsWith('team-')) {
+    const of = q as Extract<AgentQuery, { of: `team-${string}` }>, x = c.teams?.find(r => r.id === q.explorer); if (!x) throw new Error(`no team ${q.explorer}`);
+    if (of.of === 'team-cases') return teamTotals(x, { ...x.settings, ...of.settings }).right;
+    const run = teamRun(x, of.case, { ...x.settings, ...of.settings });
+    if (of.of === 'team-done') return DONE_WORDS[run.done ? 1 : 0];
+    if (of.of === 'team-checked') return CHECKED_WORDS[run.checked];
+    if (of.of === 'team-fate') { const f = run.fates.find(k => k.task === of.task); if (!f) throw new Error(`${of.case} has no job ${of.task}`); return TEAM_FATE_WORDS[f.fate]; }
+    return run[of.of.slice(5) as 'calls' | 'tokens' | 'seconds' | 'peak' | 'repeated' | 'reported'];
+  }
   if (q.of.startsWith('run-')) {
     const of = q as Extract<AgentQuery, { way: string }>, x = c.runs?.find(r => r.id === q.explorer); if (x?.view !== 'compare') throw new Error(`no comparison ${q.explorer}`);
     if (of.of === 'run-cases') return doneCases(x, of.way);
@@ -327,6 +353,7 @@ export function agentContentProblems(c: AgentLessonContent): string[] {
   for (const x of c.repeats ?? []) problems.push(...repeatsProblems(x).map(p => `${x.view} ${x.id}: ${p}`));
   for (const x of c.calls ?? []) problems.push(...callsProblems(x).map(p => `calls ${x.id}: ${p}`));
   for (const x of c.choices ?? []) problems.push(...choicesProblems(x).map(p => `${x.view} ${x.id}: ${p}`));
+  for (const x of c.teams ?? []) problems.push(...teamProblems(x).map(p => `team ${x.id}: ${p}`));
   if (problems.length) return problems;
   for (const e of c.exercises) {
     unique(e.id);
@@ -353,8 +380,9 @@ export function agentContentProblems(c: AgentLessonContent): string[] {
         for (const [k, category] of e.categories.entries()) if (!e.items.some(i => i.answer === k)) fail(`nothing belongs to ${category}`);
       }
       if (e.kind === 'design') {
+        if (e.task.of === 'team') for (const c of e.task.data.cases) if (e.task.limits.filter(l => l.case === c.id).length !== 1) fail(`case ${c.id} needs exactly one limit`);
         if (e.task.of === 'patterns') for (const n of e.task.needs) { const found = patternDataProblems(n.data); for (const p of found) fail(`${n.label}: ${p}`); if (!found.length && !PATTERNS.some(p => fits(n.data, p, n.limits))) fail(`${n.label}: no pattern does it`); }
-        for (const p of e.task.of === 'patterns' ? [] : e.task.of === 'wiring' ? wiringDataProblems(e.task.data) : e.task.of === 'saving' ? graphDataProblems(e.task.data) : e.task.of === 'choice' ? choiceDataProblems(e.task.data) : e.task.of === 'output' ? outputDataProblems(e.task.data) : e.task.of === 'loop' ? loopDataProblems(e.task.data) : e.task.of === 'trim' ? trimDataProblems(e.task.data) : e.task.of === 'store' ? storeDataProblems(e.task.data) : planDataProblems(e.task.data)) fail(p);
+        for (const p of e.task.of === 'patterns' ? [] : e.task.of === 'team' ? teamDataProblems(e.task.data) : e.task.of === 'wiring' ? wiringDataProblems(e.task.data) : e.task.of === 'saving' ? graphDataProblems(e.task.data) : e.task.of === 'choice' ? choiceDataProblems(e.task.data) : e.task.of === 'output' ? outputDataProblems(e.task.data) : e.task.of === 'loop' ? loopDataProblems(e.task.data) : e.task.of === 'trim' ? trimDataProblems(e.task.data) : e.task.of === 'store' ? storeDataProblems(e.task.data) : planDataProblems(e.task.data)) fail(p);
         if (e.task.of === 'loop' || e.task.of === 'plan') { const { done, data } = e.task; if (!done.length) fail('asks for no case'); for (const id of done) if (!(data.cases as readonly { id: string }[]).some(k => k.id === id)) fail(`no case ${id}`); }
         const fields = new Map(designFields(e.task).map(f => [f.id, f.options.map(o => o.value)]));
         for (const a of [e.answer, ...e.mistakes.map(m => m.answer)]) for (const [k, v] of Object.entries(a)) if (fields.has(k) && !fields.get(k)!.includes(v)) fail(`${k} has no choice ${v}`);
