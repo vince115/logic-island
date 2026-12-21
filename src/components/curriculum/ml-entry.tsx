@@ -12,6 +12,7 @@ import type { ServingExplorer } from '@/lib/ml/deploy';
 import type { VisionExplorer } from '@/lib/ml/vision';
 import { MlExerciseBox } from './ml-exercise';
 import './ml-explorer.module.css';
+import './image-tokens-explorer.module.css';
 
 /*
  * ENG-ML4a: what ml-lazy.tsx loads. Only the machine learning lessons get here; each kind of explorer is still a chunk of
@@ -96,6 +97,8 @@ const EditExplorerView = dynamic(() => import('./steer-explorer').then(m => m.Ed
 const StagesExplorerView = dynamic(() => import('./assemble-explorer').then(m => m.StagesExplorerView));
 const AttentionExplorerView = dynamic(() => import('./assemble-explorer').then(m => m.AttentionExplorerView));
 const ControlExplorerView = dynamic(() => import('./assemble-explorer').then(m => m.ControlExplorerView));
+/** GE11: how many tokens a picture takes. */
+const ImageTokensExplorerView = dynamic(() => import('./image-tokens-explorer').then(m => m.ImageTokensExplorerView));
 /** ENG-GEN5: a clip, frame by frame or all at once. */
 const VideoExplorerView = dynamic(() => import('./video-explorer').then(m => m.VideoExplorerView));
 const MelodyExplorerView = dynamic(() => import('./melody-explorer').then(m => m.MelodyExplorerView));
@@ -133,6 +136,7 @@ export function MlPart(props: MlPartProps) {
     case 'stages': return <StagesExplorerView explorer={x}/>;
     case 'attention': return <AttentionExplorerView explorer={x}/>;
     case 'control': return <ControlExplorerView explorer={x}/>;
+    case 'image-tokens': return <ImageTokensExplorerView explorer={x}/>;
     case 'video': return <VideoExplorerView explorer={x}/>;
     case 'melody': return <MelodyExplorerView explorer={x}/>;
     case 'network': return <NetworkExplorerView explorer={x} dataset={props.dataset}/>;

@@ -235,10 +235,10 @@ describe('the systems-analysis island: prepared in SA-0a, published from SA-1', 
   it('accepts written SA lessons now, and still rejects a lesson of an island that is not a curriculum island', () => {
     const prepared = 'is prepared for authoring, not a curriculum island yet';
     expect(validateCurriculum({ ...curriculum, lessons: [meta], contents: { SA03: caseLesson() } }).filter(p => p.includes(prepared))).toEqual([]);
-    // MIS-1 opened information-systems and UI-1 ui-design, the examples before, UX-1 ux-research and DL-1 deep-learning; ai-agents is still an outline.
-    const elsewhere = { ...meta, islandId: 'ai-agents' } as unknown as LessonMeta;
+    // MIS-1 opened information-systems and UI-1 ui-design, the examples before, UX-1 ux-research, DL-1 deep-learning and AG-1 ai-agents, the last outline: the lab island, which never has lessons, is the example now.
+    const elsewhere = { ...meta, islandId: 'labs' } as unknown as LessonMeta;
     expect(validateCurriculum({ ...curriculum, lessons: [elsewhere], contents: { SA03: caseLesson() } }))
-      .toContain(`SA03: ai-agents ${prepared}: move it to ISLAND_IDS with its first written lesson`);
+      .toContain(`SA03: labs ${prepared}: move it to ISLAND_IDS with its first written lesson`);
   });
   it('keeps case-analysis to the SA lessons but SA07–SA11 and SA13, the MIS lessons, UI10, the † exercises of UI01–UI03, UI11, UI14 and UI15, and IXD01–IXD14: every other lesson is as it was', () => {
     // MIS-1: the information-systems lessons are written on the same capability. SA-2a: a lesson that also declares

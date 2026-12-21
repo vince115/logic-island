@@ -1,0 +1,11 @@
+.picture {
+  display: block;
+  width: min(100%, 320px);
+  height: auto;
+  max-height: 320px;
+  margin: 12px auto;
+}
+
+.picture rect {
+  stroke: var(--blue);
+}

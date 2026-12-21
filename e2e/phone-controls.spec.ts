@@ -86,6 +86,9 @@ const LESSONS = [
   'LLM15', // the walk over a graph of neighbours
   'LLM16', // chunk explorer
   'LLM17', // hybrid explorer
+  'GEN16', // image tokens explorer, beside Python
+  'AG01', // run explorer, and classify exercises
+  'AG02', // repeats explorer
   'CICD11', // devops explorer (alert rules)
   'KUB13',
 ] as const;
