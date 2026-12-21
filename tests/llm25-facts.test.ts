@@ -28,6 +28,10 @@ it('the document, the questions, the words an answer needs and the recorded answ
   for (const v of golden.versions) for (const c of golden.cases) { const run = v.runs[c.id], text = run.answer.map(s => s.text).join(''); expect(source, `${v.id} ${c.id}`).toContain(run.passages.length ? `(${c.id}, '${run.passages.map(title).join(' ')}'): '${text}'` : `NOT_FOUND = '${text}'`); }
   expect(source.startsWith(code('llm25-e-find').split('\nPARTS =')[0])).toBe(true); expect(golden.passages).toHaveLength(9); expect(section('llm25-find')).toContain('一共 9 塊');
 });
+it('a longer number does not pass for the right one (the reviewer: 110 本, 160 元, 12 元)', () => {
+  const said = (id: string, from: string, to: string) => { const text = golden.versions[2].runs[id].answer.map(s => s.text).join(''), passes = (s: string) => golden.cases.find(c => c.id === id)!.rules.every(r => r.kind === 'contains' && s.includes(r.text)); expect(text).toContain(from); return [passes(text), passes(text.replace(from, to))]; };
+  expect([said('1', '10 本', '110 本'), said('3', '60 元', '160 元'), said('5', '2 元', '12 元'), said('6', '10 本', '110 本')]).toEqual(Array(4).fill([true, false]));
+});
 it('the story of the fourth stage: what is missed, and an answer that follows a notice that is out of date', () => {
   const [a, b, c] = ids.map(id => report(golden, id)), said = section('llm25-eval'); expect([a.faults, b.faults, c.faults]).toEqual([{ missed: 3, ignored: 0, source: 0 }, { missed: 1, ignored: 0, source: 1 }, { missed: 1, ignored: 0, source: 0 }]);
   expect(a.rows.filter(r => !r.right).map(r => r.case.kind)).toEqual(['問兩件事', '問兩件事', '問一件事']); expect(said).toContain(`只取回 1 段，答對 ${a.right} 題，沒有達到規格的 8 題`); expect(said).toContain(`乙版答對 ${b.right} 題，分數過了，卻弄壞了必過的第 ${regression(golden, 'a', 'b').blocked[0].id} 題`);
@@ -44,7 +48,7 @@ it('the costs handed over are those the program prints', () => {
 it('the renewal: only the look-ups with the one parameter are run', () => {
   expect(tool.cases.map(c => [c.id, runCase(tool, c.id).ran, runCase(tool, c.id).refused?.why])).toEqual([['free', true, undefined], ['reserved', true, undefined], ['none', true, undefined], ['other', false, 'schema'], ['act', false, 'unknown-tool']]);
   for (const [id, row] of Object.entries(tool.rows)) expect(code('llm25-e-renew')).toContain(`'${id}': {'reader': 'u7', 'title': '${row.title}', 'renewed': ${row.renewed ? 'True' : 'False'}, 'reserved': ${row.reserved ? 'True' : 'False'}}`);
-  expect(program('llm25-e-renew').output).toContain('續借了嗎？ False\n  確認： 續借完成：《海底兩萬里》\n  再按一次： 沒有等待確認的動作');
+  expect(program('llm25-e-renew').output).toContain('續借了嗎？ False\n  u9 來確認： 沒有等待確認的動作\n  確認： 續借完成：《海底兩萬里》\n  再按一次： 沒有等待確認的動作');
 });
 it('the common mistakes: each wrong answer is what its reason comes to', () => {
   const wrong = (id: string) => LLM25.llm!.exercises.find(e => e.id === id)!.mistakes.map(m => m.answer), b = regression(golden, 'a', 'b'); expect(wrong('llm25-m-change')[0]).toMatchObject({ fixed: `${b.now.right - b.before.right}` }); expect(wrong('llm25-m-final')).toEqual([{ right: `${b.now.right}`, broken: `${b.moves.filter(m => m.move === 'broken').length}`, missed: `${b.now.faults.missed}` }]);
