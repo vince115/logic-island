@@ -82,8 +82,11 @@ test('減少動態效果：測驗的選項從第一次畫出來就是最後的�
   await page.addInitScript(() => {
     const seen = new Map<Element, number[]>();
     (window as unknown as { optionHeights: typeof seen }).optionHeights = seen;
+    // The browser draws the page while it arrives. At the end of a part an option can be there with its radio button and
+    // without its words (44 px, then 45.09 px: main bc141826 on GitHub, 2026-12-21): it counts once the page goes on after it.
+    const whole = (e: Element) => { if (document.readyState !== 'loading') return true; for (let n: Element | null = e; n; n = n.parentElement) if (n.nextSibling) return true; return false; };
     const look = () => {
-      for (const option of document.querySelectorAll('#quiz label')) { const h = Math.round(option.getBoundingClientRect().height), all = seen.get(option) ?? []; if (all.at(-1) !== h) seen.set(option, [...all, h]); }
+      for (const option of [...document.querySelectorAll('#quiz label')].filter(whole)) { const h = Math.round(option.getBoundingClientRect().height), all = seen.get(option) ?? []; if (all.at(-1) !== h) seen.set(option, [...all, h]); }
       requestAnimationFrame(look);
     };
     requestAnimationFrame(look);
