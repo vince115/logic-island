@@ -2061,6 +2061,19 @@
       "commit": "79ef2d2c",
       "tests": "見 docs/handoff/TESTING_STATUS.md 的 AG-3 一節。",
       "notes": "AG-3：AI 代理島 AG10–AG14，新單元「模式與協定」；AG10 Agentic RAG（60 分）：3 個多輪檢索探索器（`rag-explorer` 也開給 agent-explorer，引擎 rounds.ts 只讀 LLM 線的 retrieval.ts）；AG11 工作流程模式（55 分）；AG12 MCP 模型上下文協定（45 分，沿用 `network-protocol` 的 `network-sequence`）；AG13 實作 MCP 伺服器（60 分）；AG14 以圖與狀態機編排 Agent（80 分）。每一步、token 與秒數都是課程寫的示意資料，沒有呼叫任何模型。"
+    },
+    {
+      "id": 166,
+      "date": "2026-12-21",
+      "lessons": [
+        "AG15",
+        "AG16",
+        "AG17",
+        "AG18"
+      ],
+      "commit": "f31328ca",
+      "tests": "見 docs/handoff/TESTING_STATUS.md 的 AG-4 一節。",
+      "notes": "AG-4：AI 代理島 AG15–AG18，新單元「協作與安全」；AG15 多 Agent 系統（60 分，引擎 team.ts，新活動 `multi-agent-board`）；AG16 人機協作與審批（55 分，approval.ts）；AG17 Agent 護欄（50 分，gates.ts）與 AG18 提示注入與防禦（55 分，exposure.ts），`guardrail-sim` 由 LLM 與 Agent 兩種能力共用。分數、步驟、token 與秒數都是課程寫的示意資料，沒有呼叫任何模型；AG18 不附攻擊用的句子。"
     }
   ]
 }

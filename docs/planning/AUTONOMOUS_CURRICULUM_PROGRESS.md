@@ -13,12 +13,12 @@
 
 ## 總覽
 
-已發布 **494／520**（95.0%）；規劃中 26。
+已發布 **498／520**（95.8%）；規劃中 22。
 
 | 區域 | 已發布 | 規劃中 | 覆蓋率 |
 |---|---|---|---|
 | 程式與資訊群島 | 160 | 0 | 100.0% |
-| AI 人工智慧群島 | 134 | 26 | 83.8% |
+| AI 人工智慧群島 | 138 | 22 | 86.3% |
 | 數位設計群島 | 56 | 0 | 100.0% |
 | 網頁與應用開發群島 | 55 | 0 | 100.0% |
 | 系統與雲端工程群島 | 89 | 0 | 100.0% |
@@ -48,7 +48,7 @@
 | AI 人工智慧群島 | 深度學習島（DL） | 25／25 | ml-explorer (nn-forward: a small network layer by layer, its matrices and its boundary, activation functions, softmax and losses; gradient-descent: one slope, a path, learning rates and batch sizes; backprop-graph: a computational graph forwards and backwards, and a small network's backpropagation with a gradient check; training-curves: a small network trained in the page, ways to draw its first weights, the gradient of every layer, clipping; all computed in the browser); python-code in the deep environment, CPU PyTorch run by CI's dl-python job (DL0B_PYTORCH_CI.md) | 已備妥（可開始撰寫） | 全島完成 | — |
 | AI 人工智慧群島 | 大型語言模型島（LLM） | 20／25 | llm-explorer (token-explorer: byte-level BPE from the lesson's merge table; sampling-explorer: a recorded toy model with temperature, top-k, top-p and a seeded generator; embedding-space: hand-written vectors, cosine similarity and a deterministic PCA; exercises checked by value), alone or with python-code; decoder explorer: beam search, the repetition penalty and stop sequences on the same toy model; prompt-lab: a chat as tokens, two written answers and a set of instructions (prompt.ts), a call with its usage, cost and stream, and its retries (call.ts), versions of a prompt on the same situations (evals.ts), an answer checked against a part of JSON Schema and decoding held to a format (schema-check.ts, structured.ts), with nothing sent anywhere; tool-call-trace: one tool asked for once, in six steps (tool.ts); rag-explorer: passages looked up with a word list, an answer with its sources and what became of it (retrieval.ts), a document cut in three ways (chunking.ts), and BM25, vectors, RRF and a reranker side by side (hybrid.ts); guardrail-sim: four checks around a model and what they stop wrongly or miss (guard.ts); preference-lab: how a reward moves the probabilities of a few answers, by the formula, and two people choosing (preference.ts); eval-dashboard: two models on the same questions with their 95% range, and a model as the judge asked in both orders (scores.ts); embedding-space also has a walk over one layer of a graph of neighbours (graph-search.ts); token-explorer also: what a chat sends again, what is left out and what a prompt cache saves (context.ts); ml-explorer with NumPy programs for LLM04 (LLM_ON_ML: the attention and block explorers) and with scaling-budget for LLM06 (budget.ts: a loss formula of the course's own) | 已備妥（可開始撰寫） | LLM21–LLM25（5 堂） | — |
 | AI 人工智慧群島 | 生成式 AI 島（GEN） | 16／20 | llm-explorer for GEN01, GEN02 (sampling-explorer) and GEN08 (embedding-space); ml-explorer for GEN03–GEN07 and GEN09–GEN16 (latent-space: a small autoencoder and VAE; training-curves: a generator against a discriminator; diffusion-steps: noise, the best guess and sampling, invertible flows, flow matching and rectified flow, guidance and editing; multimodal-pipeline: the stages of a system, attention several conditions and the tokens an image costs; all computed in the browser), with python-code in GEN16; precomputed pipeline steps (T3) for the rest | 已備妥（可開始撰寫） | GEN17–GEN20（4 堂） | — |
-| AI 人工智慧群島 | AI 代理島（AG） | 14／25 | agent-explorer: agent-workflow (the same requests run by a fixed program and by an agent, every turn scripted by the lesson, with limits and an approval step) and prompt-lab (written chains of reasoning checked line by line, and the chance that a majority vote is right); nothing calls a model or runs a tool | 已備妥（可開始撰寫） | AG15–AG25（11 堂） | — |
+| AI 人工智慧群島 | AI 代理島（AG） | 18／25 | agent-explorer: agent-workflow (the same requests run by a fixed program and by an agent, every turn scripted by the lesson, with limits and an approval step) and prompt-lab (written chains of reasoning checked line by line, and the chance that a majority vote is right); nothing calls a model or runs a tool | 已備妥（可開始撰寫） | AG19–AG25（7 堂） | — |
 | AI 人工智慧群島 | AI 工程與 MLOps 島（OPS） | 14／20 | network-protocol (OPS01) + python-code (OPS02, OPS03, OPS05, OPS07, OPS10, OPS12: standard-library programs CI runs) + terminal (OPS04, runtime profile E20-E24; OPS11, GitHub Actions E25-E30) + devops-explorer (OPS06: rollouts with a shadow, D2a; OPS08: load, queue and autoscaling, D8; OPS09 and OPS11: pipelines, D7; OPS12: the same over the days, with triggers; OPS13: dashboards, logs and traces, D3-D5; OPS14: drift and graded answers, D9); a per-lesson mapping (OPS_SHAPES) for the lessons that need no ML or DL island | 缺少 | OPS15–OPS20（6 堂） | 缺少課程能力 |
 | 數位設計群島 | UI 設計島（UI） | 15／15 | web-code with design measures (W15 colour and contrast checks, W16 layout and hierarchy checks) and the W18 design control panel (beginner, intermediate and advanced modes), paired with case-analysis (CA1) for the owner-approved † exercises; then a W18 keyword control (font-family, white-space and the line-breaking properties), W17 forced states and case-analysis CA4 contrast; the shared challenge-stages visualization for the capstone (UI15); a per-lesson mapping (UI_SHAPES) | 可用 | 全島完成 | — |
 | 數位設計群島 | UX 研究島（UX） | 15／15 | case-analysis (CA1, CA2; CA7, CA8 for the surveys, journeys and tree tests of UX05, UX09 and UX11), with model-diagram beside it: BPMN (MD1, MD2) in UX02 and UX12, site maps (MD7) in UX10, both in the capstone UX15 (challenge-stages); web-code (W1, W16, W18) beside UX13's cases | 可用 | 全島完成 | — |
@@ -82,10 +82,10 @@
 | 網路與系統 | 54／54 | 是 |
 | 企業資訊系統 | 84／84 | 是 |
 | AI 研究 | 135／142 | 否 |
-| AI 應用工程 | 70／89 | 否 |
+| AI 應用工程 | 74／89 | 否 |
 | 前端工程 | 62／62 | 是 |
 | 產品設計 | 56／56 | 是 |
-| AI 架構 | 52／66 | 否 |
+| AI 架構 | 54／66 | 否 |
 | 全端部署 | 62／62 | 是 |
 | AI 基礎設施 | 60／60 | 是 |
 | 雲端與 DevOps 基礎 | 48／48 | 是 |
@@ -456,17 +456,17 @@
 | AG12 | MCP 模型上下文協定 | 已發布（閘門通過） | AG03、CN14 | network-sequence | — |
 | AG13 | 實作 MCP 伺服器 | 已發布（閘門通過） | AG12 | tool-call-trace | — |
 | AG14 | 以圖與狀態機編排 Agent | 已發布（閘門通過） | AG07、AG11 | agent-workflow | — |
-| AG15 | 多 Agent 系統 | 大綱 | AG14 | multi-agent-board | — |
-| AG16 | 人機協作與審批 | 大綱 | AG14 | agent-workflow | — |
-| AG17 | Agent 護欄 | 大綱 | AG06、LLM12 | guardrail-sim | — |
-| AG18 | 提示注入與防禦 | 待先修 | AG17、CN18 | guardrail-sim | 先修 AG17 |
-| AG19 | 沙箱與權限：程式與電腦操作 Agent | 待先修 | AG18 | guardrail-sim | 先修 AG18 |
+| AG15 | 多 Agent 系統 | 已發布（閘門通過） | AG14 | multi-agent-board | — |
+| AG16 | 人機協作與審批 | 已發布（閘門通過） | AG14 | agent-workflow | — |
+| AG17 | Agent 護欄 | 已發布（閘門通過） | AG06、LLM12 | guardrail-sim | — |
+| AG18 | 提示注入與防禦 | 已發布（閘門通過） | AG17、CN18 | guardrail-sim | — |
+| AG19 | 沙箱與權限：程式與電腦操作 Agent | 大綱 | AG18 | guardrail-sim | — |
 | AG20 | Agent 評估 | 大綱 | AG06、LLM20 | eval-dashboard | — |
 | AG21 | Agent 基準測試 | 待先修 | AG20 | eval-dashboard | 先修 AG20 |
 | AG22 | Agent 可靠性：重試與冪等 | 大綱 | AG06 | tool-call-trace | — |
 | AG23 | Agent 成本與延遲 | 大綱 | AG08 | cost-calculator | — |
 | AG24 | Agent 追蹤與除錯 | 待先修 | AG20、AG22 | tool-call-trace | 先修 AG20、AG22 |
-| AG25 | AI 代理島綜合專題：上線一個 Agent | 待先修 | AG16、AG18、AG24 | challenge-stages | 先修 AG16、AG18、AG24 |
+| AG25 | AI 代理島綜合專題：上線一個 Agent | 待先修 | AG16、AG18、AG24 | challenge-stages | 先修 AG24 |
 
 ### AI 人工智慧群島 · AI 工程與 MLOps 島（OPS）
 
