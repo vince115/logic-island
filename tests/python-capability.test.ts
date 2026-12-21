@@ -69,16 +69,17 @@ describe('the python-code capability', () => {
       // exercise is code-python, which pairs Python with its explorer (exactly python-code and llm-explorer); OPS-1: the
       // ai-engineering island's serving API and model gateway (OPS02, OPS03), the model artifact (OPS05), GPU inference (OPS07) and feature pipelines (OPS10), are python-code alone; ML-1: so is a
       // machine-learning lesson with Python, beside its data explorer (exactly python-code and ml-explorer);
-      // ML-7c: the island's capstone, ML25, adds its stages; DL-6d: and DL25, no other. DL-4a: DL10 alone has no explorer (DL_PROGRAMS_ONLY). OPS-9: OPS12 has the pipelines over the days beside its Python.
+      // ML-7c: the island's capstone, ML25, adds its stages; DL-6d: and DL25, no other. DL-4a: DL10 alone has no explorer (DL_PROGRAMS_ONLY). OPS-9: OPS12 has the pipelines over the days beside its Python; OPS-15, OPS-16: OPS18 and OPS19 their dashboard; OPS-17: the capstone, OPS20, all four.
       expect(l.capabilities.includes('python-code'), l.lessonId).toBe(l.islandId === 'ai-foundations' || l.capabilities.join() === 'python-code,llm-explorer' || l.capabilities.join() === 'python-code,ml-explorer' || l.capabilities.join() === 'python-code,agent-explorer'
         || (['ML25', 'DL25'].includes(l.lessonId) && l.capabilities.join() === 'python-code,ml-explorer,visualization')
         || ((l.islandId === 'ai-engineering' || l.lessonId === 'DL10') && l.capabilities.join() === 'python-code')
-        || (l.lessonId === 'OPS12' && l.capabilities.join() === 'python-code,devops-explorer'));
+        || (['OPS12', 'OPS18', 'OPS19'].includes(l.lessonId) && l.capabilities.join() === 'python-code,devops-explorer')
+        || (l.lessonId === 'OPS20' && l.capabilities.join() === 'python-code,terminal,devops-explorer,visualization'));
       if (l.capabilities.includes('program-code')) expect(l.supportedLanguages.slice(0, 3), l.lessonId).toEqual(['C++', 'Java', 'Python']);
       const c = curriculum.contents[l.lessonId];
       if (c) expect(publishProblems(l, c), l.lessonId).toEqual([]);
     }
-    expect(lessons.filter(l => l.capabilities.includes('python-code') && l.islandId !== 'ai-foundations').map(l => l.lessonId)).toEqual(['ML02', 'ML03', 'ML04', 'ML05', 'ML07', 'ML08', 'ML09', 'ML10', 'ML12', 'ML13', 'ML14', 'ML15', 'ML16', 'ML17', 'ML18', 'ML20', 'ML21', 'ML22', 'ML23', 'ML25', 'DL06', 'DL08', 'DL09', 'DL10', 'DL12', 'DL13', 'DL15', 'DL17', 'DL18', 'DL19', 'DL20', 'DL21', 'DL22', 'DL23', 'DL24', 'DL25', 'LLM04', 'LLM05', 'LLM09', 'LLM11', 'LLM12', 'LLM13', 'LLM14', 'LLM15', 'LLM16', 'LLM17', 'GEN02', 'GEN08', 'GEN16', 'AG03', 'AG06', 'AG09', 'OPS02', 'OPS03', 'OPS05', 'OPS07', 'OPS10', 'OPS12']);
+    expect(lessons.filter(l => l.capabilities.includes('python-code') && l.islandId !== 'ai-foundations').map(l => l.lessonId)).toEqual(['ML02', 'ML03', 'ML04', 'ML05', 'ML07', 'ML08', 'ML09', 'ML10', 'ML12', 'ML13', 'ML14', 'ML15', 'ML16', 'ML17', 'ML18', 'ML20', 'ML21', 'ML22', 'ML23', 'ML25', 'DL06', 'DL08', 'DL09', 'DL10', 'DL12', 'DL13', 'DL15', 'DL17', 'DL18', 'DL19', 'DL20', 'DL21', 'DL22', 'DL23', 'DL24', 'DL25', 'LLM04', 'LLM05', 'LLM09', 'LLM11', 'LLM12', 'LLM13', 'LLM14', 'LLM15', 'LLM16', 'LLM17', 'GEN02', 'GEN08', 'GEN16', 'AG03', 'AG06', 'AG09', 'OPS02', 'OPS03', 'OPS05', 'OPS07', 'OPS10', 'OPS12', 'OPS15', 'OPS16', 'OPS17', 'OPS18', 'OPS19', 'OPS20']);
   });
 });
 

@@ -356,6 +356,8 @@ const PYTHON_COMPANIONS: readonly LessonCapability[] = ['llm-explorer', 'ml-expl
 /** CICD-0: the activities of the devops-explorer capability, and the capabilities it may be combined with. */
 export const DEVOPS_ACTIVITIES = ['deployment-simulator', 'monitoring-dashboard', 'pipeline-diagram'] as const satisfies readonly LessonActivity[];
 const DEVOPS_COMPANIONS: readonly LessonCapability[] = ['devops-explorer', 'terminal', 'visualization', 'python-code'];
+/** OPS20: what the capstone of the ai-engineering island declares, the one lesson with Python beside a terminal. */
+const OPS_CAPSTONE: readonly LessonCapability[] = ['python-code', 'terminal', 'devops-explorer', 'visualization'];
 /** SA-0a: the activities of the case-analysis capability, and the capabilities it may be combined with (model-diagram joined with MD1; kpi-dashboard with CA8, MIS-3a). */
 export const CASE_ACTIVITIES = ['case-analysis', 'requirements-board', 'kpi-dashboard'] as const satisfies readonly LessonActivity[];
 /**
@@ -817,7 +819,8 @@ export function validateCurriculum({ islands, lessons, contents, visualizations,
     // LLM-0, ENG-ML1a: python-code keeps standing alone, except beside one kind of explorer (PYTHON_COMPANIONS).
     // ML-7c: the machine-learning capstone has the stages of challenge-stages beside them.
     const mlCapstone = capabilities.includes('ml-explorer') && capabilities.includes('visualization') && lesson.activity === 'challenge-stages';
-    if (python && !(mlCapstone && capabilities.length === 3) && (capabilities.length > 2 || capabilities.some(c => c !== 'python-code' && !PYTHON_COMPANIONS.includes(c)))) fail(at, `python-code stands alone (${PYTHON_COMPANIONS.join(' or ')} is its only companion)`);
+    const opsCapstone = lesson.islandId === 'ai-engineering' && lesson.activity === 'challenge-stages' && capabilities.length === OPS_CAPSTONE.length && OPS_CAPSTONE.every(c => capabilities.includes(c));
+    if (python && !opsCapstone && !(mlCapstone && capabilities.length === 3) && (capabilities.length > 2 || capabilities.some(c => c !== 'python-code' && !PYTHON_COMPANIONS.includes(c)))) fail(at, `python-code stands alone (${PYTHON_COMPANIONS.join(' or ')} is its only companion)`);
     if (llm && !(LLM_ACTIVITIES as readonly string[]).includes(lesson.activity ?? '')) fail(at, `an llm-explorer lesson names one of ${LLM_ACTIVITIES.join(', ')} as its activity`);
     // AG-1: agent-explorer pairs with python-code, llm-explorer and visualization only, and its activity is its own (or the capstone's stages).
     if (capabilities.includes('agent-explorer')) {
@@ -1159,9 +1162,11 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
   if (content.visualization && 'language' in content.visualization && !(lesson.supportedLanguages as string[]).includes(content.visualization.language))
     fail(`the visualization traces ${content.visualization.language}, which this lesson does not teach`);
   const examples = new Set(content.examples.map(e => e.id));
+  // OPS20: the ai-engineering capstone's transcripts are replayed as a terminal lesson's are, and shown in sections.
+  if (content.terminal) for (const p of replayedTerminalProblems(content.terminal)) fail(p);
   // LLM-0, ENG-ML1a: a python-code lesson with an explorer capability (OPS12: devops-explorer too) shows its explorers in sections too, like its code examples.
   // MD3: so does a program-code lesson its model diagrams and case-analysis scenarios (checked by their own validators above).
-  const explorers: { id: string }[] = [...content.llm ? llmExplorers(content.llm) : [], ...content.agents ? agentExplorers(content.agents) : [], ...content.ml?.explorers ?? [], ...content.models?.diagrams ?? [], ...content.cases?.scenarios ?? [], ...content.devops ? devopsExplorers(content.devops) : []];
+  const explorers: { id: string }[] = [...content.terminal?.examples ?? [], ...content.llm ? llmExplorers(content.llm) : [], ...content.agents ? agentExplorers(content.agents) : [], ...content.ml?.explorers ?? [], ...content.models?.diagrams ?? [], ...content.cases?.scenarios ?? [], ...content.devops ? devopsExplorers(content.devops) : []];
   for (const section of content.sections) {
     unique(section.id);
     if (!section.blocks.length) fail(`section ${section.id} is empty`);
@@ -1183,7 +1188,7 @@ export function validateContent(lesson: LessonMeta, content: LessonContent, visu
     unique(explorer.id);
     if (!content.sections.some(s => s.blocks.some(b => b.type === 'example' && b.id === explorer.id))) fail(`example ${explorer.id} is never shown`);
   }
-  for (const exercise of [...content.llm?.exercises ?? [], ...content.agents?.exercises ?? [], ...content.ml?.exercises ?? [], ...content.models?.exercises ?? [], ...content.cases?.exercises ?? [], ...content.devops?.exercises ?? []]) unique(exercise.id);
+  for (const exercise of [...content.terminal?.exercises ?? [], ...content.llm?.exercises ?? [], ...content.agents?.exercises ?? [], ...content.ml?.exercises ?? [], ...content.models?.exercises ?? [], ...content.cases?.exercises ?? [], ...content.devops?.exercises ?? []]) unique(exercise.id);
   if (content.quiz.length < MIN_QUIZ) fail(`needs at least ${MIN_QUIZ} quiz questions`);
   for (const question of content.quiz) {
     unique(question.id);

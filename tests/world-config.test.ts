@@ -58,7 +58,8 @@ describe('island configuration (F.0)', () => {
     expect(meetsCondition({ completedIslands: ['foundations'] }, progress(f.slice(1)))).toBe(false);
     // An island with lessons still to be written cannot be completed, whatever the progress says (systems-analysis, the first
     // example, can since SA-6, and deep-learning, the next one, since DL-6d); the database island can since F.1d.
-    expect(meetsCondition({ completedIslands: ['ai-engineering'] }, progress(ids('OPS', 20)))).toBe(false);
+    expect(meetsCondition({ completedIslands: ['ai-agents'] }, progress(ids('AG', 25)))).toBe(false);
+    expect(meetsCondition({ completedIslands: ['ai-engineering'] }, progress(ids('OPS', 20)))).toBe(true);
     expect(meetsCondition({ completedIslands: ['deep-learning'] }, progress(ids('DL', 25)))).toBe(true);
     expect(meetsCondition({ completedIslands: ['deep-learning'] }, progress(ids('DL', 24)))).toBe(false);
     expect(meetsCondition({ completedIslands: ['systems-analysis'] }, progress(ids('SA', 20)))).toBe(true);

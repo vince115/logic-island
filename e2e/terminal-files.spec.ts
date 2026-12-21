@@ -161,7 +161,10 @@ test.describe('P0：DevOps 探索器只給用到的課', () => {
       const own = LISTS.filter(k => has(l, k)); if (!own.some(k => left.has(k))) continue;
       const { urls, settled } = record(context);
       await page.goto(`/curriculum/${l.slug}`); await settled(page);
-      expect(Object.values(await scriptsWith(inDevops, page, urls)).flat(), l.lessonId).toEqual(expect.arrayContaining([...own.map(explorer), BOX, 'src/lib/devops/check.ts', ...own.flatMap(k => (WITH[k] ?? []).filter(f => f.startsWith('src/lib/')))]));
+      // The exercise box and the check of its answers come with the exercises: OPS19 shows an error budget and has none.
+      const files = Object.values(await scriptsWith(inDevops, page, urls)).flat(), box = [BOX, 'src/lib/devops/check.ts'], exercises = curriculum.contents[l.lessonId]!.devops!.exercises.length > 0;
+      if (!exercises) expect(files.filter(f => box.includes(f)), `${l.lessonId}：沒有練習，就沒有要練習的程式`).toEqual([]);
+      expect(files, l.lessonId).toEqual(expect.arrayContaining([...own.map(explorer), ...exercises ? box : [], ...own.flatMap(k => (WITH[k] ?? []).filter(f => f.startsWith('src/lib/')))]));
       expect(await scriptsWith(notItsDevops(l), page, urls), `${l.lessonId}：沒有這一課用不到的探索器`).toEqual({});
       own.forEach(k => left.delete(k));
     }
