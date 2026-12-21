@@ -52,11 +52,12 @@ describe('GEN20', () => {
     says('8 種組合裡有 6 種過了初篩'); says('p1 只有 4 張，p2 只有 5 張'); says('6 張，剛好 60.0%'); says('一批 30 點，A 是 10 點'); says('A 每張 1 點，B 每張 3 點');
     const table = GEN20.sections[1].blocks.find(b => b.type === 'table')!; if (table.type !== 'table') throw new Error('table'); expect(table.rows).toHaveLength(8); expect(table.rows.filter(r => r[5] === '過')).toHaveLength(6);
   });
-  it('the edit table: f2 adds one for both, x4 takes one from the VLM and two from people', () => {
+  it('the edit table: f2 adds one unless the VLM is at 10 already, x4 takes two from people and one from the VLM without f2', () => {
     expect([vlmItems('p2', 'B', 'f1', 'x2'), vlmItems('p2', 'B', 'f2', 'x2'), vlmItems('p2', 'B', 'f1', 'x4'), vlmItems('p2', 'B', 'f2', 'x4')]).toEqual([10, 10, 9, 10]);
     expect([humanItems('p2', 'B', 'f1', 'x2'), humanItems('p2', 'B', 'f2', 'x2'), humanItems('p2', 'B', 'f1', 'x4'), humanItems('p2', 'B', 'f2', 'x4')]).toEqual([9, 10, 7, 8]);
     expect(humanItems('p1', 'A', 'f2', 'x2') - humanItems('p1', 'A', 'f1', 'x2')).toBe(1); expect(vlmItems('p1', 'A', 'f1', 'x2') - vlmItems('p1', 'A', 'f1', 'x4')).toBe(1); expect(humanItems('p1', 'B', 'f1', 'x2') - humanItems('p1', 'B', 'f1', 'x4')).toBe(2);
-    says('x4 讓 VLM 少 1 項，讓人少 2 項'); says('新遮罩 f2 讓 VLM 與人都多一項');
+    says('人都多一項；VLM 在 x4 時多一項，在 x2 時本來就是滿分 10 項'); says('人都少 2 項；VLM 在 f1 時少 1 項，在 f2 時還是 10 項');
+    expect(['2026-10-17', '2026-10-18'].map(d => new Date(`${d}T00:00:00Z`).getUTCDay())).toEqual([6, 0]); expect(JSON.stringify(GEN20)).toContain('10/17–10/18'); expect(JSON.stringify(GEN20)).not.toContain('10/19'); // a Saturday and a Sunday: the flyer is for a weekend
   });
   it('the checks explorer: the VLM passes all four runs, people stop two', () => {
     const r = runs('gen20-checks'); expect(r.map(y => y.minutes)).toEqual([41, 11, 11, 0]); expect(r.map(y => y.stoppedAt)).toEqual(['review', 'human', 'human', 'review']);

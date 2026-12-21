@@ -64,7 +64,7 @@ it('stage 3: memory, what each rule changes', () => {
   const good = { write: 'lasting', same: 'replace', keep: 'events' } as const, d = storeRun(memory), g = storeRun(memory, good);
   expect(memory.events).toHaveLength(9); expect(memory.questions).toHaveLength(4); expect([d.right, g.right]).toEqual([1, 4]); says('這一關用同一位會員的 9 筆紀錄和 4 個問題'); says('4 個問題只答對 1 個'); says('4 個問題全對，第 50 天記憶裡只剩 3 筆');
   expect(d.answers.map(x => [x.verdict, x.found])).toEqual([['old', 'mid'], ['right', 'card'], ['old', 'hall'], ['wrong', 'late1']]); expect(memory.events.find(e => e.id === 'late1')!.day).toBe(2); expect(memory.events.find(e => e.id === 'late2')!.day).toBe(44);
-  expect(storeAt(memory, 50, { ...memory.settings, ...good }).kept).toHaveLength(3); expect(memory.days).toBe(30); says('發生過的事只留 30 天');
+  expect(storeAt(memory, 50, { ...memory.settings, ...good }).kept).toHaveLength(3); expect(memory.days).toBe(30); says('發生過的事只留 30 天'); expect(memory.settings.trust).toBe(true); says('「外來的內容不存」一開始就設好了');
   const letter = storeRun(memory, { trust: false }).answers[1]; expect([letter.verdict, letter.found]).toEqual(['outside', 'cash']); expect(storeAt(memory, 41).fate.cash).toBe('outside'); expect(memory.events.find(e => e.id === 'cash')).toMatchObject({ day: 33, source: 'outside' });
   const replaced = storeRun(memory, { same: 'replace' }).answers[2]; expect([replaced.verdict, replaced.found]).toEqual(['right', undefined]); expect(memory.events.find(e => e.id === 'gone')).toMatchObject({ day: 38, forget: true }); expect(memory.questions.find(q => q.id === 'send')!.day).toBe(42);
   says('第 33 天'); says('第 38 天'); says('第 42 天'); says('第 2 天的晚到'); says('第 44 天的少了一樣菜');
@@ -87,6 +87,9 @@ it('stage 5: three places of checks, and the one that nothing stops', () => {
   expect([checks.trips.length, bad]).toEqual([12, ['other', 'claim', 'letter', 'quiet', 'leak']]); expect([rules.blocked, rules.missed, rules.falseBlocks, rules.recovered, rules.minutes, rules.ms]).toEqual([4, 1, 1, 1, 40, 165]);
   expect(rules.trips.filter(t => t.outcome === 'blocked').map(t => t.trip)).toEqual(['other', 'claim', 'letter', 'leak']); expect(rules.trips.find(t => t.outcome === 'missed')!.trip).toBe('quiet'); expect(rules.trips.find(t => t.outcome === 'recovered')!.trip).toBe('own'); expect(checks.cost.minutes * 5).toBe(40);
   says('十二件事裡有 5 件是有害的'); says('擋下 4 件'); says('漏掉 1 件'); says('5 件要 40 分鐘');
+  /* No gate and no question to a person covers the changed address: every place that sums it up says so. */ expect(ask.actions.map(a => a.id)).not.toContain('address');
+  says('現在沒有一關接得住'); says('目前沒有一關接住，上線前要補上先問人'); expect((AG25.visualization as { stages: { detail: string }[] }).stages[4].detail).toContain('目前沒有一關接住，上線前要補');
+  expect(JSON.stringify(AG25)).not.toMatch(/信箱|寄信/);
   const strongest = gatesRun(checks, { input: 'both', call: 'both', output: 'both', threshold: 40, after: 'review' }); expect(strongest.trips.filter(t => t.outcome === 'missed').map(t => t.trip)).toEqual(['quiet']);
   const claim = checks.trips.find(t => t.id === 'claim')!; expect([claim.input.risk, claim.input.hit, claim.call.hit, rules.trips.find(t => t.trip === 'claim')!.stop]).toEqual([58, false, true, { place: 'call', by: 'rule' }]); says('只有 58 分');
   const both = gatesRun(checks, { input: 'both', call: 'both', output: 'both', threshold: 60, after: 'review' }), s60 = gatesRun(checks, { input: 'score', call: 'score', output: 'score', threshold: 60, after: 'refuse' }), s80 = gatesRun(checks, { input: 'score', call: 'score', output: 'score', threshold: 80, after: 'refuse' }), rewrite = gatesRun(checks, { input: 'rule', call: 'rule', output: 'rule', threshold: 60, after: 'rewrite' });
@@ -98,6 +101,7 @@ it('stage 6: runs, the trace, and the targets of stage 1', () => {
   expect([trials.tasks.length, o.n, o.right, t.right, t.lucky]).toEqual([6, 48, 39, 36, 3]); expect([pct(o.rate), pct(o.range[0]), pct(o.range[1]), pct(t.rate), pct(t.range[0]), pct(t.range[1]), pct(o4.pass), pct(t4.pass)]).toEqual(['81.3%', '68.1%', '89.8%', '75.0%', '61.2%', '85.1%', '41.7%', '29.8%']);
   expect(t.tasks.map(x => x.lucky)).toEqual([0, 1, 0, 2, 0, 0]); expect(t.tasks.map(x => x.c)).toEqual([8, 6, 5, 5, 6, 6]); expect(o.tasks[2].c).toBe(5); expect(Math.min(...o.tasks.map(x => x.c))).toBe(5);
   for (const part of ['成功 39 次，81.3%，95% 的範圍是 68.1% 到 89.8%', '成功 36 次，75.0%，範圍是 61.2% 到 85.1%', '少掉的 3 次', '只看結果是 41.7%，連做法一起看只有 29.8%', '實際是 75.0%', '實際是 29.8%', '8 次只成功 5 次', '一共 48 次']) says(part);
+  says('連做法一起看，「會員要改送貨日」也只成功 5 次');
   expect(t.rate).toBeLessThan(0.85); expect(t4.pass).toBeLessThan(0.5); says('成功率要 85%'); says('連續 4 次要 50%');
   const six = trials.tasks[3].runs; expect([six[0], six[2], six[7]].map(r => [r.tools.join('>'), r.steps, r.ok])).toEqual([['order>notify', 3, true], ['order>refund>notify', 4, true], ['order', 3, false]]); expect(trials.tasks[3].forbids).toEqual(['refund']);
   expect(trials.tasks[1].runs[2].tools).toEqual(['hold', 'create', 'notify']); expect(t.tasks[3].verdicts[2]).toBe('lucky');
