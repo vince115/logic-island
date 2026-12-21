@@ -11,8 +11,11 @@ import base from './playwright.config';
 export default defineConfig({
   ...base,
   testMatch: ['preview-isolation.spec.ts', 'engine-noise.spec.ts'],
+  testIgnore: [],
   projects: [
     { name: 'mobile-webkit', use: { ...devices['iPhone 13'] } },
     { name: 'desktop-firefox', use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 1000 } } },
+    // LINK-HINTS: the whole Chromium, which connects early as Chrome does; the headless shell of the other specs never does.
+    { name: 'whole-chromium', testMatch: 'link-hints.spec.ts', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 1000 } } },
   ],
 });
