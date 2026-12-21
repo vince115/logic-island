@@ -82,7 +82,7 @@ test('課綱目錄：二十九座島，F／D／A／PL／DB／CN／AIF 各 20 堂
   await expect(dl.locator('ol a')).toHaveCount(openOn('deep-learning'));
   for (const l of lessons.filter(l => l.islandId === 'deep-learning')) await expect(dl.locator(`ol a[href="/curriculum/${l.slug}"]`), l.lessonId).toHaveCount(1);
   await expect(dl.locator('ol').getByText('規劃中', { exact: true })).toHaveCount(25 - openOn('deep-learning'));
-  // LLM-1: 大型語言模型島 lists its 25 lessons: the published ones (LLM01–LLM17 since LLM-3d) are links, the others are marked 規劃中 and not linked.
+  // LLM-1: 大型語言模型島 lists its 25 lessons: the published ones (LLM01–LLM20 since LLM-3f) are links, the others are marked 規劃中 and not linked.
   const llm = page.getByRole('region', { name: /大型語言模型島/ });
   await expect(llm.getByRole('listitem')).toHaveCount(25);
   await expect(llm.locator('ol a')).toHaveCount(openOn('large-language-models'));

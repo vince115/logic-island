@@ -51,6 +51,20 @@
 4. **公告合併完成**：新的 main commit、課數變化、改了哪些共用檔案、其他工作流要做的同步。
 5. **合併後驗證**：main 的 CI（`gates`）與 Vercel 對新 main commit 的 commit status；有發布新課的批次，再對 Production 驗證那幾堂課（TESTING_STATUS 的做法）。
 
+### 避免整合停擺（2026-12-21 起）
+
+2026-12-17 到 12-21，協調 Session 停在等檢查的那一步，#339 早已全部通過，卻四天沒有人合併；重開機又清掉了暫存資料夾。使用者因此要求：
+
+1. **寫好就保存**：完成的課程原始檔要提交，掃描題庫與敏感資料後推到開發分支，不必等登錄或開 PR。不能公開的內容放在 `~/dev-hub/backups/logic-island/<時間>-<名稱>/`，附清單與 SHA-256，並試著還原一次。
+2. **暫存資料夾只放做得回來的東西**。草稿、紀錄與唯一的腳本不放在裡面。
+3. **交接時寫三件事**：PR 由誰負責、整合的代理人是誰、下一步的確切動作（分支、完整 SHA、要跑的指令）。
+4. **整合負責人只有一位**：平時是 Coordinator，代理人是課程主 Session（`local_69365bc6`）。
+5. **發現停擺**：PR 的必要檢查都通過，但超過 12 小時沒有合併，也沒有寫明原因，任何工作線都要傳訊息給 Coordinator。
+6. **代理**：Coordinator 沒有執行、或叫不回來時，代理人先確認它沒有正在合併，再在本節下面寫明「代理開始」的時間與 main 的 SHA，然後才合併。Coordinator 回來後用訊息收回，並寫「代理結束」。兩邊不同時合併。
+7. **代理不放寬任何規則**：分支保護、`gates`、完整 E2E、審查、`--match-head-commit` 與題庫掃描都照舊。
+
+代理紀錄：（目前沒有。2026-12-21 10:22 Coordinator 自己恢復，合併 #339。）
+
 ### 課數與批次編號（每一批最後整合之前）
 
 不要假設原本的基準課數還成立：別的工作流可能已經先合併。以下每一步都在**併入最新 `origin/main` 之後的樹**上做（上一節第 3 點）。
@@ -111,11 +125,11 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 
 課數的預估（從 318 起算，實際以合併當時的 main 為準）：OPS-1 ＋4（已合併，322）、MIS10–MIS14 ＋5、SA07 ＋1、轉接 ＋0、MIS04 與 MIS08 的 BPMN 加強 ＋0，合計 **328／520**。之後的 DSY（設計系統島，12 堂）由課程主 Session 負責，2026-12-09 與 MD2 的 Session 確認（UX 由 MD2 的 Session 負責，CLD 由 AI 工作流負責）。
 
-### AG-2：AG03–AG09（批次 164，479 → 486）
+### AG-2：AG03–AG09（批次 164，482 → 489）
 
-- 負責 Session：課程主 Session；分支 `ag/batch-next`，疊在 `ag/batch-157-trial` 上，批次 157 合併後才送 PR。課數 **＋7**：AI 代理島 9／25。
+- 負責 Session：課程主 Session；分支 `ag/batch-next`，接在整合 PR #346 之後。課數 **＋7**：AI 代理島 9／25。
 - 共用檔案：`schema.ts`（活動 `memory-inspector`；`tool-call-trace` 由 LLM 與 Agent 兩種能力共用）、`lessons.ts`、`units.ts`、`index.ts`、`course-production.json`、兩份進度文件、`route-contract` 快照、`world-paths`、`python-capability`。
-- 下一步：寫 AG10（要在 `src/lib/llm/retrieval.ts` 加功能，先給 LLM 線看），再送 AG10–AG13。
+- 下一步：AG10–AG14（批次 165）已寫好並登記在 `ag/batch-10-14`，沒有動到 LLM 線的檔案；這一批合併後送 PR。
 
 ### GEN-7、AG-1：GEN16、AG01、AG02（批次 157，476 → 479）
 
@@ -123,6 +137,12 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 共用檔案：`schema.ts`（能力 `agent-explorer`、島嶼 `ai-agents`）、`lessons.ts`、`units.ts`、`index.ts`、`lesson-page.tsx`、`database-lesson.tsx`、`ml-entry.tsx`、`assemble.ts`、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照、`ml-lessons.spec.ts`，以及六份 E2E 的島嶼名單或註解。
 - 已寫好、還沒發布的來源都在開發分支：AG03–AG09、AG11–AG13 與 AG14 的引擎在 `ag/8-graph`；LLM18–LLM25 在 `llm/12-batch-4c`；OPS15–OPS20 在 `ops/15-20-drafts`。
 - 下一步：批次 155、156（LLM18–LLM20，ML 線）；之後 AG03–AG09、AG11–AG13。後面幾批的探索器有同樣寫法的清單（`<ul>` 沒有放記號的空間），同步時一起改成 `styles.ranking`。
+
+### LLM-3e、LLM-3f：LLM18–LLM20（批次 155、156，476 → 479）
+
+- 負責 Session：ML 線；分支 `llm/9-batch-3e`（接在 `llm/8-batch-3d` 之後）；由 coordinator 合併。課數 **＋3**：大型語言模型島 20／25。
+- 共用檔案：和批次 152–154 相同。新活動 `guardrail-sim`、`preference-lab`、`eval-dashboard`（OPS15、LLM24 之後也用）。LLM20 的用語（離線／線上評估、人工標註、翻轉率、一致率）寫在 [LARGE_LANGUAGE_MODELS_ISLAND](../curriculum/LARGE_LANGUAGE_MODELS_ISLAND.md)，OPS15 沿用。
+- 下一步：LLM21（分支 `llm/10-batch-4a`），規格見 [LLM21–LLM25](../curriculum/LLM21_MODEL_AND_CAPSTONE_ENGINES.md)。
 
 ### LLM-3b、LLM-3c、LLM-3d：LLM12–LLM17（批次 152、153、154，470 → 476）
 

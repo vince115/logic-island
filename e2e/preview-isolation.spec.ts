@@ -1,5 +1,6 @@
-import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
+import { expect, test, type APIResponse, type Locator, type Page, type Route } from '@playwright/test';
 import { getContent, lessons } from '../src/content/curriculum';
+import { CONNECTIONS } from '../src/lib/deploy/connections';
 import { WEB_FILE_LABELS } from '../src/lib/webcode/lesson';
 import { isolationTests, openIsolation, SECRETS } from '../tests/support/webcode-isolation';
 import { drawn } from './browser-input';
@@ -105,10 +106,21 @@ async function outside(page: Page) {
 }
 /** The site's answer, in an encoding that Playwright can read: some hosts send what the browser asks for and it cannot unpack. */
 const fetched = (route: Route) => route.fetch({ headers: { ...route.request().headers(), 'accept-encoding': 'gzip' } });
+/** The site's header, which Chromium knows and the others do not (connections.ts), taken out of an answer. */
+const withoutHeader = (response: APIResponse) => Object.fromEntries(Object.entries(response.headers()).filter(([name]) => name !== CONNECTIONS.name.toLowerCase()));
+/**
+ * The header taken out of every document, so that Chromium too has only the lesson's own rule to go by: with both, either
+ * could fail and the other would hide it. What the header does by itself is in link-hints.spec.ts.
+ */
+const ruleOnly = (page: Page) => page.route(url => url.pathname.startsWith('/curriculum'), async route => {
+  if (route.request().resourceType() !== 'document') return route.fallback();
+  const response = await fetched(route);
+  await route.fulfill({ response, headers: withoutHeader(response) });
+});
 /** The lesson's rule taken out of what the site sends: the document, and the page data of a link within the site. */
 const withoutRule = (page: Page) => page.route(url => url.pathname.startsWith(WEB08), async route => {
   const response = await fetched(route);
-  await route.fulfill({ response, body: (await response.text()).replaceAll('Content-Security-Policy', 'x-nothing') });
+  await route.fulfill({ response, headers: withoutHeader(response), body: (await response.text()).replaceAll('Content-Security-Policy', 'x-nothing') });
 });
 /** Every preview's page with `to` in place of `from`, as it is given to its frame. */
 const rewritten = (page: Page, from: RegExp, to: string) => page.addInitScript(([source, to]) => {
@@ -174,6 +186,7 @@ async function bySiteLink(page: Page) {
 for (const [how, go] of [['直接開啟', (page: Page) => page.goto(WEB08)], ['從站內連結換過來', bySiteLink]] as const) {
   test(`課程頁本身：${how}，每個預覽一開始就把自己換到外面，外面什麼也沒收到`, async ({ page }) => {
     const asked = await outside(page);
+    await ruleOnly(page);
     await goAtOnce(page);
     await go(page);
     await allGone(page);
@@ -182,6 +195,7 @@ for (const [how, go] of [['直接開啟', (page: Page) => page.goto(WEB08)], ['�
   });
   test(`對照：${how}，拿掉課程頁的規則，同樣的預覽就到得了外面`, async ({ page }) => {
     const asked = await outside(page);
+    await ruleOnly(page);
     await withoutRule(page);
     await goAtOnce(page);
     await go(page);
