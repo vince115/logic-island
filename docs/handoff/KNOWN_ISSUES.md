@@ -53,7 +53,7 @@
 | P1-41 | （2026-12-15，**已修正**，WEBKIT-PREVIEW，`fix/webkit-preview`，PR 待合併；iOS 27.2 模擬器的 Mobile Safari 確認過，**未在實機驗證**）**在 WebKit 裡，網頁預覽看不到程式的錯誤訊息**：只顯示 `Uncaught Script error.`，沒有種類、訊息與行號。<br>**原因是 WebKit 瀏覽器的規則**：它要先確認頁面可以讀取腳本的網址，才說出錯誤；用 `srcdoc` 放進框架的頁面，網址是 `about:srcdoc`，WebKit 一律當成不能讀。用不含本站程式的小頁面重現，和沙盒、測試環境無關。模組只有載入當下的錯誤例外，計時器與點擊裡的錯誤一樣被隱藏，所以原本寫「TypeScript 檔的錯誤在 WebKit 也完整」並不對。 | **影響範圍**：有程式的預覽都會遇到，共 62 堂 398 個（一般 `.js`／`.ts` 檔 50 堂 286 個，模組 12 堂 112 個），學習者自己寫錯時也是。打開課程就看得到的有 4 個：`web08-too-early`、`web08-x-debug`、`web15-x-launch`、`fe02-x-find`。<br>**修正**：會隱藏錯誤的瀏覽器，改用 `data:` 網址把同一份頁面放進框架（`src/lib/webcode/frame-page.ts`）。看到的是瀏覽器自己的訊息與行號，沒有用 try/catch 拼出來。測試與數字見 [TESTING_STATUS](TESTING_STATUS.md) 的 WEBKIT-PREVIEW |
 | P1-42 | （2026-12-15，**已修正**，WEBKIT-PREVIEW，同上；iOS 27.2 模擬器的 Mobile Safari 確認過，**未在實機驗證**）**FE12 的兩個範例在 WebKit 測試跑不完**：`fe12-ex-coupon` 2 個、`fe12-ex-reviews` 1 個「沒有跑完」。<br>**原因是 WebKit 瀏覽器的規則加上我們的做法**：框架不在畫面裡時，WebKit 讓一個接一個的計時器從第 11 個起，每個等 1,000 ms（在畫面裡是 30 ms）。測試的每一步都用一個 0 ms 的計時器，等兩三次就用完 2,000 ms。模擬伺服器其實有回應，只是還沒輪到它。用不含本站程式的小頁面重現；Chromium 與 Firefox 不會這樣。 | **更正**：這裡原本寫「視窗高 800 px 與 9,000 px 結果相同，所以不是預覽不在畫面裡時被放慢」，這個判斷是錯的。<br>**修正**：測試執行時，步驟之間改用訊息（`MessageChannel`）接續，WebKit 不會放慢它。2,000 ms 與 4,000 ms 的上限都沒有改。「等不到的東西」也改用同樣的方式等，所以在 WebKit 仍然說得出真正的原因，不會寫成「沒有跑完」 |
 | P1-43 | （2026-12-15，CLICK-LOST-B 的完整檢查時發現，**既有的失敗，未修正，不是已通過**）**`e2e/webcode-lessons.spec.ts` 在 WebKit 與 Firefox 有測試失敗**。main `37c0cd72` 與 `fix/preview-heights`（`18ce1f2f`）各跑一次，失敗的項目相同。<br>WebKit，手機與桌機都失敗的 7 項：「網頁課的練習（WEB02）：只用鍵盤也能操作…」（焦點不在「執行」）；「RWD10 響應式圖片與媒體：每個練習的起始內容未通過，填入參考解答後全部通過」（`rwd10-ex-sizes`）；「互動設計島綜合專題（IXD14）：五個關卡…」、「設計系統島綜合專題（DSY12）：五個關卡…」、「UX 研究島綜合專題（UX15）：五個關卡…」、「UI 設計島綜合專題（UI15）：五個關卡…」（焦點不在「重來」）；「UI 課的強制狀態（UI12 一個按鈕的五種狀態）…」（「預設」沒有選取）。<br>只有手機 WebKit 失敗的 1 項：「行動課的 Service Worker（MOB09）…」（按不到預覽裡的「店家資訊」）。<br>Firefox 桌機 2 項，各重複 3 次：「WEB03 文字、連結、圖片與媒體：每個練習的起始內容未通過，填入參考解答後全部通過」（字幕檔的主控台錯誤；兩邊都 3 次失敗）；「RWD11 響應式導覽與表格：每個練習的起始內容未通過，填入參考解答後全部通過」（`rwd11-ex-reflow`；main 失敗 2 次，分支 3 次） | 這份測試在 CI 只用 Chromium 跑，Chromium 全部通過。**原因還沒查**：還沒有分清楚是課程、瀏覽器還是測試的問題，未在實機驗證。WEBKIT-PREVIEW（2026-12-15）修正 P1-41、P1-42 之後重跑，失敗的項目相同，所以不是那兩個原因。P1-44（2026-12-16）修正後再跑，WebKit 失敗的項目相同。<br>**MOB09 這一項，已知道測試停在哪裡**（2026-12-16，WEBRTC-ISOLATION）：Playwright 把預覽捲到「店家資訊」剛好在頁首列底下，按不到，30 秒後逾時。WebRTC 修正的分支與沒有修正的建置（main `b84be2cd`，另有首頁文字的改動）各跑一次，停在同一個地方。用一支暫時的測試先把按鈕捲到頁首列以外，其餘步驟不變，在修正的分支上通過一次，所以這一課的後半段在 WebKit 正常。測試沒有改。<br>**MOB09 這一項已修正**（2026-12-17，PAGE-BARS）：頁面現在告訴瀏覽器，上方有一條固定的選單列（`scroll-padding-top`），捲動時會停在它下面。同一份測試在手機 WebKit 各跑 3 次：修正前 3 次都失敗，修正後 3 次都通過。WebKit 其他 7 項與 Firefox 2 項**仍然失敗**，原因還沒查。<br>**另外一項與電腦的負載有關**：Firefox 的 `preview-errors.spec.ts`「學習者自己寫的測試停不下來時…」，電腦忙的時候，永遠等不到結果的測試會先碰到 2 秒的真實時間上限，訊息變成「still running after 2000 ms of real time」。測試照樣停掉，下一個也照跑，只是說明的原因不同。單獨跑 6 次都通過；同時開 10 個瀏覽器時，沒有 P1-44 修正與有修正的建置各跑 40 次，都失敗 4 次。未修正 |
-| P1-44 | （2026-12-15 發現；2026-12-16 `fix/preview-network` 擋住兩條路，`security/webrtc-isolation` 擋住 WebRTC（#323，已在正式站 `87e266e0` 驗收）；**預先連線仍擋不住**；**未在實機驗證**）**網頁預覽與檢查的框架，有幾條路可以向外連線**：<br>1. **框架自己換網址**（`location = '…'`、refresh、繞過 harness 的連結）：**已擋住**。有網頁預覽的課程頁加上 `frame-src data:`。外面的網址不會載入，課程頁留在原處；Chromium 的預覽變成空白，再按「執行」或「重設」就恢復。<br>2. **寫在 `<head>` 之前的程式**：**已擋住**。頁面的 CSP 放到任何會執行或載入的東西之前（`pageFront`）。<br>3. **WebRTC：試過的 33 種做法都已擋住**（修正前能送出任意文字）。預覽只執行文件裡列出的程式，每段程式先拿掉 WebRTC。做法與代價見下方〈P1-44 的 WebRTC 評估〉。<br>4. **預先連線：擋不住，而且主機名稱可以夾帶文字**。`preconnect` 在 WebKit 與 Firefox 會連到頁面指定的主機，沒有 HTTP 請求，但 TLS 的第一個封包就有主機名稱（2026-12-16 實測，原本寫「空的連線」，低估了）；`dns-prefetch` 在 Firefox 會送出 DNS 查詢。Chromium（含 Chrome 159）連一般頁面都沒有動作，WebKit 的 DNS 查詢測不到，這兩格不能下結論。見〈P1-44 的預先連線〉。 | **送得出去的只有學習者自己寫的內容，以及連線本身的 IP 位址**：頁面本身與它做出來的每一種文件，都讀不到課程頁、Cookie 與任何儲存；網站也不儲存或分享學習者的程式，所以沒有本站或別人的資料可送。**文件與頁面都不能寫成「完全不能連線」。**<br>依據：`tests/support/webcode-isolation.ts`（CI 用 Chromium 跑；WebKit、Firefox 在本機用 `e2e/preview-isolation.spec.ts` 跑），判斷的標準是外部伺服器收到什麼。每一組都有對照組：沒有沙盒與規則時，同樣的嘗試必須送得出去。 |
+| P1-44 | （2026-12-15 發現；2026-12-16 `fix/preview-network` 擋住兩條路，`security/webrtc-isolation` 擋住 WebRTC（#323，已在正式站 `87e266e0` 驗收）；**預先連線在 WebKit 與 Firefox 仍擋不住**，Chromium 由 `security/connection-allowlist` 擋住（2026-12-21）；**未在實機驗證**）**網頁預覽與檢查的框架，有幾條路可以向外連線**：<br>1. **框架自己換網址**（`location = '…'`、refresh、繞過 harness 的連結）：**已擋住**。有網頁預覽的課程頁加上 `frame-src data:`。外面的網址不會載入，課程頁留在原處；Chromium 的預覽變成空白，再按「執行」或「重設」就恢復。<br>2. **寫在 `<head>` 之前的程式**：**已擋住**。頁面的 CSP 放到任何會執行或載入的東西之前（`pageFront`）。<br>3. **WebRTC：試過的 33 種做法都已擋住**（修正前能送出任意文字）。預覽只執行文件裡列出的程式，每段程式先拿掉 WebRTC。做法與代價見下方〈P1-44 的 WebRTC 評估〉。<br>4. **預先連線：WebKit 與 Firefox 擋不住，而且主機名稱可以夾帶文字**。`preconnect` 在 WebKit 與 Firefox 會連到頁面指定的主機，沒有 HTTP 請求，但 TLS 的第一個封包就有主機名稱（2026-12-16 實測，原本寫「空的連線」，低估了）；`dns-prefetch` 在 Firefox 會送出 DNS 查詢；WebKit 的 DNS 查詢測不到，不能下結論。<br>5. **預先載入（`prerender`）：Chromium 會送出完整的請求**（2026-12-21 發現；2026-12-16 寫「Chromium 沒有動作」是錯的）。已用 `Connection-Allowlist` 標頭擋住，連同 Chromium 的 `preconnect`。見〈P1-44 的預先連線與預先載入〉。 | **送得出去的只有學習者自己寫的內容，以及連線本身的 IP 位址**：頁面本身與它做出來的每一種文件，都讀不到課程頁、Cookie 與任何儲存；網站也不儲存或分享學習者的程式，所以沒有本站或別人的資料可送。**文件與頁面都不能寫成「完全不能連線」。**<br>依據：`tests/support/webcode-isolation.ts`（CI 用 Chromium 跑；WebKit、Firefox 在本機用 `e2e/preview-isolation.spec.ts` 跑），判斷的標準是外部伺服器收到什麼。每一組都有對照組：沒有沙盒與規則時，同樣的嘗試必須送得出去。 |
 | P1-45 | （2026-12-16，iOS 模擬器發現，未修正）**頁面開著時把系統切成深色或淺色，網站不會跟著變**，重新載入才會。`src/app/layout.tsx` 的 `themeScript` 只在載入時讀一次系統設定。Safari 在 iOS 還會跳出「Adaptive Dark Mode」的提示 | 已經在網站上選過主題的人不受影響。要修的話，是在沒有選過主題時監聽 `prefers-color-scheme` 的變化；3D 地圖與設計面板也要跟著換色，所以這次沒有一起做。其他瀏覽器沒有測 |
 | P1-46 | （2026-12-16，iOS 模擬器發現，**未確認**）**手機橫放並打開鍵盤時，正在輸入的那一行可能跑到畫面外**：選單列與鍵盤之間只剩約 110 px | 只在 iPhone 17 的模擬器看到，要等實機確認。終端機課打開鍵盤後看不到輸出，是另一項，交給 SA 線處理 |
 | P1-47 | （2026-12-16，未修正）**兩個排版問題**：<br>1. 表格的第一欄太窄時，行內程式碼會從字的中間斷開（例如 MOB09 的 `installing`）。<br>2. 題目文字超過一行時，會跨在外框的上緣，一半在框外（`fieldset` 的 `legend`）。Chromium 也一樣 | 內容都讀得到，沒有被切掉。兩項都會改到每一堂課的版面，要逐課比對截圖，所以沒有和 PAGE-BARS 一起做 |
@@ -131,21 +131,26 @@
 
 **什麼情況要重新評估**：網站開始儲存、分享或顯示別人寫的程式；預覽框架拿得到任何本站資料；或瀏覽器出現新的連線 API。
 
-### P1-44 的預先連線（2026-12-16，未解決，#340）
+### P1-44 的預先連線與預先載入（2026-12-16 發現，2026-12-21 重新量測並修正 Chromium；WebKit 與 Firefox 未解決；[issue #340](https://github.com/vince115/logic-island/issues/340)）
 
-- 頁面寫 `<link rel="preconnect" href="https://文字.主機">`，瀏覽器就會去連那台主機。**不需要任何程式**，放在沒有程式的子框架裡也一樣，所以上面的做法管不到。
-- 只在這台電腦上量（`*.localhost`，本機的伺服器）：
+- 頁面寫 `<link rel="preconnect" href="https://文字.主機">`，瀏覽器就會去連那台主機。寫 `rel="prerender"`，Chromium 會送出**完整的 HTTP 請求**（路徑與查詢字串都在），再載入那一頁的圖片與程式。**不需要任何程式**，放在沒有程式的子框架裡也一樣，所以頁面的 CSP、沙盒與 harness 都管不到。
+- 只在這台電腦上量（`*.localhost`，本機的伺服器，假資料，全新的瀏覽器設定檔）：
 
-| 瀏覽器（Playwright 1.64.1） | 一般頁面 | 封閉的預覽（`srcdoc`、`data:`） |
+| 瀏覽器（Playwright 1.64.1） | 修正前的預覽 | 加上標頭之後 |
 |---|---|---|
-| WebKit 27.2 | 主機名稱送到 | 主機名稱送到 |
-| Firefox 157，照 Firefox 自己的設定 | 主機名稱送到 | 主機名稱送到 |
-| Firefox 157，照 Playwright 的設定 | 沒有動作 | 沒有動作 |
-| Chromium 156、Chrome 159 | 沒有動作 | 沒有動作，**不能當成擋住** |
+| Chromium 156（完整版）、Chrome 159，一般設定檔 | `prerender`：完整的請求；`preconnect`：連線 | **都沒有** |
+| Chromium 的 headless shell，或 Playwright 預設的參數 | 沒有動作，一般頁面也一樣，**不能當成擋住** | 同左，不能下結論 |
+| WebKit 27.2 | `preconnect`：主機名稱送到（196 個字元、同時 12 台都送得到） | **仍然送到**，不認得這個標頭 |
+| Firefox 157，照 Firefox 自己的設定 | `preconnect`：主機名稱送到；`dns-prefetch`：DNS 查詢 | **仍然送到**，不認得這個標頭 |
 
-- 送得出去的和以前一樣，只有學習者自己寫的文字與 IP 位址。
-- 沒有採用的做法：用程式攔截 `<link>`（子框架的 HTML 不經過程式，攔不到）；Trusted Types（管得到 HTML 字串，管不到直接建立的元素）；不准子框架（CSP 管不到 `srcdoc`）。
-- **目前沒有確定有效的解法**（2026-12-16 查閱）。[Connection Allowlists](https://github.com/w3c/connection-allowlists) 是草案，以 HTTP 標頭宣告可以連到哪裡；文件點名 DNS 預先查詢與 WebRTC，沒有點名 `preconnect`。[Mozilla](https://github.com/mozilla/standards-positions/issues/1322) 標示為正面，[WebKit](https://github.com/WebKit/standards-positions/issues/583) 沒有標示立場，各瀏覽器是否已支援沒有查到。另一份說明提到 `<iframe>` 屬性的做法，將來可能不需要獨立網域。選項與代價寫在 RELEASE_READINESS §5；使用者 2026-12-21 接受為暫時限制，由 #340 追蹤，不是永久例外。
+- **2026-12-16 的紀錄有錯**：當時寫「Chromium 156、Chrome 159 沒有動作」。那次用的是 Playwright 預設的參數（`--disable-background-networking`），它會關掉預先連線；`prerender` 沒有量。
+- **影響**：`prerender` 違反了「一般連線都擋住」的說法。送得出去的仍然只有學習者自己寫或貼上的文字，以及 IP 位址；預覽讀不到課程頁、進度與 Cookie。以前去過的主機會收到它自己的 Cookie，和按一般連結一樣。
+- **修正**（`security/connection-allowlist`）：每一頁都帶 `Connection-Allowlist: (response-origin); redirects=allow`（`src/lib/deploy/connections.ts`）。預覽的文件沒有自己的標頭，沿用課程頁的這一條。沙盒、CSP 與預覽的架構都沒有改。
+- **代價**：本站的頁面在 Chromium 裡不能連到別的網站，按連結也一樣。現在 511 頁都沒有這種連結；`inspectSite()` 會拒絕帶有外部連結的頁面，所以不會不知不覺失效。將來要放外部連結，就得把那台主機列進標頭，而列進去的主機預覽也連得到。
+- **開放認證試煉之前要先處理**：`/trials` 的考試頁與成績頁有連到官方網站的連結（現在沒有公開，不在正式站裡）。照現在的標頭，這些連結在 Chromium 會打不開；`inspectSite()` 會先擋下部署。網站自己不向外抓檔案（3D 模型不用外部的解碼器，字型在站內），所以現有的頁面不受影響。
+- **沒有作用的做法**（都量過）：頁面的 CSP、`x-dns-prefetch-control`、COOP 加 COEP、Permissions-Policy、`credentialless`、`<iframe>` 的 `csp` 與 `connectionallowlist` 屬性、寫在 `<meta>` 裡的同一條規則、用程式把 `<link>` 拿掉。
+- **還沒有解決的**：WebKit 與 Firefox 的 `preconnect`，以及 Firefox 的 `dns-prefetch`。[Connection Allowlists](https://github.com/w3c/connection-allowlists) 是草案，這兩個引擎都還不認得。這是**暫時的已知限制，不是永久的例外**；issue #340 保持開啟。重新評估的時機：任何一個引擎開始支援、Playwright 換版，或網站開始儲存、分享或顯示別人寫的程式之前。
+- **測試**：`e2e/link-hints.spec.ts` 用完整的 Chromium 與一般設定檔，由 `playwright.isolation.config.ts` 在 main 上跑。每一項都有對照組：拿掉標頭時，請求與連線必須送得到。
 
 ## P2：可延後但需有記錄
 
