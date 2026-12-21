@@ -51,4 +51,9 @@ OPS05 以後的課不在本階段：OPS05、OPS09、OPS10、OPS12 依藍圖需�
 | OPS-9（2026-12-16） | OPS12 | `pipeline-diagram`、活動 `pipeline-diagram`、`python-code`＋`devops-explorer`：D7 的逐日模擬（[OPS5_ENGINES](OPS5_ENGINES.md) §5） |
 | OPS-10（2026-12-16） | OPS13 | `monitoring-dashboard`、活動 `devops-explorer`：D3、D4、D5 加上分組加總與 span 的屬性（[OPS5_ENGINES](OPS5_ENGINES.md) §7a） |
 | OPS-11（2026-12-16） | OPS14 | `monitoring-dashboard`、活動 `devops-explorer`：D9 分布距離、抽樣評分與漂移告警（[OPS5_ENGINES](OPS5_ENGINES.md) §7） |
-| 之後 | OPS15 以後 | 依島內順序對應；需要新引擎與畫面的課等它們完成 |
+| OPS-12（2026-12-21） | OPS15 | `eval-dashboard`、沒有活動、`python-code` |
+| OPS-13（2026-12-21） | OPS16 | `cost-calculator`、沒有活動、`python-code` |
+| OPS-14（2026-12-21） | OPS17 | `case-study-board`、沒有活動、`python-code`；法規內容待專業人士審閱 |
+| OPS-15（2026-12-21） | OPS18 | `decision-simulation`、活動 `monitoring-dashboard`、`python-code`＋`devops-explorer`（D3） |
+| OPS-16（2026-12-21） | OPS19 | `monitoring-dashboard`、活動 `monitoring-dashboard`、`python-code`＋`devops-explorer`（D6） |
+| OPS-17（2026-12-21） | OPS20 | `challenge-stages`、活動 `challenge-stages`、`python-code`＋`terminal`＋`devops-explorer`＋`visualization`；全島完成 |
