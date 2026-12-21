@@ -5,6 +5,7 @@ import { END, graphDataProblems, graphProblems, graphRun, savingOf, type GraphDa
 import { fixedBy, LOOP_END_WORDS, loopDataProblems, loopProblems, loopRun, messagesOf, SAME_WORDS, SAMES, type AnyRunExplorer, type LoopData, type LoopSettings, type Same } from './loop';
 import { fits, PATTERN_WORDS, PATTERNS, patternDataProblems, patternProblems, patternRun, patternTotals, promptsOf, simplest, TASK_WORDS, type Limits, type Pattern, type PatternData } from './patterns';
 import { FAIL_WORDS, FAILS, PLAN_END_WORDS, planDataProblems, planProblems, planRun, scheduleOf, TODO_WORDS, todoAt, WAY_WORDS, type FlowExplorer, type PlanData, type PlanSettings } from './plan';
+import { OUTCOME_WORDS, roundsProblems, roundsRun, roundsWay, roundsTotals, STOP_WORDS, type RoundsExplorer, type RoundsSettings, type Way } from './rounds';
 import { chainOf, fewest, majority, repeatsProblems, VERDICT_WORDS, type ChainExplorer, type RepeatsExplorer, type VoteExplorer } from './repeats';
 import { FATE_WORDS, storeAt, storeDataProblems, storeProblems, storeRun, VERDICT_WORDS as FOUND_WORDS, type StoreData, type StoreSettings } from './store';
 import { sentInFull, SHOWS, TRIM_END_WORDS, trimDataProblems, trimProblems, trimRun, WHERE_WORDS, type MemoryExplorer, type TrimData, type TrimSettings } from './trim';
@@ -23,6 +24,7 @@ interface OfTrim { explorer: string; settings?: Partial<TrimSettings> }
 interface OfStore { explorer: string; settings?: Partial<StoreSettings> }
 interface OfPlan { explorer: string; case: string; settings?: Partial<PlanSettings> }
 interface OfGraph { explorer: string; case: string; settings?: Partial<GraphSettings> }
+interface OfRounds { explorer: string; settings?: Partial<RoundsSettings> }
 interface OfPattern { explorer: string; case: string; pattern: Pattern }
 export type AgentQuery =
   | ({ of: 'run-models' | 'run-tools' | 'run-tokens' | 'run-seconds' | 'run-done' | 'run-end' } & OfRun)
@@ -69,6 +71,11 @@ export type AgentQuery =
   /** Where a fact is when the answer is written, and in how many requests a step's result is sent in full. */
   | ({ of: 'trim-fact'; fact: string } & OfTrim) | ({ of: 'trim-sent'; step: string } & OfTrim)
   // AG-5: what is in the memory at the time of a question, what is found, and what has become of an event by then.
+  // AG-5: looking again until there is enough, against one look.
+  | ({ of: 'rounds-right' | 'rounds-searches' | 'rounds-tokens' | 'rounds-calls'; way: Way; /** One question; all of them when there is none. */ question?: string } & OfRounds)
+  | ({ of: 'rounds-outcome'; way: Way; question: string } & OfRounds) | ({ of: 'rounds-stop'; question: string } & OfRounds)
+  /** What a look is, counted from 1: where, in which words, and whether it found what it was for. */
+  | ({ of: 'rounds-tool' | 'rounds-ask' | 'rounds-found'; question: string; round: number } & OfRounds)
   | ({ of: 'store-count' | 'store-old' | 'store-found' | 'store-verdict'; question: string } & OfStore) | ({ of: 'store-fate'; question: string; event: string } & OfStore)
   /** How many of the questions find what they should. */
   | ({ of: 'store-right' } & OfStore);
@@ -88,8 +95,8 @@ export type AgentExercise = {
 export type DesignTask = { of: 'choice'; data: ChoiceData; set: string; long: number } | { of: 'output'; data: OutputData; tokens: number } | { of: 'loop'; data: LoopData; done: readonly string[]; tokens: number }
   | { of: 'schedule'; data: PlanData; batches: number; seconds: number } | { of: 'plan'; data: PlanData; done: readonly string[]; tokens: number; seconds: number } | { of: 'trim'; data: TrimData; tokens: number; peak: number } | { of: 'store'; data: StoreData; most: number }
   | { of: 'patterns'; needs: readonly { id: string; label: string; data: PatternData; limits?: Limits }[] } | { of: 'wiring'; data: WiringData } | { of: 'saving'; data: GraphData; case: string; saves: number; seconds: number };
-export interface AgentLessonContent { runs?: AnyRunExplorer[]; flows?: FlowExplorer[]; memories?: MemoryExplorer[]; repeats?: RepeatsExplorer[]; calls?: CallsExplorer[]; choices?: AnyChoiceExplorer[]; exercises: AgentExercise[] }
-export const agentExplorers = (c: AgentLessonContent) => [...c.runs ?? [], ...c.flows ?? [], ...c.memories ?? [], ...c.repeats ?? [], ...c.calls ?? [], ...c.choices ?? []];
+export interface AgentLessonContent { runs?: AnyRunExplorer[]; flows?: FlowExplorer[]; memories?: MemoryExplorer[]; repeats?: RepeatsExplorer[]; rounds?: RoundsExplorer[]; calls?: CallsExplorer[]; choices?: AnyChoiceExplorer[]; exercises: AgentExercise[] }
+export const agentExplorers = (c: AgentLessonContent) => [...c.runs ?? [], ...c.flows ?? [], ...c.memories ?? [], ...c.repeats ?? [], ...c.rounds ?? [], ...c.calls ?? [], ...c.choices ?? []];
 /** What the program does when the model says that it is done. */
 export const CHECK_WORDS = { yes: '先查資料表', no: '直接相信' } as const;
 /** A plan's two settings as one: what happens at a failure is only a question where there is a plan. */
@@ -184,7 +191,7 @@ function designFaults(t: DesignTask, said: (key: string) => string): string[] {
 
 export function agentValue(q: AgentQuery, c: AgentLessonContent): string | number {
   if (q.of.startsWith('run-')) {
-    const of = q as Extract<AgentQuery, { way: string }>, x = c.runs?.find(r => r.id === q.explorer); if (x?.view !== 'compare') throw new Error(`no comparison ${q.explorer}`);
+    const of = q as Extract<AgentQuery, { of: `run-${string}` }>, x = c.runs?.find(r => r.id === q.explorer); if (x?.view !== 'compare') throw new Error(`no comparison ${q.explorer}`);
     if (of.of === 'run-cases') return doneCases(x, of.way);
     const run = runOf(x, of.way, of.case);
     if (of.of === 'run-done') return DONE_WORDS[run.done ? 1 : 0];
@@ -225,6 +232,20 @@ export function agentValue(q: AgentQuery, c: AgentLessonContent): string | numbe
     const state = storeAt(x, day, of.settings); if (of.of === 'store-count') return answer.kept; if (of.of === 'store-old') return state.kept.filter(e => e.old).length; if (of.of === 'store-verdict') return FOUND_WORDS[answer.verdict];
     if (of.of === 'store-fate') { const fate = state.fate[of.event]; if (!fate) throw new Error(`no event ${of.event}`); return FATE_WORDS[fate]; }
     return x.events.find(e => e.id === answer.found)?.text ?? '沒有找到';
+  }
+  if (q.of.startsWith('rounds-')) {
+    const of = q as Extract<AgentQuery, { of: `rounds-${string}` }>, x = c.rounds?.find(r => r.id === q.explorer); if (!x) throw new Error(`no rounds ${q.explorer}`);
+    if (of.settings?.most !== undefined && !x.limits.includes(of.settings.most)) throw new Error(`${of.settings.most} is not offered by ${q.explorer}`);
+    if ('way' in of && of.of !== 'rounds-outcome') {
+      const key = of.of.slice(7) as 'searches' | 'tokens' | 'calls' | 'right';
+      if (of.question === undefined) return roundsTotals(x, of.way, of.settings)[key];
+      const one = roundsWay(x, of.way, of.question, of.settings); return key === 'right' ? Number(one.right) : one[key];
+    }
+    if (of.of === 'rounds-outcome') return OUTCOME_WORDS[roundsWay(x, of.way, of.question, of.settings).outcome];
+    const run = roundsRun(x, of.question, of.settings);
+    if (of.of === 'rounds-stop') return STOP_WORDS[run.stop];
+    const e = run.events[of.round - 1]; if (!e) throw new Error(`no look ${of.round} for ${of.question}`);
+    return of.of === 'rounds-tool' ? x.tools.find(t => t.id === e.tool)!.label : of.of === 'rounds-ask' ? e.query : e.found ? '找到了' : '沒有找到';
   }
   if (q.of.startsWith('pattern-')) {
     const of = q as Extract<AgentQuery, { of: `pattern-${string}` }>, x = c.flows?.find(r => r.id === q.explorer); if (x?.view !== 'patterns') throw new Error(`no patterns ${q.explorer}`);
@@ -325,6 +346,7 @@ export function agentContentProblems(c: AgentLessonContent): string[] {
   for (const x of c.memories ?? []) problems.push(...x.view === 'store' ? storeProblems(x).map(p => `memory ${x.id}: ${p}`) : trimProblems(x).map(p => `long task ${x.id}: ${p}`));
   for (const x of c.flows ?? []) problems.push(...x.view === 'patterns' ? patternProblems(x).map(p => `patterns ${x.id}: ${p}`) : x.view === 'graph' ? graphProblems(x).map(p => `graph ${x.id}: ${p}`) : planProblems(x).map(p => `plan ${x.id}: ${p}`));
   for (const x of c.repeats ?? []) problems.push(...repeatsProblems(x).map(p => `${x.view} ${x.id}: ${p}`));
+  for (const x of c.rounds ?? []) problems.push(...roundsProblems(x).map(p => `rounds ${x.id}: ${p}`));
   for (const x of c.calls ?? []) problems.push(...callsProblems(x).map(p => `calls ${x.id}: ${p}`));
   for (const x of c.choices ?? []) problems.push(...choicesProblems(x).map(p => `${x.view} ${x.id}: ${p}`));
   if (problems.length) return problems;
