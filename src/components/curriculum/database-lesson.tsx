@@ -41,6 +41,11 @@ import styles from './curriculum.module.css';
  * `renderSection`, which receives this lesson's examples by id.
  */
 
+/** LNX-0: each transcript replayed on its machine (the validator guarantees the machine exists). */
+export const terminalExamples = (content: LessonContent): [string, React.ReactNode][] => (content.terminal?.examples ?? []).map(e =>
+  [e.id, <TerminalExampleView key={e.id} example={e} machine={content.terminal!.machines.find(m => m.id === e.machine)!}/>]);
+export const TERMINAL_EXERCISE_NOTICE = '終端機練習在這個瀏覽器裡的模擬環境執行，不是真實的 Shell：按「檢查」時，重設之後輸入的指令會在練習的機器上重新執行一次，只看結果（檔案、權限、擁有者、內容、目前位置與印出的輸出），不看寫法；有些練習還會換一台檔案內容不同的機器再執行一次，確認輸出不是直接打出來的。';
+
 export function databaseExamples(content: LessonContent): Map<string, React.ReactNode> {
   return new Map<string, React.ReactNode>([
     ...(content.sql?.examples ?? []).map(e => [e.id, <SqlExampleView key={e.id} example={e}/>] as const),
@@ -55,9 +60,7 @@ export function databaseExamples(content: LessonContent): Map<string, React.Reac
     ...(content.ops?.backups ?? []).map(e => [e.id, <BackupPlanner key={e.id} example={e}/>] as const),
     ...(content.ops?.plans ?? []).map(e => [e.id, <PlanComparer key={e.id} example={e}/>] as const),
     ...(content.network?.scenes ?? []).map(s => [s.id, <NetworkSceneView key={s.id} scene={s}/>] as const),
-    // LNX-0: a transcript replayed on its machine (the validator guarantees the machine exists).
-    ...(content.terminal?.examples ?? []).map(e => [e.id,
-      <TerminalExampleView key={e.id} example={e} machine={content.terminal!.machines.find(m => m.id === e.machine)!}/>] as const),
+    ...terminalExamples(content),
     // LLM-0: the token, sampling and embedding explorers.
     ...llmExamples(content),
     ...mlExamples(content),
@@ -188,7 +191,7 @@ function NetworkExerciseView({ exercise, scenes }: { exercise: NetworkExercise; 
   </article>;
 }
 
-function TerminalExerciseView({ exercise, machines }: { exercise: TerminalExercise; machines: TerminalMachine[] }) {
+export function TerminalExerciseView({ exercise, machines }: { exercise: TerminalExercise; machines: TerminalMachine[] }) {
   return <article className={styles.exercise} aria-labelledby={`${exercise.id}-title`}>
     <h3 id={`${exercise.id}-title`}>{exercise.title}</h3>
     <p><Rich text={exercise.statement}/></p>
@@ -288,7 +291,7 @@ export function DatabaseLessonBody({ lesson, content, renderSection }: {
         transactions?.exercises.length ? '交易練習的答案由模擬器算出（日誌復原、鎖或 MVCC 的實際執行），再和你的答案比對。' : '',
         ops?.exercises.length ? '備份與複寫練習的答案由模擬器算出（還原步驟、複本延遲、切換時遺失的寫入），再和你的答案比對。' : '',
         network?.exercises.length ? '網路練習的答案從課內的網路情境讀出（某一步某一層的標頭欄位、協定所在的層）或計算（子網路位址），再和你的答案比對；大小寫與空白不影響結果。課程不連線到任何真實網路。' : '',
-        terminal?.exercises.length ? '終端機練習在這個瀏覽器裡的模擬環境執行，不是真實的 Shell：按「檢查」時，重設之後輸入的指令會在練習的機器上重新執行一次，只看結果（檔案、權限、擁有者、內容、目前位置與印出的輸出），不看寫法；有些練習還會換一台檔案內容不同的機器再執行一次，確認輸出不是直接打出來的。' : '',
+        terminal?.exercises.length ? TERMINAL_EXERCISE_NOTICE : '',
         llm?.exercises.length ? LLM_EXERCISE_NOTICE : '',
         ml?.exercises.length ? ML_EXERCISE_NOTICE : '',
         agents?.exercises.length ? AGENT_EXERCISE_NOTICE : '',

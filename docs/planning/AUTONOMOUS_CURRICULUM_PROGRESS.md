@@ -13,21 +13,19 @@
 
 ## 總覽
 
-已發布 **498／520**（95.8%）；規劃中 22。
+已發布 **509／520**（97.9%）；規劃中 11。
 
 | 區域 | 已發布 | 規劃中 | 覆蓋率 |
 |---|---|---|---|
 | 程式與資訊群島 | 160 | 0 | 100.0% |
-| AI 人工智慧群島 | 138 | 22 | 86.3% |
+| AI 人工智慧群島 | 149 | 11 | 93.1% |
 | 數位設計群島 | 56 | 0 | 100.0% |
 | 網頁與應用開發群島 | 55 | 0 | 100.0% |
 | 系統與雲端工程群島 | 89 | 0 | 100.0% |
 
 ## 下一批（自動選擇）
 
-**大型語言模型島（LLM）**：LLM21 微調與 LoRA、LLM22 推論與 KV Cache、LLM23 模型量化、LLM24 LLM 應用評估、LLM25 大型語言模型島綜合專題。島嶼能力：已備妥（可開始撰寫）；這幾堂解鎖其他島的 0 堂。
-
-能力缺口中最優先的是 **AI 工程與 MLOps 島（OPS）**：需要 network-protocol (OPS01) + python-code (OPS02, OPS03, OPS05, OPS07, OPS10, OPS12: standard-library programs CI runs) + terminal (OPS04, runtime profile E20-E24; OPS11, GitHub Actions E25-E30) + devops-explorer (OPS06: rollouts with a shadow, D2a; OPS08: load, queue and autoscaling, D8; OPS09 and OPS11: pipelines, D7; OPS12: the same over the days, with triggers; OPS13: dashboards, logs and traces, D3-D5; OPS14: drift and graded answers, D9); a per-lesson mapping (OPS_SHAPES) for the lessons that need no ML or DL island；先修已滿足、可依序撰寫的有 6 堂，前 5 堂解鎖其他島的 0 堂。
+**生成式 AI 島（GEN）**：GEN17 生成結果評估、GEN18 生成式創作工作流程、GEN19 著作權、倫理與浮水印、GEN20 生成式 AI 島綜合專題。島嶼能力：已備妥（可開始撰寫）；這幾堂解鎖其他島的 0 堂。
 
 選擇規則：島嶼的課程能力已可用或已備妥 → 先修已滿足（編號即位置，只能從下一個未發布的編號連續往後）→ 解鎖其他島的課程較多 → 區域與島嶼順序。
 
@@ -46,10 +44,10 @@
 | AI 人工智慧群島 | AI 基礎島（AIF） | 20／20 | python-code (Python-only program lessons; search, games, logic and probability on the shared traces) | 可用 | 全島完成 | — |
 | AI 人工智慧群島 | 機器學習島（ML） | 25／25 | ml-explorer (data-explorer: lesson datasets, views, split, preparation, baseline and k-NN scores; regression-explorer: a line by hand, gradient descent, least squares, polynomials, ridge, lasso and elastic net; all computed in the browser), alone or with python-code in the science environment (NumPy, pandas, scikit-learn, run in CI only) | 已備妥（可開始撰寫） | 全島完成 | — |
 | AI 人工智慧群島 | 深度學習島（DL） | 25／25 | ml-explorer (nn-forward: a small network layer by layer, its matrices and its boundary, activation functions, softmax and losses; gradient-descent: one slope, a path, learning rates and batch sizes; backprop-graph: a computational graph forwards and backwards, and a small network's backpropagation with a gradient check; training-curves: a small network trained in the page, ways to draw its first weights, the gradient of every layer, clipping; all computed in the browser); python-code in the deep environment, CPU PyTorch run by CI's dl-python job (DL0B_PYTORCH_CI.md) | 已備妥（可開始撰寫） | 全島完成 | — |
-| AI 人工智慧群島 | 大型語言模型島（LLM） | 20／25 | llm-explorer (token-explorer: byte-level BPE from the lesson's merge table; sampling-explorer: a recorded toy model with temperature, top-k, top-p and a seeded generator; embedding-space: hand-written vectors, cosine similarity and a deterministic PCA; exercises checked by value), alone or with python-code; decoder explorer: beam search, the repetition penalty and stop sequences on the same toy model; prompt-lab: a chat as tokens, two written answers and a set of instructions (prompt.ts), a call with its usage, cost and stream, and its retries (call.ts), versions of a prompt on the same situations (evals.ts), an answer checked against a part of JSON Schema and decoding held to a format (schema-check.ts, structured.ts), with nothing sent anywhere; tool-call-trace: one tool asked for once, in six steps (tool.ts); rag-explorer: passages looked up with a word list, an answer with its sources and what became of it (retrieval.ts), a document cut in three ways (chunking.ts), and BM25, vectors, RRF and a reranker side by side (hybrid.ts); guardrail-sim: four checks around a model and what they stop wrongly or miss (guard.ts); preference-lab: how a reward moves the probabilities of a few answers, by the formula, and two people choosing (preference.ts); eval-dashboard: two models on the same questions with their 95% range, and a model as the judge asked in both orders (scores.ts); embedding-space also has a walk over one layer of a graph of neighbours (graph-search.ts); token-explorer also: what a chat sends again, what is left out and what a prompt cache saves (context.ts); ml-explorer with NumPy programs for LLM04 (LLM_ON_ML: the attention and block explorers) and with scaling-budget for LLM06 (budget.ts: a loss formula of the course's own) | 已備妥（可開始撰寫） | LLM21–LLM25（5 堂） | — |
+| AI 人工智慧群島 | 大型語言模型島（LLM） | 25／25 | llm-explorer (token-explorer: byte-level BPE from the lesson's merge table; sampling-explorer: a recorded toy model with temperature, top-k, top-p and a seeded generator; embedding-space: hand-written vectors, cosine similarity and a deterministic PCA; exercises checked by value), alone or with python-code; decoder explorer: beam search, the repetition penalty and stop sequences on the same toy model; prompt-lab: a chat as tokens, two written answers and a set of instructions (prompt.ts), a call with its usage, cost and stream, and its retries (call.ts), versions of a prompt on the same situations (evals.ts), an answer checked against a part of JSON Schema and decoding held to a format (schema-check.ts, structured.ts), with nothing sent anywhere; tool-call-trace: one tool asked for once, in six steps (tool.ts); rag-explorer: passages looked up with a word list, an answer with its sources and what became of it (retrieval.ts), a document cut in three ways (chunking.ts), and BM25, vectors, RRF and a reranker side by side (hybrid.ts); guardrail-sim: four checks around a model and what they stop wrongly or miss (guard.ts); preference-lab: how a reward moves the probabilities of a few answers, by the formula, and two people choosing (preference.ts); eval-dashboard: two models on the same questions with their 95% range, and a model as the judge asked in both orders (scores.ts); adapter-lab: a low rank trained on an 8 × 8 matrix, and the memory of three ways of tuning (adapter.ts, memory.ts); inference-lab: a cache of keys and values, places in a batch, a draft checked word by word, and what it is worth (inference.ts); quantization-lab: a number in four formats, and weights on a grid (quantize.ts); eval-dashboard also: golden questions before and after a change, three kinds of mistakes, and requests people made (golden.ts); embedding-space also has a walk over one layer of a graph of neighbours (graph-search.ts); token-explorer also: what a chat sends again, what is left out and what a prompt cache saves (context.ts); ml-explorer with NumPy programs for LLM04 (LLM_ON_ML: the attention and block explorers) and with scaling-budget for LLM06 (budget.ts: a loss formula of the course's own) | 已備妥（可開始撰寫） | 全島完成 | — |
 | AI 人工智慧群島 | 生成式 AI 島（GEN） | 16／20 | llm-explorer for GEN01, GEN02 (sampling-explorer) and GEN08 (embedding-space); ml-explorer for GEN03–GEN07 and GEN09–GEN16 (latent-space: a small autoencoder and VAE; training-curves: a generator against a discriminator; diffusion-steps: noise, the best guess and sampling, invertible flows, flow matching and rectified flow, guidance and editing; multimodal-pipeline: the stages of a system, attention several conditions and the tokens an image costs; all computed in the browser), with python-code in GEN16; precomputed pipeline steps (T3) for the rest | 已備妥（可開始撰寫） | GEN17–GEN20（4 堂） | — |
 | AI 人工智慧群島 | AI 代理島（AG） | 18／25 | agent-explorer: agent-workflow (the same requests run by a fixed program and by an agent, every turn scripted by the lesson, with limits and an approval step) and prompt-lab (written chains of reasoning checked line by line, and the chance that a majority vote is right); nothing calls a model or runs a tool | 已備妥（可開始撰寫） | AG19–AG25（7 堂） | — |
-| AI 人工智慧群島 | AI 工程與 MLOps 島（OPS） | 14／20 | network-protocol (OPS01) + python-code (OPS02, OPS03, OPS05, OPS07, OPS10, OPS12: standard-library programs CI runs) + terminal (OPS04, runtime profile E20-E24; OPS11, GitHub Actions E25-E30) + devops-explorer (OPS06: rollouts with a shadow, D2a; OPS08: load, queue and autoscaling, D8; OPS09 and OPS11: pipelines, D7; OPS12: the same over the days, with triggers; OPS13: dashboards, logs and traces, D3-D5; OPS14: drift and graded answers, D9); a per-lesson mapping (OPS_SHAPES) for the lessons that need no ML or DL island | 缺少 | OPS15–OPS20（6 堂） | 缺少課程能力 |
+| AI 人工智慧群島 | AI 工程與 MLOps 島（OPS） | 20／20 | network-protocol (OPS01) + python-code (OPS02, OPS03, OPS05, OPS07, OPS10, OPS12, OPS15-OPS20: standard-library programs CI runs) + terminal (OPS04, runtime profile E20-E24; OPS11, GitHub Actions E25-E30; OPS20, runtime again) + devops-explorer (OPS06: rollouts with a shadow, D2a; OPS08: load, queue and autoscaling, D8; OPS09 and OPS11: pipelines, D7; OPS12: the same over the days, with triggers; OPS13: dashboards, logs and traces, D3-D5; OPS14: drift and graded answers, D9; OPS18: a dashboard, D3; OPS19: an error budget, D6; OPS20: D2, D2a and D3); a per-lesson mapping (OPS_SHAPES) for the lessons that need no ML or DL island | 可用 | 全島完成 | — |
 | 數位設計群島 | UI 設計島（UI） | 15／15 | web-code with design measures (W15 colour and contrast checks, W16 layout and hierarchy checks) and the W18 design control panel (beginner, intermediate and advanced modes), paired with case-analysis (CA1) for the owner-approved † exercises; then a W18 keyword control (font-family, white-space and the line-breaking properties), W17 forced states and case-analysis CA4 contrast; the shared challenge-stages visualization for the capstone (UI15); a per-lesson mapping (UI_SHAPES) | 可用 | 全島完成 | — |
 | 數位設計群島 | UX 研究島（UX） | 15／15 | case-analysis (CA1, CA2; CA7, CA8 for the surveys, journeys and tree tests of UX05, UX09 and UX11), with model-diagram beside it: BPMN (MD1, MD2) in UX02 and UX12, site maps (MD7) in UX10, both in the capstone UX15 (challenge-stages); web-code (W1, W16, W18) beside UX13's cases | 可用 | 全島完成 | — |
 | 數位設計群島 | 互動設計島（IXD） | 14／14 | web-code pages with the W18 design panel in the progressive model the owner approved for D1 (beginner: the controls, no HTML to edit; intermediate: the controls with the page's HTML readable; advanced: the relevant HTML fragment edited in the editor, W18c; challenge: an independent implementation in the capstone), checked by W5's accessibility checks (name, role, label, tab, focus) and the W15/W16 design checks (contrast, not by colour alone, consistency, target sizes) and W17's forced states, paired with case-analysis (CA1, CA2, CA7, CA8) for the judgements a page cannot check; IXD11's reduced motion as approved for D2 (the system preference by default, a labelled page-level simulation); the UI island's pairing and stage families, a per-lesson mapping (IXD_SHAPES) | 可用 | 全島完成 | — |
@@ -71,7 +69,6 @@
 
 | 島嶼 | 需要的能力 | 可依序撰寫 | 解鎖其他島 | 備註 |
 |---|---|---|---|---|
-| AI 工程與 MLOps 島（OPS） | network-protocol (OPS01) + python-code (OPS02, OPS03, OPS05, OPS07, OPS10, OPS12: standard-library programs CI runs) + terminal (OPS04, runtime profile E20-E24; OPS11, GitHub Actions E25-E30) + devops-explorer (OPS06: rollouts with a shadow, D2a; OPS08: load, queue and autoscaling, D8; OPS09 and OPS11: pipelines, D7; OPS12: the same over the days, with triggers; OPS13: dashboards, logs and traces, D3-D5; OPS14: drift and graded answers, D9); a per-lesson mapping (OPS_SHAPES) for the lessons that need no ML or DL island | 6 | 0 | OPS-0 + OPS-1 mapped and published OPS01-OPS04 on existing capabilities (OPS0_AI_ENGINEERING_CAPABILITY.md); OPS-2 published OPS05 in standard-library Python once DL08 was out. OPS-3 published OPS06 on the rollout simulator with a shadow (D2a). OPS-4 published OPS07 in standard-library Python. OPS-5 published OPS08 on the autoscaling simulator (D8). OPS-6 published OPS09 on the pipelines (D7). OPS-7 published OPS10 in standard-library Python. OPS-8 published OPS11 on the terminal's GitHub Actions with the same delivery on D7. OPS-9 published OPS12 on D7 over the days beside standard-library Python. OPS-10 published OPS13 on the DevOps dashboards, logs and traces (D3-D5). OPS-11 published OPS14 on D9 (distance of a distribution, graded samples, drift alerts). OPS15 onwards mostly need new engines and screens; the status stays missing until they have rows |
 
 ## 學習路線
 
@@ -81,11 +78,11 @@
 | 軟體工程 | 86／86 | 是 |
 | 網路與系統 | 54／54 | 是 |
 | 企業資訊系統 | 84／84 | 是 |
-| AI 研究 | 135／142 | 否 |
-| AI 應用工程 | 74／89 | 否 |
+| AI 研究 | 138／142 | 否 |
+| AI 應用工程 | 82／89 | 否 |
 | 前端工程 | 62／62 | 是 |
 | 產品設計 | 56／56 | 是 |
-| AI 架構 | 54／66 | 否 |
+| AI 架構 | 60／66 | 否 |
 | 全端部署 | 62／62 | 是 |
 | AI 基礎設施 | 60／60 | 是 |
 | 雲端與 DevOps 基礎 | 48／48 | 是 |
@@ -407,11 +404,11 @@
 | LLM18 | 幻覺與安全 | 已發布（閘門通過） | LLM14 | guardrail-sim | — |
 | LLM19 | 偏好對齊：RLHF 與 DPO | 已發布（閘門通過） | LLM08 | preference-lab | — |
 | LLM20 | LLM 評估 | 已發布（閘門通過） | LLM10 | eval-dashboard | — |
-| LLM21 | 微調與 LoRA | 大綱 | LLM08、DL19 | training-curves | — |
-| LLM22 | 推論與 KV Cache | 大綱 | LLM04、LLM07 | attention-explorer | — |
-| LLM23 | 模型量化 | 待先修 | LLM22 | cost-calculator | 先修 LLM22 |
-| LLM24 | LLM 應用評估 | 大綱 | LLM17、LLM20 | eval-dashboard | — |
-| LLM25 | 大型語言模型島綜合專題 | 待先修 | LLM13、LLM18、LLM24 | challenge-stages | 先修 LLM24 |
+| LLM21 | 微調與 LoRA | 已發布（閘門通過） | LLM08、DL19 | adapter-lab | — |
+| LLM22 | 推論與 KV Cache | 已發布（閘門通過） | LLM04、LLM07 | inference-lab | — |
+| LLM23 | 模型量化 | 已發布（閘門通過） | LLM22 | quantization-lab | — |
+| LLM24 | LLM 應用評估 | 已發布（閘門通過） | LLM17、LLM20 | eval-dashboard | — |
+| LLM25 | 大型語言模型島綜合專題 | 已發布（閘門通過） | LLM13、LLM18、LLM24 | challenge-stages | — |
 
 ### AI 人工智慧群島 · 生成式 AI 島（GEN）
 
@@ -486,12 +483,12 @@
 | OPS12 | 持續訓練與再訓練 | 已發布（閘門通過） | OPS09、OPS10、OPS11 | pipeline-diagram | — |
 | OPS13 | AI 系統可觀測性 | 已發布（閘門通過） | OPS02 | monitoring-dashboard | — |
 | OPS14 | 資料漂移與品質監控 | 已發布（閘門通過） | OPS13 | monitoring-dashboard | — |
-| OPS15 | 上線後評估管線 | 待能力 | OPS13、LLM20 | eval-dashboard | 課程能力 |
-| OPS16 | AI 成本最佳化 | 待能力 | OPS03 | cost-calculator | 課程能力 |
-| OPS17 | AI 系統安全與法規遵循 | 待能力 | OPS11、CN18 | case-study-board | 課程能力 |
-| OPS18 | AI 系統事故應變 | 待能力 | OPS06、OPS13 | decision-simulation | 課程能力 |
-| OPS19 | SLO 與容量規劃 | 待能力 | OPS08、OPS13 | monitoring-dashboard | 課程能力 |
-| OPS20 | AI 工程島綜合專題：上線一個 AI 系統 | 待能力 | OPS15、OPS17、OPS18 | challenge-stages | 課程能力、先修 OPS15、OPS17、OPS18 |
+| OPS15 | 上線後評估管線 | 已發布（閘門通過） | OPS13、LLM20 | none | — |
+| OPS16 | AI 成本最佳化 | 已發布（閘門通過） | OPS03 | none | — |
+| OPS17 | AI 系統安全與法規遵循 | 已發布（閘門通過） | OPS11、CN18 | none | — |
+| OPS18 | AI 系統事故應變 | 已發布（閘門通過） | OPS06、OPS13 | monitoring-dashboard | — |
+| OPS19 | SLO 與容量規劃 | 已發布（閘門通過） | OPS08、OPS13 | monitoring-dashboard | — |
+| OPS20 | AI 工程島綜合專題：上線一個 AI 系統 | 已發布（閘門通過） | OPS15、OPS17、OPS18 | challenge-stages | — |
 
 ### 數位設計群島 · UI 設計島（UI）
 

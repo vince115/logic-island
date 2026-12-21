@@ -62,16 +62,16 @@ it('the sources: a stale passage passes the check, a made-up one does not', () =
   const seats = fixed('seats'); expect(seats.claims[0]).toMatchObject({ cites: 'd4', support: 'does-not' }); expect(seats.claims[0].text).toContain('大約還有 10 個名額'); says('附的是退費規定，那一筆沒有這句話');
 });
 it('the programs do what the text says', () => {
-  expect(output('ag10-e-tools').split('\n')).toEqual(['search_docs → 裝備規定：雪山的路線要穿防滑的登山鞋，冬季另外要帶冰爪。', 'read_table → 查無「人數」這一欄', 'read_table → 第三梯次，名額：12', 'search_pages → 集合公告：雪山登山口的停車場整修，這個週六改在車站前集合。', 'search_docs → 沒有找到', 'search_web → 沒有這個工具：search_web']); says('看輸出的第 2 行');
+  expect(output('ag10-e-tools').split('\n')).toEqual(['search_docs → 裝備規定：雪山的路線要穿防滑的登山鞋，冬季另外要帶冰爪。', 'read_table → 查無「人數」這一欄', 'read_table → 第三梯次，名額：12', 'search_pages → 集合公告：雪山登山口的停車場整修，這個週六改在車站前集合。', 'search_docs → 沒有找到', 'search_web → 沒有這個工具：search_web', 'read_table → 參數要 2 個，收到 1 個', 'search_docs → 參數的型別不對']); says('看輸出的第 2 行');
   const loop = output('ag10-e-loop'); expect(loop).toContain('  第 4 輪：查 docs，問法「保險」→ 找到\n  停止：資料夠了，查了 4 次'); expect(loop).toContain('停止：能換的問法都用完了，查了 2 次'); expect(loop).toContain('停止：到了最多的次數，查了 2 次，知道 [\'報名費\']'); says('剛好在第 4 輪（也就是最多的次數）查齊');
-  const cite = output('ag10-e-cite').split('\n'); expect(cite).toHaveLength(6); expect(cite.at(-1)).toBe('通過 2 句，共 5 句'); says('五句裡只有 2 句通過'); expect(cite[2]).toBe('[d3] 早上七點集合。 → 那一段沒有這樣寫'); expect(cite[3]).toContain('沒有這個編號的段落'); expect(cite[4]).toContain('沒有寫出處');
+  const cite = output('ag10-e-cite').split('\n'); expect(cite).toHaveLength(7); expect(cite.at(-1)).toBe('通過 2 句，共 6 句'); says('六句裡只有 2 句通過'); expect(cite[2]).toBe('[d2] 保險費是 999 元。 → 數字不在根據的原文裡'); expect(cite[3]).toBe('[d3] 早上七點集合。 → 那一段沒有這樣寫'); expect(cite[4]).toContain('沒有這個編號的段落'); expect(cite[5]).toContain('沒有寫出處');
   expect(AG10.examples).toHaveLength(3); expect(AG10.exercises).toHaveLength(2); for (const e of AG10.exercises) expect(new Set(e.tests.map(t => t.kind))).toEqual(new Set(['normal', 'edge', 'error']));
 });
 it('the programs run, with the standard library only, and every case comes out as written', () => {
   const run = (src: string, input = '') => { const r = spawnSync('python3', ['-I', '-c', src], { input, encoding: 'utf8' }); expect(r.status, r.stderr).toBe(0); return r.stdout.replace(/\n$/, ''); };
   for (const e of AG10.examples) expect(run(e.code.Python!), e.id).toBe(e.output);
   for (const e of AG10.exercises) for (const t of [...e.samples, ...e.tests]) expect(run(e.solution.Python!, t.input), `${e.id} ${t.note}`).toBe(t.output);
-  const code = [...AG10.examples.map(e => e.code.Python!), ...AG10.exercises.map(e => e.solution.Python!)].join('\n'); expect(new Set([...code.matchAll(/^(?:import|from) (\w+)/gm)].map(m => m[1]))).toEqual(new Set(['sys']));
+  const code = [...AG10.examples.map(e => e.code.Python!), ...AG10.exercises.map(e => e.solution.Python!)].join('\n'); expect(new Set([...code.matchAll(/^(?:import|from) (\w+)/gm)].map(m => m[1]))).toEqual(new Set(['re', 'sys']));
 });
 it('the exercises: each has a right answer that the check accepts, and typical mistakes that it does not', () => {
   const list = AG10.agents!.exercises; expect(list).toHaveLength(4); expect(list.map(e => e.kind)).toEqual(['table', 'classify', 'table', 'choice']);

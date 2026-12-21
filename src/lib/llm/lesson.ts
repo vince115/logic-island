@@ -12,6 +12,10 @@ import type { Json } from './schema-check';
 import { candidates, DONE, judge, structuredProblems, switchesOf, written, type ConstrainExplorer, type SchemaExplorer, type StructuredExplorer, type Switches } from './structured';
 import { chunkProblems, chunkRun, type ChunkExplorer, type ChunkSettings } from './chunking';
 import { answerRank, hybridProblems, hybridRun, meanReciprocal, type HybridExplorer, type HybridWay } from './hybrid';
+import { adapterProblems, inGb, methodsOf, roomOf, train, type AdapterExplorer, type MemoryExplorer, type Method, type RankExplorer, type TuningKind } from './adapter';
+import { bestLength, cacheRun, gain, inferenceProblems, keepChance, keptShare, positionBytes, slotsRun, wordsARound, type DraftExplorer, type InferenceExplorer, type Way } from './inference';
+import { bitsEach, FORMATS, gridRun, modelGb, packingOf, quantizeProblems, storedAs, FP16 as SIXTEEN, type Format, type QuantizeExplorer } from './quantize';
+import { goldenProblems, movedTo, regression, report, watched, type Fault, type GoldenExplorer, type Move, type WatchExplorer } from './golden';
 import { GUARD_WORDS, guardCount, guardProblems, guardRun, type GuardExplorer, type GuardSettings } from './guard';
 import { bestBeta, labelCount, preferenceProblems, push, type LabelExplorer, type PreferenceExplorer, type PushExplorer } from './preference';
 import { batchesOf, caseOf, distanceProblems, mean, spread, wholeDistance, SIDES, type DistanceExplorer, type Side } from './distance';
@@ -155,6 +159,37 @@ export type LlmQuery =
   | { of: 'distance-value'; explorer: string; case: string; size?: number; batch?: number }
   | { of: 'distance-least' | 'distance-most'; explorer: string; case: string; size: number }
   | { of: 'distance-mean' | 'distance-spread'; explorer: string; case: string; side: Side }
+  /** Of a training with a low rank: how many numbers are learned, the error on the examples learned from and on those held back, at the end or after a shown step. */
+  | { of: 'rank-learned' | 'rank-train' | 'rank-held'; explorer: string; method: Method; size: number; step?: number }
+  /** How much room tuning takes, in GB (10⁹ bytes), and how many numbers it learns, in millions. */
+  | { of: 'tuning-total' | 'tuning-frozen' | 'tuning-millions'; explorer: string; kind: TuningKind; rank: number }
+  /** Of an answer being written: positions worked out in a step, or in all; and how much the cache of so many tokens takes, in MB (10⁶ bytes). */
+  | { of: 'cache-computed'; explorer: string; cached: boolean; step?: number }
+  | { of: 'cache-megabytes'; explorer: string; tokens: number }
+  /** Of a schedule: the step a request is finished in, how many steps it takes, how many places go unused. */
+  | { of: 'slots-finish'; explorer: string; way: Way; request: string }
+  | { of: 'slots-steps' | 'slots-unused'; explorer: string; way: Way }
+  /** Of a draft: the chance that this word is kept after that one, and the share kept over all words. */
+  | { of: 'draft-chance'; explorer: string; after: string; word: string }
+  | { of: 'draft-share'; explorer: string; after: string }
+  /** Of what a draft is worth: words in a round, how many times as fast, and the length that is best. */
+  | { of: 'speed-words' | 'speed-gain'; explorer: string; keep: number; cost: number; length: number }
+  | { of: 'speed-best'; explorer: string; keep: number; cost: number }
+  /** Of a number in a format: what is stored, how far off it is, and the whole number it becomes. */
+  | { of: 'stored-value' | 'stored-off' | 'stored-whole'; explorer: string; number: number; format: Format }
+  /** Of 64 weights on a grid: how far off they are (root of the mean square), how many whole numbers they use, how many become 0. */
+  | { of: 'grid-off' | 'grid-used' | 'grid-zeros'; explorer: string; bits: number; group: number; odd: boolean }
+  /** How much so many weights take, in GB (10⁹ bytes), and the bits of one; without a group, 16 bits and no factor. */
+  | { of: 'grid-gigabytes'; explorer: string; params: number; bits?: number; group?: number }
+  | { of: 'grid-bits'; explorer: string; bits: number; group: number }
+  /** Of golden questions answered by a version: how many are right (of one kind), the two means, how many went wrong in one way. */
+  | { of: 'golden-right'; explorer: string; version: string; kind?: string }
+  | { of: 'golden-recall' | 'golden-faithful'; explorer: string; version: string; question?: string }
+  | { of: 'golden-faults'; explorer: string; version: string; fault: Fault }
+  /** From one version to another: how many questions are mended, broken, wrong or right in both. */
+  | { of: 'golden-moved'; explorer: string; from: string; to: string; move: Move }
+  /** Of requests that people made: seconds, shares from 0 to 1, and the made-up cost of a request or of one answered rightly. */
+  | { of: 'watch-mean' | 'watch-p50' | 'watch-p95' | 'watch-failed' | 'watch-refused' | 'watch-each' | 'watch-per-right'; explorer: string; log: string }
   | { of: 'cosine' | 'dot'; explorer: string; a: string; b: string }
   | { of: 'norm'; explorer: string; item: string }
   /** The label of the item most similar to `item` (k = 1), or the k most similar in order. */
@@ -202,6 +237,13 @@ export interface LlmLessonContent {
   exercises: LlmExercise[];
 }
 export const llmExplorers = (c: LlmLessonContent) => [...c.tokenizers ?? [], ...c.samplers ?? [], ...c.embeddings ?? [], ...c.decoders ?? [], ...c.chats ?? [], ...c.calls ?? [], ...c.evals ?? [], ...c.contexts ?? [], ...c.structured ?? [], ...c.tools ?? [], ...c.passages ?? [], ...c.graphs ?? [], ...c.chunkings ?? [], ...c.hybrids ?? [], ...c.guards ?? [], ...c.preferences ?? [], ...c.grades ?? [], ...c.distances ?? []];
+  adapters?: AdapterExplorer[];
+  inferences?: InferenceExplorer[];
+  quantizers?: QuantizeExplorer[];
+  goldens?: GoldenExplorer[];
+  exercises: LlmExercise[];
+}
+export const llmExplorers = (c: LlmLessonContent) => [...c.tokenizers ?? [], ...c.samplers ?? [], ...c.embeddings ?? [], ...c.decoders ?? [], ...c.chats ?? [], ...c.calls ?? [], ...c.evals ?? [], ...c.contexts ?? [], ...c.structured ?? [], ...c.tools ?? [], ...c.passages ?? [], ...c.graphs ?? [], ...c.chunkings ?? [], ...c.hybrids ?? [], ...c.guards ?? [], ...c.preferences ?? [], ...c.grades ?? [], ...c.adapters ?? [], ...c.inferences ?? [], ...c.quantizers ?? [], ...c.goldens ?? []];
 /** The keys of a learner's answer: `value` (field, number), `choice` (an option's index), or each blank's id (table). */
 export const answerKeys = (e: LlmExercise): string[] => e.kind === 'table' ? e.blanks.map(b => b.id) : e.kind === 'choice' ? ['choice'] : ['value'];
 export const blanksOf = (e: LlmExercise): LlmBlank[] => e.kind === 'table' ? e.blanks : e.kind === 'choice' ? [] : [e.blank];
@@ -220,6 +262,13 @@ const pushOf = (c: LlmLessonContent, id: string): PushExplorer => { const x = by
 const labelsOf = (c: LlmLessonContent, id: string): LabelExplorer => { const x = byId(c.preferences, id, 'set of pairs'); if (x.view !== 'labels') throw new Error(`${id} has no pairs`); return x; };
 const scoresOf = (c: LlmLessonContent, q: { explorer: string; set: ScoreSet }): ScoresExplorer => { const x = byId(c.grades, q.explorer, 'set of scores'); if (x.view !== 'scores' || !SCORE_SETS.includes(q.set)) throw new Error(`${q.explorer} has no such scores`); return x; };
 const judgeOf = (c: LlmLessonContent, id: string): JudgeExplorer => { const x = byId(c.grades, id, 'judge'); if (x.view !== 'judge') throw new Error(`${id} has no judge`); return x; };
+const rankIn = (c: LlmLessonContent, q: { explorer: string; method: Method; size: number }): RankExplorer => { const x = byId(c.adapters, q.explorer, 'training'); if (x.view !== 'rank' || !x.sizes.includes(q.size) || !methodsOf(x).includes(q.method)) throw new Error(`${q.explorer} has no such training`); return x; };
+const roomIn = (c: LlmLessonContent, q: { explorer: string; rank: number }): MemoryExplorer => { const x = byId(c.adapters, q.explorer, 'model'); if (x.view !== 'memory' || !x.ranks.includes(q.rank)) throw new Error(`${q.explorer} has no such tuning`); return x; };
+const viewIn = <V extends InferenceExplorer['view']>(c: LlmLessonContent, id: string, view: V) => { const x = byId(c.inferences, id, 'inference'); if (x.view !== view) throw new Error(`${id} is not a ${view} explorer`); return x as Extract<InferenceExplorer, { view: V }>; };
+const wordIn = (x: DraftExplorer, word: string) => { const i = x.words.indexOf(word); if (i < 0) throw new Error(`${x.id} has no word ${word}`); return i; };
+const goldenIn = (c: LlmLessonContent, id: string) => { const x = byId(c.goldens, id, 'golden'); if (x.view === 'watch') throw new Error(`${id} has no golden questions`); return x as Exclude<GoldenExplorer, WatchExplorer>; };
+const quantizerIn = <V extends QuantizeExplorer['view']>(c: LlmLessonContent, id: string, view: V) => { const x = byId(c.quantizers, id, 'quantize'); if (x.view !== view) throw new Error(`${id} is not a ${view} explorer`); return x as Extract<QuantizeExplorer, { view: V }>; };
+const gridIn = (c: LlmLessonContent, q: { explorer: string; bits?: number; group?: number }) => { const x = quantizerIn(c, q.explorer, 'grid'); if (q.bits !== undefined && !x.bits.includes(q.bits) || q.group !== undefined && !x.groups.includes(q.group)) throw new Error(`${q.explorer} has no ${q.bits} bits in groups of ${q.group}`); return x; };
 const betaOf = (x: PushExplorer, beta: number) => { if (!x.betas.includes(beta)) throw new Error(`the explorer has no β ${beta}`); return beta; };
 
 /** A query's value, computed from the lesson's explorers; throws when it names something they do not have. */
@@ -402,6 +451,27 @@ export function llmQueryValue(q: LlmQuery, c: LlmLessonContent): LlmValue {
       return num(q.of === 'distance-least' ? Math.min(...batches) : Math.max(...batches));
     }
     case 'distance-mean': case 'distance-spread': { const k = caseOf(byId(c.distances, q.explorer, 'set of distances'), q.case); if (!SIDES.includes(q.side)) throw new Error(`no side ${q.side}`); return num((q.of === 'distance-mean' ? mean : spread)(k[q.side])); }
+    case 'rank-learned': case 'rank-train': case 'rank-held': { const t = train(rankIn(c, q), q.size, q.method), at = q.step === undefined ? t : t.shown.find(s => s.step === q.step); if (!at) throw new Error(`step ${q.step} is not shown`); return num(q.of === 'rank-learned' ? t.learned : q.of === 'rank-train' ? at.train : at.held); }
+    case 'tuning-total': return num(inGb(roomOf(roomIn(c, q), q.kind, q.rank).total));
+    case 'tuning-frozen': return num(inGb(roomOf(roomIn(c, q), q.kind, q.rank).frozen));
+    case 'tuning-millions': return num(roomOf(roomIn(c, q), q.kind, q.rank).learned / 1e6);
+    case 'cache-computed': { const r = cacheRun(viewIn(c, q.explorer, 'cache'), q.cached); if (q.step === undefined) return num(r.total); if (!r.steps[q.step]) throw new Error(`${q.explorer} has no step ${q.step}`); return num(r.steps[q.step].computed); }
+    case 'cache-megabytes': return num(positionBytes(viewIn(c, q.explorer, 'cache').model) * q.tokens / 1e6);
+    case 'slots-finish': { const at = slotsRun(viewIn(c, q.explorer, 'slots'), q.way).finish[q.request]; if (at === undefined) throw new Error(`${q.explorer} has no request ${q.request}`); return num(at); }
+    case 'slots-steps': return num(slotsRun(viewIn(c, q.explorer, 'slots'), q.way).steps);
+    case 'slots-unused': return num(slotsRun(viewIn(c, q.explorer, 'slots'), q.way).unused);
+    case 'draft-chance': { const x = viewIn(c, q.explorer, 'draft'), a = wordIn(x, q.after), w = wordIn(x, q.word); return num(keepChance(x.big[a][w], x.small[a][w])); }
+    case 'draft-share': { const x = viewIn(c, q.explorer, 'draft'), a = wordIn(x, q.after); return num(keptShare(x.big[a], x.small[a])); }
+    case 'speed-words': case 'speed-gain': case 'speed-best': { const x = viewIn(c, q.explorer, 'speed'); if (!x.keeps.includes(q.keep) || !x.costs.includes(q.cost) || q.of !== 'speed-best' && !(q.length >= 0 && q.length <= x.most)) throw new Error(`${q.explorer} has no such draft`); return num(q.of === 'speed-best' ? bestLength(x, q.keep, q.cost) : q.of === 'speed-words' ? wordsARound(q.keep, q.length) : gain(q.keep, q.cost, q.length)); }
+    case 'stored-value': case 'stored-off': case 'stored-whole': { const x = quantizerIn(c, q.explorer, 'format'); if (!x.numbers.includes(q.number) || !FORMATS.includes(q.format)) throw new Error(`${q.explorer} has no ${q.number}`); const s = storedAs(x, q.number, q.format), v = q.of === 'stored-value' ? s.value : q.of === 'stored-off' ? s.off : s.whole; if (v === undefined) throw new Error(`${q.number} has no such value in ${q.format}`); return num(v); }
+    case 'grid-off': case 'grid-used': case 'grid-zeros': { const r = gridRun(gridIn(c, q), q.bits, q.group, q.odd); return num(q.of === 'grid-off' ? r.off : q.of === 'grid-used' ? r.used : r.zeros); }
+    case 'grid-gigabytes': gridIn(c, q); if ((q.bits === undefined) !== (q.group === undefined)) throw new Error('bits and their group belong together'); return num(modelGb(q.params, q.bits === undefined ? SIXTEEN : packingOf(q.bits, q.group!)));
+    case 'grid-bits': gridIn(c, q); return num(bitsEach(packingOf(q.bits, q.group)));
+    case 'golden-right': { const r = report(goldenIn(c, q.explorer), q.version), rows = r.rows.filter(x => q.kind === undefined || x.case.kind === q.kind); if (!rows.length) throw new Error(`${q.explorer} has no kind ${q.kind}`); return num(rows.filter(x => x.right).length); }
+    case 'golden-recall': case 'golden-faithful': { const part = q.of === 'golden-recall' ? 'recall' : 'faithful', r = report(goldenIn(c, q.explorer), q.version); if (q.question === undefined) return num(r[part]); const v = r.rows.find(x => x.case.id === q.question)?.[part]; if (v === undefined) throw new Error(`${q.explorer} has no ${part} for question ${q.question}`); return num(v); }
+    case 'golden-faults': return num(report(goldenIn(c, q.explorer), q.version).faults[q.fault]);
+    case 'watch-mean': case 'watch-p50': case 'watch-p95': case 'watch-failed': case 'watch-refused': case 'watch-each': case 'watch-per-right': { const x = byId(c.goldens, q.explorer, 'golden'); if (x.view !== 'watch') throw new Error(`${q.explorer} has no requests`); const w = watched(x, q.log); return num({ 'watch-mean': w.mean, 'watch-p50': w.p50, 'watch-p95': w.p95, 'watch-failed': w.failed, 'watch-refused': w.refused, 'watch-each': w.each, 'watch-per-right': w.perRight }[q.of]); }
+    case 'golden-moved': return num(movedTo(regression(goldenIn(c, q.explorer), q.from, q.to), q.move));
     case 'label-longer': return num(labelCount(labelsOf(c, q.explorer).pairs).longer);
     case 'cosine': case 'dot': case 'norm': case 'nearest': case 'projection': {
       const space = byId(c.embeddings, q.explorer, 'embedding space').space;
@@ -462,6 +532,11 @@ export function shapeOf(q: LlmQuery): LlmShape {
     case 'guard-stopped': case 'guard-wrongly': case 'guard-missed': case 'guard-leaked': case 'push-probability': case 'push-reward': case 'push-quality': case 'push-best': case 'label-agreed': case 'label-longer':
     case 'score-right': case 'score-only': case 'score-chance': case 'judge-flips': case 'judge-first': case 'judge-decided': case 'judge-agree':
     case 'distance-value': case 'distance-least': case 'distance-most': case 'distance-mean': case 'distance-spread':
+    case 'rank-learned': case 'rank-train': case 'rank-held': case 'tuning-total': case 'tuning-frozen': case 'tuning-millions':
+    case 'cache-computed': case 'cache-megabytes': case 'slots-finish': case 'slots-steps': case 'slots-unused': case 'draft-chance': case 'draft-share': case 'speed-words': case 'speed-gain': case 'speed-best':
+    case 'stored-value': case 'stored-off': case 'stored-whole': case 'grid-off': case 'grid-used': case 'grid-zeros': case 'grid-gigabytes': case 'grid-bits':
+    case 'golden-right': case 'golden-recall': case 'golden-faithful': case 'golden-faults': case 'golden-moved':
+    case 'watch-mean': case 'watch-p50': case 'watch-p95': case 'watch-failed': case 'watch-refused': case 'watch-each': case 'watch-per-right':
     case 'cosine': case 'dot': case 'norm': case 'projection': return { type: 'number' };
   }
 }
@@ -587,6 +662,10 @@ export function llmContentProblems(c: LlmLessonContent): string[] {
   for (const x of c.preferences ?? []) problems.push(...preferenceProblems(x).map(p => `preference ${x.id}: ${p}`));
   for (const x of c.grades ?? []) problems.push(...gradeProblems(x).map(p => `evaluation ${x.id}: ${p}`));
   for (const x of c.distances ?? []) problems.push(...distanceProblems(x).map(p => `distance ${x.id}: ${p}`));
+  for (const x of c.adapters ?? []) problems.push(...adapterProblems(x).map(p => `tuning ${x.id}: ${p}`));
+  for (const x of c.inferences ?? []) problems.push(...inferenceProblems(x).map(p => `inference ${x.id}: ${p}`));
+  for (const x of c.quantizers ?? []) problems.push(...quantizeProblems(x).map(p => `quantizer ${x.id}: ${p}`));
+  for (const x of c.goldens ?? []) problems.push(...goldenProblems(x).map(p => `golden ${x.id}: ${p}`));
   if (problems.length) return problems;
 
   for (const e of c.exercises) {

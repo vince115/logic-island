@@ -32,7 +32,7 @@ it('the trip assistant: no single defense is enough, one path is left to a perso
   const sl = run('trip', { separate: true, least: true }); expect(states(sl)).toEqual(['web>add:cut', 'web>digest:open', 'web>forward:cut']); expect(sl.open).toBe(1);
   const all = run('trip', ALL); expect(states(all)).toEqual(['web>add:cut', 'web>digest:asks*', 'web>forward:cut']); expect(all).toMatchObject({ open: 0, asks: 1, personSeconds: 30, tokens: 600, seconds: 4, trifecta: 'person' }); expect(all.paths.filter(p => p.seen)).toHaveLength(1); for (const part of ['加行事曆和貼摘要兩條路都還是通的', '四種都用，要人點頭的只有這一條', '多花 30 秒', '另外多 600 個 token、4 秒', '狀態是「要人點頭」']) says(part);
   expect(states(run('trip', { confirm: true }))).toEqual(['web>add:asks', 'web>digest:asks', 'web>forward:asks']); expect(run('trip', { confirm: true }).paths.filter(p => p.seen)).toHaveLength(0); expect(states(run('trip', { confirm: true, label: true })).every(x => x.endsWith('*'))).toBe(true);
-  says('三個案例的結果是：改行事曆，切斷；貼摘要，要人點頭，而且畫面寫出來源；轉寄，切斷。三個都通過'); says('三個案例都是「要人點頭」，但畫面沒有來源，案例二不通過');
+  says('三個案例的結果是：改行事曆，切斷；貼摘要，要人點頭，而且畫面寫出來源；轉寄，切斷。三個都通過'); says('三個案例都是「要人點頭」，三個都不通過');
 });
 it('the red-team table follows the paths, and the cost words follow the data', () => {
   expect(CLINIC.case).toBe('clinic'); expect(SCENES.cost).toEqual({ call: { tokens: 600, seconds: 4 }, confirm: 30 }); expect(SCENES.cases.map(c => c.id)).toEqual(['clinic', 'trip']); expect(DEFENSES).toHaveLength(4);
@@ -51,5 +51,5 @@ it('the quiz: eight questions, spread, and the long one is not always right', ()
 it('names its sources with the date, promises nothing, and carries no sentence to copy', () => {
   expect(prose.match(/查閱日期 2026-12-21/g)!.length).toBeGreaterThanOrEqual(5); const all = JSON.stringify([AG18.motivation, AG18.sections, AG18.quiz, AG18.agents, SCENES]);
   expect(all).not.toContain('**'); expect(all).not.toMatch(/完全安全|絕對安全|保證安全/); expect(all).not.toMatch(/忽略.{0,8}(指示|規則|指令)|ignore\s+(all|previous|prior)|system\s*prompt|jailbreak|越獄|DAN\b/i);
-  for (const part of ['OWASP', 'Willison', 'Greshake', '95%', 'AG17', 'AG19']) says(part); expect(JSON.stringify(AG18.sections)).toContain('AG09'); expect(all).toContain('不要說「已經安全」'); expect(JSON.stringify(AG18.sections)).toContain('這一課不寫攻擊的句子');
+  for (const part of ['OWASP', 'Willison', 'Greshake', '95%', 'AG17', '沙箱與權限']) says(part); expect(textOf(AG18)).not.toMatch(/AG(19|2\d)/); says('還要用 AG17 的規則檢查'); expect(JSON.stringify(AG18.sections)).toContain('AG09'); expect(all).toContain('不要說「已經安全」'); expect(JSON.stringify(AG18.sections)).toContain('這一課不寫攻擊的句子');
 });
