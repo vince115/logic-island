@@ -1,6 +1,6 @@
 # 統一開發佇列（DEVELOPMENT-QUEUE）
 
-> 更新日期：2026-12-17（Asia/Taipei）｜驗證基準：`origin/main` `9d22b7be` 加上 #337、#338（476／520）｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
+> 更新日期：2026-12-21（Asia/Taipei）｜驗證基準：`origin/main` `ee646183` 加上 #342、#343（479／520）｜維護者：Project Coordinator｜資訊來源：BRANCH-INVENTORY、`gh pr list`、AUTONOMOUS_CURRICULUM_PROGRESS（`--check` 通過）、各開發 Session 的回報訊息。
 >
 > 規則：所有工作從這裡取；沒有 Task ID 的工作先向 Coordinator 登記。開發 Session 負責實作、測試、push、開 PR；**合併由 Coordinator 依本表順序進行**（[WORKSTREAM_CHECKPOINTS](../handoff/WORKSTREAM_CHECKPOINTS.md)〈並行工作流的整合協定〉第 3 點：晚合併的先同步 main、重跑 gates）。收斂已於 2026-12-11 驗收（使用者），開發依 §2、§3 進行。
 
@@ -67,7 +67,7 @@
 | LLM-2 | AI／LLM | P1 | 90% 路線的段落 F（D-27）：LLM04、LLM05（批次 141）、LLM06、LLM07（142）、LLM08、LLM09（143）。2026-12-16 由 SA 線移到 ML 線，不增加工作線。LLM04 用已核准的 NumPy 環境，不用 PyTorch；LLM09 用錄好的回應，不呼叫付費 API | DL18（完成） | v2 fork | **完成**（#304、#309、#314） |
 | LLM-3 | AI／LLM | P1 | LLM10–LLM25（16 堂） | 468 | v2 fork | LLM10–LLM25 規格全部核准；LLM10、LLM11（批次 151，#335）、LLM12–LLM17（152–154，#338）完成；下一個 PR：LLM18–LLM20（155、156），之後 LLM21–LLM25（160–163） |
 | LLM-ENTRY | Platform／效能 | P2 | 語言模型課第一次開啟時少等一次下載，+0 | LLM-2 | v2 fork | **完成**（#330）：第一版未達條件、沒有推送，第二版量測通過 |
-| AG-0、GEN-7 | AI／AG、GEN | P1 | GEN16–GEN20、AG01–AG25（30 堂）；規格 [AG0](../curriculum/AG0_AGENT_CAPABILITY.md) | LLM10 | v2 | 規格已核准；GEN16、AG01、AG02 是批次 157，LLM12–LLM17 合併後開 PR；AG03–AG09、AG11 在本機寫好 |
+| AG-0、GEN-7 | AI／AG、GEN | P1 | GEN16–GEN20、AG01–AG25（30 堂）；規格 [AG0](../curriculum/AG0_AGENT_CAPABILITY.md) | LLM10 | v2 | 規格已核准；GEN16、AG01、AG02（批次 157，#343）完成；AG03–AG09、AG11–AG13 寫好、待審，已推到開發分支 |
 | WEBRTC-GUARD | Web／安全 | P1 | 預覽不能用 WebRTC 送出文字（D-29） | FRAME-EGRESS | v2 | #323，隨 #327 合併；33 種做法在三種瀏覽器都送不出去 |
 | ALERT-ALWAYS-ON | SYS／CICD、KUB | P1 | CICD11、CICD15、KUB12 的告警規則練習接受「一直在觸發」的規則 | — | md2-engine | #326，隨 #327 合併 |
 | IOS-SIM | Platform／手機 | P1 | 在 iOS 模擬器的 Safari 驗收正式站（D-30） | WEBRTC-GUARD 上線 | v2 | iPhone 17 完成：22 項中 21 項通過，1 項失敗（文字放大時頁首被切掉）；iPad mini 已批准（2026-12-21），尚未測 |
