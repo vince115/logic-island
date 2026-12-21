@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { curriculum, lessons } from '@/content/curriculum';
 import { hasCapability } from '@/content/curriculum/schema';
+import { expectedNetworkAnswer } from '@/lib/network/model';
 import { agentExplorers, answerKeys, designFields, referenceAnswer, type AgentExercise } from '@/lib/agent/lesson';
 
 /*
@@ -33,7 +34,6 @@ test('AI 代理島有已發布的課', () => { expect(agentLessons.map(l => l.le
 
 for (const lesson of agentLessons) {
   const content = curriculum.contents[lesson.lessonId]!, agents = content.agents;
-  // AG12 is on the network capability: e2e/network-protocol.spec.ts has its scenes.
   if (hasCapability(lesson, 'agent-explorer') && agents)
   test(`${lesson.lessonId}：探索器的每個設定都能用、能恢復，練習拒絕常見錯誤、接受正確答案，主控台沒有錯誤`, async ({ page }) => {
     test.setTimeout(120_000);
@@ -68,6 +68,42 @@ for (const lesson of agentLessons) {
     for (const e of agents.exercises) {
       for (const wrong of e.mistakes) await expect((await fill(page, e, wrong.answer)).getByText('還沒通過：'), `${e.id}: ${wrong.why}`).toBeVisible();
       await expect((await fill(page, e, referenceAnswer(e))).getByText('正確。', { exact: true }), e.id).toBeVisible();
+    }
+    expect(errors).toEqual([]);
+  });
+
+  // AG12 is on the network capability: message diagrams and exercises about them, on its own page (e2e/network-protocol.spec.ts has the preview page's).
+  const network = content.network;
+  if (network) test(`${lesson.lessonId}：每張時序圖用鍵盤走到底再回來，練習拒絕常見錯誤、接受正確答案，主控台沒有錯誤`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', e => errors.push(String(e)));
+    await page.goto(`/curriculum/${lesson.slug}`);
+    expect(network.scenes.length).toBeGreaterThan(0); expect(network.exercises.length).toBeGreaterThan(0);
+    for (const scene of network.scenes) {
+      const figure = page.locator(`[data-network-scene="${scene.id}"]`), live = figure.locator('[aria-live="polite"]'), n = scene.messages.length;
+      await expect(live, scene.id).toContainText(`步驟 1／${n}`);
+      await figure.getByRole('button', { name: '下一步' }).focus();
+      for (let i = 2; i <= n; i++) {
+        await page.keyboard.press('Enter');
+        await expect(live, scene.id).toContainText(`步驟 ${i}／${n}`);
+        expect(await overflow(page), `${scene.id} ${i}`).toBeLessThanOrEqual(0);
+      }
+      // 下一步 is off on the last step; the keys go on working from the button that is not.
+      await page.keyboard.press('Home');
+      await expect(live, scene.id).toContainText(`步驟 1／${n}`);
+    }
+    for (const e of network.exercises) {
+      const box = page.getByRole('article', { name: e.title, exact: true });
+      const say = async (answer: Record<string, string>) => {
+        const values = Object.values(answer);
+        await expect(box.getByRole('textbox'), e.id).toHaveCount(values.length);
+        for (const [i, v] of values.entries()) await box.getByRole('textbox').nth(i).fill(v);
+        await box.getByRole('button', { name: '檢查答案' }).click();
+      };
+      for (const wrong of e.mistakes) { await say(wrong.answer); await expect(box.getByText('還沒通過'), `${e.id}: ${wrong.why}`).toBeVisible(); }
+      await say(expectedNetworkAnswer(e, network.scenes));
+      await expect(box.getByText('正確。'), e.id).toBeVisible();
     }
     expect(errors).toEqual([]);
   });
