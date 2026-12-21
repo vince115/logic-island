@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { CONNECTIONS } from './src/lib/deploy/connections';
 import { siteRedirects } from './src/lib/deploy/redirects';
 import { staticExport } from './src/lib/deploy/static-export';
 
@@ -28,8 +29,8 @@ const nextConfig: NextConfig = {
       'LICENSE': { condition: { query: '?raw' }, type: 'text' },
     },
   },
-  // A static export has no server to redirect: scripts/deploy/static-site.ts writes the same list for the host.
-  ...(staticExport() ? {} : { redirects: async () => siteRedirects() }),
+  // A static export has no server to redirect or to send headers: scripts/deploy/static-site.ts writes the same for the host.
+  ...(staticExport() ? {} : { redirects: async () => siteRedirects(), headers: async () => [{ source: '/:path*', headers: [{ key: CONNECTIONS.name, value: CONNECTIONS.value }] }] }),
 };
 
 export default nextConfig;
