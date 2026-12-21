@@ -754,6 +754,9 @@ export const OPS_SHAPES: Readonly<Record<string, OpsShape>> = {
   OPS12: { blueprint: 'pipeline-diagram', activity: 'pipeline-diagram', capabilities: ['python-code', 'devops-explorer'], visualization: 'none' },
   OPS13: { blueprint: 'monitoring-dashboard', activity: 'monitoring-dashboard', capabilities: ['devops-explorer'], visualization: 'none' },
   OPS14: { blueprint: 'monitoring-dashboard', activity: 'monitoring-dashboard', capabilities: ['devops-explorer'], visualization: 'none' },
+  OPS15: { blueprint: 'eval-dashboard', capabilities: ['python-code'], visualization: 'none' },
+  OPS16: { blueprint: 'cost-calculator', capabilities: ['python-code'], visualization: 'none' },
+  OPS17: { blueprint: 'case-study-board', capabilities: ['python-code'], visualization: 'none' },
 };
 export function opsFromBlueprint(lessonId: string, summary: string, minutes: number): Outline {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId);
@@ -1802,6 +1805,12 @@ const aiEngineering: Outline[] = [
   opsFromBlueprint('OPS13', '那一小時沒有人部署，客人卻說回答變慢，帳單也變高，健康檢查還是綠的。用同一小時的儀表板、抽樣的呼叫紀錄與四次問答的追蹤，找出是誰變了；看懂超過用量上限的時候，回答時間為什麼反而變短；替兩件事故各寫一條不吵也不漏的告警；最後弄清楚為什麼預設不記下問題與回答，決定要記時又該先遮掉什麼。', 60),
   // OPS-11 (2026-12-16): OPS14, on the drift of the questions and the graded answers (D9); the counts are made up, the distances are worked out.
   opsFromBlueprint('OPS14', '回答的速度正常，失敗的比例也正常，助理卻告訴客人早就過期的退貨期限。看包裹客服的十六週：用 PSI 量出客人問的事和以前差多少，用抽樣評分看答對幾成，分清楚是問題變了、正確答案變了，還是回答的方式變了；再替分布與正確率各寫一條告警，並判斷該不處理、更新文件、回滾，還是再訓練。', 65),
+  // OPS-12 (2026-12-21): OPS15, standard-library Python; the chats, the judge's and people's grades are made up, and the A/B test's manners are common practice, not a legal duty.
+  opsFromBlueprint('OPS15', '換上比較短的提示，離線評估贏了，評審模型也說比較好，寄冷藏包裹的客人卻一直抱怨。從真實的問答抽樣並加權，用人工標註校正評審的分數，照事先寫好的計畫做 A/B 測試，知道為什麼不能每天偷看結果；再把回饋變成題目，找出離線評估漏掉了什麼。', 60),
+  // OPS-13 (2026-12-21): OPS16, standard-library Python; every price, token count and rate is made up, and no provider's figure is given.
+  opsFromBlueprint('OPS16', '帳單七萬多元，有人想換便宜的模型，有人想縮短文件，沒有人先看錢花在哪裡。把一次回答的費用拆開，再比較提示快取、語意快取、批次 API 與模型分級路由各省在哪一項、會多付出什麼；注意別人的回答不能從快取拿給另一位客人；最後讓花費突然變大時當天就有人知道，並分清楚通知和自動停用。', 60),
+  // OPS-14 (2026-12-21): OPS17, standard-library Python; keys, customers and files are invented, the law only in principles and waiting for a professional's review.
+  opsFromBlueprint('OPS17', '客戶的問卷問：電話會不會送給供應商、對話留多久、模型檔從哪裡來、誰看過對話。把每一題變成可以檢查的步驟：掃描程式、日誌與提示裡的金鑰，送給模型前把個資換成代號，到期時刪掉每一份副本，不載入就看出模型檔會呼叫什麼，並讓改過的稽核紀錄看得出來。法規只談原則，待專業人士審閱，不是法律意見。', 60),
 ];
 
 /**
