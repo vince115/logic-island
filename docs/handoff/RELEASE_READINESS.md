@@ -190,7 +190,7 @@
 - [ ] Chromium、WebKit、Firefox 在最終版本各跑一次完整測試
 - [x] 秘密資料與未公開題庫：正式建置的檔案沒有真的金鑰、個人路徑或未公開題目（2026-12-21）
 - [ ] 依賴漏洞：更新有已知漏洞的套件（P1-55，訪客不受影響）
-- [ ] 頁首的版號由 `v0.1` 改成 `v1.0`（發布當天，由使用者決定）
+- [ ] 頁首的版號由 `v0.1` 改成 `v1.0`：只改 `src/components/header.tsx` 的 `SITE_VERSION`（發布當天，由使用者決定）
 - [ ] 處理三個過時且有衝突的 PR：[#7](https://github.com/vince115/logic-island/pull/7)、[#35](https://github.com/vince115/logic-island/pull/35)、[#44](https://github.com/vince115/logic-island/pull/44)
 - [ ] [1.0 Release Notes](RELEASE_NOTES_1_0.md) 定稿
 
