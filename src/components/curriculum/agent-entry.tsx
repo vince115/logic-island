@@ -1,6 +1,7 @@
 'use client';
 
 import type { CallsExplorer } from '@/lib/agent/calls';
+import type { FaultsExplorer } from '@/lib/agent/faults';
 import type { AnyChoiceExplorer } from '@/lib/agent/choice';
 import type { GraphExplorer } from '@/lib/agent/graph';
 import type { AgentExercise } from '@/lib/agent/lesson';
@@ -15,6 +16,7 @@ import type { TrimExplorer } from '@/lib/agent/trim';
 import { AgentExerciseBox } from './agent-exercise';
 import { CallsExplorerView } from './calls-explorer';
 import { ChoicesExplorerView } from './choice-explorer';
+import { FaultsExplorerView } from './faults-explorer';
 import { LoopExplorerView } from './loop-explorer';
 import type { OnItsWay } from './part-alone';
 import { PatternExplorerView } from './pattern-explorer';
@@ -33,6 +35,7 @@ import { TrimExplorerView } from './trim-explorer';
 export type AgentPartProps = { /** What stands in its place while its files are on their way. */ note: OnItsWay } & (
   | { kind: 'run'; explorer: CompareExplorer } | { kind: 'loop'; explorer: LoopExplorer } | { kind: 'plan'; explorer: PlanExplorer } | { kind: 'patterns'; explorer: PatternExplorer }
   | { kind: 'graph'; explorer: GraphExplorer } | { kind: 'trim'; explorer: TrimExplorer } | { kind: 'store'; explorer: StoreExplorer } | { kind: 'repeats'; explorer: RepeatsExplorer }
+  | { kind: 'faults'; explorer: FaultsExplorer }
   | { kind: 'calls'; explorer: CallsExplorer } | { kind: 'choice'; explorer: AnyChoiceExplorer } | { kind: 'rounds'; explorer: RoundsExplorer } | { kind: 'exercise'; exercise: AgentExercise });
 
 export function AgentPart(props: AgentPartProps) {
@@ -45,6 +48,7 @@ export function AgentPart(props: AgentPartProps) {
     case 'trim': return <TrimExplorerView explorer={props.explorer}/>;
     case 'store': return <StoreExplorerView explorer={props.explorer}/>;
     case 'repeats': return <RepeatsExplorerView explorer={props.explorer}/>;
+    case 'faults': return <FaultsExplorerView explorer={props.explorer}/>;
     case 'calls': return <CallsExplorerView explorer={props.explorer}/>;
     case 'choice': return <ChoicesExplorerView explorer={props.explorer}/>;
     case 'rounds': return <RoundsExplorerView explorer={props.explorer}/>;

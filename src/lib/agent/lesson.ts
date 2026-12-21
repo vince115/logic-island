@@ -1,6 +1,7 @@
 import { parseNumber } from '@/lib/number-answer';
 import { CALLS_END_WORDS, callsProblems, callsRun, GOT_WORDS, type CallsExplorer, type Settings } from './calls';
 import { choiceDataProblems, choicesProblems, longOf, outputDataProblems, outputOf, picked, rightOnes, wordingOf, type AnyChoiceExplorer, type ChoiceData, type OutputData, type Wordings } from './choice';
+import { faultsProblems, faultsValue, type FaultsExplorer, type FaultsQuery } from './faults';
 import { END, graphDataProblems, graphProblems, graphRun, savingOf, type GraphData, type GraphSettings, type GraphStep } from './graph';
 import { fixedBy, LOOP_END_WORDS, loopDataProblems, loopProblems, loopRun, messagesOf, SAME_WORDS, SAMES, type AnyRunExplorer, type LoopData, type LoopSettings, type Same } from './loop';
 import { fits, PATTERN_WORDS, PATTERNS, patternDataProblems, patternProblems, patternRun, patternTotals, promptsOf, simplest, TASK_WORDS, type Limits, type Pattern, type PatternData } from './patterns';
@@ -27,6 +28,8 @@ interface OfGraph { explorer: string; case: string; settings?: Partial<GraphSett
 interface OfRounds { explorer: string; settings?: Partial<RoundsSettings> }
 interface OfPattern { explorer: string; case: string; pattern: Pattern }
 export type AgentQuery =
+  // AG-11: a tool that fails, and what trying again, a key, a spare and a breaker come to.
+  | FaultsQuery
   | ({ of: 'run-models' | 'run-tools' | 'run-tokens' | 'run-seconds' | 'run-done' | 'run-end' } & OfRun)
   /** Who does a step (counted from 1), and which tool it calls. */
   | ({ of: 'run-by' | 'run-tool'; step: number } & OfRun)
@@ -96,7 +99,9 @@ export type DesignTask = { of: 'choice'; data: ChoiceData; set: string; long: nu
   | { of: 'schedule'; data: PlanData; batches: number; seconds: number } | { of: 'plan'; data: PlanData; done: readonly string[]; tokens: number; seconds: number } | { of: 'trim'; data: TrimData; tokens: number; peak: number } | { of: 'store'; data: StoreData; most: number }
   | { of: 'patterns'; needs: readonly { id: string; label: string; data: PatternData; limits?: Limits }[] } | { of: 'wiring'; data: WiringData } | { of: 'saving'; data: GraphData; case: string; saves: number; seconds: number };
 export interface AgentLessonContent { runs?: AnyRunExplorer[]; flows?: FlowExplorer[]; memories?: MemoryExplorer[]; repeats?: RepeatsExplorer[]; rounds?: RoundsExplorer[]; calls?: CallsExplorer[]; choices?: AnyChoiceExplorer[]; exercises: AgentExercise[] }
-export const agentExplorers = (c: AgentLessonContent) => [...c.runs ?? [], ...c.flows ?? [], ...c.memories ?? [], ...c.repeats ?? [], ...c.rounds ?? [], ...c.calls ?? [], ...c.choices ?? []];
+/** AG-11: the explorers of a tool that fails, joined to the rest of the lesson's content here. */
+export interface AgentLessonContent { faults?: FaultsExplorer[] }
+export const agentExplorers = (c: AgentLessonContent) => [...c.runs ?? [], ...c.flows ?? [], ...c.memories ?? [], ...c.repeats ?? [], ...c.rounds ?? [], ...c.calls ?? [], ...c.choices ?? [], ...c.faults ?? []];
 /** What the program does when the model says that it is done. */
 export const CHECK_WORDS = { yes: '先查資料表', no: '直接相信' } as const;
 /** A plan's two settings as one: what happens at a failure is only a question where there is a plan. */
@@ -190,6 +195,7 @@ function designFaults(t: DesignTask, said: (key: string) => string): string[] {
 }
 
 export function agentValue(q: AgentQuery, c: AgentLessonContent): string | number {
+  if (q.of.startsWith('faults-')) return faultsValue(q as FaultsQuery, c.faults ?? []);
   if (q.of.startsWith('run-')) {
     const of = q as Extract<AgentQuery, { of: `run-${string}` }>, x = c.runs?.find(r => r.id === q.explorer); if (x?.view !== 'compare') throw new Error(`no comparison ${q.explorer}`);
     if (of.of === 'run-cases') return doneCases(x, of.way);
@@ -349,6 +355,7 @@ export function agentContentProblems(c: AgentLessonContent): string[] {
   for (const x of c.rounds ?? []) problems.push(...roundsProblems(x).map(p => `rounds ${x.id}: ${p}`));
   for (const x of c.calls ?? []) problems.push(...callsProblems(x).map(p => `calls ${x.id}: ${p}`));
   for (const x of c.choices ?? []) problems.push(...choicesProblems(x).map(p => `${x.view} ${x.id}: ${p}`));
+  for (const x of c.faults ?? []) problems.push(...faultsProblems(x).map(p => `faults ${x.id}: ${p}`));
   if (problems.length) return problems;
   for (const e of c.exercises) {
     unique(e.id);
