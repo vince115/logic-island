@@ -11,7 +11,7 @@ import base from './playwright.config';
  */
 export default defineConfig({
   ...base,
-  testMatch: ['preview-isolation.spec.ts', 'engine-noise.spec.ts', 'responsive-images.spec.ts'],
+  testMatch: ['preview-isolation.spec.ts', 'engine-noise.spec.ts', 'responsive-images.spec.ts', 'link-hints-gap.spec.ts'],
   testIgnore: [],
   projects: [
     { name: 'mobile-webkit', use: { ...devices['iPhone 13'] } },

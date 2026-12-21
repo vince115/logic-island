@@ -61,7 +61,7 @@
 | P1-49 | （2026-12-17 發現，同日由 LARGE-TEXT-ALL 修正）**把網站全部的文字尺寸都放大到 200% 時，有些頁面會左右捲動**。量過全部 491 頁：320 px 有 53 頁（41 堂課、12 個其他頁面），390 px 有 12 頁。主要原因是標題裡的長英文字不能斷行。另外，程式碼上方的「JavaScript」按鈕在 99 頁落在框外，看不到也按不到 | 修在共用樣式，沒有縮小文字或隱藏內容。每一堂課的 200% 測試現在放大全部 9 種尺寸，量 320 與 390 px，並檢查按鈕沒有被框裁掉。只用模擬的手機尺寸測過，**未在實機驗證** |
 | P1-50 | （2026-12-17 發現，既有，未修正）**舊版 3D 地圖（`/islands`、`/islands/legacy`）在文字 200% 時，島的名牌互相重疊，也蓋住標題**，320 與 390 px 都有 | 地圖下方的清單有每一座島的按鈕，內容不會拿不到。名牌的位置跟著 3D 畫面，要改地圖元件，所以沒有一起做 |
 | P1-51 | （2026-12-17 查出原因，從 P1-43 分出來；產品錯誤，**2026-12-21 由 RWD10-SAFARI 修正**，在 iPhone 17 模擬器的 Safari 27.2 確認過，實機未測）**RWD10 的練習 `rwd10-ex-sizes`，在 Safari 填入正確答案也不會通過**。用桌機與手機 WebKit（Playwright）重現，也在 iPhone 17 模擬器的 Safari 27.2 重現；**真機未測**。Chromium 與 Firefox 正常。影響（修正前）：用 Safari 的學習者答對了，檢查卻說「還沒通過」，預覽換寬度後照片的大小也不對；課文、起始內容與參考解答都沒有錯 | 原因：這一題的照片沒有 CSS 寬度，瀏覽器照 `sizes` 算出的寬度顯示。檢查會改變預覽的寬度，再量照片多寬。只有寬度改變時，WebKit 不會重新算；`sizes` 裡某個媒體條件的結果改變時才會。所以預覽從 400 px 變成 699 px，照片仍然是 400 px（應該是 699）；從 700 px 變成 1000 px，仍然是 350 px（應該是 500）。修正在 `src/lib/webcode/harness.ts`：在 WebKit，檢查與預覽改變寬度之後，把這些圖片的 `sizes` 重寫一次再放回原樣，瀏覽器就會重新算。正確答案、判斷條件、沙盒與網路限制都沒有改；Chromium 與 Firefox 不做這一步。代價：在 WebKit，圖片每次換寬度會多收到一次（偶爾兩次）`load` 事件，Firefox 本來就會。測試是 `e2e/responsive-images.spec.ts`，GitHub 上的 WebKit 與 Firefox 工作也會跑。全部 web-code 課裡，只有 RWD10 用到 `srcset`、`sizes` |
-| P1-52 | （2026-12-21，課程線在本機補跑時發現；main `f9e95631` 也一樣，**未修正**）**4 項試煉測試在有私有題庫的電腦會失敗**：`trials-cross-certification`、`trials-exposure`、`trials-import`、`trials-validate` 各一項。測試裡寫的題數沒有跟上私有題庫後來的新增 | 公開的 CI 沒有私有題庫，這幾項一直是略過，所以不會變紅。試煉在正式站沒有啟用，不影響課程。**啟用試煉之前必須修好**；修的時候不要把未公開的題目、檔名或題數寫進公開的 repository |
+| P1-52 | （2026-12-21 發現，**同日修正**，`fix/trials-private-counts`）**4 項試煉測試在有私有題庫的電腦會失敗**。原因有兩個：三項把私有題庫的總題數或檔名寫死，題庫 2026-11-20 正式加了一批之後就對不上；`trials-exposure` 假設題庫放在 `private/question-bank`，用 `LOGIC_ISLAND_PRIVATE_BANK` 指到別處就失敗。題庫沒有遺失題目 | 公開的 CI 沒有私有題庫，這幾項一直是略過。試煉在正式站沒有啟用。改成逐題核對題庫自己的登錄清單（少一題、多一題、重複都會失敗），公開的 repository 不再寫未公開的題數；確切題數寫在私有題庫自己的測試裡，但**那些測試現在不能對 main 跑**：它們需要只在 `trials/mvp` 分支的模組（`src/lib/trials/structural`，D-05 未決）。有題庫 297 項、沒有題庫 289 項通過；登錄清單多一題時，三項都會失敗 |
 | P1-13 | 燈塔／碼頭說明只能透過 3D 點擊觸發，鍵盤與螢幕閱讀器無對應入口 | 教材入口（工坊→`/learn`）在側欄有等價連結；說明內容屬補充資訊。若要完整等價，需在側欄或清單補說明，屬後續決定 |
 | P1-09 | 原型基礎島 catalogEntry=/learn；Blender Workshop metadata route=/learn | 不存在「基礎程式島專屬課程」路由。人工確認 lighthouse／learn／entry 的產品行為，不能自創教材或錯導所有點擊 |
 | P1-10 | .gitignore 不排除 .env*、沒有二進位策略 | 當前無秘密 env 檔，但未來建立 Git 前要審查 ignore／LFS／來源歸屬；不要把1.2G node_modules、298M .next 或整個 Codex folder 放入版控 |
@@ -153,6 +153,8 @@
 - **沒有作用的做法**（都量過）：頁面的 CSP、`x-dns-prefetch-control`、COOP 加 COEP、Permissions-Policy、`credentialless`、`<iframe>` 的 `csp` 與 `connectionallowlist` 屬性、寫在 `<meta>` 裡的同一條規則、用程式把 `<link>` 拿掉。
 - **還沒有解決的**：WebKit 與 Firefox 的 `preconnect`，以及 Firefox 的 `dns-prefetch`。[Connection Allowlists](https://github.com/w3c/connection-allowlists) 是草案，這兩個引擎都還不認得。這是**暫時的已知限制，不是永久的例外**；issue #340 保持開啟。重新評估的時機：任何一個引擎開始支援、Playwright 換版，或網站開始儲存、分享或顯示別人寫的程式之前。
 - **測試**：`e2e/link-hints.spec.ts` 用完整的 Chromium 與一般設定檔，由 `playwright.isolation.config.ts` 在 main 上跑。每一項都有對照組：拿掉標頭時，請求與連線必須送得到。
+- **缺口本身也有測試**（2026-12-21）：`e2e/link-hints-gap.spec.ts` 在 WebKit 與 Firefox 重現 `preconnect`，頁面與沒有程式的子框架各一次。它確認兩件事：送出的只有連線，沒有請求（所以沒有路徑、查詢字串與 Cookie）；缺口還在。**它通過不代表已擋住**。哪天連線不再送到，這個測試會失敗，提醒回來更新 issue #340 與說明。只在 macOS 的 Playwright 跑過，GitHub 的 Linux 版還沒有。
+- **為什麼不從學習者的程式裡拿掉 `<link>`**：只擋得到直接寫在 HTML 裡的。程式建立的、子框架裡的都會漏掉，程式拿掉時連線已經送出（量過）。做了會像是已經擋住，所以不做。
 
 ## P2：可延後但需有記錄
 
