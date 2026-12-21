@@ -223,7 +223,7 @@ test('規劃中的群島與課程看得到但不能點：側欄停用列與完�
   const rows = tree.locator('[aria-disabled="true"]');
   await expect(rows).toHaveCount(25 - openOn('large-language-models'));
   const levels = tree.locator(`#${await tree.getByRole('button', { name: /^大型語言模型島/ }).getAttribute('aria-controls')}`);
-  await levels.getByRole('button', { name: /^高級/ }).click();
+  await levels.getByRole('button', { name: /^進階/ }).click();
   await expect(levels.locator('a[href="/curriculum/llm-app-capstone"]')).toHaveCount(1);
   // GEN-1: under 生成式 AI 島, GEN01–GEN02 are links under 入門, GEN03–GEN05 (GEN-2), GEN07 and GEN08 (GEN-3), GEN09, GEN10 and GEN12 (GEN-4) under 中級, GEN06 and GEN11 under 高級; the other lessons are disabled rows.
   const genButton = tree.getByRole('button', { name: /^生成式 AI 島/ });
@@ -316,7 +316,7 @@ test('Linux Terminal Simulator：指令改變虛擬檔案系統、任務依結�
 
 // R6: AI 人工智慧群島 has a way in from the home map, /curriculum and the sidebar; its overview shows the seven islands
 // under their three groups, every one 規劃中, and links to no lesson.
-test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座島三個主題，AI 基礎島、機器學習島與深度學習島全部開放、大型語言模型島、生成式 AI 島與 AI 工程與 MLOps 島部分開放、AI 代理島規劃中；側欄標示目前群島', async ({ page }, info) => {
+test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座島三個主題，AI 基礎島、機器學習島、深度學習島與大型語言模型島全部開放、生成式 AI 島與 AI 工程與 MLOps 島部分開放、AI 代理島規劃中；側欄標示目前群島', async ({ page }, info) => {
   const phone = info.project.name.startsWith('mobile');
   await page.goto('/');
   if (P9) {
@@ -345,8 +345,9 @@ test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座�
   await expect(main.getByRole('article', { name: /AI 基礎島/ })).toContainText('已開放');
   await expect(main.getByRole('article', { name: /AI 基礎島/ })).not.toContainText('部分開放');
   await expect(main.getByRole('article', { name: /AI 基礎島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-ai-foundations');
-  // LLM-1: 大型語言模型島 is open with 3 of its 25 lessons: its card says 部分開放 and leads to its syllabus, with no folded outline.
-  await expect(main.getByRole('article', { name: /大型語言模型島/ })).toContainText('部分開放');
+  // LLM-4d: 大型語言模型島 is complete with its 25 lessons, so its card says 已開放 (部分開放 from LLM-1 until LLM25) and leads to its syllabus, with no folded outline.
+  await expect(main.getByRole('article', { name: /大型語言模型島/ })).toContainText('已開放');
+  await expect(main.getByRole('article', { name: /大型語言模型島/ })).not.toContainText('部分開放');
   await expect(main.getByRole('article', { name: /大型語言模型島/ }).getByRole('link')).toHaveAttribute('href', '/curriculum#island-large-language-models');
   await expect(main.getByRole('article', { name: /大型語言模型島/ }).getByRole('link')).toContainText(`${openOn('large-language-models')} 堂已開放`);
   await expect(main.getByRole('article', { name: /大型語言模型島/ }).locator('details')).toHaveCount(0);
