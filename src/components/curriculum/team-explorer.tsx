@@ -49,7 +49,7 @@ export function TeamExplorerView({ explorer }: { explorer: TeamExplorer }) {
     </div>
     <h4 className={styles.subhead}>呼叫的經過</h4>
     <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="呼叫的經過">
-      <table className={styles.table}><caption>每一次呼叫從第幾秒到第幾秒，讀進多少 token，寫出多少。開始時間相同的同時進行。</caption>
+      <table className={`${styles.table} ${styles.phrases}`}><caption>每一次呼叫從第幾秒到第幾秒，讀進多少 token，寫出多少。開始時間相同的同時進行。</caption>
         <thead><tr><th scope="col">次</th><th scope="col">時間（秒）</th><th scope="col">誰</th><th scope="col">做了什麼</th><th scope="col">讀進</th><th scope="col">寫出</th></tr></thead>
         <tbody>{run.events.slice(0, shown).map((e, i) => <tr key={i}><th scope="row">{i + 1}</th><td>{e.at}–{e.to}</td><td>{WHO_WORDS[e.who]}</td><td>{does(e, i)}</td><td>{n(e.input)}</td><td>{n(e.output)}</td></tr>)}</tbody>
       </table>
@@ -59,7 +59,7 @@ export function TeamExplorerView({ explorer }: { explorer: TeamExplorer }) {
     {whole && wrong.length > 0 && <p className={base.muted}>有問題的事實：{wrong.map(f => name(f.task)).join('、')}。</p>}
     <h4 className={styles.subhead}>四種架構的比較</h4>
     <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="四種架構的比較">
-      <table className={styles.table}><caption>同一個研究範圍、同樣的任務說明、結果格式與查核設定，換四種架構。</caption>
+      <table className={`${styles.table} ${styles.phrases}`}><caption>同一個研究範圍、同樣的任務說明、結果格式與查核設定，換四種架構。</caption>
         <thead><tr><th scope="col">架構</th><th scope="col">正確的事實</th><th scope="col">token</th><th scope="col">秒</th><th scope="col">最長的上下文</th></tr></thead>
         <tbody>{all.map(a => <tr key={a.arch}><th scope="row">{ARCH_WORDS[a.arch]}{a.arch === set.arch && '（現在這個）'}</th><td>{a.run.reported}／{a.run.fates.length}</td><td>{n(a.run.tokens)}</td><td>{a.run.seconds}</td><td>{n(a.run.peak)}</td></tr>)}</tbody>
       </table>
