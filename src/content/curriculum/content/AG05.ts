@@ -68,14 +68,14 @@ const TRACE: LoopExplorer = {
     { id: 'hour', label: '一小時幾分鐘', text: '一小時是幾分鐘？', wants: '說出正確的數字', truth: 60, once: { thought: '這是常識。', say: '60 分鐘。', answer: 60 }, rules: [{ when: [], move: { thought: '這是常識，不用查。', say: '60 分鐘。', answer: 60 } }] },
     BEACH,
     {
-      id: 'tower', label: '望高台坐得下嗎', text: '望高台坐得下 60 個人嗎？', wants: '答案和場地資料相同', truth: '坐不下', once: { thought: '高台通常不大。', say: '應該坐不下。', answer: '坐不下' },
+      id: 'tower', label: '望高台坐得下 60 人嗎', text: '望高台坐得下 60 個人嗎？', wants: '答案和場地資料相同', truth: '坐不下', once: { thought: '高台通常不大。', say: '應該坐不下。', answer: '坐不下' },
       rules: [
         { when: [{ ask: 'place', is: 'new' }], move: { thought: '要查望高台能容納幾個人。', call: { key: 'place', tool: 'find_place', args: { name: '望高台' } } }, slip: { thought: '要查望高台能容納幾個人。', call: { key: 'place', tool: 'find_place', args: { name: '望高寮' } } } },
         ...SEATS, { when: [], move: { thought: '90 比 60 多，坐得下。', say: '坐得下，那裡可以容納 90 人。', answer: '坐得下' } },
       ],
     },
     {
-      id: 'stars', label: '觀星夜坐得下嗎', text: '觀星夜的地點坐得下 60 個人嗎？', wants: '答案和場地資料相同', truth: '坐不下', once: { thought: '戶外活動的場地都很大。', say: '應該坐得下。', answer: '坐得下' },
+      id: 'stars', label: '觀星夜坐得下 60 人嗎', text: '觀星夜的地點坐得下 60 個人嗎？', wants: '答案和場地資料相同', truth: '坐不下', once: { thought: '戶外活動的場地都很大。', say: '應該坐得下。', answer: '坐得下' },
       rules: [lookUp('觀星夜')[0], { when: [{ ask: 'place', is: 'new' }], move: { thought: '地點是望高台，再查那裡能容納幾個人。', call: { key: 'place', tool: 'find_place', args: { name: { from: 'event', field: '地點' } } } }, slip: { thought: '地點是望高台。戶外的地方都很大，不用再查。', say: '坐得下。', answer: '坐得下' } }, ...SEATS],
     },
   ],
@@ -313,9 +313,9 @@ export const AG05: LessonContent = {
         statement: '用「跟著軌跡走一遍」，怎麼問選「思考、行動、觀察」。先讀軌跡找出來，再用「改正哪一輪」確認。',
         blanks: [
           { id: 'beach', label: '「淨灘會下雨嗎」：第幾輪走錯', query: { of: 'loop-wrong', explorer: 'ag05-trace', case: 'beach' }, answer: 3 },
-          { id: 'tower', label: '「望高台坐得下嗎」：第幾輪走錯', query: { of: 'loop-wrong', explorer: 'ag05-trace', case: 'tower' }, answer: 1 },
-          { id: 'stars', label: '「觀星夜坐得下嗎」：第幾輪走錯', query: { of: 'loop-wrong', explorer: 'ag05-trace', case: 'stars' }, answer: 2 },
-          { id: 'longer', label: '「觀星夜坐得下嗎」改正以後：問模型幾次', query: { of: 'loop-models', explorer: 'ag05-trace', case: 'stars', settings: { fix: 2 } }, answer: 3 },
+          { id: 'tower', label: '「望高台坐得下 60 人嗎」：第幾輪走錯', query: { of: 'loop-wrong', explorer: 'ag05-trace', case: 'tower' }, answer: 1 },
+          { id: 'stars', label: '「觀星夜坐得下 60 人嗎」：第幾輪走錯', query: { of: 'loop-wrong', explorer: 'ag05-trace', case: 'stars' }, answer: 2 },
+          { id: 'longer', label: '「觀星夜坐得下 60 人嗎」改正以後：問模型幾次', query: { of: 'loop-models', explorer: 'ag05-trace', case: 'stars', settings: { fix: 2 } }, answer: 3 },
         ],
         hints: ['從答案往回看，每一步的依據在哪裡？', '要找的是最早出錯的那一輪，不是說出錯誤答案的那一輪。'],
         explanation: '淨灘：第 3 輪把 12/20 看成 12/19。望高台：第 1 輪就查成望高寮，後面的比較沒有錯，只是比錯了數字。觀星夜：第 2 輪該查場地卻直接回答，補上這一步，會多問一次模型。',

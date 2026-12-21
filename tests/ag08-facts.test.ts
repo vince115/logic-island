@@ -20,7 +20,7 @@ it('how a task grows: the last request, the minutes, and the sum by the formula'
 it('what the paper measured, as it is in its tables', () => {
   // Liu et al. 2023, Table 6 (20 documents, index 0, 4, 9, 14, 19) and Table 1 (closed book).
   const rows = tableAt(AG08, 'ag08-worse', 0), first = [75.8, 57.2, 53.8, 55.4, 63.2], second = [59.9, 55.9, 56.8, 57.2, 60.1]; expect(rows).toEqual([1, 5, 10, 15, 20].map((at, i) => [`第 ${at} 份`, `${first[i]}%`, `${second[i]}%`]));
-  says('也能答對 56.1%'); expect(Math.min(...first)).toBeLessThan(56.1); expect(first[3]).toBeLessThan(56.1); says('平均約 2,900 個 token'); says('這些是 2023 年的模型，不能直接套用到現在的'); says('要用自己的題目量'); says('Chroma 是賣資料庫的公司');
+  says('也能答對 56.1%'); expect(Math.min(...first)).toBeLessThan(56.1); expect(first[3]).toBeLessThan(56.1); says('平均約 2,900 個 token'); says('這些是 2023 年的模型，不能直接套用到現在的'); says('要用自己的題目量'); says('Chroma 是做向量資料庫的公司');
 });
 it('clearing, and clearing with notes', () => {
   const all = run(clear), once = run(clear, { show: 1 }), noted = run(clear, { show: 1, notes: true }); says(`整件事從 ${n(all.tokens)} 個 token 降到 ${n(once.tokens)} 個`); expect(once.kept).toEqual([]); says('三件重點都不在了'); says(`token 只多了 ${n(noted.tokens - once.tokens)} 個，三件事都還在`); expect(noted.kept).toHaveLength(3);

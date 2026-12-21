@@ -180,12 +180,11 @@ export const UNITS: Record<IslandId, CurriculumUnit[]> = {
     { title: '影片、語音與音訊', summary: '影格分開、只看前面幾格與整段一起生成，閃爍、跳格與時間一致性，時空潛在表示與 Diffusion Transformer，文字生成影片、圖像生成影片與影片編輯，長度與解析度的計算量；TTS 管線、文字正規化與多音字、梅爾頻譜與聲碼器、神經音訊編解碼器與位元率、串流合成的延遲與語調、語音複製的同意；一次接一個音的自回歸、上下文長短與長程結構、照抄範例、文字／旋律／節奏條件、頻譜擴散、音樂授權', lessonIds: range('GEN', 13, 15) },
     { title: '看圖回答的模型', summary: '影像編碼器、投影層與語言模型、圖像切成的 token、縮小圖片的代價與分段送出、用圖像佔多少上下文與費用；在請求裡放圖、要求結構化的輸出、計數與小字的常見錯誤、用算式與格式檢查擷取結果', lessonIds: ['GEN16'] },
   ],
-  // AG-1 (batch 157): AG01–AG02, which need no tool calling (LLM12). AG-2 (batch 164): AG03–AG07. AG-3 (batch 165): AG08, AG09, AG11–AG13; AG10 joins the third unit later.
+  // AG-1 (batch 157): AG01–AG02, which need no tool calling (LLM12). AG-2 (batch 164): AG03–AG09.
   'ai-agents': [
     { title: 'Agent 與推理', summary: '模型、工具、記憶與環境、固定流程與自己決定下一步的 Agent、停止的條件、自主的四個等級、先問人再做；逐步推理、推理模型、多問幾次取最多的答案、虛構的步驟與算錯的步驟、把計算交給工具', lessonIds: range('AG', 1, 2) },
     { title: '工具與迴圈', summary: '工具的名稱、說明與輸入格式、要不要用工具的設定、一輪要求好幾個、執行前的檢查與錯誤訊息；寫說明、分合工具與回傳欄位；思考、行動、觀察的軌跡、訊息成對、停止的原因、完成的檢查與上限', lessonIds: range('AG', 3, 6) },
     { title: '規劃、上下文與記憶', summary: '拆成子任務、依賴與同時做、先規劃或走一步看一步、失敗後重試或改計畫；請求為什麼越來越長、裁掉舊結果、摘要、筆記與需要時才讀；跨對話的記憶：寫入的規則、更新、期限、檢索與被汙染的記憶', lessonIds: range('AG', 7, 9) },
-    { title: '模式與協定', summary: '單次呼叫、提示串接、分流、平行化、分派與評估改進，選最簡單又做得到的；MCP 的工具、資源與提示、一次完整的往來、兩種傳輸方式與舊版的交握；用標準函式庫寫一個伺服器、兩種錯誤、授權與測試', lessonIds: range('AG', 11, 13) },
   ],
   // OPS-1 (2026-12-09): OPS01–OPS04, the lessons that need no ML or DL background. OPS-2 (2026-12-15): OPS05. OPS-3 (2026-12-16): OPS06. OPS-4 (2026-12-16): OPS07. OPS-5 (2026-12-16): OPS08. OPS-6 (2026-12-16): OPS09. OPS-7 (2026-12-16): OPS10. OPS-8 (2026-12-16): OPS11. OPS-9 (2026-12-16): OPS12. OPS-10 (2026-12-16): OPS13. OPS-11 (2026-12-16): OPS14.
   'ai-engineering': [

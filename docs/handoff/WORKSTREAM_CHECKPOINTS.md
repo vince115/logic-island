@@ -111,6 +111,12 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 
 課數的預估（從 318 起算，實際以合併當時的 main 為準）：OPS-1 ＋4（已合併，322）、MIS10–MIS14 ＋5、SA07 ＋1、轉接 ＋0、MIS04 與 MIS08 的 BPMN 加強 ＋0，合計 **328／520**。之後的 DSY（設計系統島，12 堂）由課程主 Session 負責，2026-12-09 與 MD2 的 Session 確認（UX 由 MD2 的 Session 負責，CLD 由 AI 工作流負責）。
 
+### AG-2：AG03–AG09（批次 164，479 → 486）
+
+- 負責 Session：課程主 Session；分支 `ag/batch-next`，疊在 `ag/batch-157-trial` 上，批次 157 合併後才送 PR。課數 **＋7**：AI 代理島 9／25。
+- 共用檔案：`schema.ts`（活動 `memory-inspector`；`tool-call-trace` 由 LLM 與 Agent 兩種能力共用）、`lessons.ts`、`units.ts`、`index.ts`、`course-production.json`、兩份進度文件、`route-contract` 快照、`world-paths`、`python-capability`。
+- 下一步：寫 AG10（要在 `src/lib/llm/retrieval.ts` 加功能，先給 LLM 線看），再送 AG10–AG13。
+
 ### GEN-7、AG-1：GEN16、AG01、AG02（批次 157，476 → 479）
 
 - 負責 Session：課程主 Session；分支 `ag/batch-157-trial`，同步 main `ee646183`；由 coordinator 合併。課數 **＋3**：AI 代理島 2／25（新開放），生成式 AI 島 16／20。

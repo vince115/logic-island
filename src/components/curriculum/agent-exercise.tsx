@@ -34,7 +34,7 @@ export function AgentExerciseBox({ exercise }: { exercise: AgentExercise }) {
     : exercise.kind === 'design' && exercise.task.of !== 'choice' ? designFields(exercise.task).map(f => ({ id: f.id, label: f.label, field: menu(f.id, f.options) }))
     : exercise.kind === 'classify' ? exercise.items.map(i => ({ id: i.id, label: i.text, field: menu(i.id, exercise.categories.map((c, k) => ({ value: String(k), label: c }))) })) : [];
   return <div className={activities.builder}>
-    {exercise.kind === 'design' && <div className={base.muted}><p>{asked(exercise.task).what}</p><ul>{asked(exercise.task).list.map(t => <li key={t}>{t}</li>)}</ul></div>}
+    {exercise.kind === 'design' && <div className={base.muted}><p>{asked(exercise.task).what}</p><ul className={styles.ranking}>{asked(exercise.task).list.map(t => <li key={t}>{t}</li>)}</ul></div>}
     <HydrationGate>
     {exercise.kind === 'design' && exercise.task.of === 'choice' ? designFields(exercise.task).map(f => <fieldset key={f.id} className={styles.radios} data-column>
       <legend>{f.label}</legend>
