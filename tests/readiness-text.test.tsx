@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Header } from '../src/components/header';
-import { lessons } from '../src/content/curriculum';
+import { LearningNavigation } from '../src/components/islands/learning-navigation';
+import { curriculum, lessons } from '../src/content/curriculum';
 import { islands } from '../src/lib/islands/data';
 
 // The release check of 2026-12-21 (docs/handoff/RELEASE_READINESS.md): what the site says about itself.
@@ -15,6 +16,22 @@ describe('what the site says about itself', () => {
     const open = new Set(lessons.filter(l => l.lessonStatus === 'complete').map(l => l.islandId as string));
     expect(open.has('foundations')).toBe(true);
     expect(islands.filter(i => open.has(i.id) && /尚無|規劃中|尚未開放/.test(i.description)).map(i => i.id)).toEqual([]);
+  });
+  it('the panel of an island with lessons does not say it has none', () => {
+    const open = new Set(lessons.filter(l => l.lessonStatus === 'complete').map(l => l.islandId as string));
+    const wrong = islands.filter(i => open.has(i.id)).filter(i => {
+      const { container } = render(<LearningNavigation islands={islands.map(x => ({ ...x, lessons: [] }))} selectedId={i.id} onSelect={() => {}}/>);
+      const text = container.textContent!; cleanup();
+      return /尚無|規劃中|尚未開放/.test(text);
+    });
+    expect(wrong.map(i => i.id)).toEqual([]);
+  });
+  // The previews stop ordinary requests; Safari and Firefox can still reach a host that is written in the code (issue #340).
+  it('no lesson says that its preview has no network at all', () => {
+    const texts = Object.entries(curriculum.contents);
+    expect(texts.length).toBe(520);
+    const said = texts.flatMap(([id, content]) => [...JSON.stringify(content).matchAll(/.{0,8}(?:預覽(?:頁面)?|這座島的頁面|這裡)(?:完全)?(?:不能連網|沒有網路|不能連線|無法連線|不連網).{0,12}/g)].map(m => `${id} ${m[0]}`));
+    expect(said).toEqual([]);
   });
   // Someone who speaks to the computer says the words they see: they have to be in the link's name.
   it('the name of the link to the home page has the words that are seen on it', () => {

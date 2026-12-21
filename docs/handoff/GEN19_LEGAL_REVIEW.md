@@ -99,4 +99,4 @@
 
 1. 依結果修改課文，更新 `GEN19_REVIEWED` 與查閱日期。
 2. `tests/gen19-facts.test.ts` 要求課文保留「尚待專業人士審閱」。只有 §5 填完，才能連同測試一起修改。
-3. MIS16（個資與資安法規）與 OPS17（AI 服務的資料與法規）也未經審閱，可以請同一位審閱者一併處理；這兩課還沒有整理成同樣的清單。
+3. MIS16、OPS17 與 AIF19 的法規內容也未經審閱，主張清單在 [MIS16_OPS17_LEGAL_REVIEW](MIS16_OPS17_LEGAL_REVIEW.md)。
