@@ -10,6 +10,23 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 
 第一份暫存副本直接呼叫 pnpm 時，pnpm 12 的依賴驗證自動嘗試 install，因 snapshot store／網路限制失敗，甚至暫存 node_modules 被重整；**那不是 lint／unit 的產品測試結果**。後續建立第二份完整副本，直接呼叫 node CLI，避免自動 install。原專案的依賴與 lockfile 不變。未下載新工具或安裝 JDK；本輪不將 wrapper 網路失敗冒充應用錯誤。
 
+## 預覽不能用 `<link>` 送出請求（LINK-HINTS，2026-12-21，`security/connection-allowlist`，從 main `ee646183` 開始，+0）
+
+- **問題**：Chromium 的 `<link rel="prerender">` 會從封閉的預覽送出完整的請求；`preconnect` 會先連線（KNOWN_ISSUES P1-44，issue #340）。
+- **修正**：每一頁帶 `Connection-Allowlist: (response-origin); redirects=allow`。`next start` 與靜態站（`_headers`）用同一個常數。
+- **測試**：`e2e/link-hints.spec.ts` 5 項，用完整的 Chromium 與一般設定檔，本機的伺服器，假資料。
+
+| 建置 | 對照組（拿掉標頭） | 預覽送出的 | 站內照常 |
+|---|---|---|---|
+| 沒有這個標頭 | 2 項通過 | **2 項失敗**：收到 `prerender` 的請求與 `preconnect` 的連線 | 失敗：沒有標頭 |
+| 有這個標頭 | 2 項通過 | 2 項通過：什麼都沒收到 | 通過 |
+
+- **在哪裡跑**：GitHub 的 `isolation` 工作（main 更新後）。一般的瀏覽器測試用 headless shell，它從不預先連線，在那裡這些測試不可能失敗，所以不放進去（`playwright.config.ts` 的 `testIgnore`，`tests/e2e-workflow.test.ts` 確認兩邊的設定）。
+- **既有的測試**：`preview-isolation.spec.ts` 有兩個對照組只拿掉 CSP，標頭上線後在 Chromium 送不出去，對照就失效了。現在這一組測試先拿掉標頭，只看 CSP；兩道防線各有自己的測試，壞了一道不會被另一道蓋住。三種瀏覽器共 115 項通過（Chromium 35、WebKit 40、Firefox 40）。
+- **帶著標頭跑既有的測試**（Chromium）：桌面 128 項、手機尺寸 59 項通過，另有 27 項依設定略過；手機尺寸當時失敗的 2 項就是上一點的對照組，已修正。
+- **部署的檢查**：`scripts/deploy/smoke.mjs` 要求課程頁有這個標頭；`inspectSite()` 拒絕帶有外部連結的頁面。
+- **沒有涵蓋**：WebKit 與 Firefox 的 `preconnect`（**仍然送得到**）、實機。
+
 ## 文字放大到 200% 時，每一頁都不左右捲動（LARGE-TEXT-ALL，2026-12-17，`fix/large-text-all`，從 main `9d22b7be` 開始，470 堂，+0）
 
 原本的 200% 測試只放大 9 種文字尺寸中的 4 種，標題沒有放大，所以漏掉了問題（KNOWN_ISSUES P1-49）。
@@ -794,7 +811,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **主控台**：95 堂在三種瀏覽器各開一次，有規則與沒有規則的訊息相同。Firefox 的「Layout was forced」是瀏覽器自己的載入時序警告，每次次數都不同，不列入比較。
 - **大小**：執行網頁課程的那個程式檔多 194 bytes（壓縮後 206）。CI 的 `webcode` 工作多約 60 秒（本機 35 → 97 秒）。
 - **只在本機跑過**：WebKit 與 Firefox。CI 的 PR 檢查只有 Chromium。
-- **沒有涵蓋**：真機（**未在實機驗證**，Playwright 的 WebKit 不等於 iPhone Safari）、Chromium 的預先連線與 DNS 預先查詢（對照組也沒有動作，不能下結論）、WebKit 的 DNS 查詢（測不到）、DataChannel 的雙向傳輸（沒有測，應視為做得到）。
+- **沒有涵蓋**：真機（**未在實機驗證**，Playwright 的 WebKit 不等於 iPhone Safari）、Chromium 的預先連線（2026-12-21 補測，見〈LINK-HINTS〉）與 DNS 預先查詢、WebKit 的 DNS 查詢（測不到）、DataChannel 的雙向傳輸（沒有測，應視為做得到）。
 
 ### WIDE-CHOICES：單選鈕與勾選框不再被拉寬（2026-12-16，`fix/choice-width`，從 main `bee2c40b` 開始，同步 main `76cd7b93`，452 堂，+0）
 
