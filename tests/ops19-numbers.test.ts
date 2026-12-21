@@ -46,7 +46,8 @@ describe('OPS19：課文的數字就是程式與錯誤預算算出來的', () =>
     const peaks = code('forecast').match(/\[([\d, ]+)\]/)![1].split(',').map(Number), more = (12400 - 8200) / 11, times = (12400 / 8200) ** (1 / 11), f = (x: number) => Math.round(x).toLocaleString('en-US'); expect([peaks.length, peaks[0], peaks[11]]).toEqual([12, 8200, 12400]);
     expect([f(more), pct(times - 1), f(12400 + more * 12), f(12400 * times ** 12), f(12400 + more * 26), f(12400 * times ** 26), f(14400 + (14400 - 8200) / 11 * 12)]).toEqual(['382', '3.8', '16,982', '19,470', '22,327', '32,957', '21,164']);
     for (const n of ['16,982', '19,470', '22,327', '32,957', '21,164']) { expect(out('forecast')).toContain(n); says(n); } says('每週多 382 次', '每週多 3.8%', '例如特賣的 14,400 次', '最忙的一小時有 12,400 次問答，十一週前只有 8,200 次');
-    const first = (at: (w: number) => number) => { let w = 0; while (at(w) <= 15000) w++; return w; }; expect([first(w => 12400 + more * w), first(w => 12400 * times ** w)]).toEqual([7, 6]); says('每小時 15,000 次以內', '交貨要 6 週', '第 7 週會不夠，第 1 週就要訂', '第 6 週就不夠，現在就要訂');
+    const first = (at: (w: number) => number) => { let w = 0; while (at(w) <= 14000) w++; return w; }; expect([first(w => 12400 + more * w), first(w => 12400 * times ** w)]).toEqual([5, 4]); says('每小時 14,000 次以內', '交貨要 4 週', '第 5 週會不夠，第 1 週就要訂', '第 4 週就不夠，現在就要訂');
+    /* the exercise uses the same limit: 4 servers in use, 3,500 each */ const order = OPS19.exercises.find(e => e.id === 'ops19-x-order')!; expect(order.samples[0].output).toContain('room for 14000\nweek 5: '); expect(order.samples[0].output).toMatch(/order by week 1$/);
   });
   it('容量：現在與兩種預測各要 4、5、6 台，加一台備用；目標的價錢是 180 與 270 元，整個月多 64,800 元', () => {
     expect([8 * 3600 / 6, (16982 / 4800).toFixed(2), pct(16982 / 4 / 4800, 0), 4 * 45, 6 * 45, (270 - 180) * 720]).toEqual([4800, '3.54', '88', 180, 270, 64800]);

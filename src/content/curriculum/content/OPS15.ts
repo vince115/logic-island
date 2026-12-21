@@ -111,7 +111,7 @@ export const OPS15: LessonContent = {
     {
       id: 'ops15-feedback', title: '「沒幫助」的按鈕，能告訴你什麼',
       blocks: [
-        { type: 'p', text: '每個回答下面都有「有幫助」和「沒幫助」。這是最便宜的資料，也最容易看錯。回到 A 那一週的 10,000 次問答。真正答錯的有 1,220 次，這是模擬才知道的，實際工作時不知道。按「沒幫助」的卻只有 160 次，其中 117 次真的答錯。' },
+        { type: 'p', text: '每個回答下面都有「有幫助」和「沒幫助」。這是最便宜的資料，也最容易看錯。回到 A 那一週的 10,000 次問答。真正答錯的有 1,220 次，這是模擬才知道的，實際工作時不知道。按「沒幫助」的卻只有 160 次，其中 117 次真的答錯；這兩個數字是設定的。' },
         { type: 'list', items: [
           '大部分的錯沒有人說。117 ÷ 1,220，只有大約一成。按「沒幫助」的變少，不代表答得比較好。',
           '按了「沒幫助」，也不一定是答錯。另外 43 次回答是對的，例如客人不喜歡公司的規定。',
@@ -130,7 +130,7 @@ export const OPS15: LessonContent = {
     {
       id: 'ops15-mix', title: '離線贏了，線上輸了',
       blocks: [
-        { type: 'p', text: 'A/B 測試照計畫做完，每一種問題也請人評過了。為了好對照，這裡設定成和前面校正後的分數一樣；真實的情況不會剛好相同。B 離線贏了 4.5 個百分點，線上卻輸了 3.4 個。把題目的組成放在一起看：' },
+        { type: 'p', text: 'A/B 測試照計畫做完，每一種問題都由人評過，這次沒有用評審模型。為了好對照，全部的分數設定成和前面校正後的一樣；真實的情況不會剛好相同。B 離線贏了 4.5 個百分點，線上卻輸了 3.4 個。把題目的組成放在一起看：' },
         { type: 'example', id: 'ops15-e-mix' },
         { type: 'p', text: '線上有 15% 的問題和冷藏有關，離線的 200 題裡卻一題也沒有。冷藏是夏天才開始的服務，評估集是春天寫的。為了縮短提示，B 刪掉了冷藏的說明，所以這一種從 70% 掉到 30%。離線評估沒有說謊，只是沒有人問它這件事。' },
         { type: 'p', text: '第一件事是把客人都換回 A，因為問冷藏的客人，現在十個有七個得到錯的答案。其實不必等到測試結束。客服主管早就說了，替冷藏多抽一些來評，第一週就看得到，當時就該停。' },
@@ -138,7 +138,7 @@ export const OPS15: LessonContent = {
         { type: 'p', text: '離線和線上的結論不同時，照這個順序查：' },
         { type: 'table', head: ['先問什麼', '怎麼查', '這一次'], rows: [
           ['題目一樣嗎', '比較每一種問題的比例', '離線少了冷藏，就是它'],
-          ['評分的方法一樣嗎', '同一批回答，用兩種方法各評一次', '一樣，都是和人寫的答案比；沒有用評審的分數'],
+          ['評分的方法一樣嗎', '同一批回答，用兩種方法各評一次', '不一樣：離線是和事先寫好的標準答案比，線上沒有標準答案，由人照規定判斷。兩種分數要差不多，才能說不是它'],
           ['環境一樣嗎', '模型的版本、查到的文件、設定', '都一樣'],
           ['差別大過範圍嗎', '看兩邊的人數與範圍', '線上人數夠；離線只有 200 題，贏的也可能是運氣'],
         ] },
@@ -426,35 +426,34 @@ for line in sys.stdin.read().splitlines():
         { kind: 'edge', input: "1 3\n1 ana old right\n1 ben new wrong\n2 cat new right\n", output: "keep going: old 1 of 1, new 2 of 1", note: '人數夠了，天數還沒到' },
         { kind: 'edge', input: "2 1\n1 ana old right\n1 ben new right\n2 cat old right\n3 dan new wrong\n4 eve new right\n", output: "read on day 3: old 2 of 2, new 1 of 2", note: '過了預定的天數，人數還不夠，就等到夠的那一天' },
         { kind: 'normal', input: "1 1\n1 ana old wrong\n1 ana old right\n1 ben new right\n1 cat new wrong\n", output: "read on day 1: old 0 of 1, new 1 of 2", note: '當天還沒結束，同一天的都要算；ana 的第一題是錯的' },
+        { kind: 'edge', input: "2 1\n1 ana old right\n1 ben new right\n2 cat old right\n2 dan new right\n2 eve old wrong\n3 fay new right\n", output: "read on day 2: old 2 of 3, new 2 of 2", note: '第 1 天每組只有一個人，還不行；第 2 天要算到結束，eve 也算在內' },
         { kind: 'edge', input: "1 1\n", output: "keep going: old 0 of 1, new 0 of 1", note: '還沒有任何人' },
       ],
       hints: [
-        '讀到新的一天時，先看前一天結束時有沒有符合計畫。最後一天也要檢查。',
+        '先把同一天的題目放在一起，再一天一天加進去。整天都加完了，才看有沒有符合計畫。',
         '`dict.setdefault` 只有在還沒有這個人的時候才會寫進去，剛好留下第一題。',
-        '常見錯誤（測資會抓到）：把題數當成人數；用每個人的最後一題；人數夠了就看，沒有等到天數；天數到了就看，人數還不夠。',
+        '常見錯誤（測資會抓到）：把題數當成人數；用每個人的最後一題；人數夠了就看，沒有等到天數；天數到了就看，人數還不夠；人數一夠就停，沒有算完那一天。',
       ],
       solution: { Python: code`import sys
 
 first, *lines = sys.stdin.read().splitlines()
 need, days = map(int, first.split())
 
-people = {"old": {}, "new": {}}                  # 每一組：誰 → 第一題有沒有答對
-ended = None
+by_day = {}                                      # 第幾天 → 那一天的每一題
 for line in lines:
     day, user, group, result = line.split()
-    day = int(day)
-    if ended is None and day > days and all(len(g) >= need for g in people.values()):
-        ended = day - 1
-    if ended is not None:
-        break
-    people[group].setdefault(user, result == "right")
-else:
-    if lines and int(lines[-1].split()[0]) >= days and all(len(g) >= need for g in people.values()):
-        ended = int(lines[-1].split()[0])
+    by_day.setdefault(int(day), []).append((user, group, result == "right"))
 
-counts = ", ".join(f"{name} {sum(g.values())} of {len(g)}" for name, g in people.items())
-print(f"read on day {ended}: {counts}" if ended is not None else
-      "keep going: " + ", ".join(f"{name} {len(g)} of {need}" for name, g in people.items()))` },
+people = {"old": {}, "new": {}}                  # 每一組：誰 → 第一題有沒有答對
+for day, asked in by_day.items():
+    for user, group, right in asked:
+        people[group].setdefault(user, right)
+    if day >= days and all(len(g) >= need for g in people.values()):    # 整天都加完了才判斷
+        counts = ", ".join(f"{name} {sum(g.values())} of {len(g)}" for name, g in people.items())
+        print(f"read on day {day}: {counts}")
+        break
+else:
+    print("keep going: " + ", ".join(f"{name} {len(g)} of {need}" for name, g in people.items()))` },
       judge: 'none',
     },
     {

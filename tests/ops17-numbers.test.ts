@@ -44,6 +44,12 @@ describe('OPS17：法規只談原則，並待專業人士審閱', () => {
     for (const w of ['尚待合格的專業人士審閱', '還沒有經過具備資格的法律專業人士審閱', '不是法律意見', '以官方公布的條文為準', '內容檢視日期：2026-12-17；GDPR 為 2026-12-12（見 MIS16）']) expect(JSON.stringify(notice)).toContain(w); expect(OPS17.motivation).toContain('還沒有經過合格的專業人士審閱，不是法律意見');
     for (const w of ['全國法規資料庫', 'EUR-Lex', '歐盟執委會', '管到誰', '分階段適用，時程也修正過', '都有法定的條件與例外']) expect(section('evidence')).toContain(w); expect(text).not.toMatch(/已(經)?(經過)?審閱|審閱通過/);
   });
+  it('用語中性：只說原則，寫明有例外或條件，不寫成確定的義務', () => {
+    const [laws, proofs] = OPS17.sections.find(s => s.id === 'ops17-evidence')!.blocks.flatMap(b => b.type === 'table' ? [b] : []);
+    expect(laws.head[1]).toBe('大致上管到誰'); expect(laws.rows).toHaveLength(4); for (const [law, , principle] of laws.rows) { expect(principle, law).toMatch(/^原則包括：/); expect(principle, law).not.toMatch(/必須|應該|要(讓|能|刪)/); if (!law.includes('基本法')) expect(principle, law).toMatch(/有(條件與)?例外$/); }
+    expect(proofs.head[0]).toBe('客戶或法規常見的期待'); expect(proofs.rows.map(r => r[0]).filter(x => x.includes('通常需要'))).toHaveLength(2); expect(section('evidence')).toMatch(/適不適用，要由專業人士確認。.*大致上管到誰/);
+    says('還沒有普遍接受、可靠的辦法');
+  });
   it('沒有條號、罰款與歐盟 AI 法的日期；也不說這樣就合規', () => {
     expect(text).not.toMatch(/第\s*[\d一二三四五六七八九十]+\s*條|[Aa]rticle\s*\d|附件[一二三四]|罰款|罰鍰|歐元|萬元|百萬/); const prose = JSON.stringify([OPS17.motivation, OPS17.sections, OPS17.quiz]); expect(prose).not.toMatch(/2024\/1689|2026\/1744/); expect([...new Set(prose.match(/20\d\d[- 年/]*\d*[-月]?\d*/g))]).toEqual(['2026-12-17', '2026-12-12']);
     says('證據齊全，不等於符合規定', '不要寫「完全符合所有規定」', '不判斷合不合法'); for (const e of OPS17.exercises) for (const c of [...e.samples, ...e.tests]) expect(c.output).not.toMatch(/legal|compliant|lawful/i);

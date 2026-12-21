@@ -100,7 +100,7 @@ export const OPS19: LessonContent = {
         { type: 'example', id: 'ops19-e-forecast' },
         { type: 'p', text: '兩種算法看的是同樣兩個數字：第 1 週與第 12 週。一種是每週多 382 次，一種是每週多 3.8%。四週後差不多；十二週後是 16,982 與 19,470；二十六週後是 22,327 與 32,957。哪一種對，現在還看不出來。把兩個都寫進計畫，過幾週拿真正的數字再比一次。' },
         { type: 'callout', tone: 'warning', title: '只用頭尾兩週，很容易被一週帶走', text: '中間的十週完全沒有用到，那些數字再怎麼變，預測都一樣。如果特別忙的剛好是最後一週，例如特賣的 14,400 次，十二週後的預測就從 16,982 變成 21,164。特賣與年節要另外估，不要混進平常的成長。只有十二週的資料，也看不到一年一次的節日。' },
-        { type: 'p', text: '知道哪一週會不夠，再往前推交貨的時間，就是最晚要訂的那一週。假設現在的 4 台在每小時 15,000 次以內達得到目標，交貨要 6 週。每週多 382 次，第 7 週會不夠，第 1 週就要訂；每週多 3.8%，第 6 週就不夠，現在就要訂。兩種不一樣時，照早的那一個準備，不要等到排隊的人變多才訂。' },
+        { type: 'p', text: '知道哪一週會不夠，再往前推交貨的時間，就是最晚要訂的那一週。假設現在的 4 台，每小時 14,000 次以內達得到目標（下一節說明怎麼試出來），交貨要 4 週。每週多 382 次，第 5 週會不夠，第 1 週就要訂；每週多 3.8%，第 4 週就不夠，現在就要訂。兩種不一樣時，照早的那一個準備，不要等到排隊的人變多才訂。' },
       ],
     },
     {
@@ -108,7 +108,7 @@ export const OPS19: LessonContent = {
       blocks: [
         { type: 'p', text: '假設一台同時回答 8 位客人，每次平均 6 秒，一小時最多回答 4,800 次。那麼十二週後的 16,982 次，16,982 ÷ 4,800 = 3.54，4 台就夠了嗎？客人不會排好隊，每隔一樣久來一位。下面模擬四個小時，看 95% 的客人多久輪到：' },
         { type: 'example', id: 'ops19-e-capacity' },
-        { type: 'p', text: '每小時 16,982 次，4 台有 88% 的時間都在忙，只要連續來幾位就要排隊。目標是 2 秒內輪到，4 台剛好在邊緣：換 20 組隨機的到達時間，有 7 組超過 2 秒。目標改成 0.5 秒，就要 5 台。再加一台備用，壞掉一台時仍然達到目標，一共 6 台。' },
+        { type: 'p', text: '每小時 16,982 次，4 台有 88% 的時間都在忙，只要連續來幾位就要排隊。目標是 2 秒內輪到，4 台剛好在邊緣：換 20 組隨機的到達時間，有 7 組超過 2 秒。目標改成 0.5 秒，就要 5 台。再加一台備用，壞掉一台時仍然達到目標，一共 6 台。上一節的 14,000 次，也是用這個程式和 0.5 秒的目標試出來的：同樣 4 台、換 20 組到達時間，14,000 次每一組都達到，15,000 次有 15 組沒有達到。' },
         { type: 'p', text: '本課的目標是 2 秒內看到第一個字，為什麼要 0.5 秒內輪到？因為輪到之後，模型還要先讀完問題，才寫得出第一個字。輪到的時間，只能用掉 2 秒裡的一小部分。' },
         { type: 'p', text: '目標因此有了價錢。同樣的流量，2 秒、不留備用，4 台一小時 180 元；0.5 秒、留一台備用，6 台一小時 270 元。整個月都開著的話，多 64,800 元。' },
         { type: 'callout', tone: 'warning', title: '模擬只告訴你從幾台開始量', text: '客人隨機到達、每次 3 到 9 秒、一台固定 8 位，都是假設。真正的容量要用壓力測試確認（OPS07）：用接近真實長度的問答，一級一級加流量，量出每一種台數的 p95，再決定要幾台。' },
@@ -362,22 +362,23 @@ for _ in range(count):
       statement: '由最近幾週的尖峰，算出每週平均多幾次：（最後一週 − 第一週）÷ 中間增加了幾次。現在是第 0 週，尖峰是最後那個數字。從第 0 週往後看，找出第一個超過容量的週次，再往前推交貨要幾週。備用的機器不算進容量。',
       inputFormat: '第一行四個整數：一台一小時能回答幾次（壓力測試量到、還達得到目標的次數）、現在有幾台、其中幾台是備用、交貨要幾週。第二行是每週的尖峰，由舊到新，至少兩個。',
       outputFormat: '第一行 `每週多幾次 more each week, room for 容量`。第二行 `week 週次: 那一週的尖峰 is too many, N servers needed`，N 包含備用。第三行 `order by week 週次`，現在就要訂是第 0 週；已經來不及時印 `order now, N weeks late`。看到第 52 週都夠，第二行印 `enough for a year`，沒有第三行。',
-      constraints: ['剛好等於容量還夠', '每週多幾次與尖峰，印出時四捨五入到整數；計算時不要先四捨五入', '需要的台數無條件進位，再加上備用'],
+      constraints: ['剛好等於容量還夠', '每週多幾次與尖峰，印出時四捨五入到整數，零一律印 `0`；計算時不要先四捨五入', '需要的台數無條件進位，再加上備用'],
       errorPolicy: '輸入保證格式正確，不需要處理格式錯誤。',
       samples: [
-        { kind: 'normal', input: "4000 5 1 8\n8200 8600 8500 9100 9400 9900 9800 10500 11000 11300 11900 12400\n", output: "382 more each week, room for 16000\nweek 10: 16218 is too many, 6 servers needed\norder by week 2", note: '12 週的資料，中間有 11 次增加' },
-        { kind: 'edge', input: "4000 4 1 8\n8200 8600 8500 9100 9400 9900 9800 10500 11000 11300 11900 12400\n", output: "382 more each week, room for 12000\nweek 0: 12400 is too many, 5 servers needed\norder now, 8 weeks late", note: '現在就已經不夠，訂了也要 8 週後才有' },
+        { kind: 'normal', input: "3500 5 1 4\n8200 8600 8500 9100 9400 9900 9800 10500 11000 11300 11900 12400\n", output: "382 more each week, room for 14000\nweek 5: 14309 is too many, 6 servers needed\norder by week 1", note: '12 週的資料，中間有 11 次增加' },
+        { kind: 'edge', input: "3500 4 1 4\n8200 8600 8500 9100 9400 9900 9800 10500 11000 11300 11900 12400\n", output: "382 more each week, room for 10500\nweek 0: 12400 is too many, 5 servers needed\norder now, 4 weeks late", note: '留一台備用時，現在就已經不夠，訂了也要 4 週後才有' },
       ],
       tests: [
         { kind: 'edge', input: "1000 4 1 2\n2000 2100 2200\n", output: "100 more each week, room for 3000\nweek 9: 3100 is too many, 5 servers needed\norder by week 7", note: '剛好等於容量還夠，下一週才不夠' },
-        { kind: 'normal', input: "4000 5 1 8\n12000 11900 12100 12000\n", output: "0 more each week, room for 16000\nenough for a year", note: '沒有成長，一年內都夠' },
-        { kind: 'normal', input: "4000 6 2 12\n8200 8600 8500 9100 9400 9900 9800 10500 11000 11300 11900 12400\n", output: "382 more each week, room for 16000\nweek 10: 16218 is too many, 7 servers needed\norder now, 2 weeks late", note: '備用兩台，交貨要 12 週：來不及了' },
+        { kind: 'normal', input: "3500 5 1 4\n12000 11900 12100 12000\n", output: "0 more each week, room for 14000\nenough for a year", note: '沒有成長，一年內都夠' },
+        { kind: 'normal', input: "3500 6 2 8\n8200 8600 8500 9100 9400 9900 9800 10500 11000 11300 11900 12400\n", output: "382 more each week, room for 14000\nweek 5: 14309 is too many, 7 servers needed\norder now, 3 weeks late", note: '備用兩台，交貨要 8 週：來不及了' },
         { kind: 'edge', input: "500 3 1 9\n600 640 680\n", output: "40 more each week, room for 1000\nweek 9: 1040 is too many, 4 servers needed\norder by week 0", note: '剛好這一週就要訂，是第 0 週' },
-        { kind: 'normal', input: "4000 4 0 3\n15000 14000 13000\n", output: "-1000 more each week, room for 16000\nenough for a year", note: '越來越少，不用訂' },
+        { kind: 'normal', input: "3500 4 0 3\n15000 14000 13000\n", output: "-1000 more each week, room for 14000\nenough for a year", note: '越來越少，不用訂' },
+        { kind: 'edge', input: "3500 5 1 4\n12001 11900 12100 12000\n", output: "0 more each week, room for 14000\nenough for a year", note: '每週少 0.3 次，四捨五入是 0，不是 -0' },
       ],
       hints: [
         '12 週的資料，中間只增加了 11 次。',
-        '`math.ceil` 可以無條件進位。',
+        '`math.ceil` 可以無條件進位；`round` 得到整數。`f"{-0.3:.0f}"` 會印成 `-0`，所以先用 `round`。',
         '常見錯誤（測資會抓到）：把備用的機器也算進容量；除以週數，不是增加的次數；到了不夠的那一週才訂。',
       ],
       solution: { Python: code`import math
@@ -387,7 +388,7 @@ peaks = list(map(int, input().split()))
 steps = len(peaks) - 1
 more = (peaks[-1] - peaks[0]) / steps
 capacity = (servers - spare) * one_server
-print(f"{more:.0f} more each week, room for {capacity}")
+print(f"{round(more)} more each week, room for {capacity}")
 for week in range(0, 53):
     peak = peaks[-1] + more * week
     if peak > capacity:

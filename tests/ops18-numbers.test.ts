@@ -56,6 +56,7 @@ describe('OPS18：審閱時的四個條件', () => {
     for (const w of ['只取需要的欄位', '先寫明誰可以讀', '先寫明留多久', '虛構的']) expect(section('tell')).toContain(w); expect(OPS18.examples.find(e => e.id === 'ops18-e-affected')!.description).toContain('虛構'); expect(exercise('tell').constraints).toContain('客人的編號都是虛構的');
   });
   it('安全的預設先在課文說明，練習的題目也寫出同一個規則', () => {
+    expect(OPS18.examples.find(e => e.id === 'ops18-e-flags')!.code.Python).toContain('if not isinstance(flags.get("topics"), dict):');
     expect(section('switch')).toContain('沿用上一份有效的設定'); expect(exercise('flags').statement).toContain('沿用上一份有效的'); expect(out('flags')).toMatch(/14:03 tracking: model, refund: fixed, customs: person$/);
   });
   it('不提真實的公司，也不寫法律上的義務', () => { expect(text).not.toMatch(/Air Canada|航空|ChatGPT|OpenAI|Gemini|第 \d+ 條|罰款|依法/); });

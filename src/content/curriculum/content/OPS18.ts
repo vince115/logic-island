@@ -151,7 +151,7 @@ export const OPS18: LessonContent = {
         { type: 'p', text: '用字的規則只抓得到寫過的說法。例如 `We will cover the full price.` 同樣是答應賠償，規則卻認不出來，所以還要有人看過一部分的回答，或請另一個模型幫忙檢查，並確認它判斷得準不準。' },
         { type: 'table', head: ['為什麼沒有擋下來', '要改什麼', '誰、什麼時候'], rows: [
           ['提示回歸測試裡沒有「會不會亂答應」', '加入事故裡的問題，有一題不通過就不能發布', '提示的負責人，本週'],
-          ['新的提示一次給了全部的客人', '先給 5% 的客人，看過回答再放大（OPS06）', '平台的負責人，兩週內'],
+          ['新的提示一次給了全部的客人', '先給一小部分客人（例如 10%），看過回答再放大（OPS06）', '平台的負責人，兩週內'],
           ['沒有人在看回答的內容', '每天抽樣評分，提到「賠償」的優先看', '客服主管，下週開始'],
           ['機器每 5 分鐘才讀一次設定', '改成 30 秒，並在演練時量一次', '平台的負責人，兩週內'],
         ] },
@@ -170,7 +170,9 @@ def valid(text):
         flags = json.loads(text)
     except ValueError:
         return None
-    if not isinstance(flags, dict) or flags.get("assistant") not in ("on", "off") or "topics" not in flags:
+    if not isinstance(flags, dict) or flags.get("assistant") not in ("on", "off"):
+        return None
+    if not isinstance(flags.get("topics"), dict):    # 沒有寫，或寫成清單、null
         return None
     known = all(mode in MODES for mode in flags["topics"].values())
     return flags if known else None
@@ -263,7 +265,7 @@ for version, answers in ANSWERS.items():
       statement: '依時間讀進幾份開關的設定，每份是一行 JSON。看不懂的 JSON，或裡面有不認得的做法，整份都不用，沿用上一份有效的。讀完之後，印出每個主題現在的做法。沒有任何有效的設定、整個助理關掉（`assistant` 是 `off`），或設定裡沒有這個主題，都是 `person`。',
       inputFormat: '第一行是設定有幾份。接著每行一份設定，格式和範例程式相同。其餘每行一個主題。',
       outputFormat: '每一份不能用的設定印一行 `file 編號: not used`，編號從 1 開始。接著印 `using file 編號`；都不能用時印 `no file can be used`。最後每個主題一行：`主題: 做法`。',
-      constraints: ['認得的做法只有 `model`、`backup`、`fixed`、`person`', '看得懂的 JSON 一定有 `assistant`（`on` 或 `off`）與 `topics`'],
+      constraints: ['認得的做法只有 `model`、`backup`、`fixed`、`person`', '看得懂的 JSON 一定有 `assistant`（`on` 或 `off`）與 `topics`，而且 `topics` 一定是「主題：做法」的物件'],
       errorPolicy: '設定可能不是完整的 JSON，要照題目處理；其他輸入保證正確。',
       samples: [
         { kind: 'normal', input: "3\n{\"assistant\": \"on\", \"topics\": {\"tracking\": \"model\", \"refund\": \"model\"}}\n{\"assistant\": \"on\", \"topics\": {\"tracking\": \"model\", \"refund\": \"fixed\"}}\n{\"assistant\": \"on\", \"topics\": {\"tracking\": \"model\", \"refund\"\ntracking\nrefund\ncustoms\n", output: "file 3: not used\nusing file 2\ntracking: model\nrefund: fixed\ncustoms: person", note: '第 3 份寫壞了，沿用第 2 份：退費仍然用固定文字。customs 是新主題，沒有人決定過' },

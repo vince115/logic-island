@@ -58,7 +58,7 @@ describe('OPS16：審閱時的四個條件', () => {
     for (const e of OPS16.examples) expect(e.description, e.id).toMatch(/虛構|設定|假設|手寫/); expect(example('route').description).toContain('不是量到的'); expect(out('route')).toContain('the rates are assumptions, not measurements'); expect(section('route')).toContain('不是量到的');
   });
   it('通知要有人處理；自動停用先停不影響客人的', () => {
-    expect(section('budget')).toContain('每一則通知都要有人處理'); expect(section('budget')).toContain('通知和自動停用是兩回事'); const x = exercise('alert'); for (const t of [...x.samples, ...x.tests]) for (const line of t.output.split('\n').filter(l => l.endsWith('stop it and tell the owner'))) expect(t.input).toMatch(new RegExp(`^${line.split(':')[0]} .* staff$`, 'm'));
+    expect(section('budget')).toContain('讓半夜的每一次通知都值得起床'); expect(section('budget')).toContain('通知和自動停用是兩回事'); const x = exercise('alert'); for (const t of [...x.samples, ...x.tests]) for (const line of t.output.split('\n').filter(l => l.endsWith('stop it and tell the owner'))) expect(t.input).toMatch(new RegExp(`^${line.split(':')[0]} .* staff$`, 'm'));
   });
   it('測驗：四個位置各兩題，正解不是最長的一個', () => {
     expect([0, 1, 2, 3].map(i => OPS16.quiz.filter(q => q.answer === i).length)).toEqual([2, 2, 2, 2]); for (const q of OPS16.quiz) expect(Math.max(...q.options.filter((_, i) => i !== q.answer).map(o => o.length)), q.id).toBeGreaterThanOrEqual(q.options[q.answer].length);

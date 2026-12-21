@@ -130,7 +130,7 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 - 負責 Session：SA 線；分支 `ops/15-20-release`，worktree `part-failure`，從整合分支 `integration/2026-12-21` 開始；由 coordinator 合併。課數 **＋6**：AI 工程與 MLOps 島 20／20，全島完成。
 - 共用檔案：`schema.ts`（`OPS_CAPSTONE`）、`lesson-page.tsx`、`database-lesson.tsx`、`lessons.ts`、`units.ts`、`index.ts`、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照、島嶼名單的單元測試、`navigation.spec.ts`、`terminal-files.spec.ts`。
 - `ops/15-20-drafts` 的內容都在這個分支裡；其中的 `docs/curriculum/ops-15-20/`（登錄指令稿）沒有帶進來。
-- 待辦：OPS17 等專業人士審閱（由誰審閱是使用者的決定）；上線後在正式站驗收六堂；完整的 WebKit 與 Firefox 檢查；RWD10 `rwd10-ex-sizes` 在 WebKit 判斷錯誤，等 coordinator 決定。
+- 待辦：OPS17 等專業人士審閱（由誰審閱是使用者的決定）；上線後在正式站驗收六堂；完整的 WebKit 與 Firefox 檢查；RWD10 `rwd10-ex-sizes` 在 Safari 答對也不會通過（KNOWN_ISSUES P1-51），coordinator 決定交接後立刻修，用獨立的分支與 PR。
 - 下一階段建議：正式站驗收與跨瀏覽器檢查用 Sonnet＋Medium（步驟固定，結果明確）；RWD10 的修正用 Sonnet＋High（共用的檢查引擎，只在一種瀏覽器出現）。
 
 ### GEN-7、AG-1：GEN16、AG01、AG02（批次 157，476 → 479）
