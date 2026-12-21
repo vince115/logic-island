@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { curriculum, getLessonBySlug, lessons } from '@/content/curriculum';
-import { GEN_SHAPES, LLM_ON_ML, llmFromBlueprint } from '@/content/curriculum/lessons';
-import { ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, LESSON_CAPABILITIES, PREPARED_ISLAND_IDS, validateContent, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
+import { GEN_ELSEWHERE, GEN_SHAPES, LLM_ON_ML, llmFromBlueprint } from '@/content/curriculum/lessons';
+import { ISLAND_IDS, ISLAND_PREFIX, LESSON_ACTIVITIES, LESSON_CAPABILITIES, LLM_ACTIVITIES, PREPARED_ISLAND_IDS, validateContent, type LessonContent, type LessonMeta } from '@/content/curriculum/schema';
 import { UNITS } from '@/content/curriculum/units';
 import { getIsland } from '@/content/world';
 import { lessonsOfIsland } from '@/content/world/catalog';
@@ -354,10 +354,19 @@ describe('the llm-explorer capability in the curriculum schema', () => {
   it('python-code with llm-explorer breaks no pairing rule', () => {
     expect(swap({ capabilities: ['python-code', 'llm-explorer'], supportedLanguages: ['Python'], activity: 'token-explorer' })).not.toMatch(/A14: python-code stands alone|A14: an llm-explorer lesson|A14: a python-code lesson offers/);
   });
+  it('lets the capstone alone have its stages beside python-code and the explorers (LLM-4d)', () => {
+    const python = { supportedLanguages: ['Python'] as LessonMeta['supportedLanguages'], visualizationType: 'challenge-stages' as const }, refused = /python-code stands alone|an llm-explorer lesson names/, all = ['python-code', 'llm-explorer', 'visualization'] as LessonMeta['capabilities'];
+    expect(swap({ ...python, activity: 'challenge-stages', capabilities: all })).not.toMatch(refused);
+    // Every other lesson's activity, the stages without visualization, and a fourth capability stay refused.
+    for (const activity of LLM_ACTIVITIES) expect(swap({ ...python, activity, capabilities: all }), activity).toMatch(/A14: python-code stands alone/);
+    expect(swap({ ...python, activity: 'challenge-stages', capabilities: ['python-code', 'llm-explorer'] })).toMatch(/A14: an llm-explorer lesson names one of/);
+    expect(swap({ ...python, activity: 'challenge-stages', capabilities: [...all, 'ml-explorer'] })).toMatch(/A14: python-code stands alone/); expect(swap({ ...python, activity: 'challenge-stages', capabilities: [...all, 'terminal'] })).toMatch(/A14: python-code stands alone/);
+    expect(lessons.filter(l => l.capabilities.includes('llm-explorer') && l.capabilities.length > 2).map(l => l.lessonId)).toEqual(['LLM25']);
+  });
   it.each<[string, Partial<LessonMeta>, RegExp]>([
     ['python-code with visualization', { capabilities: ['python-code', 'visualization'], supportedLanguages: ['Python'] }, /A14: python-code stands alone/],
     ['a third capability', { capabilities: ['python-code', 'llm-explorer', 'visualization'], supportedLanguages: ['Python'], activity: 'token-explorer' }, /A14: python-code stands alone/],
-    ['an llm-explorer lesson without its activity', { capabilities: ['python-code', 'llm-explorer'], supportedLanguages: ['Python'] }, /A14: an llm-explorer lesson names one of token-explorer, sampling-explorer, embedding-space, prompt-lab, tool-call-trace, rag-explorer, guardrail-sim, preference-lab, eval-dashboard as its activity/],
+    ['an llm-explorer lesson without its activity', { capabilities: ['python-code', 'llm-explorer'], supportedLanguages: ['Python'] }, /A14: an llm-explorer lesson names one of token-explorer, sampling-explorer, embedding-space, prompt-lab, tool-call-trace, rag-explorer, guardrail-sim, preference-lab, eval-dashboard, adapter-lab, inference-lab, quantization-lab as its activity/],
     ['program-code with llm-explorer', { capabilities: ['program-code', 'llm-explorer'], activity: 'token-explorer' }, /A14: program-code stands alone/],
     ['other languages beside Python', { capabilities: ['python-code', 'llm-explorer'], supportedLanguages: ['C++', 'Java', 'Python'], activity: 'token-explorer' }, /A14: a python-code lesson offers Python only/],
     ['token-explorer without llm-explorer', { capabilities: ['terminal'], activity: 'token-explorer', supportedLanguages: [] }, /A14: activity token-explorer needs the llm-explorer capability/],
@@ -371,8 +380,8 @@ describe('the large-language-models island: prepared in LLM-0, written in batche
     expect(ISLAND_PREFIX['large-language-models']).toBe('LLM');
     const written = lessons.filter(l => l.islandId === 'large-language-models');
     expect(written.map(l => l.lessonId)).toEqual(written.map((_, i) => `LLM${String(i + 1).padStart(2, '0')}`));
-    expect(written.length).toBeGreaterThanOrEqual(20);
-    // LLM-1: one unit, LLM01–LLM03; LLM-2a: a second one, LLM04–LLM05; LLM-2b: a third, LLM06–LLM07; LLM-2c: a fourth, LLM08–LLM09; LLM-3a: a fifth, LLM10–LLM11; LLM-3b: a sixth, LLM12–LLM13; LLM-3c: a seventh, LLM14–LLM15; LLM-3d: LLM16–LLM17 in it too; LLM-3e: an eighth, LLM18–LLM19; LLM-3f: a ninth, LLM20.
+    expect(written.length).toBe(25);
+    // LLM-1: one unit, LLM01–LLM03; LLM-2a: a second one, LLM04–LLM05; LLM-2b: a third, LLM06–LLM07; LLM-2c: a fourth, LLM08–LLM09; LLM-3a: a fifth, LLM10–LLM11; LLM-3b: a sixth, LLM12–LLM13; LLM-3c: a seventh, LLM14–LLM15; LLM-3d: LLM16–LLM17 in it too; LLM-3e: an eighth, LLM18–LLM19; LLM-3f: a ninth, LLM20; LLM-4a: a tenth, LLM21; LLM-4b: an eleventh, LLM22 and LLM23; LLM-4c: a twelfth, LLM24; LLM-4d: the last, LLM25.
     expect(UNITS['large-language-models'][0]).toMatchObject({ title: '語言模型如何讀寫文字', lessonIds: ['LLM01', 'LLM02', 'LLM03'] });
     expect(UNITS['large-language-models'][1]).toMatchObject({ title: '語言模型的結構與預訓練', lessonIds: ['LLM04', 'LLM05'] });
     expect(UNITS['large-language-models'][2]).toMatchObject({ title: '規模、預算與解碼', lessonIds: ['LLM06', 'LLM07'] });
@@ -382,6 +391,10 @@ describe('the large-language-models island: prepared in LLM-0, written in batche
     expect(UNITS['large-language-models'][6]).toMatchObject({ title: '檢索增強生成', lessonIds: ['LLM14', 'LLM15', 'LLM16', 'LLM17'] });
     expect(UNITS['large-language-models'][7]).toMatchObject({ title: '安全與對齊', lessonIds: ['LLM18', 'LLM19'] });
     expect(UNITS['large-language-models'][8]).toMatchObject({ title: '評估', lessonIds: ['LLM20'] });
+    expect(UNITS['large-language-models'][9]).toMatchObject({ title: '微調', lessonIds: ['LLM21'] });
+    expect(UNITS['large-language-models'][10]).toMatchObject({ title: '推論與部署', lessonIds: ['LLM22', 'LLM23'] });
+    expect(UNITS['large-language-models'][11]).toMatchObject({ title: '應用評估', lessonIds: ['LLM24'] });
+    expect(UNITS['large-language-models'][12]).toMatchObject({ title: '綜合專題', lessonIds: ['LLM25'] });
     expect(UNITS['large-language-models'].flatMap(u => u.lessonIds)).toEqual(written.map(l => l.lessonId));
     // Every written lesson has its content and its page; only LLM and (from GEN-1) GEN lessons declare llm-explorer.
     for (const l of written) {
@@ -389,7 +402,7 @@ describe('the large-language-models island: prepared in LLM-0, written in batche
       expect(getLessonBySlug(l.slug)?.lessonId, l.slug).toBe(l.lessonId);
     }
     // GEN-2: the lessons of GEN_SHAPES have the ml-explorer capability instead.
-    const generative = lessons.filter(l => l.islandId === 'generative-ai' && !GEN_SHAPES[l.lessonId]);
+    const generative = lessons.filter(l => l.islandId === 'generative-ai' && !GEN_SHAPES[l.lessonId] && !GEN_ELSEWHERE[l.lessonId]);
     expect(lessons.filter(l => l.capabilities.includes('llm-explorer')).map(l => l.lessonId)).toEqual([...written.filter(l => !LLM_ON_ML[l.lessonId]), ...generative].map(l => l.lessonId));
     const outline = lessonsOfIsland('large-language-models');
     expect(outline.map(l => l.lessonId)).toEqual(Array.from({ length: 25 }, (_, i) => `LLM${String(i + 1).padStart(2, '0')}`));
@@ -425,7 +438,7 @@ describe('the generative-ai island: prepared in LLM-0, published from GEN-1', ()
     expect(UNITS['generative-ai'].flatMap(u => u.lessonIds)).toEqual(written.map(l => l.lessonId));
     // Every written lesson has its content and its page; GEN02's blueprint exercise is code-python, so it pairs Python with its explorer.
     for (const l of written) {
-      expect(curriculum.contents[l.lessonId]?.[GEN_SHAPES[l.lessonId] ? 'ml' : 'llm'], l.lessonId).toBeDefined();
+      expect(curriculum.contents[l.lessonId]?.[GEN_SHAPES[l.lessonId] ? 'ml' : l.lessonId === 'GEN19' ? 'cases' : GEN_ELSEWHERE[l.lessonId] ? 'devops' : 'llm'], l.lessonId).toBeDefined();
       expect(getLessonBySlug(l.slug)?.lessonId, l.slug).toBe(l.lessonId);
     }
     expect(written.slice(0, 2).map(l => [l.lessonId, l.capabilities, l.activity, l.supportedLanguages])).toEqual([

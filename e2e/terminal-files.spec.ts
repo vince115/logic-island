@@ -38,7 +38,7 @@ const BOX = 'src/components/curriculum/devops-exercise.tsx', inDevops = (file: s
 const notItsDevops = (l: LessonMeta) => { const d = curriculum.contents[l.lessonId]?.devops; return d ? (file: string) => LISTS.some(k => comesWith(k, file)) && !LISTS.some(k => d[k]?.length && comesWith(k, file)) : inDevops; };
 
 /** The language explorers: a lesson that shows one asks for all of them, together with their entry (LLM-ENTRY), and no other lesson for any. */
-const LLM = 'src/components/curriculum/llm-explorer.tsx', LLM_ALL = [LLM, ...['decoder', 'chat', 'call', 'evals', 'context', 'structured', 'tool', 'passage', 'nearest', 'chunk', 'hybrid', 'guard', 'preference', 'grade'].map(kind => `src/components/curriculum/${kind}-explorer.tsx`)], inLlm = (file: string) => LLM_ALL.includes(file) || file.startsWith('src/lib/llm/') && file !== 'src/lib/llm/prng.ts', hasLlm = (l: LessonMeta) => !!curriculum.contents[l.lessonId]?.llm;
+const LLM = 'src/components/curriculum/llm-explorer.tsx', LLM_ALL = [LLM, ...['decoder', 'chat', 'call', 'evals', 'context', 'structured', 'tool', 'passage', 'nearest', 'chunk', 'hybrid', 'guard', 'preference', 'grade', 'adapter', 'inference', 'quantize', 'golden'].map(kind => `src/components/curriculum/${kind}-explorer.tsx`)], inLlm = (file: string) => LLM_ALL.includes(file) || file.startsWith('src/lib/llm/') && file !== 'src/lib/llm/prng.ts', hasLlm = (l: LessonMeta) => !!curriculum.contents[l.lessonId]?.llm;
 
 let marks: Map<string, string> | undefined;
 /** The strings only one source file of the terminal, the devops-explorer or the language explorers has, and no other code: string → that file. */
@@ -161,7 +161,10 @@ test.describe('P0：DevOps 探索器只給用到的課', () => {
       const own = LISTS.filter(k => has(l, k)); if (!own.some(k => left.has(k))) continue;
       const { urls, settled } = record(context);
       await page.goto(`/curriculum/${l.slug}`); await settled(page);
-      expect(Object.values(await scriptsWith(inDevops, page, urls)).flat(), l.lessonId).toEqual(expect.arrayContaining([...own.map(explorer), BOX, 'src/lib/devops/check.ts', ...own.flatMap(k => (WITH[k] ?? []).filter(f => f.startsWith('src/lib/')))]));
+      // The exercise box and the check of its answers come with the exercises: OPS19 shows an error budget and has none.
+      const files = Object.values(await scriptsWith(inDevops, page, urls)).flat(), box = [BOX, 'src/lib/devops/check.ts'], exercises = curriculum.contents[l.lessonId]!.devops!.exercises.length > 0;
+      if (!exercises) expect(files.filter(f => box.includes(f)), `${l.lessonId}：沒有練習，就沒有要練習的程式`).toEqual([]);
+      expect(files, l.lessonId).toEqual(expect.arrayContaining([...own.map(explorer), ...exercises ? box : [], ...own.flatMap(k => (WITH[k] ?? []).filter(f => f.startsWith('src/lib/')))]));
       expect(await scriptsWith(notItsDevops(l), page, urls), `${l.lessonId}：沒有這一課用不到的探索器`).toEqual({});
       own.forEach(k => left.delete(k));
     }

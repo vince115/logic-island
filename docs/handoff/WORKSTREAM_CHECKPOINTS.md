@@ -125,6 +125,53 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 
 課數的預估（從 318 起算，實際以合併當時的 main 為準）：OPS-1 ＋4（已合併，322）、MIS10–MIS14 ＋5、SA07 ＋1、轉接 ＋0、MIS04 與 MIS08 的 BPMN 加強 ＋0，合計 **328／520**。之後的 DSY（設計系統島，12 堂）由課程主 Session 負責，2026-12-09 與 MD2 的 Session 確認（UX 由 MD2 的 Session 負責，CLD 由 AI 工作流負責）。
 
+### AG-5、AG-6、GEN-8、GEN-9：AG19–AG25、GEN17–GEN20（批次 167、168，509 → 520）
+
+- 負責 Session：課程主 Session；分支 `ag/batch-19-25`，接在 #351 之後；由 coordinator 合併。課數 **＋11**：AI 代理島 25／25、生成式 AI 島 20／20，計畫的 520 堂全部撰寫。
+- 共用檔案：`schema.ts`（`devops-explorer` 的專題可以寫 `challenge-stages`）、`lessons.ts`、`units.ts`、`index.ts`、`course-production.json`、`llm-explorer.module.css`（表格的數字不拆行）。
+- 計畫裡沒有大綱課之後，相關規則改由 `tests/world-outlines.test.ts` 用測試資料驗證。
+- 待辦：上線後在正式站驗收 11 堂；GEN19 等專業人士審閱；iPad mini 模擬器檢查。
+- 下一階段建議：正式站驗收與模擬器檢查用 Sonnet＋Medium（步驟固定，結果明確）。
+
+### AG-4：AG15–AG18（批次 166，494 → 498）
+
+- 負責 Session：課程主 Session；分支 `ag/batch-15-18`，疊在批次 165 上，批次 165 合併後才送 PR。課數 **＋4**：AI 代理島 18／25。
+- 共用檔案：`schema.ts`（新活動 `multi-agent-board`；`guardrail-sim` 由 LLM 與 Agent 兩種能力共用）、`lessons.ts`、`units.ts`、`index.ts`、`course-production.json`、兩份進度文件、`route-contract` 快照。
+- 下一步：AG19–AG25 與 GEN17、GEN18、GEN20。AG22、GEN17、GEN19 已寫好還沒登記；AG20、AG21、AG23 撰寫中。
+
+### AG-3：AG10–AG14（批次 165，489 → 494）
+
+- 負責 Session：課程主 Session；分支 `ag/batch-10-14`，疊在批次 164 上，批次 164 合併後才送 PR。課數 **＋5**：AI 代理島 14／25。
+- 共用檔案：`schema.ts`（`rag-explorer` 由 LLM 與 Agent 兩種能力共用；AG12 用 `network-protocol`）、`lessons.ts`、`units.ts`、`index.ts`、`course-production.json`、兩份進度文件、`route-contract` 快照。沒有改 LLM 線的引擎。
+- 下一步：AG15 與 AG16 已寫好，在 `ag/batch-15-18`，還沒登記；AG17–AG19、AG22 撰寫中。GEN19 在 `gen/19-copyright`，等 GEN17 與 GEN18。
+
+### AG-2：AG03–AG09（批次 164，482 → 489）
+
+- 負責 Session：課程主 Session；分支 `ag/batch-next`，接在整合 PR #346 之後。課數 **＋7**：AI 代理島 9／25。
+- 共用檔案：`schema.ts`（活動 `memory-inspector`；`tool-call-trace` 由 LLM 與 Agent 兩種能力共用）、`lessons.ts`、`units.ts`、`index.ts`、`course-production.json`、兩份進度文件、`route-contract` 快照、`world-paths`、`python-capability`。
+- 下一步：AG10–AG14（批次 165）已寫好並登記在 `ag/batch-10-14`，沒有動到 LLM 線的檔案；這一批合併後送 PR。
+
+### OPS-12 到 OPS-17：OPS15–OPS20（批次 158、159，482 → 488）
+
+- 負責 Session：SA 線；分支 `ops/15-20-release`，worktree `part-failure`，從整合分支 `integration/2026-12-21` 開始；由 coordinator 合併。課數 **＋6**：AI 工程與 MLOps 島 20／20，全島完成。
+- 共用檔案：`schema.ts`（`OPS_CAPSTONE`）、`lesson-page.tsx`、`database-lesson.tsx`、`lessons.ts`、`units.ts`、`index.ts`、`island-capabilities.json`、`course-production.json`、兩份進度文件、`route-contract` 快照、島嶼名單的單元測試、`navigation.spec.ts`、`terminal-files.spec.ts`。
+- `ops/15-20-drafts` 的內容都在這個分支裡；其中的 `docs/curriculum/ops-15-20/`（登錄指令稿）沒有帶進來。
+- 待辦：OPS17 等專業人士審閱（由誰審閱是使用者的決定）；上線後在正式站驗收六堂；完整的 WebKit 與 Firefox 檢查；RWD10 `rwd10-ex-sizes` 在 Safari 答對也不會通過（KNOWN_ISSUES P1-51），coordinator 決定交接後立刻修，用獨立的分支與 PR。
+- 下一階段建議：正式站驗收與跨瀏覽器檢查用 Sonnet＋Medium（步驟固定，結果明確）；RWD10 的修正用 Sonnet＋High（共用的檢查引擎，只在一種瀏覽器出現）。
+
+### LLM-4b、LLM-4c、LLM-4d：LLM22–LLM25（批次 161、162、163，＋4）
+
+- 負責 Session：ML 線；分支 `llm/11-batch-4b`（LLM22、LLM23）、`llm/12-batch-4c`（LLM24、LLM25），依序接在 `llm/10-batch-4a` 之後。大型語言模型島 25／25。
+- 共用檔案：`schema.ts` 的 `llmCapstone`（GEN20 若也是語言模型探索器的專題，可以沿用）、`lib/llm/golden.ts` 與 `golden-explorer.tsx`（LLM24、LLM25）。
+- 內容已由 coordinator 審閱。LLM21–LLM25 同步 main `9bc3137b` 後放在同一個 PR（482 → 487），由 `llm/12-batch-4c` 推送。
+- 下一步：這條線的課程已全部寫完，等合併後做正式站驗收。
+
+### LLM-4a：LLM21（批次 160，＋1）
+
+- 負責 Session：ML 線；分支 `llm/10-batch-4a`（接在 `llm/9-batch-3e` 之後），併入 `llm/12-batch-4c` 一起推送。課數 **＋1**：大型語言模型島 21／25。
+- 新活動 `adapter-lab`，登錄在 `LLM_RENAMED`（藍圖是 `training-curves`）。`src/lib/llm/memory.ts` 的 4 bit 算法由 LLM23 沿用。
+- 下一步：LLM22（`inference-lab`）。
+
 ### GEN-7、AG-1：GEN16、AG01、AG02（批次 157，476 → 479）
 
 - 負責 Session：課程主 Session；分支 `ag/batch-157-trial`，同步 main `ee646183`；由 coordinator 合併。課數 **＋3**：AI 代理島 2／25（新開放），生成式 AI 島 16／20。

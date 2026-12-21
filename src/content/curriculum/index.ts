@@ -318,6 +318,11 @@ import { LLM17 } from './content/LLM17';
 import { LLM18 } from './content/LLM18';
 import { LLM19 } from './content/LLM19';
 import { LLM20 } from './content/LLM20';
+import { LLM21 } from './content/LLM21';
+import { LLM22 } from './content/LLM22';
+import { LLM23 } from './content/LLM23';
+import { LLM24 } from './content/LLM24';
+import { LLM25 } from './content/LLM25';
 import { GEN01 } from './content/GEN01';
 import { GEN02 } from './content/GEN02';
 import { GEN03 } from './content/GEN03';
@@ -334,8 +339,35 @@ import { GEN13 } from './content/GEN13';
 import { GEN14 } from './content/GEN14';
 import { GEN15 } from './content/GEN15';
 import { GEN16 } from './content/GEN16';
+import { GEN17 } from './content/GEN17';
+import { GEN18 } from './content/GEN18';
+import { GEN19 } from './content/GEN19';
+import { GEN20 } from './content/GEN20';
 import { AG01 } from './content/AG01';
 import { AG02 } from './content/AG02';
+import { AG03 } from './content/AG03';
+import { AG04 } from './content/AG04';
+import { AG05 } from './content/AG05';
+import { AG06 } from './content/AG06';
+import { AG07 } from './content/AG07';
+import { AG08 } from './content/AG08';
+import { AG09 } from './content/AG09';
+import { AG10 } from './content/AG10';
+import { AG11 } from './content/AG11';
+import { AG12 } from './content/AG12';
+import { AG13 } from './content/AG13';
+import { AG14 } from './content/AG14';
+import { AG15 } from './content/AG15';
+import { AG16 } from './content/AG16';
+import { AG17 } from './content/AG17';
+import { AG18 } from './content/AG18';
+import { AG19 } from './content/AG19';
+import { AG20 } from './content/AG20';
+import { AG21 } from './content/AG21';
+import { AG22 } from './content/AG22';
+import { AG23 } from './content/AG23';
+import { AG24 } from './content/AG24';
+import { AG25 } from './content/AG25';
 import { OPS01 } from './content/OPS01';
 import { OPS02 } from './content/OPS02';
 import { OPS03 } from './content/OPS03';
@@ -350,6 +382,12 @@ import { OPS11 } from './content/OPS11';
 import { OPS12 } from './content/OPS12';
 import { OPS13 } from './content/OPS13';
 import { OPS14 } from './content/OPS14';
+import { OPS15 } from './content/OPS15';
+import { OPS16 } from './content/OPS16';
+import { OPS17 } from './content/OPS17';
+import { OPS18 } from './content/OPS18';
+import { OPS19 } from './content/OPS19';
+import { OPS20 } from './content/OPS20';
 // UI-1 (2026-12-06): UI 設計島's first lessons (web-code design panels, UI01–UI03 with their † case-analysis exercises).
 import { UI01 } from './content/UI01';
 import { UI02 } from './content/UI02';
@@ -542,7 +580,7 @@ export const curriculum: Curriculum = {
     KUB01, KUB02, KUB03, KUB04, KUB05, KUB06, KUB07, KUB08, KUB09, KUB10, KUB11, KUB12, KUB13, KUB14, KUB15,
     ML01, ML02, ML03, ML04, ML05, ML06, ML07, ML08, ML09, ML10, ML11, ML12, ML13, ML14, ML15, ML16, ML17, ML18, ML19, ML20, ML21, ML22, ML23, ML24, ML25,
     DL01, DL02, DL03, DL04, DL05, DL06, DL07, DL08, DL09, DL10, DL11, DL12, DL13, DL14, DL15, DL16, DL17, DL18, DL19, DL20, DL21, DL22, DL23, DL24, DL25,
-    LLM01, LLM02, LLM03, LLM04, LLM05, LLM06, LLM07, LLM08, LLM09, LLM10, LLM11, LLM12, LLM13, LLM14, LLM15, LLM16, LLM17, LLM18, LLM19, LLM20, GEN01, GEN02, GEN03, GEN04, GEN05, GEN06, GEN07, GEN08, GEN09, GEN10, GEN11, GEN12, GEN13, GEN14, GEN15, GEN16, AG01, AG02, OPS01, OPS02, OPS03, OPS04, OPS05, OPS06, OPS07, OPS08, OPS09, OPS10, OPS11, OPS12, OPS13, OPS14,
+    LLM01, LLM02, LLM03, LLM04, LLM05, LLM06, LLM07, LLM08, LLM09, LLM10, LLM11, LLM12, LLM13, LLM14, LLM15, LLM16, LLM17, LLM18, LLM19, LLM20, LLM21, LLM22, LLM23, LLM24, LLM25, GEN01, GEN02, GEN03, GEN04, GEN05, GEN06, GEN07, GEN08, GEN09, GEN10, GEN11, GEN12, GEN13, GEN14, GEN15, GEN16, GEN17, GEN18, GEN19, GEN20, AG01, AG02, AG03, AG04, AG05, AG06, AG07, AG08, AG09, AG10, AG11, AG12, AG13, AG14, AG15, AG16, AG17, AG18, AG19, AG20, AG21, AG22, AG23, AG24, AG25, OPS01, OPS02, OPS03, OPS04, OPS05, OPS06, OPS07, OPS08, OPS09, OPS10, OPS11, OPS12, OPS13, OPS14, OPS15, OPS16, OPS17, OPS18, OPS19, OPS20,
     UI01, UI02, UI03, UI04, UI05, UI06, UI07, UI08, UI09, UI10, UI11, UI12, UI13, UI14, UI15,
     UX01, UX02, UX03, UX04, UX05, UX06, UX07, UX08, UX09, UX10, UX11, UX12, UX13, UX14, UX15,
     IXD01, IXD02, IXD03, IXD04, IXD05, IXD06, IXD07, IXD08, IXD09, IXD10, IXD11, IXD12, IXD13, IXD14,

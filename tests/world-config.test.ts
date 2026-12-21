@@ -35,8 +35,8 @@ describe('island configuration (F.0)', () => {
     expect(getIslandRecord('foundations')?.counts).toEqual({ lessons: 20, complete: 20, planned: 0 });
     expect(getIslandRecord('foundations')?.prerequisites).toEqual([]);
     expect(getIslandRecord('algorithms')?.prerequisites).toEqual(['foundations', 'structures']);
-    // LLM-1 published LLM01–LLM03 (LLM-2a: LLM04, LLM05; LLM-2b: LLM06, LLM07; LLM-2c: LLM08, LLM09; LLM-3a: LLM10, LLM11; LLM-3b: LLM12, LLM13; LLM-3c: LLM14, LLM15; LLM-3d: LLM16, LLM17; LLM-3e: LLM18, LLM19; LLM-3f: LLM20) of the large-language-models island's 25 outlined lessons.
-    expect(getIslandRecord('large-language-models')?.counts).toEqual({ lessons: 25, complete: 20, planned: 5 });
+    // LLM-1 published LLM01–LLM03 (LLM-2a: LLM04, LLM05; LLM-2b: LLM06, LLM07; LLM-2c: LLM08, LLM09; LLM-3a: LLM10, LLM11; LLM-3b: LLM12, LLM13; LLM-3c: LLM14, LLM15; LLM-3d: LLM16, LLM17; LLM-3e: LLM18, LLM19; LLM-3f: LLM20; LLM-4a: LLM21; LLM-4b: LLM22, LLM23; LLM-4c: LLM24; LLM-4d: LLM25) of the large-language-models island's 25 outlined lessons.
+    expect(getIslandRecord('large-language-models')?.counts).toEqual({ lessons: 25, complete: 25, planned: 0 });
     expect(getIslandRecord('large-language-models')?.activities).toEqual(expect.arrayContaining(['sampling-explorer', 'token-explorer', 'embedding-space']));
     const db = getIslandRecord('databases')!;
     // F.1d: all 20 database lessons are written, so the island is complete (derived, not declared).
@@ -56,9 +56,11 @@ describe('island configuration (F.0)', () => {
     expect(meetsCondition({ completedLessons: ['F01', 'F02'] }, progress(['F01', 'F02']))).toBe(true);
     expect(meetsCondition({ completedIslands: ['foundations'] }, progress(f))).toBe(true);
     expect(meetsCondition({ completedIslands: ['foundations'] }, progress(f.slice(1)))).toBe(false);
-    // An island with lessons still to be written cannot be completed, whatever the progress says (systems-analysis, the first
-    // example, can since SA-6, and deep-learning, the next one, since DL-6d); the database island can since F.1d.
-    expect(meetsCondition({ completedIslands: ['ai-engineering'] }, progress(ids('OPS', 20)))).toBe(false);
+    // An island with lessons still to be written cannot be completed, whatever the progress says: tests/world-outlines.test.ts
+    // (ai-agents, the last example, can since AG-6).
+    expect(meetsCondition({ completedIslands: ['ai-agents'] }, progress(ids('AG', 25)))).toBe(true);
+    expect(meetsCondition({ completedIslands: ['ai-agents'] }, progress(ids('AG', 24)))).toBe(false);
+    expect(meetsCondition({ completedIslands: ['ai-engineering'] }, progress(ids('OPS', 20)))).toBe(true);
     expect(meetsCondition({ completedIslands: ['deep-learning'] }, progress(ids('DL', 25)))).toBe(true);
     expect(meetsCondition({ completedIslands: ['deep-learning'] }, progress(ids('DL', 24)))).toBe(false);
     expect(meetsCondition({ completedIslands: ['systems-analysis'] }, progress(ids('SA', 20)))).toBe(true);
@@ -78,10 +80,9 @@ describe('island configuration (F.0)', () => {
     expect(validateIslandLinks(entry, worldPages()).join('\n')).toMatch(/leads to \/curriculum#island-not-written-yet, which does not exist/);
     const bridge = clone(); island(bridge, 'algorithms').links.push({ to: 'programming-languages', kind: 'bridge' });
     expect(validateIslandLinks(bridge, worldPages()).join('\n')).toMatch(/bridge to programming-languages: planned islands are not on the map/);
-    // A planned lesson has no page (whichever lesson is still an outline, not one fixed future lesson).
-    const outline = catalogLessons.find(l => l.lessonStatus === 'planned')!;
-    const page = clone(); island(page, 'structures').entryPoints.push({ id: 'outline', label: 'outline', target: `/curriculum/${outline.slug}` });
-    expect(validateIslandLinks(page, worldPages()).join('\n')).toContain(`/curriculum/${outline.slug}, which does not exist`);
+    // A page that does not exist (an outline's: tests/world-outlines.test.ts).
+    const page = clone(); island(page, 'structures').entryPoints.push({ id: 'outline', label: 'outline', target: '/curriculum/not-written-yet' });
+    expect(validateIslandLinks(page, worldPages()).join('\n')).toContain('/curriculum/not-written-yet, which does not exist');
     const locked = clone(); island(locked, 'structures').unlock = { completedIslands: ['foundations'] };
     expect(validateIslandLinks(locked, worldPages()).join('\n')).toMatch(/structures: subject islands are never locked/);
     const unknown = clone(); island(unknown, 'labs').unlock = { completedLessons: ['F99' as 'F01'] };

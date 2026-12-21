@@ -23,7 +23,7 @@ describe('the content of an agent-explorer lesson', () => {
     expect(validateContent(lessons.find(l => l.lessonId === 'CN01')!, { ...curriculum.contents.CN01!, agents }, curriculum.visualizations)).toContain('CN01: has agent-explorer content without the agent-explorer capability');
   });
   it('has the explorer its activity names, shows each one, and answers that follow from the data', () => {
-    expect(validate(lesson({ ...agents, runs: [], exercises: [] }, ['v', 'chain']))).toContain('ML04: the agent-workflow activity needs at least one of content.agents.runs'); expect(validate(lesson({ ...agents, repeats: [] }, ['c']), meta({ activity: 'prompt-lab' }))).toContain('ML04: the prompt-lab activity needs at least one of content.agents.repeats');
+    expect(validate(lesson({ ...agents, runs: [], exercises: [] }, ['v', 'chain']))).toContain('ML04: the agent-workflow activity needs at least one of content.agents.runs or flows'); expect(validate(lesson({ ...agents, repeats: [] }, ['c']), meta({ activity: 'prompt-lab' }))).toContain('ML04: the prompt-lab activity needs at least one of content.agents.repeats');
     expect(validate(lesson(agents, ['c', 'v']))).toContain('ML04: example chain is never shown'); expect(validate(lesson({ ...agents, exercises: [{ ...agents.exercises[0], answer: 0 } as typeof agents.exercises[0]] })).join()).toContain('ML04: exercise ag-x: the data makes "沒有做到" right');
   });
 });
@@ -33,4 +33,15 @@ it('may be combined with python-code, llm-explorer and visualization, and nothin
   expect(swap({ capabilities: ['agent-explorer', 'llm-explorer'], activity: 'prompt-lab' })).not.toMatch(no); expect(swap({ capabilities: ['agent-explorer'], activity: 'prompt-lab' })).not.toMatch(no); expect(swap({ capabilities: ['llm-explorer'], activity: 'prompt-lab' })).not.toMatch(no);
   expect(swap({ capabilities: ['agent-explorer', 'terminal'] })).toContain('agent-explorer is combined with python-code, llm-explorer, visualization only'); expect(swap({ capabilities: ['agent-explorer'], activity: 'challenge-stages' })).toContain('names one of agent-workflow, prompt-lab'); expect(swap({ capabilities: ['terminal'], activity: 'prompt-lab' })).toContain('activity prompt-lab needs the llm-explorer or agent-explorer capability');
   expect(swap({ capabilities: ['python-code', 'agent-explorer', 'ml-explorer'], supportedLanguages: ['Python'] })).toContain('python-code stands alone');
+});
+/* AG-25: the stages (the visualization capability) beside the agent explorers belong to the capstone alone. */
+it('lets the capstone alone add its stages, beside any agent explorers', () => {
+  const swap = (patch: Partial<LessonMeta>) => validateCurriculum({ ...curriculum, contents: {}, lessons: lessons.map(l => l.lessonId === 'A14' ? { ...l, supportedLanguages: [], ...patch } : l) }).filter(p => p.startsWith('A14')).join('\n'), stages = /the capstone's: its activity is challenge-stages/;
+  expect(swap({ capabilities: ['agent-explorer', 'visualization'], activity: 'challenge-stages', visualizationType: 'challenge-stages' })).not.toMatch(stages);
+  expect(swap({ capabilities: ['agent-explorer', 'visualization'], activity: 'challenge-stages', visualizationType: 'challenge-stages' })).not.toMatch(/agent-explorer|combined|needs the/);
+  // An ordinary lesson of the island (an activity of its own, with or without python-code or llm-explorer) may not have them.
+  for (const activity of AGENT_ACTIVITIES) expect(swap({ capabilities: ['agent-explorer', 'visualization'], activity, visualizationType: 'challenge-stages' }), activity).toMatch(stages);
+  expect(swap({ capabilities: ['python-code', 'agent-explorer', 'visualization'], activity: 'tool-call-trace', supportedLanguages: ['Python'], visualizationType: 'challenge-stages' })).toMatch(stages);
+  // Without the visualization capability the stages stay refused, as before.
+  expect(swap({ capabilities: ['agent-explorer'], activity: 'challenge-stages' })).toContain('names one of agent-workflow, prompt-lab'); expect(swap({ capabilities: ['agent-explorer'], activity: 'agent-workflow' })).not.toMatch(stages);
 });
