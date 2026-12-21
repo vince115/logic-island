@@ -144,3 +144,12 @@ for (const start of ['名牌', '名牌旁邊的陸地']) test(`首頁：一指�
   await page.touchscreen.tap(x, y);
   await expect(page).toHaveURL(/island=foundations$/);
 });
+
+// P1-53 (2026-12-21): the names keep their size when the map is drawn smaller, so at these widths some were cut by its edge.
+for (const [width, height] of [[744, 1133], [820, 1180], [1024, 768], [1133, 744], [1440, 900]]) test(`首頁 ${width} × ${height}：每座島的名牌都完整留在地圖裡`, async ({ page }) => {
+  test.skip(phone(), '平板與桌機的寬度，同一份版面量一次');
+  await page.setViewportSize({ width, height });
+  await load(page, MAPS[0]);
+  const cut = await page.evaluate(() => { const map = document.querySelector('canvas')!.getBoundingClientRect(); return [...document.querySelectorAll('button[aria-label^="聚焦"][data-side]')].map(e => { const r = e.getBoundingClientRect(); return { name: e.getAttribute('aria-label')!, room: Math.round(Math.min(r.left - map.left, map.right - r.right)) }; }).filter(l => l.room < 0); });
+  expect(cut).toEqual([]);
+});

@@ -58,6 +58,21 @@ export function captionPoint(world:HexWorld,settlement:HexWorld['settlements'][n
   const side:CaptionSide=Math.abs(r)>Math.abs(u)?(r>0?'right':'left'):(u>0?'above':'below');
   return {point:[fx+out[0]*world.size*reach,fz+out[1]*world.size*reach],side};
 }
+/** How far a name stays from the edge of the map (px). */
+const NAME_EDGE=6;
+/**
+ * P1-53: how far (px) a name is moved sideways so that the edge of the map does not cut it. The camera leaves room for a
+ * name in map units, and a name is as wide at any zoom, so on a narrow map that room is too small. `x`: the caption's
+ * point on the stage, `width` the name's, `stage` the part of the map nothing covers. A name hangs off its point to the
+ * `side`; above and below it is centred. Once the point itself has left the stage the name goes too, without a jump.
+ */
+export function nameShift(x:number,side:CaptionSide,width:number,stage:number) {
+  if(!width) return 0;
+  const left=side==='left'?x-width:side==='right'?x:x-width/2,right=left+width;
+  if(left<NAME_EDGE) return Math.max(0,NAME_EDGE-left+2*Math.min(0,x));
+  if(right>stage-NAME_EDGE) return Math.min(0,stage-NAME_EDGE-right+2*Math.max(0,x-stage));
+  return 0;
+}
 /** Points the camera must keep in view, in scene space: tile corners, the shore just beyond them, building tops. */
 export function fitPoints(world:HexWorld,layouts:HexGlbSettlement[],[ox,oz]:[number,number],captions:boolean,reach?:number,view=VIEW) {
   const byId:Record<string,Vector3[]>={};

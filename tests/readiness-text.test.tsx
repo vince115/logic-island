@@ -33,6 +33,13 @@ describe('what the site says about itself', () => {
     const said = texts.flatMap(([id, content]) => [...JSON.stringify(content).matchAll(/.{0,8}(?:預覽(?:頁面)?|這座島的頁面|這裡)(?:完全)?(?:不能連網|沒有網路|不能連線|無法連線|不連網).{0,12}/g)].map(m => `${id} ${m[0]}`));
     expect(said).toEqual([]);
   });
+  // Nobody qualified has read them yet (docs/handoff/GEN19_LEGAL_REVIEW.md, MIS16_OPS17_LEGAL_REVIEW.md); the notes go only after that.
+  it('the four lessons that teach laws say that a professional has not reviewed them and that they are no legal advice', () => {
+    for (const id of ['AIF19', 'GEN19', 'MIS16', 'OPS17'] as const) {
+      const note = curriculum.contents[id]!.sections.flatMap(section => section.blocks).find(b => b.type === 'callout' && /專業人士審閱/.test(b.title));
+      expect(note, id).toBeDefined(); expect(JSON.stringify(note), id).toContain('不是法律意見');
+    }
+  });
   // Someone who speaks to the computer says the words they see: they have to be in the link's name.
   it('the name of the link to the home page has the words that are seen on it', () => {
     render(<Header startHref="/curriculum"/>);
