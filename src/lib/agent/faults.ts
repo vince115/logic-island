@@ -1,4 +1,4 @@
-import { RETRYABLE, retryRun, type Reply } from '@/lib/llm/call';
+import { RETRYABLE, retryRun, type Reply } from '@/lib/retries';
 import { isSeed } from '@/lib/llm/prng';
 
 /*

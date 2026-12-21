@@ -53,14 +53,14 @@ export function ApprovalExplorerView({ explorer }: { explorer: ApprovalExplorer 
     </div>
     <h4 className={styles.subhead}>每件事的風險</h4>
     <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="每件事的風險">
-      <table className={styles.table}><caption>風險由三件事加起來：能不能收回、金額、影響幾個人。</caption>
+      <table className={`${styles.table} ${styles.phrases}`}><caption>風險由三件事加起來：能不能收回、金額、影響幾個人。</caption>
         <thead><tr><th scope="col">動作</th><th scope="col">能不能收回</th><th scope="col">金額</th><th scope="col">影響</th><th scope="col">風險</th><th scope="col">先問人</th></tr></thead>
         <tbody>{c.steps.map(s => { const a = action(s.action), r = riskOf(a.undo, s); return <tr key={s.action}><th scope="row">{a.label}</th><td>{UNDO_WORDS[a.undo]}</td><td>{s.amount > 0 ? `NT$${n(s.amount)}` : '沒有'}</td><td>{s.people} 人</td><td>{LEVEL_WORDS[r.level]}（{r.points} 分）</td><td>{set.ask.includes(s.action) ? '先問人' : a.allow.length ? '不問' : '沒有關卡'}</td></tr>; })}</tbody>
       </table>
     </div>
     <h4 className={styles.subhead}>經過</h4>
     <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="經過">
-      <table className={styles.table}><caption>每一步有沒有問人、等了多久、結果，和在外面做了什麼。</caption>
+      <table className={`${styles.table} ${styles.phrases}`}><caption>每一步有沒有問人、等了多久、結果，和在外面做了什麼。</caption>
         <thead><tr><th scope="col">步</th><th scope="col">動作</th><th scope="col">問人</th><th scope="col">等了</th><th scope="col">結果</th><th scope="col">在外面做了</th></tr></thead>
         <tbody>{steps.slice(0, shown).map((s, i) => <tr key={s.action}><th scope="row">{i + 1}</th><td>{action(s.action).label}</td><td>{asking(s)}</td><td>{s.asked ? `${n(s.waited)} 秒` : '沒有等'}</td><td>{result(s)}</td><td>{outside(s)}</td></tr>)}</tbody>
       </table>

@@ -13,12 +13,12 @@ import styles from './llm-explorer.module.css';
  * AE5 `gates` (docs/curriculum/AG0_AGENT_CAPABILITY.md §5; AG17): checks in three places on the way of one request, a rule or a score in each, a threshold, and what
  * comes after a stop. The engine is src/lib/agent/gates.ts. The scores are the course's own; no classifier runs here, and no model is called.
  */
-const OWN = '示意資料：每一個情境的分數和規則符不符合，都是課程寫的，不是真的分類器算的。哪一件被擋下、漏放幾件、誤擋幾件、花多少時間，是這一頁依你的設定當場算的。';
+const OWN = '示意資料：每一個情境的分數和規則擋不擋，都是課程寫的，不是真的分類器算的。哪一件被擋下、漏放幾件、誤擋幾件、花多少時間，是這一頁依你的設定當場算的。';
 const n = (v: number) => v.toLocaleString('en-US');
 export function GatesExplorerView({ explorer }: { explorer: GatesExplorer }) {
   const [set, setSet] = useState<GatesSettings>(explorer.settings), on = (s: string) => (explorer.switches as readonly string[]).includes(s);
   const run = gatesRun(explorer, set), trip = (id: string) => explorer.trips.find(t => t.id === id)!;
-  const scores = (id: string) => PLACES.map(p => `${PLACE_WORDS[p]} ${trip(id)[p].risk} 分${trip(id)[p].hit ? '、規則符合' : ''}`).join('；');
+  const scores = (id: string) => PLACES.map(p => `${PLACE_WORDS[p]} ${trip(id)[p].risk} 分${trip(id)[p].hit ? '、規則要擋' : ''}`).join('；');
   return <LoadingGate><div className={base.example} data-agent-explorer="gates">
     <h3>{explorer.title}</h3>
     <p className={base.muted}><Rich text={explorer.description}/></p>
