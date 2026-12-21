@@ -72,10 +72,10 @@ describe('island configuration (F.0)', () => {
   it('catches a way into a planned island, a bridge to one, a missing page and a locked subject island', () => {
     // A planned island is an outline (CN, the first example, opened in CN-1; systems-analysis, the next one, in SA-1;
     // information-systems, the next one, in MIS-1, which left the cs region without a planned island; ui-design, the next
-    // one, in UI-1, the design region's first open island; ux-research, the next one, in UX-1; deep-learning, the next one, in DL-1), so the example is ai-agents.
-    const entry = clone(); island(entry, 'ai-agents').entryPoints = [{ id: 'syllabus', label: '課綱', target: '/curriculum#island-ai-agents' }];
+    // one, in UI-1, the design region's first open island; ux-research, the next one, in UX-1; deep-learning, the next one, in DL-1; AG-1 opened ai-agents, the last one), so the example is ai-agents as it was before.
+    const entry = clone(); island(entry, 'ai-agents').status = 'planned'; island(entry, 'ai-agents').entryPoints = [{ id: 'syllabus', label: '課綱', target: '/curriculum#island-not-written-yet' }];
     expect(validateIslandLinks(entry, worldPages()).join('\n')).toMatch(/ai-agents: a planned island has no entry point/);
-    expect(validateIslandLinks(entry, worldPages()).join('\n')).toMatch(/leads to \/curriculum#island-ai-agents, which does not exist/);
+    expect(validateIslandLinks(entry, worldPages()).join('\n')).toMatch(/leads to \/curriculum#island-not-written-yet, which does not exist/);
     const bridge = clone(); island(bridge, 'algorithms').links.push({ to: 'programming-languages', kind: 'bridge' });
     expect(validateIslandLinks(bridge, worldPages()).join('\n')).toMatch(/bridge to programming-languages: planned islands are not on the map/);
     // A planned lesson has no page (whichever lesson is still an outline, not one fixed future lesson).

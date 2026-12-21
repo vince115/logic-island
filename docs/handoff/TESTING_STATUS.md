@@ -10,6 +10,23 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 
 第一份暫存副本直接呼叫 pnpm 時，pnpm 12 的依賴驗證自動嘗試 install，因 snapshot store／網路限制失敗，甚至暫存 node_modules 被重整；**那不是 lint／unit 的產品測試結果**。後續建立第二份完整副本，直接呼叫 node CLI，避免自動 install。原專案的依賴與 lockfile 不變。未下載新工具或安裝 JDK；本輪不將 wrapper 網路失敗冒充應用錯誤。
 
+## 預覽不能用 `<link>` 送出請求（LINK-HINTS，2026-12-21，`security/connection-allowlist`，從 main `ee646183` 開始，+0）
+
+- **問題**：Chromium 的 `<link rel="prerender">` 會從封閉的預覽送出完整的請求；`preconnect` 會先連線（KNOWN_ISSUES P1-44，issue #340）。
+- **修正**：每一頁帶 `Connection-Allowlist: (response-origin); redirects=allow`。`next start` 與靜態站（`_headers`）用同一個常數。
+- **測試**：`e2e/link-hints.spec.ts` 5 項，用完整的 Chromium 與一般設定檔，本機的伺服器，假資料。
+
+| 建置 | 對照組（拿掉標頭） | 預覽送出的 | 站內照常 |
+|---|---|---|---|
+| 沒有這個標頭 | 2 項通過 | **2 項失敗**：收到 `prerender` 的請求與 `preconnect` 的連線 | 失敗：沒有標頭 |
+| 有這個標頭 | 2 項通過 | 2 項通過：什麼都沒收到 | 通過 |
+
+- **在哪裡跑**：GitHub 的 `isolation` 工作（main 更新後）。一般的瀏覽器測試用 headless shell，它從不預先連線，在那裡這些測試不可能失敗，所以不放進去（`playwright.config.ts` 的 `testIgnore`，`tests/e2e-workflow.test.ts` 確認兩邊的設定）。
+- **既有的測試**：`preview-isolation.spec.ts` 有兩個對照組只拿掉 CSP，標頭上線後在 Chromium 送不出去，對照就失效了。現在這一組測試先拿掉標頭，只看 CSP；兩道防線各有自己的測試，壞了一道不會被另一道蓋住。三種瀏覽器共 115 項通過（Chromium 35、WebKit 40、Firefox 40）。
+- **帶著標頭跑既有的測試**（Chromium）：桌面 128 項、手機尺寸 59 項通過，另有 27 項依設定略過；手機尺寸當時失敗的 2 項就是上一點的對照組，已修正。
+- **部署的檢查**：`scripts/deploy/smoke.mjs` 要求課程頁有這個標頭；`inspectSite()` 拒絕帶有外部連結的頁面。
+- **沒有涵蓋**：WebKit 與 Firefox 的 `preconnect`（**仍然送得到**）、實機。
+
 ## 文字放大到 200% 時，每一頁都不左右捲動（LARGE-TEXT-ALL，2026-12-17，`fix/large-text-all`，從 main `9d22b7be` 開始，470 堂，+0）
 
 原本的 200% 測試只放大 9 種文字尺寸中的 4 種，標題沒有放大，所以漏掉了問題（KNOWN_ISSUES P1-49）。
@@ -794,7 +811,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **主控台**：95 堂在三種瀏覽器各開一次，有規則與沒有規則的訊息相同。Firefox 的「Layout was forced」是瀏覽器自己的載入時序警告，每次次數都不同，不列入比較。
 - **大小**：執行網頁課程的那個程式檔多 194 bytes（壓縮後 206）。CI 的 `webcode` 工作多約 60 秒（本機 35 → 97 秒）。
 - **只在本機跑過**：WebKit 與 Firefox。CI 的 PR 檢查只有 Chromium。
-- **沒有涵蓋**：真機（**未在實機驗證**，Playwright 的 WebKit 不等於 iPhone Safari）、Chromium 的預先連線與 DNS 預先查詢（對照組也沒有動作，不能下結論）、WebKit 的 DNS 查詢（測不到）、DataChannel 的雙向傳輸（沒有測，應視為做得到）。
+- **沒有涵蓋**：真機（**未在實機驗證**，Playwright 的 WebKit 不等於 iPhone Safari）、Chromium 的預先連線（2026-12-21 補測，見〈LINK-HINTS〉）與 DNS 預先查詢、WebKit 的 DNS 查詢（測不到）、DataChannel 的雙向傳輸（沒有測，應視為做得到）。
 
 ### WIDE-CHOICES：單選鈕與勾選框不再被拉寬（2026-12-16，`fix/choice-width`，從 main `bee2c40b` 開始，同步 main `76cd7b93`，452 堂，+0）
 
@@ -929,6 +946,28 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **操作時間**：正式建置、Chromium、375 px、CPU 放慢 4 倍，從按下到表格換完，最久 45 ms（上限 200 ms）。
 - **頁面**（桌機淺色、深色、Playwright WebKit 的模擬 iPhone 13、375 px、320 px）：5 頁次、215 項全部通過。之後只改了一句文字、一張表不拆行和預留高度，沒有重跑。
 - 沒有驗證：真機、真正的 Safari、Firefox、螢幕閱讀器。必跑 E2E 與完整 Vitest 在推送前再跑。
+
+### GEN-7、AG-1：GEN16、AG01、AG02，AI 代理島開放（2026-12-21，批次 157，同步 main `ee646183`，476 → 479）
+
+- **GEN16 視覺語言模型**：3 支 Python 範例、2 題程式練習、3 個互動練習、6 題。**AG01 Agent 架構**：6 個互動練習、8 題。**AG02 LLM 作為推理核心**：4 個互動練習、8 題。AI 代理島是第 29 座、也是最後一座開放的島；沒有任何島還是「規劃中」。
+- **重跑的原因**：2026-12-17 的瀏覽器檢查被中斷，不算完成，這次從頭跑。當時的完整 Vitest（3,138 項通過）保留作參考；這次的完整一次由 CI 執行。
+- **這次抓到、已修正的三件事**：
+  1. AG01「資料表最後的改變」的項目符號落在清單外面，看不到。改用放得下記號的樣式。
+  2. `ml-lessons.spec.ts` 的名稱表少了 GEN16 新探索器的兩個檢視，發布後 main 的完整測試會失敗。
+  3. AI 代理島沒有逐課的瀏覽器測試。新增 `e2e/agent-lessons.spec.ts`：從目錄取課，每個設定都按一次再恢復，常見錯誤要被擋、正確答案要通過，讀完並全對後重新整理仍是「已完成」。之後的 AG 課一發布就會檢查。
+
+| 檢查 | 結果 |
+|---|---|
+| TypeScript、ESLint | 0 個錯誤（12 個既有的警告） |
+| 相關的 Vitest | 所有會列出或計算課程的 77 個檔案，2,794 項：兩份名單沒有更新（`python-capability` 少了 GEN16、`model-capability` 假設自己的活動排在最後），第一次送出 PR 之後才發現，補上後通過 |
+| `agent-lessons`、`ml-lessons` 的 GEN16 | 桌機與手機 Chromium、手機 WebKit、桌機 Firefox 各 8 項通過 |
+| 200% 文字，全部課程 | 手機 Chromium、手機 WebKit、桌機 Firefox 各 505 項通過 |
+| `curriculum`、`navigation`、`catalog-accordion`、`phone-controls`、`explorer-hydration` | Chromium 手機 172 項、桌機 175 項通過 |
+| 其他 18 份依目錄取課的測試 | Chromium 桌機 325 項、手機 326 項通過；各 1 項失敗就是上面第 1 件，修正後通過 |
+| 初始 JavaScript（未壓縮，和 main 比較 508 頁） | 每個課程頁多約 1.5 KB，是新探索器的載入入口與樣式名稱；探索器的程式只有用到的課會下載 |
+
+- **島嶼開放後的畫面**（390 與 1280 px）：首頁、`/learn`、`/curriculum`、`/regions/ai` 的數字都由目錄計算（7 座島、119／160 堂），沒有空的「規劃中」區塊；AI 代理島的封面載入正常，課綱裡沒有 3D 場景的入口；主控台沒有錯誤。
+- 沒有驗證：真機、真正的 Safari、螢幕閱讀器、慢速網路。
 
 ### LLM-3e、LLM-3f：LLM18–LLM20（2026-12-21，批次 155、156，同一個 PR，同步 main `ee646183`，476 → 479）
 

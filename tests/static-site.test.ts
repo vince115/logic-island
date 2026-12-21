@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CONNECTIONS } from '@/lib/deploy/connections';
 import { productionDeployment, siteOrigin } from '@/lib/deploy/env';
 import { siteRedirects } from '@/lib/deploy/redirects';
 import { exportableParams } from '@/lib/deploy/static-export';
@@ -125,6 +126,21 @@ describe('the finished site', () => {
     expect(JSON.parse(readFileSync(path.join(out, 'version.json'), 'utf8'))).toEqual({ commit: 'c'.repeat(40), environment: 'preview' });
     vi.stubEnv('LOGIC_ISLAND_P9_PROTOTYPE', '1'); vi.stubEnv('VERCEL_ENV', ''); vi.stubEnv('LOGIC_ISLAND_DEPLOY_ENV', '');
     expect(redirectsFile(siteRedirects())).toContain('/p9 / 307\n/p9/cs /cs 307\n');
+  });
+  it('lets a page connect to this site only, on both hosts and in every build that has a server (KNOWN_ISSUES P1-44)', async () => {
+    const line = `${CONNECTIONS.name}: ${CONNECTIONS.value}`;
+    expect(line).toBe('Connection-Allowlist: (response-origin); redirects=allow');
+    for (const site of ['preview', 'production'] as const) expect(headersFile(site).split('\n/*\n')[1]).toContain(`  ${line}\n`);
+    const config = async (exported: string) => { vi.resetModules(); vi.stubEnv('LOGIC_ISLAND_STATIC_EXPORT', exported); return (await import('../next.config')).default; };
+    expect(await (await config('')).headers?.()).toEqual([{ source: '/:path*', headers: [{ key: CONNECTIONS.name, value: CONNECTIONS.value }] }]);
+    expect((await config('1')).headers).toBeUndefined();
+    // Redirects are let through, so none of the site's own may lead away.
+    vi.stubEnv('LOGIC_ISLAND_P9_PROTOTYPE', '1');
+    for (const r of siteRedirects()) expect(r.destination).toMatch(/^\/(?!\/)/);
+  });
+  it('is refused with a link to another site, which that header would stop in Chromium', () => {
+    put({ 'curriculum/a.html': '<a class="x" href="https://example.test/docs">docs</a><a href="//example.org">x</a><a href="/curriculum">list</a>', 'curriculum/b.html': '<link rel="canonical" href="https://example.test/b"/>&lt;a href="https://shown.test"&gt;' });
+    expect(inspectSite(out).problems).toEqual(['curriculum/a.html: a link to example.org, example.test, which Connection-Allowlist stops (src/lib/deploy/connections.ts)']);
   });
   it('lets no browser keep an answer without asking again: the rule of a path is also the rule of its 404', () => {
     for (const site of ['preview', 'production'] as const) {

@@ -1,5 +1,6 @@
 import { isSeed, mulberry32 } from '@/lib/llm/prng';
 import { guess, levelsOf, SCHEDULES, stepDown, visits, type Level, type ScheduleName, type Source } from './diffusion';
+import { IMAGE_TOKENS_VIEWS, imageTokensProblems, imageValue, type ImageQuery, type ImageTokensExplorer } from './image-tokens';
 import { exp, normal } from './strict';
 
 /*
@@ -7,6 +8,7 @@ import { exp, normal } from './strict';
  * GE6 stages: what each stage hands on, how many numbers that is and how often the stage runs; plain multiplication, no time is claimed.
  * GE7 attention: which words each part of a picture looks at, from short vectors the lesson writes.
  * GE8 control: several conditions at once, each with a weight, on a plane whose two directions are two traits.
+ * GE11 image-tokens (image-tokens.ts): how many tokens a picture takes.
  * Nothing is trained. strict.ts's rule.
  */
 
@@ -84,11 +86,12 @@ export function controlledEnds(x: Controlled, weights: readonly number[], seed: 
 export const tally = (traits: ControlExplorer['traits'], ends: readonly (readonly number[])[]) => traits.map((t, d) => { const counts = t.values.map(() => 0); for (const e of ends) counts[valueAt(t, e[d])]++; return counts; });
 
 // ---- in a lesson ----------------------------------------------------------------------------------------------------
-export type AssembleExplorer = StagesExplorer | AttentionExplorer | ControlExplorer;
+export type AssembleExplorer = StagesExplorer | AttentionExplorer | ControlExplorer | ImageTokensExplorer;
 export const isStages = (x: { type?: string }): x is StagesExplorer => x.type === 'stages';
 export const isAttention = (x: { type?: string }): x is AttentionExplorer => x.type === 'attention';
 export const isControl = (x: { type?: string }): x is ControlExplorer => x.type === 'control';
-export const isAssemble = (x: { type?: string }): x is AssembleExplorer => isStages(x) || isAttention(x) || isControl(x);
+export const isImageTokens = (x: { type?: string }): x is ImageTokensExplorer => x.type === 'image-tokens';
+export const isAssemble = (x: { type?: string }): x is AssembleExplorer => isStages(x) || isAttention(x) || isControl(x) || isImageTokens(x);
 
 export type AssembleQuery =
   /** Of a stage, by place from 0, with these settings: the numbers it hands on, how often it runs, or both multiplied. */
@@ -96,8 +99,9 @@ export type AssembleQuery =
   /** How much of a word, by place from 0, a part takes. */
   | { of: 'attention'; query: number[]; keys: number[][]; word: number; dataset?: undefined }
   /** Of TRIES noises, how many end at a trait's value. */
-  | { of: 'control-end'; explorer: Controlled; weights: number[]; seed: number; trait: 0 | 1; value: number; dataset?: undefined };
-export const ASSEMBLE_QUERIES = { stage: 'number', attention: 'number', 'control-end': 'number' } as const satisfies Record<AssembleQuery['of'], 'number'>;
+  | { of: 'control-end'; explorer: Controlled; weights: number[]; seed: number; trait: 0 | 1; value: number; dataset?: undefined }
+  | ImageQuery;
+export const ASSEMBLE_QUERIES = { stage: 'number', attention: 'number', 'control-end': 'number', image: 'number' } as const satisfies Record<AssembleQuery['of'], 'number'>;
 export const isAssembleQuery = (q: { of: string }): q is AssembleQuery => Object.hasOwn(ASSEMBLE_QUERIES, q.of);
 const sound = (problems: string[]) => { if (problems.length) throw new Error(problems.join('; ')); };
 export function assembleQueryValue(q: AssembleQuery): number {
@@ -106,6 +110,7 @@ export function assembleQueryValue(q: AssembleQuery): number {
     return q.what === 'numbers' ? numbersOf(s.out, q.settings) : q.what === 'calls' ? callsOf(s, q.settings) : workOf(s, q.settings);
   }
   if (q.of === 'attention') { sound(vectorsOk([q.query, ...q.keys])); const share = attend(q.query, q.keys)[q.word]; if (share === undefined) throw new Error('an unknown word'); return share; }
+  if (q.of === 'image') return imageValue(q);
   sound([...controlProblems(q.explorer), ...q.weights.length === q.explorer.conditions.length && q.weights.every(weightOk) ? [] : ['a weight for every condition'], ...isSeed(q.seed) ? [] : ['a seed must be an integer 0…4294967295'], ...q.explorer.traits[q.trait]?.values[q.value] === undefined ? ['an unknown value of a trait'] : []]);
   return tally(q.explorer.traits, controlledEnds(q.explorer, q.weights, q.seed))[q.trait][q.value];
 }
@@ -126,6 +131,7 @@ function controlProblems(x: Controlled): string[] {
 export function assembleProblems(x: AssembleExplorer): string[] {
   const problems: string[] = !x.title.trim() || !x.description.trim() ? ['needs a title and a description'] : [];
   if (x.type === 'stages') return [...problems, ...viewsOk(x.views, STAGES_VIEWS), ...stagesProblems(x, x.versus?.out), ...x.stages[x.heavy] ? [] : ['an unknown heavy stage']];
+  if (x.type === 'image-tokens') return [...problems, ...viewsOk(x.views, IMAGE_TOKENS_VIEWS), ...imageTokensProblems(x)];
   if (x.type === 'attention') return [...problems, ...viewsOk(x.views, ATTENTION_VIEWS), ...vectorsOk([...x.words.map(w => w.key), ...x.patches.map(p => p.query)]), ...x.words.length < 2 ? ['two words or more'] : [], ...distinct(x.words.map(w => w.label), 'words'), ...Number.isInteger(Math.sqrt(x.patches.length)) && x.patches.length <= 64 ? [] : ['as many rows of parts as columns, up to 8']];
   return [...problems, ...viewsOk(x.views, CONTROL_VIEWS), ...controlProblems(x), ...distinct(x.weights, 'weights'), ...x.weights.every(weightOk) ? [] : ['a weight is 0…2'], ...x.start.length === x.conditions.length && x.start.every(w => x.weights.includes(w)) ? [] : ['every condition starts with one of the weights'], ...isSeed(x.seed) ? [] : ['a seed must be an integer 0…4294967295']];
 }

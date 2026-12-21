@@ -1,0 +1,88 @@
+import { test, expect, type Page } from '@playwright/test';
+import { curriculum, lessons } from '@/content/curriculum';
+import { hasCapability } from '@/content/curriculum/schema';
+import { agentExplorers, answerKeys, referenceAnswer, type AgentExercise } from '@/lib/agent/lesson';
+
+/*
+ * AG-1: every published lesson of the AI agents island in the browser, taken from the catalog like ml-lessons.spec.ts, so a lesson of a later
+ * batch is checked as soon as it is published: every setting of its explorers and the way back to the first ones, its exercises
+ * (each typical mistake refused, the reference answer accepted), and that a finished lesson is still finished after a reload.
+ */
+const agentLessons = lessons.filter(l => l.lessonStatus === 'complete' && hasCapability(l, 'agent-explorer'));
+const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+const RESTORE = '恢復預設設定';
+
+async function fill(page: Page, e: AgentExercise, answer: Record<string, string>) {
+  const box = page.getByRole('article', { name: e.title, exact: true });
+  // Nothing of the answer before is left: a typical mistake leaves out what is not wrong in it.
+  await box.getByRole('button', { name: '清除' }).click();
+  if (e.kind === 'choice') await box.getByRole('radio').nth(Number(answer.choice)).check();
+  else for (const [i, key] of answerKeys(e).entries()) {
+    if (answer[key] === undefined) continue;
+    const field = box.locator('select, input').nth(i);
+    if (e.kind === 'classify' || e.blanks[i].options) await field.selectOption(answer[key]); else await field.fill(answer[key]);
+  }
+  await box.getByRole('button', { name: '檢查答案' }).click();
+  return box;
+}
+
+test('AI 代理島有已發布的課', () => { expect(agentLessons.map(l => l.lessonId).slice(0, 2)).toEqual(['AG01', 'AG02']); });
+
+for (const lesson of agentLessons) {
+  const content = curriculum.contents[lesson.lessonId]!, agents = content.agents!;
+  test(`${lesson.lessonId}：探索器的每個設定都能用、能恢復，練習拒絕常見錯誤、接受正確答案，主控台沒有錯誤`, async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors: string[] = [];
+    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', e => errors.push(String(e)));
+    await page.goto(`/curriculum/${lesson.slug}`);
+    const explorers = page.locator('[data-agent-explorer]');
+    await expect(explorers).toHaveCount(agentExplorers(agents).length);
+    for (let i = 0; i < await explorers.count(); i++) {
+      const x = explorers.nth(i), title = await x.locator('h3').innerText(), restore = x.getByRole('button', { name: RESTORE });
+      await expect(restore, title).toBeEnabled();
+      const first = await x.innerText(), groups = x.getByRole('group');
+      expect(await groups.count(), `${title}：有可以選的設定`).toBeGreaterThan(0);
+      for (let g = 0; g < await groups.count(); g++) for (let b = 0; b < await groups.nth(g).getByRole('button').count(); b++) {
+        const button = groups.nth(g).getByRole('button').nth(b), name = `${title}：${await button.innerText()}`;
+        await button.click();
+        await expect(button, name).toHaveAttribute('aria-pressed', 'true');
+        expect(await overflow(page), name).toBeLessThanOrEqual(0);
+      }
+      await restore.click();
+      await expect.poll(() => x.innerText(), `${title}：恢復`).toBe(first);
+      // The buttons that are no setting: steps, checks. Each once where it can be pressed.
+      const others = x.getByRole('button').filter({ hasNotText: RESTORE }).and(x.locator(':not([role="group"]) > button'));
+      for (let b = 0; b < await others.count(); b++) if (await others.nth(b).isEnabled()) {
+        await others.nth(b).click();
+        expect(await overflow(page), `${title}：第 ${b + 1} 個按鈕`).toBeLessThanOrEqual(0);
+      }
+      await restore.click();
+      await expect.poll(() => x.innerText(), `${title}：再恢復一次`).toBe(first);
+    }
+    for (const e of agents.exercises) {
+      for (const wrong of e.mistakes) await expect((await fill(page, e, wrong.answer)).getByText('還沒通過：'), `${e.id}: ${wrong.why}`).toBeVisible();
+      await expect((await fill(page, e, referenceAnswer(e))).getByText('正確。', { exact: true }), e.id).toBeVisible();
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test(`${lesson.lessonId}：測驗全對又讀完才完成，重新整理後還在`, async ({ page }) => {
+    await page.goto(`/curriculum/${lesson.slug}`);
+    const quiz = page.locator('#quiz'), progress = page.getByRole('region', { name: '學習進度' }), questions = quiz.locator('fieldset'), done = progress.getByText('已完成', { exact: true });
+    await expect(questions).toHaveCount(content.quiz.length);
+    const answer = async (shift: number) => {
+      for (const [i, q] of content.quiz.entries()) await questions.nth(i).getByRole('radio').nth((q.answer + shift) % q.options.length).check();
+      await quiz.getByRole('button', { name: '提交答案' }).click();
+    };
+    await answer(1);
+    await expect(quiz.getByRole('status')).toContainText(`答對 0／${content.quiz.length} 題`);
+    await progress.getByRole('button', { name: '我已讀完本課內容' }).click();
+    await expect(done).toHaveCount(0);
+    await quiz.getByRole('button', { name: '重新作答' }).click();
+    await answer(0);
+    await expect(done).toBeVisible();
+    await page.reload();
+    await expect(done).toBeVisible();
+  });
+}

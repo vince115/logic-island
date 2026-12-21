@@ -94,6 +94,9 @@ const LESSONS = [
   'LLM23', // quantisation explorers
   'LLM24', // golden questions and requests
   'LLM25', // the capstone: a tool, golden questions and stages
+  'GEN16', // image tokens explorer, beside Python
+  'AG01', // run explorer, and classify exercises
+  'AG02', // repeats explorer
   'CICD11', // devops explorer (alert rules)
   'KUB13',
 ] as const;

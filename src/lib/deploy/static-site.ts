@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { CONNECTIONS } from './connections';
 import type { SiteRedirect } from './redirects';
 
 /**
@@ -52,6 +53,7 @@ export const headersFile = (environment: SiteEnvironment) => `/_next/static/*
   Strict-Transport-Security: max-age=63072000
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+  ${CONNECTIONS.name}: ${CONNECTIONS.value}
 ${environment === 'production' ? '' : '  X-Robots-Tag: noindex\n'}`;
 
 /** The addresses a search engine may list: every page but the ones that say noindex. */
@@ -92,6 +94,10 @@ export function inspectSite(out: string, environment: SiteEnvironment = 'preview
     if (/(^|\/)(private|\.env|\.git|node_modules)([./]|$)|\.(blend|bundle|pem|key|sqlite|db)$/i.test(file)) problems.push(`${file}: not part of the site`);
     // The bundler leaves an empty map (53 bytes); one with sources would publish them.
     if (file.endsWith('.map') && /"sources":\["|"sourcesContent"/.test(readFileSync(path.join(out, file), 'utf8'))) problems.push(`${file}: a source map with sources`);
+    if (file.endsWith('.html')) {
+      const away = new Set([...readFileSync(path.join(out, file), 'utf8').matchAll(/<a\b[^>]*\shref="(?:https?:)?\/\/([^/"]+)/g)].map(m => m[1]));
+      if (away.size) problems.push(`${file}: a link to ${[...away].sort().join(', ')}, which ${CONNECTIONS.name} stops (src/lib/deploy/connections.ts)`);
+    }
     if (environment === 'production' && UNRELEASED.test(file)) problems.push(`${file}: a page that is not released`);
     if (/\.(html|txt|js|css|json|xml|ts|svg|webmanifest)$/.test(file) || file.startsWith('_') && !file.includes('/')) {
       const text = readFileSync(path.join(out, file), 'utf8');
