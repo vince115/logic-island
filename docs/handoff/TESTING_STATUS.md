@@ -911,7 +911,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 | 檢查 | 結果 |
 |---|---|
 | TypeScript、ESLint | 0 個錯誤（12 個既有的警告） |
-| 相關的 Vitest | 43 個檔案 1,302 項通過 |
+| 相關的 Vitest | 所有會列出或計算課程的 77 個檔案，2,794 項：兩份名單沒有更新（`python-capability` 少了 GEN16、`model-capability` 假設自己的活動排在最後），第一次送出 PR 之後才發現，補上後通過 |
 | `agent-lessons`、`ml-lessons` 的 GEN16 | 桌機與手機 Chromium、手機 WebKit、桌機 Firefox 各 8 項通過 |
 | 200% 文字，全部課程 | 手機 Chromium、手機 WebKit、桌機 Firefox 各 505 項通過 |
 | `curriculum`、`navigation`、`catalog-accordion`、`phone-controls`、`explorer-hydration` | Chromium 手機 172 項、桌機 175 項通過 |
