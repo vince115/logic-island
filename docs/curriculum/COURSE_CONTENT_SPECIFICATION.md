@@ -88,6 +88,11 @@
 | LLM-3d | LLM16–17 | 文件切塊與索引、混合檢索與重排序；兩個新探索器：同一份文件的三種切法，以及關鍵字、向量、融合與重排序四種排法（活動都是 `rag-explorer`，屬於 `llm-explorer`） |
 | LLM-3e | LLM18–19 | 幻覺與安全、偏好對齊；兩個新探索器：模型前後的四道檢查，看誤擋與漏擋（活動 `guardrail-sim`），以及獎勵怎麼改變回答的機率、兩位標註者的選擇（新活動 `preference-lab`，藍圖是 `pipeline-diagram`），都屬於 `llm-explorer` |
 | LLM-3f | LLM20 | LLM 評估；一個新探索器，兩種畫面：兩個模型做同一批題目的通過率、95% 範圍與成對比較，以及評審在兩種順序下的翻轉率與一致率（活動 `eval-dashboard`），屬於 `llm-explorer` |
+| LLM-4a | LLM21 | 微調與 LoRA；一個新探索器，兩種畫面：在一張 8 × 8 的數字表上真的訓練，比較全部微調與不同的秩，以及三種方法的記憶體（活動 `adapter-lab`），屬於 `llm-explorer` |
+| LLM-4b | LLM22 | 推論與 KV Cache；一個新探索器，四種畫面：有沒有快取各算幾個位置、靜態與連續批次的排程、逐個檢查小模型的草稿、草稿寫幾個最划算（活動 `inference-lab`），屬於 `llm-explorer` |
+| LLM-4b | LLM23 | 模型量化；一個新探索器，兩種畫面：一個數字在四種格式裡變成什麼、64 個權重放上格子（活動 `quantization-lab`），屬於 `llm-explorer`；量化前後的題目沿用 LLM20 的 `scores`，兩類題目可以自己命名 |
+| LLM-4c | LLM24 | LLM 應用評估；一個新探索器，三種畫面：答錯的題目分成三種、改版前後逐題比較與能不能發布、上線後的請求（活動 `eval-dashboard`），屬於 `llm-explorer` |
+| LLM-4d | LLM25 | 大型語言模型島綜合專題；沒有新引擎。`challenge-stages` 的語言模型課可以同時用 `python-code`、`llm-explorer` 與 `visualization`，其他語言模型課仍然最多兩種（`schema.ts` 的 `llmCapstone`，有拒絕的測試） |
 | GEN-1 | GEN01–02 | llm-explorer（GEN02 加上 python-code）＋兩課 |
 | DKR-1 | DKR01–04 | 引擎階段 E20（`containers`）＋四課 |
 | DKR-2 | DKR05–06 | 引擎階段 E21（`images`：Dockerfile 建置、分層與建置快取）＋兩課 |
@@ -156,6 +161,9 @@
 | OPS-9（見 [AI_ENGINEERING_ISLAND](AI_ENGINEERING_ISLAND.md)） | OPS12 | `python-code`＋`devops-explorer`（D7 的逐日模擬，`content.devops.retrainings`）。第一堂同時有程式與 DevOps 探索器的課：規則是 `python-code` 一次只能配一種探索器，`devops-explorer` 加入可以配的名單；程式練習在前，「探索練習」在後。查詢 `retrain` 有三種：再訓練幾次、低於門檻幾天、最後一天的模型。設計題 `retrain-plan`：觸發條件三個欄位，不用的留空白，再加上 OPS09 的晉升規則；同一個計畫要通過兩個以上的學期，檢查程式會確認沒有任何一種條件單獨就能通過 |
 | OPS-10（見 [AI_ENGINEERING_ISLAND](AI_ENGINEERING_ISLAND.md)） | OPS13 | `devops-explorer`（D3＋D4＋D5，活動 `monitoring-dashboard`）。`content.devops.logs[]` 多一個選填的 `sums`（`{ field, label }[]`，要加總的整數欄位）：分組表多一欄「〈label〉加總」，跟著篩選重算；不填時畫面不變。追蹤畫面在瀑布圖下方列出選取的 span 的屬性，沒有屬性就不顯示。兩者都沒有新的題型或查詢 |
 | OPS-11（見 [AI_ENGINEERING_ISLAND](AI_ENGINEERING_ISLAND.md)） | OPS14 | `devops-explorer`（D9，活動 `monitoring-dashboard`）。新增 `content.devops.drifts[]`：每個特徵的分格、基準與每一週的個數，抽樣評分（`labels`，`delay` 是晚幾週才知道），事情與告警規則；`brief: true` 只畫一張表，在伺服器產生，不下載程式。表格題多 `{ task: 'drift' }` 查詢；`alert-rule` 的 `plan` 可以指定 `drift` 與要抓到的事，沒有指定時和以前相同 |
+| OPS-12–OPS-14（見 [AI_ENGINEERING_ISLAND](AI_ENGINEERING_ISLAND.md)） | OPS15–OPS17 | 沿用 `python-code`，沒有活動，和 OPS07、OPS10 相同 |
+| OPS-15、OPS-16（見 [AI_ENGINEERING_ISLAND](AI_ENGINEERING_ISLAND.md)） | OPS18、OPS19 | `python-code` 加 `devops-explorer`（和 OPS12 同樣的搭配），活動 `monitoring-dashboard`：OPS18 用 D3 儀表板，OPS19 用 D6 錯誤預算 |
+| OPS-17（見 [AI_ENGINEERING_ISLAND](AI_ENGINEERING_ISLAND.md)） | OPS20 | 島嶼的綜合專題，活動 `challenge-stages`。`python-code`、`terminal`、`devops-explorer`、`visualization` 四種一起用，只准「`ai-engineering` 島、活動是 `challenge-stages`、剛好這四種」（`OPS_CAPSTONE`）；其他課照舊被擋，`tests/devops-capability.test.ts` 有負向測試。課程頁先列終端機練習與探索練習，程式練習在最後 |
 | CLD-0 + CLD-1（見 [CLOUD_INFRASTRUCTURE_ISLAND](CLOUD_INFRASTRUCTURE_ISLAND.md)） | CLD01–02 | 雲端基礎設施島（`cloud-infrastructure`，系統與雲端工程群島的第六座，前綴 CLD）的逐課對應 `CLD_SHAPES` 與 `cloudFromBlueprint`（[CLD0_CLOUD_CAPABILITY](CLD0_CLOUD_CAPABILITY.md)：十五堂都有列，用到還沒建的引擎階段 E41–E43 與 RTO 的課一律拒絕）＋雲端運算概論與服務模型（CLD01）、區域、可用區與帳號結構（CLD02），兩堂都是 `case-analysis`，只用已經建好的 CA1、CA2、CA7，沒有新的能力、活動、控制項或引擎階段；情境是虛構的「燈塔書房」與雲端業者「白鷺雲」 |
 | MD2 + SA-2b | SA07 | 課程能力 MD2（`model-diagram` 的流程核心：可達、回頭的邊、支配點與後支配點、閘道成對、`path`／`no-path`；BPMN 的事件、工作、互斥與平行閘道、池、泳道、順序流與訊息流；DFD 的環境圖、分層、編號、平衡與 `refines`；練習的固定圖；分層排版，[SA0_MODEL_DIAGRAM_CAPABILITY](SA0_MODEL_DIAGRAM_CAPABILITY.md) §19）＋流程建模：DFD 與 BPMN（範例用校園圖書館、練習用校園書店：環境圖、以固定的環境圖為上一層的第 1 層 DFD、含泳道與互斥分歧的 BPMN 圖）；依產品負責人的決定 SA0 §14.1a 沒有畫布或拖曳，課文與規則訊息區分 BPMN、DFD 的規定與本課的規則。SA08 起等 MD3–MD4 |
 | DSY-1（見 [DESIGN_SYSTEMS_ISLAND](DESIGN_SYSTEMS_ISLAND.md)） | DSY01–03 | 沿用 `web-code`（設計控制面板 W18 與設計檢查 W15、W16，`click` W1，W18d 的 token 控制項與選擇器範圍的 token；W18d 沒有階段 id）與 `case-analysis`（CA1、CA2）的配對，沒有新的能力、活動或引擎階段 id。schema 加上島嶼 `design-systems`（前綴 DSY，在 `interaction-design` 之後），lessons.ts 加上逐課的 `DSY_SHAPES`（DSY01–DSY10）與 `dsyFromBlueprint`；DSY11 要等 MD2 的 `process-model`，DSY12 在 DSY11 之後。＋什麼是設計系統（個案分析為主，兩個固定頁面）、Design Tokens（入門面板：色彩、間距、字體 token）、Token 分層（入門與中級面板，別名以頁面示範按鈕改 token 後的行為檢查）；依 DSY-0 的逐課稽核，比照 IXD-1a 的配對 |

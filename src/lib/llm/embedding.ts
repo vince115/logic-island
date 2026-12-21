@@ -1,5 +1,3 @@
-import { cosine, dot, norm } from '@/lib/vectors';
-
 /*
  * LLM-0 (docs/curriculum/LLM0_LANGUAGE_MODEL_CAPABILITY.md §3.4): the embedding-space explorer's engine. A lesson writes
  * small vectors by hand (2–16 dimensions; 示意資料, never a real model's embeddings) and the page computes everything
@@ -17,6 +15,7 @@ import { cosine, dot, norm } from '@/lib/vectors';
  * mean and axes. projectionProblems refuses a space whose axes are not well defined (points on a line, or two
  * eigenvalues too close for the axis to be unique).
  */
+import { cosine, dot, norm } from '@/lib/vectors';
 
 export interface TokenEmbedding { id: string; token: string; tokenId?: number; vector: number[]; group?: string }
 /** GEN08: a space shared by pictures and texts. Which of the two the items are, and which the queries. The pictures are words about a picture: a page shows no real one. */

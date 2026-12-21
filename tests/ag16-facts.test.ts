@@ -83,7 +83,7 @@ it('says what the sources say, with the date, and no more; and what the other le
   expect(prose.match(/查閱日期 2026-12-21/g)!.length).toBeGreaterThanOrEqual(5); expect(JSON.stringify(AG16)).not.toMatch(/最新的模型|保證安全|完全隔離|絕對安全|研究顯示|研究證明/); expect(JSON.stringify([AG16.motivation, AG16.sections, AG16.quiz, AG16.agents])).not.toContain('**'); expect(prose).not.toMatch(/頁面.{0,6}(真的)?呼叫了模型(?!，)/);
   says('頁面沒有呼叫模型，也沒有寄出任何東西'); says('`interrupt()`'); says('`Command(resume=...)`'); says('`thread_id`'); says('節點不是從 `interrupt()` 那一行接著跑，而是從節點的開頭整個重跑'); says('`interrupt()` 之前的程式會再跑一次'); says('approve 照 Agent 提的內容執行，edit 先改參數再執行，reject 不執行，並把理由回給 Agent'); says('`allowed_decisions`'); says('大幅度的修改可能讓模型重新規劃'); says('在檢查點或遇到阻礙的時候暫停');
   says('不是公認的標準'); says('第 4 次起不看是課程的假設，不是研究的結論');
-  // The other lessons: AG14 hands the pause to this lesson, and names the key; AG17 and AG19 are only named here.
-  expect(JSON.stringify(AG14.sections)).toContain('是 AG16 的內容'); expect(JSON.stringify(AG14.sections)).toContain('冪等鍵'); for (const id of ['AG17', 'AG19', 'AG22', 'AG14', 'SA04']) says(id); expect(prose).not.toMatch(/AG15/); expect(prose).not.toMatch(/沙箱.{0,20}(設定|隔離範圍)/);
+  // The other lessons: AG14 hands the pause to this lesson, and names the key; AG17 is only named here; permissions and sandboxes are named without a number, because AG19 is not published yet.
+  expect(JSON.stringify(AG14.sections)).toContain('是 AG16 的內容'); expect(JSON.stringify(AG14.sections)).toContain('冪等鍵'); for (const id of ['AG17', 'AG14', 'SA04']) says(id); says('權限與沙箱'); expect(prose).not.toMatch(/AG(19|2\d)/); says('這是示範的取捨'); expect(prose).not.toMatch(/AG15/); expect(prose).not.toMatch(/沙箱.{0,20}(設定|隔離範圍)/);
 });
 it('every explorer says what it is, with its own id', () => { for (const x of [ask, answers, wait]) { expect(x.view).toBe('approval'); expect(x.description.length).toBeGreaterThan(20); } expect(new Set(AG16.agents!.flows!.map(f => f.id)).size).toBe(3); });

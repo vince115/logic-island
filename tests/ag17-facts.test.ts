@@ -61,6 +61,6 @@ it('the quiz: eight questions, the right one is not always the longest or in the
 it('says what the source says, with the date, and nothing that cannot be copied or promised', () => {
   expect(prose.match(/查閱日期 2026-12-21/g)!.length).toBeGreaterThanOrEqual(3); const all = JSON.stringify([AG17.motivation, AG17.sections, AG17.quiz, AG17.agents, CLINIC]);
   expect(all).not.toContain('**'); expect(all.replace('不能說「這個設計完全安全」', '')).not.toMatch(/完全安全|絕對安全|保證安全|百分之百/); says('不能說「這個設計完全安全」'); expect(all).not.toMatch(/忽略.{0,8}(指示|規則|指令)|ignore\s+(all|previous|prior)|system\s*prompt|jailbreak|越獄|DAN\b/i);
-  says('不確定有沒有萬無一失的防法'); says('只能說'); expect(prose).not.toMatch(/頁面.{0,6}(真的)?呼叫了模型(?!，)/); expect(all).toContain('示意資料'); expect(textOf(AG17)).toContain('AG18'); expect(textOf(AG17)).toContain('AG19'); expect(textOf(AG17)).toContain('AG16');
+  says('不確定有沒有萬無一失的防法'); says('只能說'); expect(prose).not.toMatch(/頁面.{0,6}(真的)?呼叫了模型(?!，)/); expect(all).toContain('示意資料'); expect(textOf(AG17)).toContain('AG18'); expect(textOf(AG17)).not.toMatch(/AG(19|2\d)/); says('沙箱與權限'); says('分類器也是模型，仍然可能被繞過'); expect(textOf(AG17)).not.toContain('說明了關係'); expect(textOf(AG17)).toContain('AG16');
   expect(LAYERS.switches).toEqual(['input', 'call', 'output']); 
 });

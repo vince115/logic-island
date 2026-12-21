@@ -8,7 +8,7 @@ import { meets, type EvalCase } from './evals';
 /** `seen`: the question is on public pages, so a model may have learned its answer. */
 export interface ScoreCase extends EvalCase { seen: boolean }
 export interface ScoredModel { id: string; label: string; answers: Readonly<Record<string, string>> }
-export interface ScoresExplorer { view: 'scores'; id: string; title: string; description: string; cases: ScoreCase[]; models: [ScoredModel, ScoredModel] }
+export interface ScoresExplorer { view: 'scores'; id: string; title: string; description: string; /** What the two kinds of questions are called, where they differ in something else than being public (LLM23). */ kinds?: { seen: string; unseen: string }; cases: ScoreCase[]; models: [ScoredModel, ScoredModel] }
 /** Which questions are counted. */
 export const SCORE_SETS = ['all', 'unseen'] as const;
 export type ScoreSet = (typeof SCORE_SETS)[number];
@@ -43,6 +43,7 @@ export const MIN_SCORED = 10, MAX_SCORED = 24;
 function scoresProblems(x: ScoresExplorer): string[] {
   const problems: string[] = [], ids = new Set(x.cases.map(c => c.id));
   if (x.cases.length < MIN_SCORED || x.cases.length > MAX_SCORED || ids.size !== x.cases.length) problems.push(`there are ${MIN_SCORED} to ${MAX_SCORED} questions, each with its own id`);
+  if (x.kinds && (!x.kinds.seen.trim() || !x.kinds.unseen.trim() || x.kinds.seen === x.kinds.unseen)) problems.push('the two kinds of questions have different names');
   if (x.models.length !== 2 || x.models[0].id === x.models[1].id) problems.push('two models are compared');
   for (const c of x.cases) if (!c.input.trim() || !c.expected.trim() || !c.rules.length) problems.push(`question ${c.id} has an empty text or no rule`); else if (!c.rules.every(r => meets(r, c.expected))) problems.push(`question ${c.id}: its own right answer breaks a rule`);
   for (const m of x.models) { if (!m.label.trim()) problems.push(`model ${m.id} has no name`); for (const c of x.cases) if (!m.answers[c.id]?.trim()) problems.push(`model ${m.id} has no answer to ${c.id}`); for (const id of Object.keys(m.answers)) if (!ids.has(id)) problems.push(`model ${m.id} answers ${id}, which is not there`); }

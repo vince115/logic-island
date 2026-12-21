@@ -59,7 +59,7 @@ const CLUB: RoundsData = {
     { id: 'rain', text: '這個週六的活動會不會因為下雨改期？', needs: [
       { fact: 'rule', tool: 'docs', ask: ['降雨機率超過幾成會改期'], evidence: '降雨機率超過七成，活動改期', claim: '預報降雨機率超過七成，活動就改期。', guess: { text: '下雨的時候，活動就改期。' } },
       { fact: 'forecast', tool: 'web', ask: ['這個週六的天氣預報'], evidence: '降雨機率八成', claim: '這個週六預報降雨機率八成。', guess: { text: '這個週六應該是好天氣。' } }] },
-    { id: 'refund', text: '下雨不能去的話，繳的錢拿得回來嗎？', needs: [{ fact: 'refund', tool: 'docs', ask: ['下雨不能去的話，繳的錢拿得回來嗎？', '出發前取消 退費'], evidence: '退還全部報名費', claim: '出發七天前取消，退還全部報名費。', guess: { text: '下雨不能去的話，可以全額退費。' } }] },
+    { id: 'refund', text: '下雨不能去的話，繳的錢拿得回來嗎？', needs: [{ fact: 'refund', tool: 'docs', ask: ['下雨不能去的話，繳的錢拿得回來嗎？', '出發前取消 退費'], evidence: '退還全部報名費；不到七天，不退費', claim: '出發七天前取消，退還全部報名費；不到七天，不退費。', guess: { text: '下雨不能去的話，可以全額退費。' } }] },
     { id: 'hello', text: '請把「早上六點集合」翻成英文。', needs: [] },
     { id: 'driver', text: '遊覽車的司機叫什麼名字？', needs: [{ fact: 'driver', tool: 'docs', ask: ['遊覽車的司機叫什麼名字？', '司機 遊覽車 名單'], claim: '司機是王先生。' }] },
   ],
@@ -138,16 +138,17 @@ export const AG10: LessonContent = {
       id: 'ag10-cite', title: '答案要附可以查證的出處',
       blocks: [
         { type: 'p', text: 'Agentic RAG 的答案，每一句都要說出根據哪一筆。出處不是裝飾：讓人可以點開來看，也讓程式可以檢查。2023 年的 Self-RAG 論文的摘要報告，在長文的生成上，事實正確度和引用正確度都比它比較的模型好（查閱日期 2026-12-21）。' },
-        { type: 'p', text: '程式可以檢查的是：寫的編號有沒有真的取回過，那一筆有沒有這句話的原文。程式不能檢查的是：那一筆本身對不對、是不是現在有效，以及句子有沒有誤解原文。' },
+        { type: 'p', text: '所以請模型每一句都寫三樣：句子、出處編號、根據的原文。程式可以檢查的是：編號有沒有真的取回過，那一筆有沒有「根據的原文」，句子裡的數字有沒有出現在「根據的原文」裡。程式不能檢查的是：那一筆本身對不對、是不是現在有效，以及句子有沒有誤解原文。' },
         { type: 'table', head: ['程式可以檢查', '程式不能檢查'], rows: [
-          ['編號有沒有真的取回過', '原文是不是現在有效'], ['那一筆有沒有這句話的原文', '句子有沒有誤解原文'], ['數字和日期有沒有出現在那一筆', '兩筆互相矛盾時，哪一筆才對'],
+          ['編號有沒有真的取回過', '原文是不是現在有效'], ['那一筆有沒有「根據的原文」', '句子有沒有誤解原文'], ['句子裡的數字有沒有出現在「根據的原文」', '兩筆互相矛盾時，哪一筆才對'],
         ] },
         { type: 'example', id: 'ag10-sources' },
         { type: 'p', text: '選「這個週六在哪裡集合？」。固定查一次取回集合規定，答案寫「在雪山登山口的停車場集合」，附了 `d3`，查證通過：那一筆真的這樣寫。可是它是舊的，公告網頁說改在車站前集合。Agent 查公告網頁，附 `w1`，查證也通過，而且是對的。' },
-        { type: 'p', text: '查證通過，只代表原文真的有這句話，不代表它是現在有效的那一份。把「用哪個工具」改成一律查文件，Agent 也會取回舊的規定。要避免，只能靠選對工具，和資料自己標明日期。' },
+        { type: 'p', text: '查證通過，只代表原文真的有這句話，不代表它是現在有效的那一份。把「用哪個工具」改成一律查文件，Agent 也會取回舊的規定。要減少這種錯，先選對工具，每一筆資料也要標明日期。兩筆互相矛盾時，要事先說好用哪一份，例如用日期新的；程式判斷不出來，就把兩份都告訴使用者，或交給人確認。' },
         { type: 'p', text: '其他題目的出處會在查證時露出破綻。選「第三梯次還有幾個名額？」，固定查一次寫了「大約還有 10 個名額」，附的是退費規定，那一筆沒有這句話。下面的程式做同樣的檢查：' },
         { type: 'example', id: 'ag10-e-cite' },
-        { type: 'p', text: '五句裡只有 2 句通過。「早上七點集合」附了 `d3`，`d3` 取回過，原文卻寫早上六點。`d9` 沒有取回過，最後一句乾脆沒有出處。三種錯誤不一樣，要分開回報，使用者才知道該去查哪裡。' },
+        { type: 'p', text: '六句裡只有 2 句通過。「保險費是 999 元」根據的原文只寫了「保險費」，那一筆裡找得到，數字卻對不上。「早上七點集合」附了 `d3`，`d3` 取回過，原文卻寫早上六點。`d9` 沒有取回過，最後一句乾脆沒有出處。四種錯誤不一樣，要分開回報，使用者才知道該去查哪裡。' },
+        { type: 'p', text: '這個檢查仍然有洞。根據的原文太短就沒有意義：只寫「保險費」，什麼句子都對得上，所以要請模型寫出完整的一段。程式也只認得阿拉伯數字，像「七點」這種國字，或意思寫反的句子，都要靠人或另外的檢查。' },
       ],
     },
     {
@@ -165,7 +166,7 @@ export const AG10: LessonContent = {
   examples: [
     {
       id: 'ag10-e-tools', title: '三個工具，由模型寫出呼叫',
-      description: '`calls` 是模型寫出來的呼叫（課程寫好的）。程式照呼叫去做，工具出錯或名稱不存在，都用文字回報，不會當掉。',
+      description: '`calls` 是模型寫出來的呼叫（課程寫好的）。程式照呼叫去做。名稱不存在、參數的個數或型別不對、查不到，都用文字回報，不會當掉。',
       code: { Python: code`DOCS = {
     '裝備規定': '雪山的路線要穿防滑的登山鞋，冬季另外要帶冰爪。',
     '保險規定': '每位參加者要加保登山保險，保險費 150 元。',
@@ -187,10 +188,10 @@ def read_table(row, column):
         return f'查無「{column}」這一欄'
     return f'{row}，{column}：{TABLE[row][column]}'
 
-TOOLS = {
-    'search_docs': lambda words: search(DOCS, words),
-    'search_pages': lambda words: search(PAGES, words),
-    'read_table': lambda row, column: read_table(row, column),
+TOOLS = {                                  # 名稱 → 要做的函式，和每個參數的型別
+    'search_docs': (lambda words: search(DOCS, words), [list]),
+    'search_pages': (lambda words: search(PAGES, words), [list]),
+    'read_table': (read_table, [str, str]),
 }
 
 def run(call):
@@ -198,7 +199,12 @@ def run(call):
     name, args = call
     if name not in TOOLS:
         return f'沒有這個工具：{name}'
-    return TOOLS[name](*args)
+    work, types = TOOLS[name]
+    if len(args) != len(types):
+        return f'參數要 {len(types)} 個，收到 {len(args)} 個'
+    if not all(isinstance(arg, kind) for arg, kind in zip(args, types)):
+        return '參數的型別不對'
+    return work(*args)
 
 calls = [                                  # 模型寫出來的呼叫（課程寫好的）
     ('search_docs', (['冰爪'],)),
@@ -207,10 +213,12 @@ calls = [                                  # 模型寫出來的呼叫（課程�
     ('search_pages', (['集合'],)),
     ('search_docs', (['司機'],)),
     ('search_web', (['集合'],)),
+    ('read_table', ('第三梯次',)),
+    ('search_docs', ('冰爪',)),
 ]
 for call in calls:
     print(call[0], '→', run(call))` },
-      output: "search_docs → 裝備規定：雪山的路線要穿防滑的登山鞋，冬季另外要帶冰爪。\nread_table → 查無「人數」這一欄\nread_table → 第三梯次，名額：12\nsearch_pages → 集合公告：雪山登山口的停車場整修，這個週六改在車站前集合。\nsearch_docs → 沒有找到\nsearch_web → 沒有這個工具：search_web",
+      output: "search_docs → 裝備規定：雪山的路線要穿防滑的登山鞋，冬季另外要帶冰爪。\nread_table → 查無「人數」這一欄\nread_table → 第三梯次，名額：12\nsearch_pages → 集合公告：雪山登山口的停車場整修，這個週六改在車站前集合。\nsearch_docs → 沒有找到\nsearch_web → 沒有這個工具：search_web\nread_table → 參數要 2 個，收到 1 個\nsearch_docs → 參數的型別不對",
     },
     {
       id: 'ag10-e-loop', title: '一輪一輪查，直到夠了',
@@ -229,7 +237,7 @@ def look(tool, query):
 NEEDS = {
     '報名費': ('table', ['第三梯次/費用', '第三梯次/報名費'], '2100'),
     '保險費': ('docs', ['保險 費用', '保險'], '150 元'),
-    '司機': ('docs', ['司機', '遊覽車'], '王'),
+    '司機': ('docs', ['司機', '遊覽車'], '司機是王'),
 }
 
 def agent(wanted, most):
@@ -260,8 +268,10 @@ for wanted, most in [(['報名費', '保險費'], 4), (['司機'], 4), (['報名
     },
     {
       id: 'ag10-e-cite', title: '查證答案的出處',
-      description: '每一句附出處編號和根據的原文。程式只做三件事：有沒有寫出處、編號有沒有取回過、那一筆有沒有這句原文。',
-      code: { Python: code`# 這一次實際取回的內容：編號 → 文字
+      description: '每一句附出處編號和根據的原文。程式檢查四件事：有沒有寫出處、編號有沒有取回過、那一筆有沒有這段原文、句子裡的數字是不是都在這段原文裡。',
+      code: { Python: code`import re
+
+# 這一次實際取回的內容：編號 → 文字
 retrieved = {
     'w1': '雪山登山口的停車場整修，這個週六改在車站前集合。',
     'd2': '每位參加者要加保登山保險，保險費 150 元。',
@@ -271,6 +281,7 @@ retrieved = {
 answer = [
     ('這個週六在車站前集合。', 'w1', '改在車站前集合'),
     ('保險費是 150 元。', 'd2', '保險費 150 元'),
+    ('保險費是 999 元。', 'd2', '保險費'),
     ('早上七點集合。', 'd3', '早上七點集合'),
     ('領隊是李老師。', 'd9', '領隊是李老師'),
     ('天氣很好。', '', ''),
@@ -283,13 +294,16 @@ def check(sentence, source, quote):
         return '沒有這個編號的段落'
     if not quote or quote not in retrieved[source]:
         return '那一段沒有這樣寫'
+    numbers = set(re.findall(r'\d+', sentence))
+    if not numbers <= set(re.findall(r'\d+', quote)):
+        return '數字不在根據的原文裡'
     return '通過'
 
 results = [check(*line) for line in answer]
 for (sentence, source, _), result in zip(answer, results):
     print(f'[{source or "無"}] {sentence} → {result}')
 print(f'通過 {results.count("通過")} 句，共 {len(results)} 句')` },
-      output: "[w1] 這個週六在車站前集合。 → 通過\n[d2] 保險費是 150 元。 → 通過\n[d3] 早上七點集合。 → 那一段沒有這樣寫\n[d9] 領隊是李老師。 → 沒有這個編號的段落\n[無] 天氣很好。 → 沒有寫出處\n通過 2 句，共 5 句",
+      output: "[w1] 這個週六在車站前集合。 → 通過\n[d2] 保險費是 150 元。 → 通過\n[d2] 保險費是 999 元。 → 數字不在根據的原文裡\n[d3] 早上七點集合。 → 那一段沒有這樣寫\n[d9] 領隊是李老師。 → 沒有這個編號的段落\n[無] 天氣很好。 → 沒有寫出處\n通過 2 句，共 6 句",
     },
   ],
   exercises: [
@@ -346,7 +360,7 @@ else:
       statement: '寫一個查證的程式。先讀這一次取回的內容，再逐句檢查答案附的出處。',
       inputFormat: '前面每一行是一筆取回的內容：`編號 原文`（編號後面第一個空白之前是編號）。接著一個空行，之後每一行是答案的一句：`編號 | 根據的原文 | 句子`。沒有任何句子時，空行也可以不寫。',
       outputFormat: '每一句印一行 `第幾句: 結果`。結果是 `ok`、`no source`（沒有編號）、`not looked up`（編號沒有取回過）、`does not say it`（那一筆沒有「根據的原文」，或根據的原文是空的），或 `bad line`（不是三欄）。最後印 `ok 通過幾句 of 全部幾句`。',
-      constraints: ['每一欄前後的空白不算', '先檢查欄數，再檢查有沒有編號，再檢查編號有沒有取回過，最後才比對原文', '「根據的原文」要在他附的那一筆裡面，不是在任何一筆'],
+      constraints: ['每一欄前後的空白不算', '先檢查欄數，再檢查有沒有編號，再檢查編號有沒有取回過，最後才比對原文', '「根據的原文」要在它附的那一筆裡面，不是在任何一筆', '這一題不檢查句子裡的數字'],
       samples: [
         { kind: 'normal', input: "w1 meet at the station\nd2 insurance is 150 dollars\n\nw1 | at the station | We meet at the station.\nd2 | 200 dollars | Insurance is 200 dollars.\nd9 | x | The driver is Wang.\n | | It will be sunny.", output: "1: ok\n2: does not say it\n3: not looked up\n4: no source\nok 1 of 4", note: '四句，只有第 1 句通過' },
       ],
@@ -356,13 +370,14 @@ else:
         { kind: 'edge', input: "w1 meet\n\nw1 |  | We meet.", output: "1: does not say it\nok 0 of 1", note: '寫了編號卻沒有寫根據的原文，不能算通過' },
         { kind: 'edge', input: "w1 meet at the station", output: "ok 0 of 0", note: '沒有任何句子' },
         { kind: 'edge', input: "w1 meet at the station\nd2 insurance is 150 dollars\n\nw1 | 150 dollars | The fee is 150.", output: "1: does not say it\nok 0 of 1", note: '原文在另一筆裡，不在它附的那一筆' },
+        { kind: 'edge', input: "w1 meet\n\nw1 | meet | We meet.\n", output: "1: ok\nok 1 of 1", note: '輸入最後多一個換行，不能多算一句' },
         { kind: 'error', input: "w1 meet\n\nw1 | meet", output: "1: bad line\nok 0 of 1", note: '少了一欄，這一行不能判斷' },
         { kind: 'error', input: "w1 meet\n\nd9 | meet | We meet.\n | | It is sunny.\nw1 | meet | We meet.", output: "1: not looked up\n2: no source\n3: ok\nok 1 of 3", note: '沒有取回過的編號、沒有出處，和通過的各一句' },
       ],
       hints: ['用字典記下編號對應的原文。', '`line.split("|")` 之後，用 `strip()` 去掉前後的空白。', '空字串在任何字串裡都找得到，所以要先檢查根據的原文是不是空的。'],
       solution: { Python: code`import sys
 
-lines = sys.stdin.read().split("\n")
+lines = sys.stdin.read().splitlines()
 split = lines.index("") if "" in lines else len(lines)
 sources = {}
 for line in lines[:split]:
@@ -443,8 +458,8 @@ print(f"ok {verdicts.count('ok')} of {len(verdicts)}")` },
           { id: 'same', label: '改成用同樣的問法再查：八題答對幾題', query: { of: 'rounds-right', explorer: 'ag10-rounds', way: 'agent', settings: { rewrite: false } }, answer: 6 },
           { id: 'why', label: '「遊覽車的司機叫什麼名字？」（預設），Agent 為什麼停', query: { of: 'rounds-stop', explorer: 'ag10-rounds', question: 'driver' }, answer: STOPS[3], options: STOPS },
         ],
-        hints: ['「答對幾題」在探索器下方的表格，最後一列。', '用同樣的問法，兩題要查到最多的次數才停。'],
-        explanation: '固定查一次只有「冬天爬雪山要帶什麼裝備？」和翻譯那題答對。Agent 八題共查 12 次。名額那題查 2 次、問模型 3 次，共 383 個 token。用同樣的問法再查，名額和退費那兩題各查 4 次，到了最多的次數還是沒有查到，所以只答對 6 題。司機那題兩種問法都查不到，就停了。',
+        hints: ['「答對幾題」在探索器下方的表格，最後一列。', '用同樣的問法，有三題要查到最多的次數才停：名額、退費和司機。'],
+        explanation: '固定查一次只有「冬天爬雪山要帶什麼裝備？」和翻譯那題答對。Agent 八題共查 12 次。名額那題查 2 次、問模型 3 次，共 383 個 token。用同樣的問法再查，名額、退費和司機三題各查 4 次，到了最多的次數都沒有查到。司機的資料本來就沒有，照實說查不到就是答對；名額和退費其實有資料，所以算錯，只答對 6 題。預設的設定會換問法，司機那題兩種問法都查不到，就停了。',
         mistakes: [
           { answer: { fixed: '8', looks: '12', tokens: '383', same: '6', why: STOPS[3] }, why: '把 Agent 的題數當成固定查一次的題數。' },
           { answer: { fixed: '2', looks: '8', tokens: '383', same: '6', why: STOPS[3] }, why: '8 次是固定查一次的次數；Agent 有的題要查兩次。' },

@@ -89,6 +89,11 @@ const LESSONS = [
   'LLM18', // guard explorer
   'LLM19', // preference explorers
   'LLM20', // scores and judge explorers
+  'LLM21', // adapter explorers
+  'LLM22', // inference explorers
+  'LLM23', // quantisation explorers
+  'LLM24', // golden questions and requests
+  'LLM25', // the capstone: a tool, golden questions and stages
   'GEN16', // image tokens explorer, beside Python
   'AG01', // run explorer, and classify exercises
   'AG02', // repeats explorer

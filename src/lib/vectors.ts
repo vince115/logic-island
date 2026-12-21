@@ -1,5 +1,8 @@
-/* Vectors as lists of numbers: used by the language engines (src/lib/llm) and the agent engines (src/lib/agent). A file of its own, so that a lesson that needs a
-   cosine does not download the explorers' engine with it (LLM-LAZY, e2e/terminal-files.spec.ts). */
+/*
+ * The arithmetic of vectors, for every engine that ranks by similarity (the language-model explorers and the agent
+ * explorers). On its own, so that an agent lesson does not download the embedding spaces of the language-model island
+ * (LLM-LAZY, e2e/terminal-files.spec.ts).
+ */
 export function dot(a: readonly number[], b: readonly number[]): number {
   if (a.length !== b.length) throw new Error(`vectors of ${a.length} and ${b.length} dimensions`);
   let s = 0;
