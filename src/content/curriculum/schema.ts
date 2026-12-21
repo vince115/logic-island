@@ -217,6 +217,8 @@ export const LESSON_ACTIVITIES = ['sql-playground', 'erd-builder', 'normalizatio
   'process-model',
   // AG-1: the agent-explorer capability's first activity (the AI agents island): one run of a fixed flow or of an agent (AE1).
   'agent-workflow',
+  // AG-8 (AG15): a team of agents on one piece of research (AE2 `team`).
+  'multi-agent-board',
   // AG-4: what a long task sends again and again (AG08, AE4).
   'memory-inspector'] as const;
 export type LessonActivity = typeof LESSON_ACTIVITIES[number];
@@ -297,9 +299,10 @@ const CAPABILITY_ACTIVITY: Record<LessonActivity, LessonCapability | readonly Le
   // AG-2: and of the agents: a conversation with tools (AE1 `calls`), and which tool is taken (AE3).
   'tool-call-trace': ['llm-explorer', 'agent-explorer'],
   // ENG-LLM-H: passages looked up for a question, and an answer held against them (LLM14).
-  'rag-explorer': 'llm-explorer',
+  // AG-5: and the passages looked up round after round, by an agent (AG10, AE `rounds`).
+  'rag-explorer': ['llm-explorer', 'agent-explorer'],
   // ENG-LLM-I: messages past the checks beside a model (LLM18); ENG-LLM-J: preferences (LLM19).
-  'guardrail-sim': 'llm-explorer', 'preference-lab': 'llm-explorer',
+  'guardrail-sim': ['llm-explorer', 'agent-explorer'], 'preference-lab': 'llm-explorer',
   // ENG-LLM-D: two models on the same questions, and a model as the judge (LLM20).
   'eval-dashboard': 'llm-explorer',
   // ENG-LLM-K: what a low rank can learn, and the memory of tuning (LLM21; the blueprint's training-curves is ml-explorer's).
@@ -352,14 +355,16 @@ const CAPABILITY_ACTIVITY: Record<LessonActivity, LessonCapability | readonly Le
   'sequence-model': 'ml-explorer',
   // AG-1: the same request done by a fixed flow and by an agent (AE1).
   'agent-workflow': 'agent-explorer',
+  // AG-8 (AG15): a team of agents on one piece of research (AE2 `team`).
+  'multi-agent-board': 'agent-explorer',
   // AG-4: the requests of a long task (AE4 `trim`).
   'memory-inspector': 'agent-explorer' };
 /** LLM-0: the activities of the llm-explorer capability, and the explorers of `content.llm` each one needs. */
 export const LLM_ACTIVITIES = ['token-explorer', 'sampling-explorer', 'embedding-space', 'prompt-lab', 'tool-call-trace', 'rag-explorer', 'guardrail-sim', 'preference-lab', 'eval-dashboard', 'adapter-lab', 'inference-lab', 'quantization-lab'] as const satisfies readonly LessonActivity[];
 const LLM_ACTIVITY_PART = { 'token-explorer': ['tokenizers', 'contexts'], 'sampling-explorer': 'samplers', 'embedding-space': ['embeddings', 'graphs'], 'prompt-lab': ['chats', 'calls', 'evals', 'structured'], 'tool-call-trace': 'tools', 'rag-explorer': ['passages', 'chunkings', 'hybrids'], 'guardrail-sim': 'guards', 'preference-lab': 'preferences', 'eval-dashboard': ['grades', 'goldens'], 'adapter-lab': 'adapters', 'inference-lab': 'inferences', 'quantization-lab': 'quantizers' } as const;
 /** AG-1: the activities of the agent-explorer capability, the explorers of `content.agents` each one needs, and the capabilities it may be combined with. */
-export const AGENT_ACTIVITIES = ['agent-workflow', 'prompt-lab', 'tool-call-trace', 'memory-inspector'] as const satisfies readonly LessonActivity[];
-const AGENT_ACTIVITY_PART = { 'agent-workflow': ['runs', 'flows'], 'prompt-lab': ['repeats'], 'tool-call-trace': ['calls', 'choices'], 'memory-inspector': ['memories'] } as const;
+export const AGENT_ACTIVITIES = ['agent-workflow', 'prompt-lab', 'tool-call-trace', 'memory-inspector', 'rag-explorer', 'multi-agent-board', 'guardrail-sim'] as const satisfies readonly LessonActivity[];
+const AGENT_ACTIVITY_PART = { 'agent-workflow': ['runs', 'flows'], 'prompt-lab': ['repeats'], 'tool-call-trace': ['calls', 'choices', 'faults'], 'memory-inspector': ['memories'], 'rag-explorer': ['rounds'], 'multi-agent-board': ['teams'], 'guardrail-sim': ['policies'] } as const;
 const AGENT_COMPANIONS: readonly LessonCapability[] = ['agent-explorer', 'python-code', 'llm-explorer', 'visualization'];
 /** ENG-ML1a: the activities of the ml-explorer capability (ME0: data-explorer, docs/curriculum/ML1A_DATA_EXPLORER.md; ME1: regression-explorer, ML2A_REGRESSION_EXPLORER.md; ME2: classification-explorer, ML3A_CLASSIFICATION_EXPLORER.md; ME3: decision-tree-explorer, ML4A_TREE_EXPLORER.md; ME5: clustering-explorer, ML7A_CLUSTERING_EXPLORER.md; ME6: metric-explorer, ML8A_METRIC_EXPLORER.md; DE1 and DE2: nn-forward and gradient-descent, DL1A_NETWORK_SURFACE_ENGINE.md; DE3 and DE4: backprop-graph and training-curves, DL2A_GRAPH_TRAINING_ENGINE.md; GE1 and GE3: latent-space and diffusion-steps, GEN2_GENERATIVE_ENGINES.md). */
 export const ML_ACTIVITIES = ['data-explorer', 'regression-explorer', 'classification-explorer', 'decision-tree-explorer', 'clustering-explorer', 'metric-explorer', 'nn-forward', 'gradient-descent', 'backprop-graph', 'training-curves', 'conv-visualizer', 'inference-queue', 'scaling-budget', 'attention-explorer', 'latent-space', 'diffusion-steps', 'multimodal-pipeline', 'sequence-model'] as const satisfies readonly LessonActivity[];

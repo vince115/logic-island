@@ -202,7 +202,7 @@ export const POSTS: WiringData = {
   start: 'look', nodes: [{ id: 'look', label: '檢查貼文', kind: 'work' }, { id: 'ok', label: '通過了嗎？', kind: 'decide', asks: 'fine', needs: 'look' }, { id: 'show', label: '公開', kind: 'end' }, { id: 'ask', label: '交給人看', kind: 'end' }],
   cases: [{ id: 'fine', label: '旅行的照片', facts: { fine: true }, end: 'show' }, { id: 'ad', label: '賣手錶的廣告', facts: { fine: false }, end: 'ask' }],
 };
-export function planned(lessonId: 'AG01' | 'AG02' | 'AG03' | 'AG04' | 'AG05' | 'AG06' | 'AG07' | 'AG08' | 'AG09' | 'AG11' | 'AG12' | 'AG13', activity: LessonMeta['activity'], python = false): LessonMeta {
+export function planned(lessonId: Extract<LessonMeta['lessonId'], `AG${string}`>, activity: LessonMeta['activity'], python = false): LessonMeta {
   const b = planning.plannedLessons.find(l => l.lessonId === lessonId)!;
   return { lessonId, islandId: 'ai-agents', slug: b.slug, title: b.title, summary: 's', learningObjectives: b.learningObjectives, concepts: b.concepts, difficulty: b.difficulty as LessonMeta['difficulty'], estimatedMinutes: 45,
     prerequisites: [], apcsRelevance: ['none'], supportedLanguages: python ? ['Python'] : [], visualizationType: 'none', lessonStatus: 'complete', version: '1.0.0', capabilities: python ? ['python-code', 'agent-explorer'] : ['agent-explorer'], activity };

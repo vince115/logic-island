@@ -268,7 +268,7 @@ export const AG11: LessonContent = {
         statement: '社群收到貼文以後，先同時做三項檢查。全部通過就公開；一定違規的，寫通知給作者；看不出來的，交給人決定。通知的語氣不好就重寫，假設第二次寫的語氣都沒有問題，所以這裡不另外設次數上限。已經做過的檢查不要再做一次。替每一個出口選下一步。',
         task: { of: 'wiring', data: MODERATION }, answer: { look: 'clear', 'clear.yes': 'show', 'clear.no': 'sure', 'sure.yes': 'note', 'sure.no': 'human', note: 'tone', 'tone.yes': 'send', 'tone.no': 'note' },
         hints: ['先在紙上畫方框和菱形，再填答案。', '菱形有兩個出口，「否」也要有去處。', '重寫的箭頭要繞回哪一個方框？'],
-        explanation: '檢查之後先問有沒有通過。沒有通過，再問是不是一定違規，看不出來的就交給人。通知寫好要先檢查語氣，不可以的話回到寫通知，不是直接寄出。這個流程用了平行化（三項檢查）和評估者與優化者（通知的語氣）。',
+        explanation: '檢查之後先問有沒有通過。沒有通過，再問是不是一定違規，看不出來的就交給人。通知寫好要先檢查語氣，不可以的話回到寫通知，不是直接寄出。這個流程用了平行化（三項檢查）和評估者與優化者（通知的語氣）。題目假設第二次一定寫得好；真實的流程要替重寫加上限，到了上限就交給人。',
         mistakes: [
           { answer: { look: 'clear', 'clear.yes': 'show', 'clear.no': 'note', 'sure.yes': 'note', 'sure.no': 'human', note: 'tone', 'tone.yes': 'send', 'tone.no': 'note' }, why: '沒有通過就直接通知作者，看不出來的貼文也被當成違規。' },
           { answer: { look: 'clear', 'clear.yes': 'show', 'clear.no': 'sure', 'sure.yes': 'note', 'sure.no': 'human', note: 'tone', 'tone.yes': 'send', 'tone.no': 'send' }, why: '語氣不好還是寄出去了，檢查等於沒有做。' },
