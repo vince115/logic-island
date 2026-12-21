@@ -50,6 +50,8 @@ describe('GEN19', () => {
     expect(new Set(GEN19_SOURCES.map(s => s.url)).size).toBe(GEN19_SOURCES.length);
     const note = GEN19.sections.flatMap(s => s.blocks).find(b => b.type === 'callout' && b.title.includes('專業人士審閱'));
     expect(note).toBeDefined(); expect(JSON.stringify(note)).toContain('還沒有人審閱過'); expect(JSON.stringify(note)).toContain('不是法律意見');
+    expect((note as { title: string }).title).toContain('尚待專業人士審閱，不是法律意見'); expect(GEN19.motivation).toContain('尚待專業人士審閱，不是法律意見');
+    says('2025 年 9 月 25 日初步批准，2026 年 7 月 20 日最終批准');
     for (const claimed of ['已通過審閱', '已經審閱', '律師審閱過', '專業人士已審閱']) expect(allText).not.toContain(claimed);
   });
   it('says only what the sources say about Taiwan and about the cases, with their dates', () => {
@@ -68,7 +70,7 @@ describe('GEN19', () => {
       const file = readFileSync(new URL(`../src/content/curriculum/content/${id}.ts`, import.meta.url), 'utf8'); expect(file, id).toContain(title);
     }
     expect(readFileSync(new URL('../src/content/curriculum/content/GEN14.ts', import.meta.url), 'utf8')).toContain('沒有本人同意，標示或不收錢都不能補救');
-    says('標示不會讓侵權變合法'); says('也不能代替本人的同意（GEN14）');
+    says('標示不等於取得授權或同意'); says('也不能代替本人的同意（GEN14）');
   });
   it('the cases: twelve in four kinds, eleven in three, a policy matrix and a check order', () => {
     expect(cases.exercises.map(e => [e.id, e.kind])).toEqual([['gen19-x-risks', 'classify'], ['gen19-x-uses', 'classify'], ['gen19-x-policy', 'matrix'], ['gen19-x-check', 'order']]);

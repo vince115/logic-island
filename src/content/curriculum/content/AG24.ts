@@ -6,7 +6,7 @@ import type { EvalCase, Fix, Span, TraceCase, TraceExplorer, TraceSettings } fro
  * tools (look up a book, hold it, renew it, tell the reader) and four runs that went wrong, one of each kind: the wrong tool, a wrong argument, a loop that does not stop, and an
  * answer given too early. The lesson reads a trace as a tree of spans (the task, every call of the model, every call of a tool) with its start, time, tokens, input and
  * output; adds time and tokens up by kind; finds the slowest span and the fewest spans that take half of the time; tells the earliest wrong span (the root cause) from the span
- * where an error shows; sets a failed run beside the run after the fix; runs an evaluation set again after a fix (AG20 teaches the set); and masks and limits what a trace keeps.
+ * where an error shows; sets a failed run beside the run after the fix; runs an evaluation set again after a fix (AG20 scores such a set); and masks and limits what a trace keeps.
  * Reading a ReAct trajectory is AG05's, evaluation is AG20's, retries are AG22's, cost is AG23's: they are only pointed to.
  *
  * Every span, every time and every case is the course's own (示意資料): no model, no tool and no library was called, and nothing here says how any real agent behaves. The
@@ -76,7 +76,7 @@ export const AG24: LessonContent = {
           ['任務', '整次執行，最外面的那一個，只有一個', '處理讀者的要求'], ['模型呼叫', '問一次模型，它決定下一步，或寫出回覆', '模型決定、模型回覆'], ['工具呼叫', '程式替模型執行一次工具', '查館藏、預約、續借、通知讀者'],
         ] },
         { type: 'p', text: '這一課的場景是圖書館的櫃台 Agent，有四個工具：查館藏、預約、續借、通知讀者。四次執行都出了問題，各是一種不同的錯。所有的 span、時間和 token 都是課程編的示意資料，沒有呼叫任何模型，也沒有真的圖書館。' },
-        { type: 'callout', tone: 'note', title: '這一課和別堂課的分工', text: '怎麼為 Agent 建評估集，是 AG20 的事。工具失敗時怎麼重試，是 AG22 的事。一次執行花多少錢，是 AG23 的事。這一課只問一個問題：執行失敗了，怎麼從紀錄找到原因，再確認修好了。' },
+        { type: 'callout', tone: 'note', title: '這一課和別堂課的分工', text: '評估集是一組固定的任務，每一題都寫好起點與成功的條件，每次改版就重跑一遍；多跑幾次、結果和軌跡怎麼評分，是 AG20 的事。工具失敗時怎麼重試，是 AG22 的事。一次執行花多少錢，是 AG23 的事。這一課只問一個問題：執行失敗了，怎麼從紀錄找到原因，再確認修好了。' },
       ],
     },
     {
@@ -123,7 +123,7 @@ export const AG24: LessonContent = {
     {
       id: 'ag24-regress', title: '加進評估集，再把舊的全部重跑',
       blocks: [
-        { type: 'p', text: '案例修好了，還沒完。這個失敗的案例，要加進評估集（AG20 教過評估集怎麼建）。以後每次改 Agent，它都會被重跑，不會再悄悄壞掉。修正本身也要被檢查：舊的案例有沒有因為這次修正壞掉。這叫回歸測試。' },
+        { type: 'p', text: '案例修好了，還沒完。這個失敗的案例，要加進評估集（一組每次改版都要重跑的固定任務；AG20 用這樣的一組任務評過早餐店的 Agent）。以後每次改 Agent，它都會被重跑，不會再悄悄壞掉。修正本身也要被檢查：舊的案例有沒有因為這次修正壞掉。這叫回歸測試。' },
         { type: 'p', text: '圖書館的評估集有 8 個舊案例，7 個過，1 個不過（查 3 號分館的書）。把「續借被當成預約」加進去，變成 9 個案例，7 個過。下面有四個修正可以選。' },
         { type: 'example', id: 'ag24-e-regress' },
         { type: 'p', text: '先只重跑新的案例，四個修正的結果是：「寫清楚說明」「加一句」「拿掉預約」都過了，「多加檢查步驟」沒過。三個過了的，看起來都可以。再改成整份重跑，結果就不一樣：' },
@@ -170,7 +170,7 @@ export const AG24: LessonContent = {
     {
       id: 'ag24-q-diff', prompt: '「迴圈卡住」修正以後，和失敗的那一次比，最先改變的是哪一個 span？',
       options: ['第 1 個，任務，因為它的狀態從出錯變成正常', '第 2 個，第一次模型呼叫，因為它先呼叫了查館藏', '第 3 個，第一次查館藏，因為它回的結果不一樣', '第 4 個，第二次模型呼叫，它不再重複同一個查詢'],
-      answer: 3, explanation: '前三個 span 修正前後一模一樣。第 4 個開始，模型直接回覆，不再重複查。最先改變的，就是根因那一步。任務的狀態雖然也變了，可是它是最後才做完的。',
+      answer: 3, explanation: '第 2、3 個 span 修正前後一模一樣。第 4 個開始，模型直接回覆，不再重複查。最先改變的，就是根因那一步。第 1 個 span（任務）的狀態雖然也變了，可是它包住整次執行，最後才結束，它的狀態是結果，不是起點。',
     },
     {
       id: 'ag24-q-rerun', prompt: '你改了提示，失敗的案例過了。接下來最該做什麼？',

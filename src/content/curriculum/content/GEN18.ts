@@ -14,7 +14,7 @@ import type { LessonContent } from '../schema';
  * - https://huggingface.co/docs/diffusers/main/en/using-diffusers/reproducibility (Diffusers, main): results are expected to be reproducible across releases and platforms only
  *   within a tolerance; PyTorch does not guarantee reproducibility across releases, commits or platforms, nor between CPU and GPU.
  * - https://huggingface.co/docs/diffusers/using-diffusers/conditional_image_generation (Diffusers): negative_prompt, guidance_scale (a higher value follows the prompt more
- *   closely, too high can give artifacts), a Generator with a manual seed, and each model has its own default image size.
+ *   closely, too high can give artifacts), a Generator with a manual seed, and each model has its own default image size (its example: SDXL is 1024x1024, lower values may give lower quality).
  * - https://docs.comfy.org/development/core-concepts/workflow (ComfyUI): a workflow is a graph of nodes joined by links; node properties such as steps, guidance scale,
  *   sampling method and image size; it can be saved as JSON, and a saved output can store the workflow inside the file.
  * - https://docs.comfy.org/custom-nodes/backend/server_overview (ComfyUI): outputs are cached and only nodes that might give a different result run again; a node counts as
@@ -119,7 +119,7 @@ export const GEN18: LessonContent = {
         { type: 'p', text: '先把問題說清楚。一張圖從想法到印出來，中間有很多步：想法、草圖、生成、挑選、修補、放大、檢查、核准。每一步都可能有人動過手，也可能換過設定。只留下最後那個檔案，等於把整個過程丟掉。' },
         { type: 'p', text: '這一課接在前面幾課之後。怎麼寫提示，GEN09 教過；用草圖控制構圖，是 GEN11；只重畫一部分的修補，是 GEN12；怎麼評估一批圖，是 GEN17。本課不重教它們，只問：把它們串成一條流程時，要記什麼、哪裡要有人看、改了一處要重做多少。法律、授權與標示，留給 GEN19。' },
         { type: 'p', text: '全課用同一個例子：河堤小劇場的一張海報，加上一套 8 款貼紙。劇團、人物、張數與分鐘數都是課程設定的示意資料。這一課不會生成任何圖，管線圖也沒有連到任何生圖工具。' },
-        { type: 'callout', tone: 'note', title: '這一課怎麼查資料', text: '提到工具或程式庫怎麼做的地方，都是讀過公開文件才寫的，查閱日期 2026-12-21，網址列在這一課程式檔的開頭。沒有讀到的事，這一課就不寫。' },
+        { type: 'callout', tone: 'note', title: '這一課怎麼查資料', text: '提到工具或程式庫怎麼做的地方，都是讀過公開文件才寫的，查閱日期 2026-12-21。沒有讀到的事，這一課就不寫。' },
       ],
     },
     {
@@ -163,7 +163,7 @@ export const GEN18: LessonContent = {
           ['種子', '決定起點的雜訊', '101'],
           ['模型與版本', '模型換了版本，同一個種子也會畫出不同的圖', '模型版本 v1.0 與 v1.1（示意名稱）'],
           ['取樣器、步數、引導強度', '引導強度越高越照提示走，太高會出現破綻（Diffusers 文件，查閱日期 2026-12-21）', '步數與引導強度各有一個固定的值'],
-          ['尺寸', '每個模型有自己的預設尺寸，離得太遠品質會變差（同一份文件）', '直式海報的寬與高'],
+          ['尺寸', '每個模型有自己的預設尺寸；Diffusers 文件舉的例子是 SDXL，寬高設得比 1024×1024 小，品質可能變差（查閱日期 2026-12-21）', '直式海報的寬與高'],
           ['控制圖與參考圖', '少了它，構圖就不一樣（GEN11）', '草圖檔與它的版本'],
           ['每一個編修步驟', '遮罩、強度、放大工具與倍數都會改變結果（GEN12）', '遮罩 f1、放大 x2'],
           ['工具、程式庫與硬體的版本', '上面說過，換了它們結果可能不同', '寫在紀錄檔裡'],
@@ -199,7 +199,7 @@ export const GEN18: LessonContent = {
           ['放大之後', '志工', '日期、地點、人名逐字對照簡述；臉放大來看', '退回放大，改倍數或工具，必要時回到修補'],
           ['最後審查', '主辦人', '文字對不對、有沒有不該出現的臉或商標、授權與標示（GEN19）、檔名與紀錄齊不齊', '退回，原因寫進紀錄'],
         ] },
-        { type: 'p', text: '放大之後一定要看文字與臉。ESRGAN 論文的摘要（查閱日期 2026-12-21）說，超解析度的方法會生成逼真的紋理，但這些補出來的細節，常常帶著不自然的瑕疵。SRGAN 論文的摘要也說，它是在 4 倍放大時「推斷」紋理。換句話說，放大是補出原圖沒有的細節，補的是看起來合理的猜測，不是還原。日期裡的 9 變成 3，就是這樣來的。機器的檢查會漏掉這種錯，所以還要有人逐字對照。' },
+        { type: 'p', text: '放大之後一定要看文字與臉。ESRGAN 論文的摘要（查閱日期 2026-12-21）說，超解析度的方法會生成逼真的紋理，但這些補出來的細節，常常帶著不自然的瑕疵。SRGAN 論文的摘要也說，它是在 4 倍放大時「推斷」紋理。換句話說，放大是補出原圖沒有的細節，補的是看起來合理的猜測，不是還原。日期裡的 9 看起來像 3，可能就是這一類瑕疵。機器的檢查會漏掉這種錯，所以還要有人逐字對照。' },
         { type: 'p', text: '最後審查是核准，不是閘門。機器能算的事先由閘門處理，人只做機器算不了的事：文字對不對、這張圖該不該印。檢查的做法，GEN17 說過：把要看的事寫成可以數的項目，而且至少兩個人各看一次。' },
         { type: 'p', text: '把這一課收起來，一條追得回來的素材流程，至少要做到這幾件事：' },
         { type: 'list', items: [
@@ -317,7 +317,7 @@ export const GEN18: LessonContent = {
     {
       id: 'gen18-q-cache', prompt: '管線有快取。第一次執行過一輪之後，只把放大設定從 x2 改成 x4，其他都不變。哪些階段要重做？',
       options: ['全部階段，因為最後的圖變了，所以每一步都要重新做一次', '只有放大，後面的檢查可以直接用之前的結果就好', '放大與它前面的修補，因為放大要用到修補的結果', '放大與它後面的階段；前面用之前的結果'],
-      answer: 3, explanation: '一個階段依賴它自己用的輸入，加上它前面每一個階段用的輸入。放大設定從「放大」才開始用，所以放大和後面的檢查、存檔要重做，前面的階段沒有受影響。',
+      answer: 3, explanation: '一個階段依賴它自己用的輸入，加上它前面每一個階段用的輸入。放大設定從「放大」才開始用，所以放大和它後面的階段都不能用之前的結果，前面的階段沒有受影響。在這一課的示意資料裡，x4 重做到檢查就被擋下，不會走到存檔。',
     },
     {
       id: 'gen18-q-seedless', prompt: '有一個階段每次執行都用沒有固定的亂數。把它放進有快取的管線，會怎麼樣？',
