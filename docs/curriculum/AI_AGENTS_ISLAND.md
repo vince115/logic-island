@@ -32,6 +32,7 @@
 | AG22 | Agent 可靠性：重試與冪等<br>`agent-reliability` | 進階 | 60 分 | AG06（建議 AG14、DB14、CN09） | 3 個故障探索器（`tool-call-trace`，AE1 `faults`） | Python 範例、2 題程式練習、4 個互動練習、8 題 | **完整 v1.0.0** |
 | AG23 | Agent 成本與延遲<br>`agent-cost-and-latency` | 中級 | 45 分 | AG08（建議 AG15） | 3 個費用與延遲探索器（`cost-calculator`，AE1 `cost`） | 4 個互動練習含預算設計題、8 題；沒有 Python | **完整 v1.0.0** |
 | AG24 | Agent 追蹤與除錯<br>`agent-tracing-and-debugging` | 進階 | 45 分 | AG20、AG22（建議 F17） | 3 個追蹤探索器（`tool-call-trace`，AE1 `trace`） | 4 個互動練習、8 題；沒有 Python | **完整 v1.0.0** |
+| AG25 | AI 代理島綜合專題：上線一個 Agent<br>`production-agent-capstone` | 進階 | 100 分 | AG16、AG18、AG24（建議 AG12、AG15、AG21、AG23） | 七個關卡（`challenge-stages`），6 個探索器（AE2 `graph`、`approval`，AE4 `store`，AE5 `gates`，AE6 `trials`，AE1 `cost`） | 6 個互動練習含 3 題設定題與上線清單、8 題；沒有 Python | **完整 v1.0.0** |
 
 AG01 的建議先修 LLM12 已發布（批次 152）；課文不需要它。
 
@@ -45,6 +46,7 @@ AG01 的建議先修 LLM12 已發布（批次 152）；課文不需要它。
 | 模式與協定 | AG11–AG14 |
 | 協作與安全 | AG15–AG18 |
 | 權限、評估與營運 | AG19–AG24 |
+| 綜合專題 | AG25 |
 
 ## 不能證明什麼
 
@@ -56,6 +58,6 @@ AG01 的建議先修 LLM12 已發布（批次 152）；課文不需要它。
 
 ## 後續批次
 
-AG25（專題）照 [AG0 規格](AG0_AGENT_CAPABILITY.md) §7 的批次。工具呼叫探索器與 LLM13 共用活動名稱 `tool-call-trace`；多輪檢索與 LLM14 共用 `rag-explorer`；護欄與 LLM18 共用 `guardrail-sim`；評估與 LLM20、LLM24 共用 `eval-dashboard`。
+25 堂全部撰寫完成，AG19–AG25 照 [AG0 規格](AG0_AGENT_CAPABILITY.md) §7 的批次。工具呼叫探索器與 LLM13 共用活動名稱 `tool-call-trace`；多輪檢索與 LLM14 共用 `rag-explorer`；護欄與 LLM18 共用 `guardrail-sim`；評估與 LLM20、LLM24 共用 `eval-dashboard`。
 
 課程狀態與 3D 地景分離：AI 代理島的 `mapState` 仍是 `'planned'`。

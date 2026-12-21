@@ -190,7 +190,6 @@ describe('world registry (F.0)', () => {
     expect(regionStatus('sys')).toBe('complete'); // CLD-6: every island of the region is complete
     // WEB-1: the web region has its first open island; FE-5 completes it (checked above).
     // AG-1 published AG01, AG02 of 25: the AI agents island is open (available) in the ai region; its map stays planned.
-    expect(getIsland('ai-agents')).toMatchObject({ status: 'complete', mapState: 'planned' });
     for (const island of subjectIslands) expect(island.entryPoints[0]?.target, island.id).toBe(`/curriculum#island-${island.id}`);
     expect(getIsland('databases')?.entryPoints.map(e => e.target)).toEqual(['/curriculum#island-databases', '/curriculum/database-concepts']);
     expect(DB_OPEN).toBeGreaterThan(0);

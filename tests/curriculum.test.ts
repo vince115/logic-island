@@ -145,7 +145,7 @@ describe('curriculum (E.1)', () => {
     expect(lessons.filter(l => l.islandId === 'large-language-models').map(l => l.lessonId)).toEqual(ids('LLM', LLM_DONE));
     expect(GEN_DONE).toBeGreaterThanOrEqual(20); // GEN-1: GEN01–GEN02; GEN-2: GEN03–GEN05; GEN-3: GEN06–GEN08; GEN-4: GEN09–GEN12; GEN-7: GEN16; GEN-8: GEN17–GEN19; GEN-9: GEN20
     expect(lessons.filter(l => l.islandId === 'generative-ai').map(l => l.lessonId)).toEqual(ids('GEN', GEN_DONE));
-    expect(AG_DONE).toBeGreaterThanOrEqual(24); // AG-1: AG01, AG02; AG-2: AG03–AG09; AG-3: AG10–AG14; AG-4: AG15–AG18; AG-5: AG19–AG24
+    expect(AG_DONE).toBeGreaterThanOrEqual(25); // AG-1: AG01, AG02; AG-2: AG03–AG09; AG-3: AG10–AG14; AG-4: AG15–AG18; AG-5: AG19–AG24; AG-6: AG25
     expect(lessons.filter(l => l.islandId === 'ai-agents').map(l => l.lessonId)).toEqual(ids('AG', AG_DONE));
     expect(UI_DONE).toBe(15); // UI-1: UI01–UI04; UI-2a: + UI05–UI06; UI-2b: + UI07–UI09; UI-3: + UI10–UI11; UI-4: + UI12–UI14; UI-5: + UI15 (the island is complete)
     expect(lessons.filter(l => l.islandId === 'ui-design').map(l => l.lessonId)).toEqual(ids('UI', UI_DONE));
@@ -337,7 +337,7 @@ describe('curriculum (E.1)', () => {
     expect(Object.keys(AG_SHAPES)).toEqual(ids('AG', AG_DONE));
     for (const l of lessons.filter(l => l.islandId === 'ai-agents' && !AG_SHAPES[l.lessonId].on)) {
       const python = AG_SHAPES[l.lessonId].python; expect(!!python, l.lessonId).toBe(exerciseType.get(l.lessonId) === 'code-python');
-      expect([l.capabilities, l.activity, l.supportedLanguages, !!curriculum.contents[l.lessonId]?.agents], l.lessonId).toEqual([[...python ? ['python-code'] : [], 'agent-explorer'], blueprint.get(l.lessonId), python ? ['Python'] : [], true]);
+      expect([l.capabilities, l.activity, l.supportedLanguages, !!curriculum.contents[l.lessonId]?.agents], l.lessonId).toEqual([[...python ? ['python-code'] : [], 'agent-explorer', ...l.activity === 'challenge-stages' ? ['visualization'] : []], blueprint.get(l.lessonId), python ? ['Python'] : [], true]);
     }
     expect(lessons.filter(l => hasCapability(l, 'agent-explorer')).map(l => l.lessonId)).toEqual(ids('AG', AG_DONE).filter(id => !AG_SHAPES[id].on));
     for (const l of lessons.filter(l => (l.islandId === 'large-language-models' || l.islandId === 'generative-ai') && !GEN_SHAPES[l.lessonId] && !GEN_ELSEWHERE[l.lessonId] && !LLM_ON_ML[l.lessonId])) {
