@@ -944,6 +944,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 | 200% 文字，AG01–AG09 與 LLM18–LLM20 | 手機 Chromium 12 項通過 |
 | 發布前檢查（535 頁的建置與執行）、私有題庫外洩掃描 | 通過 |
 
+- **整合時抓到的問題**（#350 第一次完整 E2E，桌機與手機各 7 項）：AG 課為了 `cosine` 下載整份 `src/lib/llm/embedding.ts`。`dot`、`norm`、`cosine` 搬到 `src/lib/vectors.ts`，算法不變、測試沒有改；建置後 `terminal-files.spec.ts` 桌機與手機 240 項全部通過。
 - 沒有驗證：真機、螢幕閱讀器、慢速網路。完整的 Vitest 與 E2E 由 CI 執行。
 
 ### OPS-12 到 OPS-17：OPS15–OPS20，AI 工程與 MLOps 島完成（2026-12-21，批次 158、159，482 → 488）

@@ -15,6 +15,7 @@
  * mean and axes. projectionProblems refuses a space whose axes are not well defined (points on a line, or two
  * eigenvalues too close for the axis to be unique).
  */
+import { cosine, dot, norm } from '@/lib/vectors';
 
 export interface TokenEmbedding { id: string; token: string; tokenId?: number; vector: number[]; group?: string }
 /** GEN08: a space shared by pictures and texts. Which of the two the items are, and which the queries. The pictures are words about a picture: a page shows no real one. */
@@ -28,18 +29,7 @@ export type EmbeddingItem = TokenEmbedding | DocumentEmbedding;
 export const MIN_DIMENSIONS = 2, MAX_DIMENSIONS = 16;
 export const labelOf = (item: EmbeddingItem) => 'token' in item ? item.token : item.text;
 
-export function dot(a: readonly number[], b: readonly number[]): number {
-  if (a.length !== b.length) throw new Error(`vectors of ${a.length} and ${b.length} dimensions`);
-  let s = 0;
-  for (let i = 0; i < a.length; i++) s += a[i] * b[i];
-  return s;
-}
-export const norm = (a: readonly number[]) => Math.sqrt(dot(a, a));
-export function cosine(a: readonly number[], b: readonly number[]): number {
-  const n = norm(a) * norm(b);
-  if (!(n > 0)) throw new Error('cosine similarity of a zero vector');
-  return dot(a, b) / n;
-}
+export { cosine, dot, norm };
 
 export type Metric = 'cosine' | 'dot';
 export interface Neighbour { id: string; label: string; score: number }
