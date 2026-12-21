@@ -302,7 +302,7 @@ const examples: WebExample[] = [
       { check: 'attr', selector: 'head link[rel="manifest"]', name: 'href', value: 'manifest.webmanifest', label: '`<head>` 裡有一個 `rel="manifest"` 的 `<link>`，`href` 指向 manifest.webmanifest' },
       { check: 'attr', selector: 'head meta[name="theme-color"]', name: 'content', value: '#d35400', label: '主題色寫在 `name="theme-color"` 的 `<meta>` 的 `content` 屬性裡' },
       { check: 'style', selector: '#toolbar', property: 'background-color', value: '#d35400', label: '指令稿讀到主題色，把模擬的工具列染成同一個橘色' },
-      { check: 'text', selector: '#manifest-href', text: 'manifest.webmanifest', label: '頁面讀得到的只是連結上寫的檔名：預覽沒有網路，不會真的去下載這個檔案' },
+      { check: 'text', selector: '#manifest-href', text: 'manifest.webmanifest', label: '頁面讀得到的只是連結上寫的檔名：預覽會擋住一般的網路請求，不會真的去下載這個檔案' },
       { check: 'count', selector: 'head link[rel="apple-touch-icon"]', count: 1, label: '`apple-touch-icon` 是另一個獨立的 `<link>`，和 Manifest 並存' },
     ],
   },
@@ -469,7 +469,7 @@ const STYLE_LINK = '  <link rel="stylesheet" href="style.css">';
 const exercises: WebExercise[] = [
   {
     id: 'mob08-x-head', title: '替首頁連上 Manifest',
-    statement: 'style.css 與 script.js 不能改。小島外送的首頁還沒有任何和安裝有關的宣告。請在 index.html 的 `<head>` 裡補上兩行：（一）一個連到 Manifest 的 `<link>`，檔案叫 manifest.webmanifest，和 index.html 放在同一個資料夾；（二）一個把主題色設成 `#d35400` 的 `<meta>`。固定的 script.js 會把它讀到的連結與主題色寫在頁面上，並把最上面那條模擬的工具列染成主題色；檢查看的是 `<head>` 裡的這兩個元素，以及工具列的顏色。預覽沒有網路，不會真的去下載 Manifest。',
+    statement: 'style.css 與 script.js 不能改。小島外送的首頁還沒有任何和安裝有關的宣告。請在 index.html 的 `<head>` 裡補上兩行：（一）一個連到 Manifest 的 `<link>`，檔案叫 manifest.webmanifest，和 index.html 放在同一個資料夾；（二）一個把主題色設成 `#d35400` 的 `<meta>`。固定的 script.js 會把它讀到的連結與主題色寫在頁面上，並把最上面那條模擬的工具列染成主題色；檢查看的是 `<head>` 裡的這兩個元素，以及工具列的顏色。預覽會擋住一般的網路請求，不會真的去下載 Manifest。',
     hints: [
       '兩行都是放在 `<head>` 裡、沒有結束標籤的元素：連到別的檔案用 `<link>`，描述頁面本身用 `<meta>`。',
       '`<link>` 靠 `rel` 說明這個檔案是什麼、靠 `href` 說明它在哪裡；`<meta>` 靠 `name` 說明這是哪一項資料、靠 `content` 給值。',
@@ -639,7 +639,7 @@ export const MOB08: LessonContent = {
         { type: 'p', text: '「原生、跨平台與 PWA 的選擇」那一課說過，漸進式網頁應用程式（PWA）是可以安裝的網站。對使用者來說，「安裝」是三件看得到的事：主畫面（或桌面、應用程式清單）多了一個有名稱的圖示；點它開啟時可以是自己的視窗，沒有瀏覽器的網址列與分頁；切換應用程式時，它和其他 App 並排，而不是瀏覽器裡的一個分頁。裡面的內容沒有變：同一個網址、同一份 HTML、CSS 與 JavaScript。' },
         { type: 'p', text: '要做到這三件事，瀏覽器得先知道這個 App 叫什麼、圖示是哪一張、點開時要載入哪個網址、視窗長什麼樣子。這些答案寫在一個獨立的設定檔裡，叫做 Web App Manifest；每一個頁面的 `<head>` 用 `<link rel="manifest" href="manifest.webmanifest">` 連到它。檔名可以自己取，`.webmanifest` 是規格建議的副檔名，`manifest.json` 也很常見。同一個 `<head>` 裡通常還有一行 `<meta name="theme-color" content="#d35400">`：它宣告這一頁的主題色，支援的瀏覽器會用它來染工具列或狀態列，網站還沒被安裝、開在一般分頁裡的時候就有效。' },
         { type: 'example', id: 'mob08-ex-head' },
-        { type: 'p', text: '看預覽下方的 DOM 樹：三行都在 `head` 裡。頁面上列出的是指令稿讀到的連結與主題色，最上面那條色塊代替瀏覽器的工具列；在編輯器裡把 `content` 改成別的顏色再執行，色塊跟著變。第三行 `rel="apple-touch-icon"` 是 Manifest 出現之前的做法：有些平台把網站加到主畫面時仍然讀這個連結當圖示，所以習慣上和 Manifest 一起保留。預覽沒有網路，也不是一個獨立的網站，不會真的去下載 manifest.webmanifest；下一節用另一種方式讓你看到瀏覽器怎麼讀它。' },
+        { type: 'p', text: '看預覽下方的 DOM 樹：三行都在 `head` 裡。頁面上列出的是指令稿讀到的連結與主題色，最上面那條色塊代替瀏覽器的工具列；在編輯器裡把 `content` 改成別的顏色再執行，色塊跟著變。第三行 `rel="apple-touch-icon"` 是 Manifest 出現之前的做法：有些平台把網站加到主畫面時仍然讀這個連結當圖示，所以習慣上和 Manifest 一起保留。預覽會擋住一般的網路請求，也不是一個獨立的網站，不會真的去下載 manifest.webmanifest；下一節用另一種方式讓你看到瀏覽器怎麼讀它。' },
         { type: 'p', text: '有了 Manifest，瀏覽器什麼時候才願意提供安裝？這就是安裝條件，共同的基礎有兩項，其餘由各瀏覽器自己決定：' },
         { type: 'list', items: [
           '網站用 HTTPS 提供（在自己電腦上開發時，`localhost` 是例外）。',

@@ -34,7 +34,7 @@ function registryDefinition(id: string): IslandDefinition {
 function written(home: IslandDefinition): LearningIsland {
   const record = getIsland(home.id), anchor = record?.entryPoints.find(e => e.target.startsWith('/curriculum#'))?.target;
   const interactions = getIslandEntry(home.id)?.interactionSpec;
-  // The home map presents the foundations island as the site's guide (`catalogEntry`, 「尚無專屬教材」). On a region map
+  // The home map presents the foundations island as the site's guide (`catalogEntry`). On a region map
   // it is a subject island like the others (S0 decision 4): the registry's description, and no guide entry.
   const { catalogEntry, ...own } = home;
   const definition: IslandDefinition = catalogEntry && record ? { ...own, description: record.description } : home;
