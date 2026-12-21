@@ -62,14 +62,17 @@ describe('trial bank (T.0)', () => {
 
 describe('validateTrials catches', () => {
   it('unknown references', () => {
-    // An outline lesson (whichever is still planned) and a lesson id that does not exist.
-    const outline = catalogLessons.find(l => l.lessonStatus === 'planned')!;
+    // An outline lesson and a lesson id that does not exist. Since batch 168 the plan has no outline, so AG25 is one while this runs.
+    const outline = catalogLessons.find(l => l.lessonId === 'AG25')!;
     const bank = clone();
     q(bank, 'orig-apcs-read-01').tags.push('no.such-tag');
     q(bank, 'orig-apcs-read-01').links.lessons = [outline.lessonId, 'F99'];
     bank.papers[0].items.push({ questionId: 'missing', points: 1 });
     bank.entries.push({ id: 'x', examId: 'nope', place: { kind: 'region', regionId: 'cs' }, label: 'x', order: 9 });
-    const found = problems(bank).join('\n');
+    expect(problems(bank).join('\n')).not.toContain('lesson AG25 is not');
+    outline.lessonStatus = 'planned';
+    let found = '';
+    try { found = problems(bank).join('\n'); } finally { outline.lessonStatus = 'complete'; }
     expect(found).toMatch(/unknown tag no\.such-tag/);
     expect(found).toContain(`lesson ${outline.lessonId} is not a complete lesson`);
     expect(found).toMatch(/lesson F99 is not a complete lesson/);
