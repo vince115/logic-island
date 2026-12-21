@@ -932,6 +932,18 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 | 其他 16 份依目錄取課的測試 | Chromium 桌機、手機各 358 項通過；各 1 項失敗就是上面的清單，修正後通過 |
 | 200% 文字，AI 代理島 | 手機 Chromium 9 項通過 |
 
+同步 main `9bc3137b`（#346，含 LLM18–LLM20）並改正 coordinator 的七點審閱意見之後，重跑：
+
+| 檢查 | 結果 |
+|---|---|
+| TypeScript、ESLint | 0 個錯誤（12 個既有的警告） |
+| 會列出課程的檔案，加上 AG、LLM、GEN 的 Vitest | 139 個檔案，3,606 項通過、4 項略過（既有） |
+| `agent-lessons`、`lesson-lists` | Chromium 桌機、手機各 97 項通過 |
+| `agent-lessons` | 手機 WebKit、桌機 Firefox 各 19 項通過 |
+| `curriculum`、`navigation`、`catalog-accordion` | Chromium 桌機 90 項通過 |
+| 200% 文字，AG01–AG09 與 LLM18–LLM20 | 手機 Chromium 12 項通過 |
+| 發布前檢查（535 頁的建置與執行）、私有題庫外洩掃描 | 通過 |
+
 - 沒有驗證：真機、螢幕閱讀器、慢速網路。完整的 Vitest 與 E2E 由 CI 執行。
 
 ### GEN-7、AG-1：GEN16、AG01、AG02，AI 代理島開放（2026-12-21，批次 157，同步 main `ee646183`，476 → 479）
