@@ -62,8 +62,13 @@ describe('the isolation tests in WebKit and Firefox', () => {
     expect(config.projects!.map(p => p.testMatch)).toEqual([undefined, [...config.testMatch as string[], 'page-zoom.spec.ts'], ['link-hints.spec.ts', 'page-zoom.spec.ts']]);
     for (const spec of [...config.testMatch as string[], 'link-hints.spec.ts', 'page-zoom.spec.ts']) expect(existsSync(path.join(__dirname, '../e2e', spec)), spec).toBe(true);
     expect(config.projects!.map(p => [p.name, p.use!.defaultBrowserType, p.use!.isMobile ?? false])).toEqual([['mobile-webkit', 'webkit', true], ['desktop-firefox', 'firefox', false], ['whole-chromium', 'chromium', false]]);
-    expect(isolation).toContain('run: pnpm exec playwright install --with-deps webkit firefox chromium\n');
-    expect(isolation).toContain('run: pnpm exec playwright test --config=playwright.isolation.config.ts --workers=1 --reporter=list,json\n');
+    expect(isolation).toContain('run: pnpm exec playwright install --with-deps ${{ matrix.engine }}\n');
+    // One job for each engine, each with its own engine and the same time limit.
+    expect(isolation).toContain(`          - { project: mobile-webkit, engine: webkit }\n          - { project: desktop-firefox, engine: firefox }\n          - { project: whole-chromium, engine: chromium }\n`);
+    expect(isolation).toMatch(/fail-fast: false\n/);
+    expect(isolation).toMatch(/timeout-minutes: 20\n/);
+    expect(config.projects?.map(p => p.name)).toEqual(['mobile-webkit', 'desktop-firefox', 'whole-chromium']);
+    expect(isolation).toContain('run: pnpm exec playwright test --config=playwright.isolation.config.ts --project=${{ matrix.project }} --workers=1 --reporter=list,json\n');
   });
   it('takes nothing from the suite, and no pull request waits for it', () => {
     expect(workflow).not.toMatch(/isolation|webkit|firefox/i);
@@ -91,8 +96,9 @@ describe('the isolation tests in WebKit and Firefox', () => {
   it('a failure is a failure: no retry, none ignored, and a test that skips itself is not a pass', () => {
     expect(config.retries).toBe(0);
     expect(isolation).not.toMatch(/continue-on-error|--retries|--pass-with-no-tests|\|\| true/);
-    // Both engines, each with all of its tests, and every one passed: an engine or a test that is not there is no pass either.
-    expect(isolation).toContain(`jq -e '[.. | objects | select(has("projectName") and has("results"))] | group_by(.projectName) | length == 3 and all(length >= ({"mobile-webkit": 60, "desktop-firefox": 66, "whole-chromium": 11}[.[0].projectName] // 1e9) and all(.status == "expected"))' test-results/report.json\n`);
-    expect(isolation).toMatch(/if: always\(\)\n.*upload-artifact.*\n {8}with:\n {10}name: e2e-\$\{\{ github\.sha \}\}-isolation\n/);
+    // The job's engine and no other, with all of its tests, and every one passed: an engine or a test that is not there is no pass either.
+    expect(isolation).toContain(`jq -e '[.. | objects | select(has("projectName") and has("results"))] | group_by(.projectName) | length == 1 and all(.[0].projectName == $ENV.PROJECT and length >= ({"mobile-webkit": 60, "desktop-firefox": 66, "whole-chromium": 11}[.[0].projectName] // 1e9) and all(.status == "expected"))' test-results/report.json\n`);
+    expect(isolation).toContain('PROJECT: ${{ matrix.project }}\n');
+    expect(isolation).toMatch(/if: always\(\)\n.*upload-artifact.*\n {8}with:\n {10}name: e2e-\$\{\{ github\.sha \}\}-isolation-\$\{\{ matrix\.project \}\}\n/);
   });
 });
