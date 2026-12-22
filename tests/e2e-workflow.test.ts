@@ -3,13 +3,14 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import suite from '../playwright.config';
 import config from '../playwright.isolation.config';
+import { chromiumOf } from './support/webcode-chromium';
 import { lacking, owed, UNSURE } from './support/webcode-isolation';
 
 // GOV-CI-02: the browser suite's workflow (.github/workflows/e2e.yml), read as text. It says nothing about a run.
 const file = (name: string) => readFileSync(path.join(__dirname, '..', '.github/workflows', name), 'utf8');
 const whole = file('e2e.yml'), gates = file('trials-ci.yml');
-// The suite, and the isolation tests in the engines it does not run in.
-const [workflow, isolation] = whole.split(/^(?= {2}# ISOLATION-BROWSERS)/m);
+// The suite, the isolation tests in the engines it does not run in, and the web exercises in the whole Chromium.
+const [workflow, isolation, exercises] = whole.split(/^(?= {2}# (?:ISOLATION-BROWSERS|WHOLE-CHROMIUM))/m);
 const uses = [...whole.matchAll(/uses: (\S+) # (v[\d.]+)/g)].map(m => m[1]);
 
 describe('the browser suite on main', () => {
@@ -59,12 +60,14 @@ describe('the isolation tests in WebKit and Firefox', () => {
     // The suite's browser is the headless shell, which never connects early: there link-hints.spec.ts could not fail.
     expect(config.testIgnore).toEqual([]);
     expect(suite.testIgnore).toEqual(['link-hints.spec.ts', 'link-hints-gap.spec.ts', 'page-zoom.spec.ts']);
-    expect(config.projects!.map(p => p.testMatch)).toEqual([undefined, [...config.testMatch as string[], 'page-zoom.spec.ts'], ['link-hints.spec.ts', 'page-zoom.spec.ts', 'preview-start.spec.ts']]);
-    for (const spec of [...config.testMatch as string[], 'link-hints.spec.ts', 'page-zoom.spec.ts', 'preview-start.spec.ts']) expect(existsSync(path.join(__dirname, '../e2e', spec)), spec).toBe(true);
+    expect(config.projects!.map(p => p.testMatch)).toEqual([undefined, [...config.testMatch as string[], 'page-zoom.spec.ts'], ['link-hints.spec.ts', 'page-zoom.spec.ts', 'preview-start.spec.ts', 'preview-heights.spec.ts']]);
+    for (const spec of [...config.testMatch as string[], 'link-hints.spec.ts', 'page-zoom.spec.ts', 'preview-start.spec.ts', 'preview-heights.spec.ts']) expect(existsSync(path.join(__dirname, '../e2e', spec)), spec).toBe(true);
     expect(config.projects!.map(p => [p.name, p.use!.defaultBrowserType, p.use!.isMobile ?? false])).toEqual([['mobile-webkit', 'webkit', true], ['desktop-firefox', 'firefox', false], ['whole-chromium', 'chromium', false]]);
     expect(isolation).toContain('run: pnpm exec playwright install --with-deps ${{ matrix.engine }}\n');
     // One job for each engine, each with its own engine and the same time limit.
-    expect(isolation).toContain(`          - { project: mobile-webkit, engine: webkit }\n          - { project: desktop-firefox, engine: firefox }\n          - { project: whole-chromium, engine: chromium }\n`);
+    expect(isolation).toContain(`          - { project: mobile-webkit, engine: webkit }\n          - { project: desktop-firefox, engine: firefox }\n          # Without the headless shell, so that no test of this one can run in it.\n          - { project: whole-chromium, engine: --no-shell chromium }\n`);
+    // Without a channel Playwright takes the headless shell for a test's `page`, whatever the project is called.
+    expect(config.projects!.map(p => p.use!.channel)).toEqual([undefined, undefined, 'chromium']);
     expect(isolation).toMatch(/fail-fast: false\n/);
     expect(isolation).toMatch(/timeout-minutes: 20\n/);
     expect(config.projects?.map(p => p.name)).toEqual(['mobile-webkit', 'desktop-firefox', 'whole-chromium']);
@@ -97,8 +100,31 @@ describe('the isolation tests in WebKit and Firefox', () => {
     expect(config.retries).toBe(0);
     expect(isolation).not.toMatch(/continue-on-error|--retries|--pass-with-no-tests|\|\| true/);
     // The job's engine and no other, with all of its tests, and every one passed: an engine or a test that is not there is no pass either.
-    expect(isolation).toContain(`jq -e '[.. | objects | select(has("projectName") and has("results"))] | group_by(.projectName) | length == 1 and all(.[0].projectName == $ENV.PROJECT and length >= ({"mobile-webkit": 63, "desktop-firefox": 69, "whole-chromium": 16}[.[0].projectName] // 1e9) and all(.status == "expected"))' test-results/report.json\n`);
+    expect(isolation).toContain(`jq -e '[.. | objects | select(has("projectName") and has("results"))] | group_by(.projectName) | length == 1 and all(.[0].projectName == $ENV.PROJECT and length >= ({"mobile-webkit": 63, "desktop-firefox": 69, "whole-chromium": 45}[.[0].projectName] // 1e9) and all(.status == "expected"))' test-results/report.json\n`);
     expect(isolation).toContain('PROJECT: ${{ matrix.project }}\n');
     expect(isolation).toMatch(/if: always\(\)\n.*upload-artifact.*\n {8}with:\n {10}name: e2e-\$\{\{ github\.sha \}\}-isolation-\$\{\{ matrix\.project \}\}\n/);
+  });
+});
+
+// WHOLE-CHROMIUM: a sandboxed frame has a process of its own in Chrome and in the whole Chromium, not in the headless shell of trials-ci.
+describe('the web exercises in the whole Chromium', () => {
+  it('is a job of its own: every right answer and typical mistake, in a browser that is not the headless shell', () => {
+    expect(exercises).toBeTruthy();
+    // Without the shell on the machine, a test that asked for it would have no browser, and CI fails without one.
+    expect(exercises).toContain('run: pnpm exec playwright install --with-deps --no-shell chromium\n');
+    expect(exercises).toContain('run: pnpm exec vitest run tests/curriculum-webcode.test.ts --maxWorkers=1 --reporter=default --reporter=json --outputFile.json=web-exercises.json\n');
+    expect(exercises).toMatch(/env:\n {10}WEB_CODE_CHROMIUM: whole\n/);
+    expect(existsSync(path.join(__dirname, 'curriculum-webcode.test.ts'))).toBe(true);
+    expect(exercises).toMatch(/timeout-minutes: 20\n/);
+  });
+  it('a failure is a failure, and a test that did not run is not a pass; no pull request waits for it', () => {
+    expect(exercises).toContain("run: jq -e '.success and .numPassedTests >= 191 and .numPassedTests == .numTotalTests' web-exercises.json\n");
+    expect(exercises).not.toMatch(/continue-on-error|--retry|--passWithNoTests|\|\| true|^ {4}(?:if|needs):/m);
+    expect(gates).not.toMatch(/WEB_CODE_CHROMIUM/);
+  });
+  it('the browser of the web-code tests is the headless shell, or the whole Chromium when that is asked for, and nothing else', () => {
+    expect(chromiumOf(undefined)).toEqual({});
+    expect(chromiumOf('whole')).toEqual({ channel: 'chromium' });
+    for (const other of ['', 'shell', 'Whole', 'chrome']) expect(() => chromiumOf(other), other).toThrow('WEB_CODE_CHROMIUM');
   });
 });

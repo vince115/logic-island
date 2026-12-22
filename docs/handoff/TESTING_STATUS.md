@@ -10,6 +10,32 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 
 第一份暫存副本直接呼叫 pnpm 時，pnpm 12 的依賴驗證自動嘗試 install，因 snapshot store／網路限制失敗，甚至暫存 node_modules 被重整；**那不是 lint／unit 的產品測試結果**。後續建立第二份完整副本，直接呼叫 node CLI，避免自動 install。原專案的依賴與 lockfile 不變。未下載新工具或安裝 JDK；本輪不將 wrapper 網路失敗冒充應用錯誤。
 
+## 網頁課在完整的 Chromium 也由 CI 檢查，瀏覽器測試改成 12 組（WHOLE-CHROMIUM，2026-12-22，`ci/whole-chromium`，520 堂，+0）
+
+- **更正 PREVIEW-START**：當時寫 GitHub 的 `isolation` 工作用完整的 Chromium 跑 `preview-start.spec.ts`，其實沒有。`whole-chromium` 專案沒有指定 `channel`，Playwright 就用 headless shell（#366 那一輪的紀錄有下載它），那 3 項在 CI 上抓不到 P1-58。`link-hints` 與 `page-zoom` 自己開完整的 Chromium，不受影響；PREVIEW-START 在本機的驗收用另一份有指定 `channel` 的設定，結果仍然有效。
+- **修正**：專案指定 `channel: 'chromium'`，而且這個工作不安裝 headless shell（`--no-shell`）。之後如果又用錯瀏覽器，測試會因為找不到瀏覽器而失敗，不會悄悄通過。
+- **`isolation (whole-chromium)` 多跑 `preview-heights.spec.ts`**：下限 16 → 45。
+- **新的工作 `exercises (whole-chromium)`**：`curriculum-webcode.test.ts` 的 191 項（每一課的正確答案都通過、常見錯誤都不通過，各跑兩種捲軸），用 `WEB_CODE_CHROMIUM=whole` 選瀏覽器，也不裝 headless shell，不必建置網站。少跑或略過都算失敗。上限 20 分鐘，和其他工作平行，不是 PR 的必要檢查。
+- **分組**：2026-12-22 的 rest-4 遇到慢的機器，45 分鐘只跑完 519 項中的 431 項。rest 從 9 組改成 10 組，加上 large-text 2 組共 12 組；上限不變。用 `--list --shard` 取得實際分組，再用三輪完整紀錄（`ec0489a2`、`35f53430`、`ff4cd8bf`）的每項時間計算，取三輪中最長的，加 4 分鐘準備：
+
+| 最慢的一組 | 平常 | 機器慢 1.5 倍 |
+|---|---|---|
+| 9 組（以前） | 33.9 分 | 50.9 分 |
+| 10 組（現在） | 28.3 分 | 42.4 分 |
+| 把 `webcode-lessons` 另外分成 2 組、其餘 10 組 | 28.3 分 | 42.4 分 |
+
+- 第三種做法多用兩台機器，沒有比較快，所以不採用。4,440 項在新的分組裡每項剛好一次。
+- **本機驗證（只有完整的 Chromium，沒有 headless shell）**：
+
+| | 有 P1-58 的修正 | 沒有修正 |
+|---|---|---|
+| `exercises` 的指令 | 191 項通過，6.7 分 | 3 項失敗（MOB04 兩項、FE15 一項） |
+| `isolation` 的 `whole-chromium` | 45 項通過，4.9 分 | 只跑 `preview-start`：3 項中 2 項失敗 |
+
+- 不設 `WEB_CODE_CHROMIUM` 時，`exercises` 因為找不到 headless shell 而失敗。
+- **FE15 那一項也是 P1-58**：沒有修正時，練習的測試用 `user.type` 打的字有時會不見。同一個錯誤答案在 6 個瀏覽器同時重複跑：沒有修正時 228 次有 52 次結果不對，其中 8 次讓錯誤答案通過；有修正時 180 次全部正確。
+- **還沒有的數字**：GitHub 上每一組的實際時間，等這個 PR 的完整 E2E 跑完再補在 PR 上。
+
 ## 網頁預覽一開始就有正確的大小（PREVIEW-START，2026-12-22，`fix/preview-zero-size`，520 堂，+0）
 
 - **問題**：在一般的 Chrome，預覽一開始是 0×0。MOB04 範例的滑桿 10 次有 9 次完全不能動，很多預覽的高度也不對（KNOWN_ISSUES P1-58）。平常的 E2E 用 headless shell，看不到。
@@ -27,7 +53,7 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 - **2 項「對照」測試改由真的本機伺服器計數**（`e2e/preview-outside.ts`）：以前在完整的 Chromium 看不到請求。用 Playwright 代填的網頁，Chrome 會當成公開網站，另外擋掉它連到本機，所以改成整條都走真的網路。`link-hints.spec.ts` 加兩項：拿掉標頭就會先連線、正式的樣子不會。
 - **網頁課回歸**：13 份 E2E，每種設定 295 項。桌機 Chromium 與完整的 Chromium 各 294 項通過、1 項略過；WebKit 兩種尺寸與 Firefox 各 289 項通過、6 項略過，沒有失敗；P1-43 的 6 項測試在 WebKit 也通過了。安裝的 Chrome 293 項通過、1 項失敗（下一條）。手機 Chromium 295 項全部通過。
 - **安裝的 Chrome 失敗的 1 項是測試按太快**：滑桿沒有動，但當時滑桿是好的（寬度 406 px，按方向鍵就動）。頁面剛捲動完就按，Chrome 沒有把「按下」送進框架，200 次有 1 次。測試改成先確認游標在滑塊上才按，斷言沒有改；之後就是上表的 250 次與 125 次。
-- **GitHub 的 `isolation` 工作**：完整的 Chromium 多跑 `preview-start.spec.ts`，下限改成 WebKit 63、Firefox 69、完整的 Chromium 16。
+- **GitHub 的 `isolation` 工作**：完整的 Chromium 多跑 `preview-start.spec.ts`，下限改成 WebKit 63、Firefox 69、完整的 Chromium 16。（更正：在 CI 上其實用 headless shell 跑，見 WHOLE-CHROMIUM。）
 - **其他檢查**：完整單元測試 12,335 項通過、996 項略過、0 失敗；TypeScript 0 錯誤。95 課的預覽高度重新量過，都一樣，只更新標記。
 - **和 STEADY-HOME（`abf080b3`）合併之後再跑**：真的 Chrome 159 視窗，隔離、連線與 `preview-start` 48 項；`isolation` 工作的設定，WebKit 63 項、Firefox 69 項、完整的 Chromium 16 項。全部通過，沒有略過。95 課的高度也再量一次，都一樣。
 - **沒有涵蓋**：Windows、真機。

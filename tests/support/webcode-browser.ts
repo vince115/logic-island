@@ -5,6 +5,7 @@ import { withStates } from '@/lib/webcode/states-frame';
 import { WEB_LIMITS, WEB_SANDBOX, webDocument, withDesignChecks, withStateSteps, withTypeScript, type WebRun, type WebRunner } from '@/lib/webcode/lesson';
 import { moduleSupport } from '@/lib/webcode/modules-frame';
 import { reactRuntime } from '@/lib/webcode/react-runtime';
+import { chromiumOf } from './webcode-chromium';
 import { checkInNode, checkModulesInNode } from './webcode-typescript';
 
 /*
@@ -14,6 +15,7 @@ import { checkInNode, checkModulesInNode } from './webcode-typescript';
  * in a blank page with no network. In CI the browser is required (the workflow installs it); elsewhere, when it is not
  * installed, the browser tests are skipped and reported as Not Executed, like the Java cases without a JDK
  * (`pnpm exec playwright install chromium` installs it).
+ * With WEB_CODE_CHROMIUM=whole it is the whole Chromium, which gives a sandboxed frame a process of its own, as Chrome does (P1-58).
  */
 export interface WebBrowser {
   run: WebRunner;
@@ -37,7 +39,8 @@ const SITE_RULES = '*{box-sizing:border-box}@media(prefers-reduced-motion:reduce
 
 export async function openWebBrowser(launch: LaunchOptions = {}): Promise<WebBrowser | null> {
   let browser: Browser;
-  try { browser = await chromium.launch(launch); }
+  const options = { ...chromiumOf(process.env.WEB_CODE_CHROMIUM), ...launch };
+  try { browser = await chromium.launch(options); }
   catch (e) {
     if (process.env.CI) throw new Error(`Chromium is required in CI for the web-code lessons: ${(e as Error).message}`);
     return null;
@@ -62,7 +65,7 @@ export async function openWebBrowser(launch: LaunchOptions = {}): Promise<WebBro
     const stuck = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('timeout (the page blocked its thread)')), j.timeoutMs + 15_000); });
     try { return await Promise.race([page.evaluate(`(${source})(${JSON.stringify(j)})`) as Promise<WebRun>, stuck]); }
     catch (e) {
-      if (/blocked its thread/.test((e as Error).message)) { await browser.close().catch(() => {}); browser = await chromium.launch(launch); page = await open(browser); }
+      if (/blocked its thread/.test((e as Error).message)) { await browser.close().catch(() => {}); browser = await chromium.launch(options); page = await open(browser); }
       throw e;
     } finally { clearTimeout(timer); }
   };
