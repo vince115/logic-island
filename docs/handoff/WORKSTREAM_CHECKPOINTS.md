@@ -125,6 +125,14 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 
 課數的預估（從 318 起算，實際以合併當時的 main 為準）：OPS-1 ＋4（已合併，322）、MIS10–MIS14 ＋5、SA07 ＋1、轉接 ＋0、MIS04 與 MIS08 的 BPMN 加強 ＋0，合計 **328／520**。之後的 DSY（設計系統島，12 堂）由課程主 Session 負責，2026-12-09 與 MD2 的 Session 確認（UX 由 MD2 的 Session 負責，CLD 由 AI 工作流負責）。
 
+### WHOLE-CHROMIUM：網頁課在完整的 Chromium 也由 CI 檢查（2026-12-22，+0）
+
+- 負責 Session：SA 線；分支 `ci/whole-chromium`，worktree `part-failure`，從 main `83d6371b` 開始；由 coordinator 合併。只改 CI、測試與文件。
+- 共用檔案：`.github/workflows/e2e.yml`（10 組 rest、`exercises` 工作、`whole-chromium` 不裝 headless shell）、`playwright.isolation.config.ts`、`tests/support/webcode-browser.ts`、`tests/e2e-workflow.test.ts`。
+- 新增網頁課或測試時：一起調高 `e2e.yml` 裡 `exercises` 的 191 與 `isolation` 的下限。
+- 下一步：在最後的 main SHA 跑桌機 WebKit 與 Firefox 的完整 E2E，連同 KUB14 的逾時。
+- 下一階段建議：跑測試用 Sonnet＋Medium（步驟固定）；分類失敗原因用 Opus＋High。
+
 ### PREVIEW-START：網頁預覽一開始就有正確的大小（2026-12-22，+0）
 
 - 負責 Session：SA 線；分支 `fix/preview-zero-size`，worktree `part-failure`，從 `c469bab1` 開始；由 coordinator 合併。內含 Safari 按鍵的 6 項測試（P1-43）、由伺服器計數的對照測試、P1-58 的修正，分開 commit。

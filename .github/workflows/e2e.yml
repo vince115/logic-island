@@ -33,17 +33,20 @@ jobs:
       matrix:
         # Playwright counts tests, not minutes, and never splits a file. large-text has a short test for every lesson, more than
         # a group's share: the group after it got no test, and its own took 43 of the 45 minutes (2026-12-15). So it has groups of
-        # its own. --grep selects the tests that match its name and --grep-invert all the others: every test runs exactly once.
+        # its own. The others went from nine groups to ten when a slow machine ran out of the 45 minutes with 431 of 519 tests
+        # done (2026-12-22): each now stays below them on a machine that takes half as long again.
+        # --grep selects the tests that match its name and --grep-invert all the others: every test runs exactly once.
         include:
-          - { group: rest-1, select: --grep-invert, shard: 1/9 }
-          - { group: rest-2, select: --grep-invert, shard: 2/9 }
-          - { group: rest-3, select: --grep-invert, shard: 3/9 }
-          - { group: rest-4, select: --grep-invert, shard: 4/9 }
-          - { group: rest-5, select: --grep-invert, shard: 5/9 }
-          - { group: rest-6, select: --grep-invert, shard: 6/9 }
-          - { group: rest-7, select: --grep-invert, shard: 7/9 }
-          - { group: rest-8, select: --grep-invert, shard: 8/9 }
-          - { group: rest-9, select: --grep-invert, shard: 9/9 }
+          - { group: rest-1, select: --grep-invert, shard: 1/10 }
+          - { group: rest-2, select: --grep-invert, shard: 2/10 }
+          - { group: rest-3, select: --grep-invert, shard: 3/10 }
+          - { group: rest-4, select: --grep-invert, shard: 4/10 }
+          - { group: rest-5, select: --grep-invert, shard: 5/10 }
+          - { group: rest-6, select: --grep-invert, shard: 6/10 }
+          - { group: rest-7, select: --grep-invert, shard: 7/10 }
+          - { group: rest-8, select: --grep-invert, shard: 8/10 }
+          - { group: rest-9, select: --grep-invert, shard: 9/10 }
+          - { group: rest-10, select: --grep-invert, shard: 10/10 }
           - { group: large-text-1, select: --grep, shard: 1/2 }
           - { group: large-text-2, select: --grep, shard: 2/2 }
     steps:
@@ -97,7 +100,8 @@ jobs:
         include:
           - { project: mobile-webkit, engine: webkit }
           - { project: desktop-firefox, engine: firefox }
-          - { project: whole-chromium, engine: chromium }
+          # Without the headless shell, so that no test of this one can run in it.
+          - { project: whole-chromium, engine: --no-shell chromium }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -122,7 +126,7 @@ jobs:
         env:
           PROJECT: ${{ matrix.project }}
         run: >-
-          jq -e '[.. | objects | select(has("projectName") and has("results"))] | group_by(.projectName) | length == 1 and all(.[0].projectName == $ENV.PROJECT and length >= ({"mobile-webkit": 63, "desktop-firefox": 69, "whole-chromium": 16}[.[0].projectName] // 1e9) and all(.status == "expected"))' test-results/report.json
+          jq -e '[.. | objects | select(has("projectName") and has("results"))] | group_by(.projectName) | length == 1 and all(.[0].projectName == $ENV.PROJECT and length >= ({"mobile-webkit": 63, "desktop-firefox": 69, "whole-chromium": 45}[.[0].projectName] // 1e9) and all(.status == "expected"))' test-results/report.json
       - name: Keep the report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -131,3 +135,31 @@ jobs:
           path: test-results
           if-no-files-found: ignore
           retention-days: 14
+
+  # WHOLE-CHROMIUM: every right answer and typical mistake of the web lessons once more, in the whole Chromium. There, as in
+  # Chrome, a sandboxed frame has a process of its own; in the headless shell trials-ci uses it has not, and an exercise that
+  # went wrong for that reason passed there (P1-58). The headless shell is not installed, so nothing here can run in it.
+  exercises:
+    name: exercises (whole-chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0; pnpm version from package.json "packageManager"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Leave out the apt repository no test needs
+        run: sudo grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -v
+      - run: pnpm exec playwright install --with-deps --no-shell chromium
+      - name: Right answers and typical mistakes
+        run: pnpm exec vitest run tests/curriculum-webcode.test.ts --maxWorkers=1 --reporter=default --reporter=json --outputFile.json=web-exercises.json
+        env:
+          WEB_CODE_CHROMIUM: whole
+      # The number goes up with a new lesson; it goes down only together with a test.
+      - name: Every test ran and passed
+        run: jq -e '.success and .numPassedTests >= 191 and .numPassedTests == .numTotalTests' web-exercises.json
