@@ -2,6 +2,7 @@ import { chromium, expect, test, type BrowserContext } from '@playwright/test';
 import { lessons } from '../src/content/curriculum';
 import { CONNECTIONS } from '../src/lib/deploy/connections';
 import { close, hint, listen, type Outside } from './link-hint-page';
+import { allGone, goAtOnce, outside as outsideServer, siteWithout, WEB08 } from './preview-outside';
 import { settled } from './web-previews';
 
 /*
@@ -44,6 +45,16 @@ for (const [where, name] of [['page', '預覽的頁面'], ['nested', '預覽裡�
     expect(got).toEqual([]);
   });
 }
+// A preview that leaves at once (preview-isolation.spec.ts): the lesson's own rule stops the request, and only the header the connection before it.
+for (const header of [false, true]) test(header ? '預覽一開始就把自己換到外面：沒有請求，也沒有連線' : '對照：拿掉這個標頭，只剩課程頁的規則時，同樣的預覽沒有送出請求，但會先連線到外面', async ({}, info) => {
+  const base = info.project.use.baseURL!, page = await context.newPage(), out = await outsideServer(), site = header ? undefined : await siteWithout('the header', base);
+  await goAtOnce(page, out.address);
+  await page.goto(`${site?.origin ?? base}${WEB08}`);
+  await allGone(page);
+  expect(out.requests).toEqual([]);
+  if (header) expect(out.connections).toBe(0); else expect(out.connections).toBeGreaterThan(0);
+  await site?.close(); await out.close();
+});
 test('課程頁自己照常：站內的連結、檔案與預覽都沒有被擋下', async () => {
   const page = await context.newPage(), failed: string[] = [];
   page.on('requestfailed', r => failed.push(`${r.url()} ${r.failure()?.errorText}`));
