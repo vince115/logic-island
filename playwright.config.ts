@@ -5,7 +5,7 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './e2e',
   // They need the whole Chromium, and WebKit and Firefox: playwright.isolation.config.ts runs them, with controls that work.
-  testIgnore: ['link-hints.spec.ts', 'link-hints-gap.spec.ts'],
+  testIgnore: ['link-hints.spec.ts', 'link-hints-gap.spec.ts', 'page-zoom.spec.ts'],
   fullyParallel: false,
   retries: 0,
   use: {
