@@ -19,6 +19,8 @@
 
 （2026-12-15，WEBKIT-PREVIEW）WebKit 會隱藏 `srcdoc` 頁面的錯誤，只說「Script error.」。所以在會隱藏錯誤的瀏覽器裡，同一份文件改用 `data:` 網址放進框架（`src/lib/webcode/frame-page.ts`）；沙盒、不透明來源與文件自己的 CSP 都不變。用哪一種由實際試出來的結果決定，不看瀏覽器名稱；Chromium 與 Firefox 仍然用 `srcdoc`。
 
+（2026-12-22，PREVIEW-START）**框架先以空的樣子放進課程頁，排好版，才給它內容**，預覽與檢查都一樣。Chrome 把沙盒框架放在另一個程序裡執行；如果帶著頁面一起放進來，頁面開始執行時框架還是 0×0，一開始就量自己大小的程式會量到 0（KNOWN_ISSUES P1-58）。順序固定是：設好 `sandbox` → 放進頁面 → 排版 → 給內容。空的框架一樣是不透明來源，課程頁也碰不到它。改這段程式時，要用完整的 Chromium 或安裝的 Chrome 跑 `e2e/preview-start.spec.ts`，headless shell 看不出差別。
+
 兩種頁面的隔離由同一組測試確認（`tests/support/webcode-isolation.ts`）：程式真的去讀課程頁、Cookie 與儲存，真的用每一種方式連線、換掉上層頁面、開視窗、送表單、冒充訊息，判斷的標準是測試伺服器收到什麼。CI 用 Chromium 跑（`webcode-runner.test.ts`），WebKit 與 Firefox 用 `e2e/preview-isolation.spec.ts`。**`data:` 頁面會沿用課程頁的 CSP**（三種瀏覽器都是）。有網頁預覽的課程頁有一條 `frame-src data:`（2026-12-16，P1-44，`lesson-page.tsx` 的 `<meta>`）；網站沒有 CSP 標頭。以後要加的話，`frame-src` 沒有 `data:` 時，WebKit 會退回 `srcdoc`，又看不到錯誤訊息。
 
 | 限制 | 做法 |

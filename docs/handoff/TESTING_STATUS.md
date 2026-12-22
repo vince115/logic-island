@@ -10,6 +10,27 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 
 第一份暫存副本直接呼叫 pnpm 時，pnpm 12 的依賴驗證自動嘗試 install，因 snapshot store／網路限制失敗，甚至暫存 node_modules 被重整；**那不是 lint／unit 的產品測試結果**。後續建立第二份完整副本，直接呼叫 node CLI，避免自動 install。原專案的依賴與 lockfile 不變。未下載新工具或安裝 JDK；本輪不將 wrapper 網路失敗冒充應用錯誤。
 
+## 網頁預覽一開始就有正確的大小（PREVIEW-START，2026-12-22，`fix/preview-zero-size`，520 堂，+0）
+
+- **問題**：在一般的 Chrome，預覽一開始是 0×0。MOB04 範例的滑桿 10 次有 9 次完全不能動，很多預覽的高度也不對（KNOWN_ISSUES P1-58）。平常的 E2E 用 headless shell，看不到。
+- **修正**：`frame.ts` 與 `webcode-lesson.tsx`。先放空的框架、排好版，再給內容。沙盒、CSP、標頭、nonce 與訊息檢查都沒有改，MOB04 的課文與程式也沒有改。
+
+| | 沒有修正 | 有修正 |
+|---|---|---|
+| 718 個預覽的高度，安裝的 Chrome 159，和 headless shell 比 | 233 個不對 | 0 個不同；完整的 Chromium 也是 0 個 |
+| MOB04 滑桿完全不能動 | 10 次有 9 次 | Chrome 250 次、完整的 Chromium 125 次，0 次；真的 Chrome 視窗 20 次，0 次 |
+| `curriculum-webcode.test.ts` 用完整的 Chromium | MOB04 2 項失敗 | 191 項全部通過 |
+| `preview-heights.spec.ts` 用完整的 Chromium | 11 項失敗 | 29 項全部通過 |
+
+- **WebKit 與 Firefox**：718 個高度，WebKit 修正前後相同；Firefox 有 2 個不同，是修正前偶爾先回報 0，現在正確。真的 Chrome 視窗有 37 個和 headless 不同，原因是捲軸佔 15 px 與一個會隨時間變高的預覽，不是錯誤。
+- **框架放進頁面時就已經關好**：`tests/support/webcode-isolation.ts`、`tests/webcode-lesson-dom.test.tsx` 與 `e2e/preview-isolation.spec.ts` 都檢查：`sandbox` 先設好；空的框架不是同源，課程頁讀不到、也不能在裡面執行程式。沒有修正時這些測試失敗。上一頁、重新整理與連續執行 3 次後按上一頁，四種瀏覽器都照常。
+- **2 項「對照」測試改由真的本機伺服器計數**（`e2e/preview-outside.ts`）：以前在完整的 Chromium 看不到請求。用 Playwright 代填的網頁，Chrome 會當成公開網站，另外擋掉它連到本機，所以改成整條都走真的網路。`link-hints.spec.ts` 加兩項：拿掉標頭就會先連線、正式的樣子不會。
+- **網頁課回歸**：13 份 E2E，每種設定 295 項。桌機 Chromium 與完整的 Chromium 各 294 項通過、1 項略過；WebKit 兩種尺寸與 Firefox 各 289 項通過、6 項略過，沒有失敗；P1-43 的 6 項測試在 WebKit 也通過了。安裝的 Chrome 293 項通過、1 項失敗（下一條）。手機 Chromium 295 項全部通過。
+- **安裝的 Chrome 失敗的 1 項是測試按太快**：滑桿沒有動，但當時滑桿是好的（寬度 406 px，按方向鍵就動）。頁面剛捲動完就按，Chrome 沒有把「按下」送進框架，200 次有 1 次。測試改成先確認游標在滑塊上才按，斷言沒有改；之後就是上表的 250 次與 125 次。
+- **GitHub 的 `isolation` 工作**：完整的 Chromium 多跑 `preview-start.spec.ts`，下限改成 WebKit 63、Firefox 69、完整的 Chromium 16。
+- **其他檢查**：完整單元測試 12,335 項通過、996 項略過、0 失敗；TypeScript 0 錯誤。95 課的預覽高度重新量過，都一樣，只更新標記。
+- **沒有涵蓋**：Windows、真機；隔離測試還沒有在真的 Chrome 視窗跑（安裝的 Chrome 159 沒有視窗時全部通過）。
+
 ## 換寬度的練習，答對就會通過（ONE-PIXEL，2026-12-22，`fix/resize-exact-width`，同步 main `ec0489a2`，520 堂，+0）
 
 - **問題**：RWD07 三個練習、RWD10 兩個練習與 `rwd11-ex-reflow`，填入正確答案也可能不通過（KNOWN_ISSUES P1-56）。先前只在 Firefox 的 RWD11 看到；**完整的 Chromium（版本 156）沒有縮放也會，正式站 `ec0489a2` 也重現**。平常的 E2E 用 headless shell，看不到。

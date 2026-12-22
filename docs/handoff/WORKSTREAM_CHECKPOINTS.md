@@ -125,6 +125,13 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 
 課數的預估（從 318 起算，實際以合併當時的 main 為準）：OPS-1 ＋4（已合併，322）、MIS10–MIS14 ＋5、SA07 ＋1、轉接 ＋0、MIS04 與 MIS08 的 BPMN 加強 ＋0，合計 **328／520**。之後的 DSY（設計系統島，12 堂）由課程主 Session 負責，2026-12-09 與 MD2 的 Session 確認（UX 由 MD2 的 Session 負責，CLD 由 AI 工作流負責）。
 
+### PREVIEW-START：網頁預覽一開始就有正確的大小（2026-12-22，+0）
+
+- 負責 Session：SA 線；分支 `fix/preview-zero-size`，worktree `part-failure`，從 `c469bab1` 開始；由 coordinator 合併。內含 Safari 按鍵的 6 項測試（P1-43）、由伺服器計數的對照測試、P1-58 的修正，分開 commit。
+- 共用檔案：`src/lib/webcode/frame.ts`、`webcode-lesson.tsx`（`LivePage`；STEADY-HOME 改同一檔的 `Requests`）、`playwright.isolation.config.ts`、`.github/workflows/e2e.yml`、`tests/e2e-workflow.test.ts`、`preview-heights.json`（標記；同步之後要用 `preview-heights --all` 重量）。
+- 下一步：合併之後另開 PR，在 CI 用完整的 Chromium 跑網頁練習的答案與預覽高度（約 13–14 分鐘，平行）；最後的 main SHA 跑桌機 WebKit 與 Firefox 的完整 E2E，連同 KUB14 的逾時。
+- 下一階段建議：這兩件都用 Sonnet＋Medium（步驟固定）；分類失敗原因時用 Opus＋High。
+
 ### ONE-PIXEL：換寬度的練習，答對就會通過（2026-12-22，+0）
 
 - 負責 Session：SA 線；分支 `fix/resize-exact-width`，worktree `press-kept`，同步 main `ec0489a2`；由 coordinator 合併。課數不變。先前交接過 `ddf6ec88`，coordinator 要求加強後以新的 head 取代。
