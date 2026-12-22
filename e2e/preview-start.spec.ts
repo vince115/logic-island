@@ -38,8 +38,10 @@ test('MOB04：預覽與檢查的頁面，第一段程式執行時就量得到自
 /** The knob's place, and what the page shows of it. */
 const placed = (preview: Locator) => preview.contentFrame().locator('#knob').evaluate(knob => ({ left: (knob as HTMLElement).offsetLeft, value: Number(document.querySelector('#value')!.textContent) }));
 async function dragged(page: Page, preview: Locator, by: number) {
-  const box = (await preview.contentFrame().locator('#knob').boundingBox())!, [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-  await page.mouse.move(x, y);
+  const knob = preview.contentFrame().locator('#knob'), box = (await knob.boundingBox())!, [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  // The pointer is on the knob, as the frame sees it: right after the page has scrolled, Chrome may still send a press to the page around
+  // a frame of another process (1 of 200 drags, with six browsers at a time; the slider itself was well).
+  await expect.poll(async () => { await page.mouse.move(x + 1, y); await page.mouse.move(x, y); return knob.evaluate(e => e.matches(':hover')); }, 'the pointer is on the knob').toBe(true);
   await page.mouse.down();
   await page.mouse.move(x + by / 2, y, { steps: 4 });
   await page.mouse.move(x + by, y, { steps: 4 });
