@@ -29,7 +29,23 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 - **安裝的 Chrome 失敗的 1 項是測試按太快**：滑桿沒有動，但當時滑桿是好的（寬度 406 px，按方向鍵就動）。頁面剛捲動完就按，Chrome 沒有把「按下」送進框架，200 次有 1 次。測試改成先確認游標在滑塊上才按，斷言沒有改；之後就是上表的 250 次與 125 次。
 - **GitHub 的 `isolation` 工作**：完整的 Chromium 多跑 `preview-start.spec.ts`，下限改成 WebKit 63、Firefox 69、完整的 Chromium 16。
 - **其他檢查**：完整單元測試 12,335 項通過、996 項略過、0 失敗；TypeScript 0 錯誤。95 課的預覽高度重新量過，都一樣，只更新標記。
-- **沒有涵蓋**：Windows、真機；隔離測試還沒有在真的 Chrome 視窗跑（安裝的 Chrome 159 沒有視窗時全部通過）。
+- **和 STEADY-HOME（`abf080b3`）合併之後再跑**：真的 Chrome 159 視窗，隔離、連線與 `preview-start` 48 項；`isolation` 工作的設定，WebKit 63 項、Firefox 69 項、完整的 Chromium 16 項。全部通過，沒有略過。95 課的高度也再量一次，都一樣。
+- **沒有涵蓋**：Windows、真機。
+
+## 請求清單按 Home 一定回到最上面（STEADY-HOME，2026-12-22，`fix/steady-home`，接在 #365 的 `c469bab1` 之後，520 堂，+0）
+
+- **問題**：#365 的完整 E2E 有 1 項失敗（手機 Chromium，`e2e/steady-requests.spec.ts`，按 Home 之後停在 25 px）。是既有的產品錯誤，不是 P1-56 造成的：這項測試不按「檢查」，P1-56 改的檢查框架沒有執行；兩個版本都重現得出來（KNOWN_ISSUES P1-59）。
+- **修正**：只改 `webcode-lesson.tsx` 的 `Requests`。往上捲的第一格不再當成「在底部」；瀏覽器還在捲的時候不寫位置，等 `scrollend` 再到最新一筆（沒有這個事件的瀏覽器，例如 26.2 以前的 Safari，照舊立刻寫）；按 End 之後 0.3 秒瀏覽器都沒有捲，就自己到最新一筆。
+
+| 按 Home 沒有回到最上面（手機 Chromium） | `ec0489a2` | `c469bab1` | 有修正 |
+|---|---|---|---|
+| 原來的測試，各 20 次 | 0 次 | 0 次 | 0 次 |
+| CPU 放慢 6 倍，每 500 ms 一筆 | 120 次有 2 次 | 120 次有 1 次 | 240 次 0 次 |
+
+- **測試**：`tests/webcode-lesson-dom.test.tsx` 同一串步驟跑兩種瀏覽器（有、沒有 `scrollend`），舊規則兩種都失敗。`e2e/steady-requests.spec.ts` 加一項：每 50 ms 一筆，連續 10 輪 Home、End、PageUp，讓偶然的時機一定會發生；舊版 2 次都失敗，有修正時手機 Chromium 12 次、WebKit 與 Firefox 各 3 次、桌機 Chromium 與完整的 Chromium 各 1 次都通過。原來那項的斷言與等待時間沒有改。
+- **還沒有解釋的一次失敗**：完整的 Chromium 跑整份時，「MOB01：兩次輪詢之後下面的內容沒有移動」失敗 1 次，頁面最下面移動 74 px，清單下方沒有動。之後在 `ec0489a2` 與 P1-58 的修正上各跑 6 項都通過。看起來像 P1-58（預覽高度晚一步改變），沒有證實。平常的 E2E 不用完整的 Chromium。
+- **其他檢查**：完整單元測試 12,332 項通過、996 項略過、1 項失敗；失敗的是「元件改過，要重新量預覽的高度」。用 `preview-heights --all` 重量 95 課，高度都一樣，只更新標記，那一份再跑 130 項全部通過。TypeScript 0 錯誤、改到的檔案 ESLint 0 錯誤、正式建置通過。
+- **沒有涵蓋**：每 10 秒一筆的原速另外量過一次，量測程式等不到資料，沒有結果；真機未測。
 
 ## 換寬度的練習，答對就會通過（ONE-PIXEL，2026-12-22，`fix/resize-exact-width`，同步 main `ec0489a2`，520 堂，+0）
 

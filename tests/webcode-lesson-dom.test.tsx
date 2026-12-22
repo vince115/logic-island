@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { runFrameJob } from '@/lib/webcode/frame';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { WebExampleView, WebExerciseBox, WebSolution } from '@/components/curriculum/webcode-lesson';
 import { HIDDEN_TIMEOUT_MESSAGE, TS_UNAVAILABLE, WEB_SANDBOX, type TsCompiler, type WebExercise, type WebModulesLoader, type WebReport, type WebRun, type WebRunner, type WebTestReport } from '@/lib/webcode/lesson';
 import { moduleSupport } from '@/lib/webcode/modules-frame';
@@ -118,7 +118,11 @@ describe('WebExampleView', () => {
     const third = await waitFor(() => { const f = frameOf(container); expect(f).not.toBe(second); return f; });
     expect(third.getAttribute('srcdoc')).toContain('"storage":{},"cookies":{}');
   });
-  it('gives the requests of a page that asks again and again a box that scrolls: the newest in view, and never against the learner, also when a line comes while the browser is still scrolling (STEADY-REQUESTS)', async () => {
+  it.each([['tells when it is done scrolling', true], ['does not tell (Safari before 26.2)', false]])('gives the requests of a page that asks again and again a box that scrolls: the newest in view, and never against the learner, also when a line comes while the browser is still scrolling; a browser that %s (STEADY-REQUESTS)', async (_, tells) => {
+    const known = Object.getOwnPropertyDescriptor(window, 'onscrollend');
+    if (!tells) delete (window as { onscrollend?: unknown }).onscrollend;
+    onTestFinished(() => { if (known) Object.defineProperty(window, 'onscrollend', known); });
+    expect('onscrollend' in window).toBe(tells);
     const base = counterExample(), asking = { ...base, files: { ...base.files, js: "setInterval(() => fetch('/api/books'), 10000);" } };
     const setup = { api: [{ path: '/api/books', body: [] }] }, name = '按鈕與事件：請求紀錄，可以捲動';
     const view = render(<WebExampleView example={{ ...asking, setup }}/>);
@@ -127,23 +131,45 @@ describe('WebExampleView', () => {
     ask(1);
     const box = screen.getByRole('region', { name });
     expect([box.tabIndex, within(box).getAllByRole('listitem').length]).toEqual([0, 1]);
-    // jsdom lays nothing out: a line is 20 px and the box shows five.
-    Object.defineProperties(box, { clientHeight: { value: ROOM }, scrollHeight: { get: () => Math.max(ROOM, box.querySelectorAll('li').length * LINE) } });
-    const scrollTo = (top: number) => { box.scrollTop = top; fireEvent.scroll(box); }, left = () => box.scrollHeight - ROOM - box.scrollTop;
+    // jsdom lays nothing out: a line is 20 px, the box shows five, and a place that is set stays within the list, as in a browser.
+    let place = 0;
+    Object.defineProperties(box, { clientHeight: { value: ROOM }, scrollHeight: { get: () => Math.max(ROOM, box.querySelectorAll('li').length * LINE) },
+      scrollTop: { get: () => place, set: (top: number) => { place = Math.max(0, Math.min(top, box.scrollHeight - ROOM)); } } });
+    const scrollTo = (top: number) => { place = top; fireEvent.scroll(box); }, left = () => box.scrollHeight - ROOM - box.scrollTop;
+    /** The browser has come to `top` and is done. */
+    const stop = (top: number) => { scrollTo(top); if (tells) fireEvent(box, new Event('scrollend')); }, end = () => box.scrollHeight - ROOM;
     ask(10); fireEvent.scroll(box);
-    expect(left()).toBeLessThanOrEqual(0);
+    expect(left()).toBe(0);
     // Home: an answer and a line come before the browser has begun to scroll, then one on the way.
-    scrollTo(100); fireEvent.keyDown(box, { key: 'Home' });
+    fireEvent.keyDown(box, { key: 'Home' });
     ask(11); expect(box.scrollTop).toBe(100);
     scrollTo(40); ask(12); expect(box.scrollTop).toBe(40);
-    scrollTo(0); ask(13); expect(box.scrollTop).toBe(0);
-    // End: a line comes on the way down, so the place the browser goes to is no longer the end.
+    stop(0); ask(13); expect(box.scrollTop).toBe(0);
+    // End: a line comes on the way down, so the place the browser goes to is no longer the end. To set the place now would move the place
+    // the browser goes to: the list waits, if the browser tells when it is done.
     fireEvent.keyDown(box, { key: 'End' });
-    scrollTo(60); ask(14); expect(left()).toBeLessThanOrEqual(0);
-    ask(15); expect(left()).toBeLessThanOrEqual(0);
+    if (tells) { ask(14); expect(box.scrollTop, 'End is pressed').toBe(0); }
+    scrollTo(60); ask(15); expect(box.scrollTop, 'on the way').toBe(tells ? 60 : 200);
+    stop(tells ? 160 : 200); expect(left(), 'there').toBe(0);
+    fireEvent.scroll(box); ask(16); expect(left(), 'its own move is not the browser scrolling').toBe(0);
+    // A browser that does not scroll at all after End will not tell of an end either: the list does not wait for ever.
+    fireEvent.scroll(box); fireEvent.keyDown(box, { key: 'Home' }); stop(0); fireEvent.keyDown(box, { key: 'End' }); ask(17);
+    await waitFor(() => expect(left(), 'End, and the browser stays').toBe(0));
+    ask(16);
     // Scrolling up by wheel or finger stops it too, and reaching the end starts it again.
-    fireEvent.scroll(box); scrollTo(120); ask(16); expect(box.scrollTop).toBe(120);
-    scrollTo(box.scrollHeight - ROOM); ask(17); expect(left()).toBeLessThanOrEqual(0);
+    fireEvent.scroll(box); stop(120); ask(17); expect(box.scrollTop).toBe(120);
+    stop(end()); ask(18); expect(left()).toBe(0);
+    // The browser's first step up may be 1 px or less: still at the end by its place, and yet on the way up. By key and by wheel.
+    fireEvent.scroll(box); fireEvent.keyDown(box, { key: 'Home' });
+    scrollTo(end() - 1); ask(19); expect(box.scrollTop, 'the first step after Home').toBe(259);
+    stop(0); ask(20); expect(box.scrollTop).toBe(0);
+    stop(end()); ask(21); fireEvent.scroll(box);
+    stop(end() - .5); ask(22); expect(box.scrollTop, 'the first step of the wheel').toBe(319.5);
+    // The browser tells of the list's own move only after the key.
+    stop(end()); ask(23); fireEvent.keyDown(box, { key: 'PageUp' }); fireEvent.scroll(box); ask(24); expect(box.scrollTop, 'its own move is told late').toBe(360);
+    // At the end the list may also move up by itself: it got shorter, or Safari let it past its end and it comes back. That is no way up.
+    stop(end()); ask(12); scrollTo(end()); ask(13); expect(left(), 'a shorter list').toBe(0);
+    fireEvent.scroll(box); scrollTo(175); scrollTo(163); stop(160); ask(14); expect(left(), 'back from past the end').toBe(0);
     view.unmount();
     // A page that asks once, and one with a timer but no server, keep the plain list.
     for (const example of [{ ...base, setup }, asking]) {
