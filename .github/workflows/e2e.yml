@@ -111,7 +111,7 @@ jobs:
       # all of its tests, and every one passed. The number goes up with a new test; it goes down only together with a test.
       - name: Every test ran and passed in both engines, and those of the whole Chromium
         run: >-
-          jq -e '[.. | objects | select(has("projectName") and has("results"))] | group_by(.projectName) | length == 3 and all(length >= ({"mobile-webkit": 60, "desktop-firefox": 66, "whole-chromium": 11}[.[0].projectName] // 1e9) and all(.status == "expected"))' test-results/report.json
+          jq -e '[.. | objects | select(has("projectName") and has("results"))] | group_by(.projectName) | length == 3 and all(length >= ({"mobile-webkit": 63, "desktop-firefox": 69, "whole-chromium": 16}[.[0].projectName] // 1e9) and all(.status == "expected"))' test-results/report.json
       - name: Keep the report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

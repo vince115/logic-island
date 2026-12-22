@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
 import { getContent, lessons } from '../src/content/curriculum';
-import { WEB_FILE_LABELS } from '../src/lib/webcode/lesson';
+import { WEB_FILE_LABELS, WEB_SANDBOX } from '../src/lib/webcode/lesson';
+import { framesOf, recordFrames, rightFrame } from '../tests/support/frame-record';
 import { isolationTests, openIsolation, SECRETS } from '../tests/support/webcode-isolation';
 import { drawn } from './browser-input';
 import { allGone, bySiteLink, goAtOnce, outside, rewritten, siteWithout, WEB08 } from './preview-outside';
@@ -42,6 +43,23 @@ document.title = '<b id="pwned">title</b>';`);
   for (const secret of SECRETS) await expect(x).not.toContainText(secret);
   expect(await page.evaluate(() => [document.querySelectorAll('#pwned, img[src="x"]').length, 'pwned' in window])).toEqual([0, false]);
   expect(page.url()).toBe(address);
+});
+
+test('課程頁本身：預覽與檢查的框架，放進頁面時就已經關好、還是空的，頁面碰不到它，之後才放進內容', async ({ page }) => {
+  await page.addInitScript(recordFrames);
+  await page.goto(WEB08);
+  await settled(page);
+  const x = page.locator('[data-web-exercise="web08-x-debug"]'), history = await page.evaluate(() => window.history.length), previews = await page.locator('[data-web-preview]').count();
+  await x.getByRole('button', { name: '執行' }).click();
+  await settled(page);
+  await x.getByRole('button', { name: '檢查' }).click();
+  await expect(x.getByText(/^(?:還沒通過|沒有檢查完)：/)).toBeVisible({ timeout: 30_000 });
+  // The frames without a title are the site's own trials (frame-page.ts): they never hold a learner's page.
+  const frames = (await page.evaluate(framesOf)).filter(f => f.title);
+  expect(frames.filter(f => f.title === 'check').length).toBeGreaterThan(0);
+  expect(frames.filter(f => f.title !== 'check').length).toBeGreaterThan(previews);
+  expect(frames).toEqual(frames.map(f => rightFrame(f.title, WEB_SANDBOX)));
+  expect(await page.evaluate(() => window.history.length), '「上一頁」沒有多出一步').toBe(history);
 });
 
 /** The harness takes its nonce out of the page, so a test tells the page: that of the next run. */

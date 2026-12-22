@@ -60,11 +60,13 @@ export function runFrameJob(job: FrameJob): Promise<WebRun> {
     window.addEventListener('message', onMessage);
     if (job.signal) job.signal.addEventListener('abort', cancel);
     timer = window.setTimeout(function () { done(); reject(new Error('timeout')); }, job.timeoutMs);
-    if (job.src) frame.src = job.src; else frame.srcdoc = job.srcdoc || '';
+    // PREVIEW-START (P1-58): the frame goes into the page empty, its sandbox already set; it is laid out; and only then it is
+    // given its page. Chrome runs a sandboxed frame in a process of its own, and one that came with its page began at 0 x 0
+    // there: a page that measures itself when it starts (MOB04's slider) got 0. UI-0b: nor does a page that is not rendering
+    // (a hidden or background tab) lay the frame out by itself, and the first check after a load would find nothing drawn.
     document.body.appendChild(frame);
-    // UI-0b: lay the frame out now. A page that is not rendering (a hidden or background tab) would otherwise leave the
-    // sandboxed frame without a size until later, and the first check after a load would find nothing drawn.
     void frame.offsetWidth;
+    if (job.src) frame.src = job.src; else frame.srcdoc = job.srcdoc || '';
   });
 }
 

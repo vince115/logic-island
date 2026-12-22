@@ -11,6 +11,7 @@ import { TEST_SUPPORT } from '@/components/curriculum/webcode-tests';
 import { NEXT_SUPPORT } from '@/components/curriculum/webcode-next';
 import type { NextReport } from '@/lib/webcode/next-model';
 import type { TsDiagnostic } from '@/lib/webcode/typescript';
+import { framesOf, recordFrames } from './support/frame-record';
 import { counterExample, greetExercise, headingExercise, styledExample } from './support/webcode-fixture';
 
 /*
@@ -34,6 +35,25 @@ function post(frame: HTMLIFrameElement, data: object, source: unknown = frame.co
 function previewsLoaded() {
   for (const f of document.querySelectorAll('iframe')) post(f, { li: nonceOf(f), kind: 'ready', ...report() });
 }
+
+// PREVIEW-START: jsdom knows neither sandbox nor size, so here the order alone; the rest is in e2e/preview-isolation.spec.ts.
+it('a preview\'s frame comes into the page closed and empty, and is given its page then: at first, when it runs again, and at a check', async () => {
+  const own = [Node.prototype, Element.prototype, HTMLIFrameElement.prototype].map(of => [of, Object.getOwnPropertyDescriptors(of)] as const);
+  try {
+    recordFrames();
+    render(<WebExerciseBox exercise={{ ...greetExercise(), variants: undefined }} run={runFrameJob as unknown as WebRunner}/>);
+    fireEvent.click(screen.getByRole('button', { name: '執行' }));
+    previewsLoaded();
+    const cancel = new AbortController(), ran = expect(runFrameJob({ sandbox: WEB_SANDBOX, srcdoc: '<p>x</p>', nonce: 'n', steps: [], width: 300, height: 200, timeoutMs: 6000, signal: cancel.signal })).rejects.toThrow('cancelled');
+    cancel.abort();
+    await ran;
+    // The frame without a title is the site's own trial (frame-page.ts); it never holds a learner's page.
+    const [trial, ...frames] = framesOf().map(f => [f.title, f.sandbox, f.filled, f.given]);
+    expect(trial).toEqual(['', null, false, []]);
+    expect(frames.map(([title]) => title)).toEqual(['打招呼：頁面預覽', '打招呼：頁面預覽', 'check']);
+    expect(frames).toEqual(frames.map(([title]) => [title, WEB_SANDBOX, false, [WEB_SANDBOX]]));
+  } finally { for (const [of, was] of own) Object.defineProperties(of, was); }
+});
 
 describe('WebExampleView', () => {
   it('shows the files as code and the page in a sandboxed frame that loads the page with no network access', async () => {

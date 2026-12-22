@@ -163,7 +163,7 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
   // WEBKIT-PREVIEW: where `srcdoc` hides a page's errors the frame is filled another way; known at once anywhere else.
   const [asAddress, setAsAddress] = useState<boolean>();
   useLayoutEffect(() => whenKnown(setAsAddress), []);
-  const page = useMemo(() => asAddress ? { src: pageAddress(html) } : { srcDoc: html }, [asAddress, html]);
+  const page = useMemo((): [string, string] => asAddress ? ['src', pageAddress(html)] : ['srcdoc', html], [asAddress, html]);
   const ready = !!pageFiles && !waiting && asAddress !== undefined, testing = !!outcome?.tests;
   const [turn, setTurn] = useState<string>();
   const endTurn = useRef<(() => void) | null>(null);
@@ -189,6 +189,15 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, [nonce, testing]);
+  // PREVIEW-START (P1-58): the frame comes into the page empty and closed (its sandbox is in the element below), is laid out, and
+  // only then is given its page, so that the page finds it at its size from its first script on. Chrome runs a sandboxed
+  // frame in a process of its own; with its page from the start it began at 0 x 0 there, and MOB04's slider never moved.
+  const framed = inBrowser && ready && turn === nonce;
+  useLayoutEffect(() => {
+    if (!framed || !frame.current) return;
+    void frame.current.offsetWidth;
+    frame.current.setAttribute(...page);
+  }, [framed, nonce, page]);
   const report = reported?.nonce === nonce ? reported.report : undefined;
   // W18: the panel's CSS, posted once per change (and once when this frame first reports).
   const css = live?.css, loaded = !!report;
@@ -223,7 +232,7 @@ function LivePage({ files, title, height, run, setup, widths, compile, modules: 
       {states && <LoadingGate><StateSwitcher targets={states} title={title} frame={frame} nonce={nonce} loaded={loaded} onPart={setForcing}/></LoadingGate>}
       {/* The room's height from its own width, in the styles: right before the scripts have run too (CLICK-LOST-B). */}
       <div ref={room} className={styles.room} style={width ? { aspectRatio: `${width + 2} / ${shownHeight}`, maxHeight: shownHeight } : undefined}>
-        {inBrowser && ready && turn === nonce ? <iframe key={nonce} ref={frame} className={styles.frame} title={`${title}：頁面預覽`} sandbox={WEB_SANDBOX} {...page}
+        {framed ? <iframe key={nonce} ref={frame} className={styles.frame} title={`${title}：頁面預覽`} sandbox={WEB_SANDBOX}
           style={width ? { boxSizing: 'content-box', height: shownHeight - 2, width, transform: `scale(${scale})`, transformOrigin: '0 0', transitionProperty: 'none' } : { height: shownHeight }}/>
           : <div className={styles.frame} style={{ height: shownHeight }}>{ready && turn === HELD && <p className={styles.held}>正在檢查答案，這個預覽先暫停，檢查完會自動載入。</p>}</div>}
       </div>

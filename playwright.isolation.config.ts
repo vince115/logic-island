@@ -9,6 +9,8 @@ import base from './playwright.config';
  * the images chosen by `sizes` (responsive-images.spec.ts, P1-51), which went wrong in WebKit alone, and the checks on
  * both sides of a breakpoint (one-pixel-resize.spec.ts, P1-56), which went wrong in Firefox alone; and on a zoomed page
  * (page-zoom.spec.ts), in Firefox and the whole Chromium, which can be zoomed as a learner does it.
+ * And a learner's page finds its frame at its size when it starts (preview-start.spec.ts, P1-58), in the whole Chromium: the
+ * suite's headless shell has no process of its own for a sandboxed frame, which is where that went wrong.
  * One size for each engine: WebKit's rules are the same on a desktop, and the job is to take less than ten minutes.
  */
 const EACH = ['preview-isolation.spec.ts', 'engine-noise.spec.ts', 'responsive-images.spec.ts', 'one-pixel-resize.spec.ts', 'link-hints-gap.spec.ts'];
@@ -20,6 +22,6 @@ export default defineConfig({
     { name: 'mobile-webkit', use: { ...devices['iPhone 13'] } },
     { name: 'desktop-firefox', testMatch: [...EACH, 'page-zoom.spec.ts'], use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 1000 } } },
     // LINK-HINTS: the whole Chromium, which connects early as Chrome does; the headless shell of the other specs never does.
-    { name: 'whole-chromium', testMatch: ['link-hints.spec.ts', 'page-zoom.spec.ts'], use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 1000 } } },
+    { name: 'whole-chromium', testMatch: ['link-hints.spec.ts', 'page-zoom.spec.ts', 'preview-start.spec.ts'], use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 1000 } } },
   ],
 });
