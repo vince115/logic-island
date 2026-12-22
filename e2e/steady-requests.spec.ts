@@ -32,12 +32,11 @@ for (const id of ['MOB01', 'MOB10', 'MOB13']) test(`${id}：每 10 秒輪詢的�
   }
 });
 
-test('輪詢的請求清單：最新一筆看得到；用鍵盤往上捲之後，新的請求不會把它拉回去', async ({ page }) => {
+/** MOB10's example, changed by the learner to ask every `ms` instead of every 10 s, with more lines than its list shows. */
+async function asking(page: Page, ms: number) {
   await page.goto(lesson('MOB10'));
   const example = curriculum.contents.MOB10!.webCode!.examples.find(e => /setInterval\(/.test(e.files.js ?? ''))!, box = page.locator(`[data-web-example="${example.id}"]`);
-  // The learner edits the example to ask twice a second instead of every 10 s: soon more lines than the list shows. Not faster:
-  // the browser takes a moment to scroll after Home or End, and the next line must come after that.
-  const fast = example.files.js!.replace('setInterval(ask, 10000)', 'setInterval(ask, 500)');
+  const fast = example.files.js!.replace('setInterval(ask, 10000)', `setInterval(ask, ${ms})`);
   expect(fast).not.toBe(example.files.js);
   await box.getByText('動手改這個範例').click();
   const editor = box.getByRole('textbox', { name: `${example.title}：${WEB_FILE_LABELS.js}` });
@@ -47,6 +46,11 @@ test('輪詢的請求清單：最新一筆看得到；用鍵盤往上捲之後�
   const list = box.getByRole('region', { name: /請求紀錄/ }), lines = list.getByRole('listitem');
   await lines.nth(9).waitFor({ timeout: 20_000 });
   const view = () => list.evaluate(e => ({ top: Math.round(e.scrollTop), room: e.scrollHeight - e.clientHeight, left: Math.round(e.scrollHeight - e.clientHeight - e.scrollTop) }));
+  return { list, lines, view };
+}
+
+test('輪詢的請求清單：最新一筆看得到；用鍵盤往上捲之後，新的請求不會把它拉回去', async ({ page }) => {
+  const { list, lines, view } = await asking(page, 500);
   expect((await view()).room, '行數超過清單的高度').toBeGreaterThan(20);
   expect((await view()).left, '最新一筆在可以看到的範圍').toBeLessThanOrEqual(1);
   await list.focus();
@@ -60,4 +64,35 @@ test('輪詢的請求清單：最新一筆看得到；用鍵盤往上捲之後�
   const then = await lines.count();
   await lines.nth(then + 2).waitFor();
   expect((await view()).left, '回到底部之後繼續跟著最新一筆').toBeLessThanOrEqual(1);
+});
+
+// A line may come while the browser is scrolling. The list used to go to its new end then, which moved the place the browser was going
+// to as well, and Home stopped a line (25 px) or more from the top. With a line every 50 ms that is no rare moment.
+test('輪詢的請求清單：請求接連不斷時，每次按 Home 都到最上面，按 End 都到最新一筆，按 PageUp 就停在上面', async ({ page, browserName }) => {
+  const { list, lines, view } = await asking(page, 50);
+  await list.focus();
+  for (let round = 1; round <= 10; round++) {
+    await page.keyboard.press('Home');
+    await expect.poll(async () => (await view()).top, `第 ${round} 次按 Home`).toBe(0);
+    const seen = await lines.count();
+    await lines.nth(seen + 2).waitFor();
+    expect((await view()).top, `第 ${round} 次：留在最上面`).toBe(0);
+    await page.keyboard.press('End');
+    await expect.poll(async () => (await view()).left, `第 ${round} 次按 End`).toBeLessThanOrEqual(1);
+    // The next key comes while the browser is still scrolling. In Chromium alone: WebKit stops PageDown's way down from the top for
+    // Home neither in a plain box that gets longer, with no script that scrolls it; Firefox takes no more keys after three at once.
+    if (browserName === 'chromium') {
+      await page.keyboard.press('Home');
+      await page.keyboard.press('PageDown');
+      await page.keyboard.press('Home');
+      await expect.poll(async () => (await view()).top, `第 ${round} 次：PageDown 之後馬上按 Home`).toBe(0);
+      await page.keyboard.press('PageDown');
+      await page.keyboard.press('End');
+      await expect.poll(async () => (await view()).left, `第 ${round} 次：PageDown 之後馬上按 End`).toBeLessThanOrEqual(1);
+    }
+    await page.keyboard.press('PageUp');
+    const then = await lines.count();
+    await lines.nth(then + 5).waitFor();
+    expect((await view()).left, `第 ${round} 次按 PageUp：沒有被拉回最新一筆`).toBeGreaterThan(100);
+  }
 });

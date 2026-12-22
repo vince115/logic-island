@@ -82,23 +82,44 @@ function StatesFailed({ onPart }: StateSwitcherProps) {
 /*
  * STEADY-REQUESTS: the requests a page made. One that asks its server again and again adds a line at every poll, for as
  * long as it is open: its list has one height from the first line and scrolls inside, so nothing below it moves. The
- * newest line is in view unless the learner has scrolled up. The browser takes some 0.2 s to scroll after Home or End,
- * and a line can come meanwhile: what counts is the way the learner goes, not where the list is at that moment.
+ * newest line is in view unless the learner has scrolled up. The browser takes some 0.2 s to scroll after a key or the wheel,
+ * and a line can come meanwhile:
+ * - What counts is the way the learner goes, not where the list is at that moment. The first step up is 1 px or less, so a list on
+ *   the way up can still be at its end by its place. (It also moves up by itself, from past its end: when it got shorter, and when
+ *   Safari lets it past its end and it comes back. That is not the learner's way.)
+ * - To set the place while the browser is scrolling moves the place it is going to as well: Home then stopped a line or more from the
+ *   top. So the list waits until the browser is done (`scrollend`; a browser without it, Safari before 26.2, does not wait).
  */
 const asksAgain = (files: WebFiles, setup?: WebSetup) => !!setup?.api?.length && [files.js, files.ts, ...Object.values(files.modules ?? {})].some(code => /\bsetInterval\s*\(/.test(code ?? ''));
+const tellsItsEnd = () => 'onscrollend' in window;
+function keepAtEnd(list: HTMLElement, now: { follow: boolean; top: number; moving: boolean }) {
+  if (!now.follow || now.moving) return;
+  list.scrollTop = list.scrollHeight; now.top = list.scrollTop;
+}
 function Requests({ title, requests, steady }: { title: string; requests: WebReport['requests']; steady: boolean }) {
-  const box = useRef<HTMLDivElement>(null), follow = useRef(true), was = useRef(0);
-  useLayoutEffect(() => { if (box.current && follow.current) box.current.scrollTop = box.current.scrollHeight; }, [requests.length]);
+  const box = useRef<HTMLDivElement>(null), at = useRef({ follow: true, top: 0, moving: false });
+  useLayoutEffect(() => { if (box.current) keepAtEnd(box.current, at.current); }, [requests.length]);
   const list = <ol className={styles.requests} aria-label={`${title}：網路請求`}>
     {requests.map((r, i) => <li key={i} data-status={r.status}>{r.side && '伺服器 '}<code>{r.method} {r.path}</code> → {r.status === 0 ? '等待回應…' : r.status === -2 ? '已取消' : r.status < 0 ? '連線失敗' : r.status}{r.stream && `（串流 ${r.stream.chunks} 段，${STREAM[r.stream.state]}）`}</li>)}
   </ol>;
   return steady ? <div ref={box} className={styles.steady} tabIndex={0} role="region" aria-label={`${title}：請求紀錄，可以捲動`}
-    onKeyDown={e => { if (e.key === 'End') follow.current = true; else if (['Home', 'PageUp', 'ArrowUp'].includes(e.key) && e.currentTarget.scrollTop > 0) follow.current = false; }}
+    onKeyDown={e => {
+      const list = e.currentTarget, top = list.scrollTop, now = at.current;
+      if (e.key === 'End') {
+        now.follow = true;
+        if (!tellsItsEnd() || list.scrollHeight - list.clientHeight - top <= 1) return;
+        now.moving = true;
+        setTimeout(() => { if (list.scrollTop === top) { now.moving = false; keepAtEnd(list, now); } }, 300); // The browser did not scroll.
+      }
+      else if (['Home', 'PageUp', 'ArrowUp'].includes(e.key) && top > 0) now.follow = false;
+    }}
     onScroll={e => {
-      const { scrollTop: at, scrollHeight, clientHeight } = e.currentTarget;
-      if (scrollHeight - clientHeight - at <= 1) follow.current = true; else if (at < was.current) follow.current = false;
-      was.current = at;
-    }}>{list}</div> : list;
+      const { scrollTop: top, scrollHeight, clientHeight } = e.currentTarget, end = scrollHeight - clientHeight, now = at.current, shorter = now.top > end;
+      if (end - top <= 1 && (top > now.top || shorter)) now.follow = true; else if (top < now.top) now.follow = false;
+      if (top !== now.top && !shorter) now.moving = tellsItsEnd();
+      now.top = top;
+    }}
+    onScrollEnd={e => { at.current.moving = false; keepAtEnd(e.currentTarget, at.current); }}>{list}</div> : list;
 }
 /** In the place of a run's nonce: a check has the page, and the preview is made when it has ended. */
 const HELD = 'held';
