@@ -85,10 +85,19 @@ jobs:
   # `browser` above has the same tests in Chromium. Like every job here, no pull request waits for it: it is not one of
   # trials-ci's `gates`. Whether it becomes one is decided when it has run on main for a while.
   # LINK-HINTS: and the tests that need the whole Chromium, not the headless shell that `browser` installs.
+  # ISOLATION-SPLIT: one job for each engine, side by side. In one job the three took 19 min 52 s of its 20 on c469bab1 and
+  # ran out of time on abf080b3 with no test failed: the time limit stays, the engines no longer wait for each other.
   isolation:
-    name: isolation (webkit, firefox)
+    name: isolation (${{ matrix.project }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: mobile-webkit, engine: webkit }
+          - { project: desktop-firefox, engine: firefox }
+          - { project: whole-chromium, engine: chromium }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -101,22 +110,24 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Leave out the apt repository no test needs
         run: sudo grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -v
-      - run: pnpm exec playwright install --with-deps webkit firefox chromium
+      - run: pnpm exec playwright install --with-deps ${{ matrix.engine }}
       - run: pnpm build
       - name: Isolation tests
-        run: pnpm exec playwright test --config=playwright.isolation.config.ts --workers=1 --reporter=list,json
+        run: pnpm exec playwright test --config=playwright.isolation.config.ts --project=${{ matrix.project }} --workers=1 --reporter=list,json
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/report.json
-      # Playwright passes a run whose tests skip themselves, and one without an engine. Here both engines are there, each with
-      # all of its tests, and every one passed. The number goes up with a new test; it goes down only together with a test.
-      - name: Every test ran and passed in both engines, and the five in the whole Chromium
+      # Playwright passes a run whose tests skip themselves, and one without an engine. Here the job's engine is there, and only
+      # it, with all of its tests, and every one passed. The number goes up with a new test; it goes down only together with a test.
+      - name: Every test of this engine ran and passed
+        env:
+          PROJECT: ${{ matrix.project }}
         run: >-
-          jq -e '[.. | objects | select(has("projectName") and has("results"))] | group_by(.projectName) | length == 3 and all(length >= (if .[0].projectName == "whole-chromium" then 5 else 46 end) and all(.status == "expected"))' test-results/report.json
+          jq -e '[.. | objects | select(has("projectName") and has("results"))] | group_by(.projectName) | length == 1 and all(.[0].projectName == $ENV.PROJECT and length >= ({"mobile-webkit": 60, "desktop-firefox": 66, "whole-chromium": 11}[.[0].projectName] // 1e9) and all(.status == "expected"))' test-results/report.json
       - name: Keep the report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: e2e-${{ github.sha }}-isolation
+          name: e2e-${{ github.sha }}-isolation-${{ matrix.project }}
           path: test-results
           if-no-files-found: ignore
           retention-days: 14

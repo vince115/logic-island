@@ -24,7 +24,7 @@ import { HexForest, HexRocks } from './hex-nature';
 import { HexNaturalOcean, HexOcean } from './hex-ocean';
 import { HexPlaza } from './hex-plaza';
 import { GlowProvider, HexEnvironment, STATIC_SHADOW_MAP } from './hex-environment';
-import { SceneHtml, useOverlaysReady } from './scene-html';
+import { NameHtml, useOverlaysReady } from './scene-html';
 import { canvasSlot } from './canvas-slot';
 import { handoverFor, type SceneFrame } from '@/lib/islands/stage-pose';
 import styles from '../islands.module.css';
@@ -249,7 +249,7 @@ export function HexWorldContent({world,islands,selectedId,onSelect,onNavigate,re
             {/* A focused settlement hands its space to the anchor labels; the toolbar still names it. */}
             {/* The box around a label stays on the coast when CSS moves a compact label off it: it lets the mouse and touch through
               to the land there, and only the label itself takes them (.hexLabel). */}
-            {island&&!selected&&<group position={[x,0,z]}><SceneHtml position={[0,compact?WATER_LEVEL:layout?.label?.height??3.4,0]} center zIndexRange={[15,0]} style={{pointerEvents:'none'}}>
+            {island&&!selected&&<group position={[x,0,z]}><NameHtml side={caption?.side} insetRight={insetRight} position={[0,compact?WATER_LEVEL:layout?.label?.height??3.4,0]} center zIndexRange={[15,0]} style={{pointerEvents:'none'}}>
               <button type="button" className={`${styles.islandLabel} ${styles.hexLabel}${compact?` ${styles.hexLabelCompact}`:''}${island.planned?` ${status.plannedLabel}`:''}${options.largeTargets?` ${status.largeTarget}`:''}${options.pins?` ${styles.hexLabelPin} ${status.pinLabel}`:''}`}
                 style={{'--island-accent':island.accent} as React.CSSProperties} title={options.pins?island.name:undefined}
                 aria-pressed={false} aria-label={`聚焦${island.name}${island.planned?'（規劃中）':''}`} data-model-source={layout?sources[island.id]??'loading':'geometry'} data-side={caption?.side}
@@ -266,7 +266,7 @@ export function HexWorldContent({world,islands,selectedId,onSelect,onNavigate,re
                   ?<span className={status.plannedName}><strong className={styles.hexLabelText}>{island.name}</strong><em className={`${status.plannedTag} ${status.plannedMapTag}`}>規劃中</em></span>
                   :<strong className={styles.hexLabelText}>{island.name}</strong>}<small>{'↗\uFE0E'}</small>
               </button>
-            </SceneHtml></group>}
+            </NameHtml></group>}
           </group>;
         })}
       </group></GlowProvider>

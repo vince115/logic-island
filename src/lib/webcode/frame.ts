@@ -35,7 +35,7 @@ export function runFrameJob(job: FrameJob): Promise<WebRun> {
     function onMessage(event: MessageEvent) {
       const data = event.data;
       if (event.source !== frame.contentWindow || !data || data.li !== job.nonce) return;
-      if (data.kind === 'ready') frame.contentWindow!.postMessage({ li: job.nonce, kind: 'run', steps: job.steps }, '*');
+      if (data.kind === 'ready') frame.contentWindow!.postMessage({ li: job.nonce, kind: 'run', steps: job.steps, size: [job.width, job.height] }, '*');
       // RWD-0: a resize step asks for another viewport; the frame goes on when it sees the new size itself.
       else if (data.kind === 'resize' && data.width >= 240 && data.width <= 1600) {
         frame.style.width = data.width + 'px';
@@ -52,9 +52,11 @@ export function runFrameJob(job: FrameJob): Promise<WebRun> {
     frame.setAttribute('aria-hidden', 'true');
     frame.setAttribute('tabindex', '-1');
     frame.title = 'check';
+    // Not opacity 0: Chrome then draws the frame about twice a second only, and what waits for a drawing (an image's file
+    // chosen for a new width) came after the check had looked. At 0.001 it shows as little, and is drawn like any other.
     // No transition or animation may apply to the frame itself: a rule of the site for every element (shortened transitions
     // for reduced motion) would otherwise delay each change of its size.
-    frame.style.cssText = 'position:fixed;left:0;top:0;z-index:-1;border:0;opacity:0;pointer-events:none;background:#fff;color-scheme:light;transition-property:none;animation-name:none;box-sizing:content-box;width:' + job.width + 'px;height:' + job.height + 'px';
+    frame.style.cssText = 'position:fixed;left:0;top:0;z-index:-1;border:0;opacity:0.001;pointer-events:none;background:#fff;color-scheme:light;transition-property:none;animation-name:none;box-sizing:content-box;width:' + job.width + 'px;height:' + job.height + 'px';
     window.addEventListener('message', onMessage);
     if (job.signal) job.signal.addEventListener('abort', cancel);
     timer = window.setTimeout(function () { done(); reject(new Error('timeout')); }, job.timeoutMs);

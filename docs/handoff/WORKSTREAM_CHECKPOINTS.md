@@ -125,12 +125,20 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 
 課數的預估（從 318 起算，實際以合併當時的 main 為準）：OPS-1 ＋4（已合併，322）、MIS10–MIS14 ＋5、SA07 ＋1、轉接 ＋0、MIS04 與 MIS08 的 BPMN 加強 ＋0，合計 **328／520**。之後的 DSY（設計系統島，12 堂）由課程主 Session 負責，2026-12-09 與 MD2 的 Session 確認（UX 由 MD2 的 Session 負責，CLD 由 AI 工作流負責）。
 
+### ONE-PIXEL：換寬度的練習，答對就會通過（2026-12-22，+0）
+
+- 負責 Session：SA 線；分支 `fix/resize-exact-width`，worktree `press-kept`，同步 main `ec0489a2`；由 coordinator 合併。課數不變。先前交接過 `ddf6ec88`，coordinator 要求加強後以新的 head 取代。
+- 共用檔案：`src/lib/webcode/harness.ts` 與 `frame.ts`（檢查引擎換寬度的判斷、檢查用的框架）、`playwright.config.ts`、`playwright.isolation.config.ts`、`tests/e2e-workflow.test.ts`、`.github/workflows/e2e.yml`（下限改成 WebKit 60、Firefox 66、完整的 Chromium 11；改了這個檔案，PR 會自動跑整套瀏覽器測試）、`preview-heights.json`（標記）。
+- 下一步：合併之後，在同一個 main SHA 跑桌機 WebKit 與 Firefox 的完整測試，一起查 KUB14 的逾時。
+- 待決定（coordinator）：P1-57（頁面縮放時的小數大小）與 P1-58（完整的 Chromium 載入預覽時推開下面的內容）什麼時候修；平常的 E2E 要不要也用完整的 Chromium 跑一部分；P1-43 的 6 個測試要不要在 WebKit 改用 Safari 的按鍵。
+- 下一階段建議：完整的跨瀏覽器測試用 Sonnet＋Medium（步驟固定）；查 KUB14、P1-57 與 P1-58 用 Opus＋High（跨瀏覽器疑難）。
+
 ### RWD10-SAFARI：在 Safari 答對 RWD10 會通過（2026-12-21，+0）
 
 - 負責 Session：SA 線；分支 `fix/rwd10-safari-sizes`，worktree `press-kept`，同步 main `bc141826`；由 coordinator 合併。課數不變。
 - 共用檔案：`src/lib/webcode/harness.ts`（檢查與預覽的引擎，只在 WebKit 多做一步）、`playwright.isolation.config.ts` 與 `tests/e2e-workflow.test.ts`（WebKit 與 Firefox 的工作多跑一份測試）。
 - 沒有改 `.github/workflows/e2e.yml`：改了它，PR 會自動跑整套瀏覽器測試。那裡的下限「每種瀏覽器至少 26 項」現在實際是 44 項，下次改那個檔案時可以一起提高。
-- 下一步：合併之後，在同一個 main SHA 跑桌機 WebKit 與 Firefox 的完整測試，一起查 KUB14 的逾時；Firefox 的 RWD11（`rwd11-ex-reflow`，參考解答不通過，P1-43）原因還沒查。
+- 下一步：合併之後，在同一個 main SHA 跑桌機 WebKit 與 Firefox 的完整測試，一起查 KUB14 的逾時。Firefox 的 RWD11 已由 ONE-PIXEL 修正（P1-56）。
 - 下一階段建議：完整的跨瀏覽器測試用 Sonnet＋Medium（步驟固定）；查 KUB14 與 RWD11 的原因用 Opus＋High（跨瀏覽器疑難）。
 
 ### AG-5、AG-6、GEN-8、GEN-9：AG19–AG25、GEN17–GEN20（批次 167、168，509 → 520）

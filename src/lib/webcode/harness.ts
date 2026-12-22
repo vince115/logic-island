@@ -33,6 +33,8 @@ const SOURCE = String.raw`(function () {
   var lines = [], navigations = [], submissions = [], pending = 0, ready = false;
   var SCRIPT_AT = __LI_SCRIPT_AT__, SCRIPT_LINES = __LI_SCRIPT_LINES__;
   // realNow: what stops a page (the loops' budget, a test's time) goes by the real time; a page may put a Date.now of its own there.
+  // The width and height the frame was last asked to have, and has: the page around it says the first with the steps.
+  var sized = [0, 0];
   var realNow = Date.now, realSetTimeout = window.setTimeout.bind(window), realFrame = window.requestAnimationFrame.bind(window);
 
   // FIX-FOCUS: while the learner is not in this frame, the focus the page moves stays in it (focus-frame.ts).
@@ -806,11 +808,18 @@ const SOURCE = String.raw`(function () {
       // for, so media and container queries apply before the next check. The size can arrive a moment after the parent
       // set it (the parent page lays out again first; a site rule that shortens every transition for reduced motion
       // delays it by a frame), so the frame looks at its own viewport instead of trusting an answer.
+      // P1-56: a size 1 px off (a zoomed page's sizes are rounded) counts only once it is not the size from before: from 599
+      // to 600 px the old width is 1 px off too, and a page still as at 599 would be measured. Only a size asked for again
+      // has nothing to change; any other that never changes is no new size, and the step says that it could not be done.
+      // (Firefox keeps the second of two quick changes until something asks for a size, as each look does; a check of a
+      // style does not.)
       return new Promise(function (resolve) {
-        var w = Number(s.width), h = s.height ? Number(s.height) : 0, waited = 0;
+        var w = Number(s.width), h = s.height ? Number(s.height) : 0, waited = 0, fromW = window.innerWidth, fromH = window.innerHeight, had = sized;
+        function there(now, asked, from, before) { return now === asked || Math.abs(now - asked) <= 1 && (now !== from || asked === before); }
+        sized = [0, 0];
         window.parent.postMessage({ li: NONCE, kind: 'resize', width: w, height: h }, '*');
         (function look() {
-          if (Math.abs(window.innerWidth - w) <= 1 && (!h || Math.abs(window.innerHeight - h) <= 1)) { void document.documentElement.offsetWidth; chooseImages(); settled().then(function () { resolve({ ok: true }); }); return; }
+          if (there(window.innerWidth, w, fromW, had[0]) && (!h || there(window.innerHeight, h, fromH, had[1]))) { sized = [w, h || had[1]]; void document.documentElement.offsetWidth; chooseImages(); settled().then(function () { resolve({ ok: true }); }); return; }
           waited += 20;
           if (waited > 2000) { resolve({ ok: false, error: 'resize' }); return; }
           realSetTimeout(look, 20);
@@ -1050,6 +1059,7 @@ const SOURCE = String.raw`(function () {
     if (!d || d.li !== NONCE || e.source !== window.parent) return;
     if (d.kind === 'network' && LIVE) { offline = !d.online; touch(); return; }
     if (d.kind !== 'run') return;
+    if (d.size) sized = d.size;
     run(d.steps || []).then(function (results) { return tick().then(function () { post('result', { results: results }); }); });
   });
   function start() {
