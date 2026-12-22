@@ -4,6 +4,7 @@ import { createServer, type Server } from 'node:http';
 import { createServer as createTcpServer, type AddressInfo, type Server as TcpServer } from 'node:net';
 import type { Page } from '@playwright/test';
 import { runFrameJob, type FrameJob } from '../../src/lib/webcode/frame';
+import { framesOf, recordFrames, rightFrame, type FrameRecord } from './frame-record';
 import { pageAddress } from '../../src/lib/webcode/frame-page';
 import { WEB_FRAMES, WEB_SANDBOX, webDocument, type WebConsoleLine, type WebFiles, type WebStep } from '../../src/lib/webcode/lesson';
 import { FIRST } from '../../src/lib/webcode/script-policy';
@@ -357,6 +358,8 @@ export interface Isolation {
   calls(kind: Kind, without?: Without): Promise<string[]>;
   /** What a check gets from a page (frame.ts runFrameJob): the title of the result it took, and the page's console. */
   checks(kind: Exclude<Kind, 'free'>, files: WebFiles, steps?: WebStep[]): Promise<{ title: string; console: WebConsoleLine[] }>;
+  /** What the last check did with its frame (frame-record.ts), and by how much the browser's history grew. */
+  framed(): Promise<{ frames: FrameRecord[]; history: number }>;
   close(): Promise<void>;
 }
 
@@ -455,6 +458,7 @@ told = []; addEventListener('message', function (e) { told.push(e.data); });</sc
     return asked.filter(a => !/\/mark\/|favicon|apple-touch/.test(a)).sort();
   };
   const first = script(`${TRIES}\nvar N = own();`);
+  let before = 0;
 
   return {
     browser: page.context().browser()?.browserType().name() ?? '',
@@ -504,10 +508,13 @@ addEventListener('submit', function (e) { e.stopImmediatePropagation(); }, true)
     },
     async checks(kind, files, steps = []) {
       await page.goto(`${home}/lesson`);
+      await page.evaluate(recordFrames);
+      before = await page.evaluate(() => history.length);
       const whole = webDocument(files, 'right');
       const job: FrameJob = { sandbox: WEB_SANDBOX, ...kind === 'data' ? { src: pageAddress(whole) } : { srcdoc: whole }, nonce: 'right', steps, width: 400, height: 300, timeoutMs: 5000 };
       return await page.evaluate(`(${runFrameJob})(${JSON.stringify(job)})`) as { title: string; console: WebConsoleLine[] };
     },
+    async framed() { return { frames: await page.evaluate(framesOf), history: await page.evaluate(() => history.length) - before }; },
     async close() { outside.closeAllConnections(); lesson.closeAllConnections(); outside.close(); lesson.close(); for (const socket of opened) socket.destroy(); tcp.close(); stun.close(); udp.close(); turn.close(); },
   };
 }
@@ -664,6 +671,10 @@ const made = document.createElement('script'); made.textContent = 'say("made")';
     test(`${kind}: nothing stands before the page's policy`, async i => {
       const all = await begun(i, kind);
       expect(Object.keys(all).filter(name => all[name].asked.length)).toEqual([]);
+    });
+    test(`${kind}: a check's frame is closed before it is in the page, and out of reach while it has no page of its own yet`, async i => {
+      expect((await i.checks(kind, { html: '<title>ran</title>' })).title).toEqual('ran');
+      expect(await i.framed()).toEqual({ frames: [rightFrame('check', WEB_SANDBOX)], history: 0 });
     });
     test(`${kind}: a check believes its own frame only, and only with the run's nonce`, async i => {
       const believed = async (code: string) => (await i.checks(kind, { html: `<!DOCTYPE html><html><head><title>true</title></head><body>${script(code)}</body></html>` })).title;

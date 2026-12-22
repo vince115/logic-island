@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { chromiumOnly, engineOf, isSiteConsoleError, isSitePageError, trackNavigation } from './browser-input';
+import { chromiumOnly, engineOf, isSiteConsoleError, isSitePageError, tabKey, trackNavigation } from './browser-input';
 import { curriculum, lessons } from '@/content/curriculum';
 import { moduleNames, WEB_LIMITS } from '@/lib/webcode/lesson';
 
@@ -99,8 +99,6 @@ test('FE15，CPU 降速 6 倍：打完答案就用鍵盤按「檢查」，會開
   expect((await seen(page)).taken).toEqual([]);
 });
 
-// Safari on macOS goes to buttons and answers with Option+Tab; Tab alone goes from one text field to the next.
-const tab = (page: Page) => engineOf(page) === 'webkit' ? 'Alt+Tab' : 'Tab';
 /**
  * A learner's click into a field on the other side of a frame's edge. Playwright's Firefox gives the first click to the
  * frame, or to the page, and only the next to the field (so does a page with nothing but a field and a frame, 2026-12-12).
@@ -122,8 +120,8 @@ test('FE15：預覽在背景跑測試時用鍵盤作答觀念測驗，每一題�
   for (const name of questions) {
     expect(await at()).toBe(name);
     await page.keyboard.press('Space');
-    await page.keyboard.press(tab(page));
-    if (await at() === 'PRE') await page.keyboard.press(tab(page));
+    await page.keyboard.press(tabKey(page));
+    if (await at() === 'PRE') await page.keyboard.press(tabKey(page));
   }
   expect(await quiz.getByRole('radio').evaluateAll(all => all.filter(r => (r as HTMLInputElement).checked).length)).toBe(questions.length);
   await expect(submit).toBeFocused();
@@ -143,9 +141,9 @@ test('FE15：Tab 與 Shift+Tab 照順序走；使用者自己點進預覽後照�
   await previewsDone(page);
   const box = page.locator(`[data-web-exercise="${exercise.id}"]`), check = box.getByRole('button', { name: '檢查', exact: true });
   await check.focus();
-  await page.keyboard.press(tab(page));
+  await page.keyboard.press(tabKey(page));
   await expect(check).not.toBeFocused();
-  await page.keyboard.press(`Shift+${tab(page)}`);
+  await page.keyboard.press(`Shift+${tabKey(page)}`);
   await expect(check).toBeFocused();
   expect((await seen(page)).taken).toEqual([]);
   // The learner goes into a preview: from now on the focus there is the browser's own, with its :focus styles.
@@ -155,9 +153,9 @@ test('FE15：Tab 與 Shift+Tab 照順序走；使用者自己點進預覽後照�
   await page.keyboard.type('abc');
   await expect(field).toHaveValue('abc');
   expect(await field.evaluate(el => el.matches(':focus') && document.activeElement === el && document.hasFocus())).toBe(true);
-  await page.keyboard.press(tab(page));
+  await page.keyboard.press(tabKey(page));
   await expect(preview.getByRole('button', { name: '儲存' })).toBeFocused();
-  await page.keyboard.press(`Shift+${tab(page)}`);
+  await page.keyboard.press(`Shift+${tabKey(page)}`);
   await expect(field).toBeFocused();
   // Its dialog: the focus goes in, Escape closes it, and the focus is back on the button that opened it.
   const opener = preview.getByRole('button', { name: '清除瀏覽紀錄' });

@@ -38,6 +38,14 @@ export async function addStyle(page: Page, css: string) {
   await drawn(page);
 }
 
+/**
+ * The key that goes to the next control, buttons and answers included. Safari on macOS goes there with Option+Tab, unless
+ * its user has set it otherwise; Tab alone goes from one text field to the next.
+ */
+export const tabKey = (page: Page) => engineOf(page) === 'webkit' ? 'Alt+Tab' : 'Tab';
+/** And back to the one before it. */
+export const tabBackKey = (page: Page) => engineOf(page) === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab';
+
 /** Printable characters of the US layout: Playwright's own keyboard sends these as real key events in every engine. */
 const US_PRINTABLE = /^[\x20-\x7e]$/;
 

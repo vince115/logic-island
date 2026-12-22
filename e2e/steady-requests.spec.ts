@@ -23,7 +23,11 @@ for (const id of ['MOB01', 'MOB10', 'MOB13']) test(`${id}：每 10 秒輪詢的�
   const title = curriculum.contents[id as 'MOB01']!.webCode!.examples.find(e => /setInterval\(/.test([e.files.js, e.files.ts].join('\n')))!.title, name = `${title}：網路請求`;
   const list = page.getByRole('list', { name }), lines = list.getByRole('listitem');
   await expect(lines.first()).toContainText('200', { timeout: 30_000 });
-  const asked = await lines.count(), before = await below(page, name);
+  // The page has come to rest: MOB01 has an example that fails to connect on purpose, and its console came some ms after this first
+  // answer and moved the end of the page by 74 px, once. That is the page loading, not a poll.
+  let before = await below(page, name);
+  await expect(async () => { before = await below(page, name); await page.waitForTimeout(1000); expect(await below(page, name)).toEqual(before); }).toPass({ timeout: 8000 });
+  const asked = await lines.count();
   expect(before.own.length, '清單下面有東西可以量').toBeGreaterThan(0);
   for (const poll of [1, 2]) {
     await lines.nth(asked + poll - 1).waitFor({ timeout: 15_000 });

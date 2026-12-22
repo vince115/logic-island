@@ -10,6 +10,28 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 
 第一份暫存副本直接呼叫 pnpm 時，pnpm 12 的依賴驗證自動嘗試 install，因 snapshot store／網路限制失敗，甚至暫存 node_modules 被重整；**那不是 lint／unit 的產品測試結果**。後續建立第二份完整副本，直接呼叫 node CLI，避免自動 install。原專案的依賴與 lockfile 不變。未下載新工具或安裝 JDK；本輪不將 wrapper 網路失敗冒充應用錯誤。
 
+## 網頁預覽一開始就有正確的大小（PREVIEW-START，2026-12-22，`fix/preview-zero-size`，520 堂，+0）
+
+- **問題**：在一般的 Chrome，預覽一開始是 0×0。MOB04 範例的滑桿 10 次有 9 次完全不能動，很多預覽的高度也不對（KNOWN_ISSUES P1-58）。平常的 E2E 用 headless shell，看不到。
+- **修正**：`frame.ts` 與 `webcode-lesson.tsx`。先放空的框架、排好版，再給內容。沙盒、CSP、標頭、nonce 與訊息檢查都沒有改，MOB04 的課文與程式也沒有改。
+
+| | 沒有修正 | 有修正 |
+|---|---|---|
+| 718 個預覽的高度，安裝的 Chrome 159，和 headless shell 比 | 233 個不對 | 0 個不同；完整的 Chromium 也是 0 個 |
+| MOB04 滑桿完全不能動 | 10 次有 9 次 | Chrome 250 次、完整的 Chromium 125 次，0 次；真的 Chrome 視窗 20 次，0 次 |
+| `curriculum-webcode.test.ts` 用完整的 Chromium | MOB04 2 項失敗 | 191 項全部通過 |
+| `preview-heights.spec.ts` 用完整的 Chromium | 11 項失敗 | 29 項全部通過 |
+
+- **WebKit 與 Firefox**：718 個高度，WebKit 修正前後相同；Firefox 有 2 個不同，是修正前偶爾先回報 0，現在正確。真的 Chrome 視窗有 37 個和 headless 不同，原因是捲軸佔 15 px 與一個會隨時間變高的預覽，不是錯誤。
+- **框架放進頁面時就已經關好**：`tests/support/webcode-isolation.ts`、`tests/webcode-lesson-dom.test.tsx` 與 `e2e/preview-isolation.spec.ts` 都檢查：`sandbox` 先設好；空的框架不是同源，課程頁讀不到、也不能在裡面執行程式。沒有修正時這些測試失敗。上一頁、重新整理與連續執行 3 次後按上一頁，四種瀏覽器都照常。
+- **2 項「對照」測試改由真的本機伺服器計數**（`e2e/preview-outside.ts`）：以前在完整的 Chromium 看不到請求。用 Playwright 代填的網頁，Chrome 會當成公開網站，另外擋掉它連到本機，所以改成整條都走真的網路。`link-hints.spec.ts` 加兩項：拿掉標頭就會先連線、正式的樣子不會。
+- **網頁課回歸**：13 份 E2E，每種設定 295 項。桌機 Chromium 與完整的 Chromium 各 294 項通過、1 項略過；WebKit 兩種尺寸與 Firefox 各 289 項通過、6 項略過，沒有失敗；P1-43 的 6 項測試在 WebKit 也通過了。安裝的 Chrome 293 項通過、1 項失敗（下一條）。手機 Chromium 295 項全部通過。
+- **安裝的 Chrome 失敗的 1 項是測試按太快**：滑桿沒有動，但當時滑桿是好的（寬度 406 px，按方向鍵就動）。頁面剛捲動完就按，Chrome 沒有把「按下」送進框架，200 次有 1 次。測試改成先確認游標在滑塊上才按，斷言沒有改；之後就是上表的 250 次與 125 次。
+- **GitHub 的 `isolation` 工作**：完整的 Chromium 多跑 `preview-start.spec.ts`，下限改成 WebKit 63、Firefox 69、完整的 Chromium 16。
+- **其他檢查**：完整單元測試 12,335 項通過、996 項略過、0 失敗；TypeScript 0 錯誤。95 課的預覽高度重新量過，都一樣，只更新標記。
+- **和 STEADY-HOME（`abf080b3`）合併之後再跑**：真的 Chrome 159 視窗，隔離、連線與 `preview-start` 48 項；`isolation` 工作的設定，WebKit 63 項、Firefox 69 項、完整的 Chromium 16 項。全部通過，沒有略過。95 課的高度也再量一次，都一樣。
+- **沒有涵蓋**：Windows、真機。
+
 ## 請求清單按 Home 一定回到最上面（STEADY-HOME，2026-12-22，`fix/steady-home`，接在 #365 的 `c469bab1` 之後，520 堂，+0）
 
 - **問題**：#365 的完整 E2E 有 1 項失敗（手機 Chromium，`e2e/steady-requests.spec.ts`，按 Home 之後停在 25 px）。是既有的產品錯誤，不是 P1-56 造成的：這項測試不按「檢查」，P1-56 改的檢查框架沒有執行；兩個版本都重現得出來（KNOWN_ISSUES P1-59）。
@@ -21,7 +43,7 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 | CPU 放慢 6 倍，每 500 ms 一筆 | 120 次有 2 次 | 120 次有 1 次 | 240 次 0 次 |
 
 - **測試**：`tests/webcode-lesson-dom.test.tsx` 同一串步驟跑兩種瀏覽器（有、沒有 `scrollend`），舊規則兩種都失敗。`e2e/steady-requests.spec.ts` 加一項：每 50 ms 一筆，連續 10 輪 Home、End、PageUp，讓偶然的時機一定會發生；舊版 2 次都失敗，有修正時手機 Chromium 12 次、WebKit 與 Firefox 各 3 次、桌機 Chromium 與完整的 Chromium 各 1 次都通過。原來那項的斷言與等待時間沒有改。
-- **還沒有解釋的一次失敗**：完整的 Chromium 跑整份時，「MOB01：兩次輪詢之後下面的內容沒有移動」失敗 1 次，頁面最下面移動 74 px，清單下方沒有動。之後在 `ec0489a2` 與 P1-58 的修正上各跑 6 項都通過。看起來像 P1-58（預覽高度晚一步改變），沒有證實。平常的 E2E 不用完整的 Chromium。
+- **完整的 Chromium 有一次失敗，是測試量得太早**：「MOB01：兩次輪詢之後下面的內容沒有移動」，頁面最下面移動 74 px。不是 P1-58：預覽的高度沒有變，多出來的是 `mob01-ex-retry` 的主控台（這個範例故意示範連線失敗），在測試量完「之前」的位置 2 到 40 ms 後才出現。沒有 P1-58 的修正時 72 次有 41 次這樣，有修正時 72 次 0 次，只是載入的順序剛好不同。測試改成頁面安靜 1 秒之後才量，輪詢之後的斷言沒有改。
 - **其他檢查**：完整單元測試 12,332 項通過、996 項略過、1 項失敗；失敗的是「元件改過，要重新量預覽的高度」。用 `preview-heights --all` 重量 95 課，高度都一樣，只更新標記，那一份再跑 130 項全部通過。TypeScript 0 錯誤、改到的檔案 ESLint 0 錯誤、正式建置通過。
 - **沒有涵蓋**：每 10 秒一筆的原速另外量過一次，量測程式等不到資料，沒有結果；真機未測。
 

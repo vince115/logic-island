@@ -1,5 +1,5 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
-import { focusReady, isSiteConsoleError, isSitePageError, notKeyboard, pickByTyping, trackNavigation, typeKeys } from './browser-input';
+import { engineOf, focusReady, isSiteConsoleError, isSitePageError, notKeyboard, pickByTyping, tabBackKey, tabKey, trackNavigation, typeKeys } from './browser-input';
 import { openLists } from './support/catalog';
 import { curriculum, islands, lessons } from '@/content/curriculum';
 import { getIsland } from '@/content/world';
@@ -284,9 +284,9 @@ test('網頁課的練習（WEB02）：只用鍵盤也能操作；Tab 不會困�
   const box = exerciseBox(page, exercise);
   const editor = box.getByRole('textbox').first();
   await focusReady(editor);
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(tabKey(page));
   await expect(box.getByRole('button', { name: '執行' })).toBeFocused();
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(tabKey(page));
   const check = box.getByRole('button', { name: '檢查' });
   await expect(check).toBeFocused();
   await page.keyboard.press('Enter');
@@ -1017,7 +1017,7 @@ async function capstone(page: Page, list: readonly (typeof lessons)[number][], s
   await page.keyboard.press('ArrowLeft');
   await expect(heading(stages.length - 2)).toBeVisible();
   // 重來 by keyboard: it is before 上一步 in the group; afterwards it is disabled and focus moves to 下一步.
-  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press(tabBackKey(page));
   await expect(reset).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(heading(0)).toBeVisible();
@@ -1198,7 +1198,7 @@ test('UI 設計島綜合專題（UI15）：五個關卡用鍵盤依序前進並�
   await page.keyboard.press('ArrowLeft');
   await expect(heading(3)).toBeVisible();
   // 重來 by keyboard: it is before 上一步 in the group; afterwards it is disabled and focus moves to 下一步.
-  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press(tabBackKey(page));
   await expect(reset).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(heading(0)).toBeVisible();
@@ -1385,8 +1385,14 @@ test('UI 課的強制狀態（UI12 一個按鈕的五種狀態）：用方向鍵
     await expect.poll(async () => { const now = await look(); return [now.state?.split(' ').includes(state!) ?? false, ...Object.keys(rest).map(k => now[k as keyof typeof now])]; }, name)
       .toEqual([true, ...Object.values(rest)]);
   }
-  // Past 按下 the arrow wraps to 預設: nothing is forced, and the button looks as it did.
+  // Past 按下 the arrow wraps to 預設: nothing is forced, and the button looks as it did. WebKit stops at the last one
+  // (every group of radio buttons there does), so a learner goes back through the others with the other arrow.
   await page.keyboard.press('ArrowRight');
+  if (engineOf(page) === 'webkit') for (const name of [...radios].reverse()) {
+    await expect(group.getByRole('radio', { name }), `back to ${name}`).toBeChecked();
+    await expect(group.getByRole('radio', { name }), `back to ${name}`).toBeFocused();
+    if (name !== radios[0]) await page.keyboard.press('ArrowLeft');
+  }
   await expect(group.getByRole('radio', { name: '預設' })).toBeChecked();
   await expect.poll(look).toEqual(start);
   // The other element's group was never touched.
