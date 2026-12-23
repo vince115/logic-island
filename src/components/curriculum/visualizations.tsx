@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import type { HlLines } from '@/lib/highlight/kinds';
 import { Highlighted } from '@/components/highlighted';
 import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
@@ -34,6 +34,13 @@ export function Stepper({ at, count, set, unit = '步驟', label }: { at: number
     focusAt.current = group.current?.contains(document.activeElement) ? n : null;
     set(n);
   };
+  // Safari gives a button no focus when it is pressed with the mouse or a finger, so the arrow keys did nothing after a
+  // press, though the group's name says they step too (2026-12-23). Every other browser has given it by now. Only for a
+  // press with a pointer (`detail` counts its clicks): a click from a script leaves focus where it is.
+  const press = (e: MouseEvent<HTMLButtonElement>, n: number) => {
+    if (e.detail > 0) e.currentTarget.focus({ preventScroll: true });
+    move(n);
+  };
   useEffect(() => {
     const el = group.current;
     if (focusAt.current !== at || !el) return;
@@ -46,10 +53,10 @@ export function Stepper({ at, count, set, unit = '步驟', label }: { at: number
     target?.focus();
   }, [at, count]);
   return <div ref={group} className={styles.vizControls} role="group" aria-label={`${unit}控制（方向鍵也可以切換）`} onKeyDown={key}>
-    <button type="button" data-step="reset" onClick={() => move(0)} disabled={at === 0}><RotateCcw size={14} aria-hidden/>重來</button>
-    <button type="button" data-step="prev" onClick={() => move(at - 1)} disabled={at === 0}><ChevronLeft size={14} aria-hidden/>上一步</button>
+    <button type="button" data-step="reset" onClick={e => press(e, 0)} disabled={at === 0}><RotateCcw size={14} aria-hidden/>重來</button>
+    <button type="button" data-step="prev" onClick={e => press(e, at - 1)} disabled={at === 0}><ChevronLeft size={14} aria-hidden/>上一步</button>
     <span className={styles.stepCount}>{label ? label(at, count) : `${unit} ${at + 1}／${count}`}</span>
-    <button type="button" data-step="next" onClick={() => move(at + 1)} disabled={at === count - 1}>下一步<ChevronRight size={14} aria-hidden/></button>
+    <button type="button" data-step="next" onClick={e => press(e, at + 1)} disabled={at === count - 1}>下一步<ChevronRight size={14} aria-hidden/></button>
   </div>;
 }
 
