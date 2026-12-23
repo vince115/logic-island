@@ -1,5 +1,6 @@
 import { DESIGN_UNAVAILABLE, WEB_LIMITS, WEB_SANDBOX, webDocument, withDesignChecks, withStateSteps, withTypeScript, type WebDesignLoader, type WebRun, type WebRunner } from './lesson';
 import { pageAddress, whenKnown } from './frame-page';
+import { frameScale, scaledDocument } from './frame-scale';
 import { compileLazily, loadModulesLazily } from './typescript-lazy';
 
 /*
@@ -81,7 +82,9 @@ export function newNonce(): string {
 const frameRunner: WebRunner = async ({ files, steps, viewport, setup, build, design, signal }) => {
   const asAddress = await new Promise<boolean>(resolve => { whenKnown(resolve); });
   const nonce = newNonce(), page = webDocument(files, nonce, false, setup, build, design);
-  return runFrameJob({ sandbox: WEB_SANDBOX, ...(asAddress ? { src: pageAddress(page) } : { srcdoc: page }), nonce, steps, width: viewport.width, height: viewport.height, timeoutMs: WEB_LIMITS.timeoutMs, signal });
+  // P1-57: where the lesson's page is zoomed, the check's page is not. (WebKit, whose pages go in by address, cannot do it.)
+  const scale = asAddress ? undefined : frameScale();
+  return runFrameJob({ sandbox: WEB_SANDBOX, ...(asAddress ? { src: pageAddress(page) } : { srcdoc: scale ? scaledDocument(page, viewport, scale) : page }), nonce, steps, width: viewport.width, height: viewport.height, timeoutMs: WEB_LIMITS.timeoutMs, signal });
 };
 /** UI-0 (W15, W16): the design support (design-frame.ts with design.ts), a chunk loaded the first time a page has design steps. */
 const loadDesignLazily: WebDesignLoader = () => import('./design-frame').then(m => m.withDesign, () => { throw new Error(DESIGN_UNAVAILABLE); });

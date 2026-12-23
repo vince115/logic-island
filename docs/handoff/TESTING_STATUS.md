@@ -10,6 +10,24 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 
 第一份暫存副本直接呼叫 pnpm 時，pnpm 12 的依賴驗證自動嘗試 install，因 snapshot store／網路限制失敗，甚至暫存 node_modules 被重整；**那不是 lint／unit 的產品測試結果**。後續建立第二份完整副本，直接呼叫 node CLI，避免自動 install。原專案的依賴與 lockfile 不變。未下載新工具或安裝 JDK；本輪不將 wrapper 網路失敗冒充應用錯誤。
 
+## 縮放頁面時，網頁練習的判分和 100% 一樣（PAGE-ZOOM-SIZES，2026-12-23，`fix/zoomed-sizes`，從 main `86c42082` 開始，520 堂，+0）
+
+問題、修正與沒有涵蓋的範圍見 KNOWN_ISSUES P1-57。檢查的要求、誤差範圍與時間上限都沒有改。
+
+| 檢查 | 結果 |
+|---|---|
+| 95 堂網頁課的全部範例、參考解答與常見錯誤，完整的 Chromium，6 種縮放或螢幕比例 | 0 個問題 |
+| 同上，Firefox 90%、125% | 剩 1 項與 3 項範例，在 100%、修正前也一樣，和縮放無關 |
+| 原本會出錯的 12 個練習，Chromium 13 種、Firefox 5 種條件，正確答案與常見錯誤 | 都正確 |
+| 隔離與縮放測試（`playwright.isolation.config.ts`），不重試 | WebKit 73、Firefox 85、完整的 Chromium 51，共 209 項通過、0 略過 |
+| 把修正關掉，新的縮放測試 | 12 項全部失敗，所以測試抓得到這個問題 |
+| TypeScript、ESLint | 通過 |
+| Vitest | 完整執行：12,365 項通過、996 項略過、1 項失敗。失敗的是登記檔案的守門測試（新檔案沒有列入 `scripts/preview-heights/marks.ts`），補上之後那份測試單獨通過；完整的一次由 PR 的 CI 再跑 |
+
+- `page-zoom.spec.ts` 原本寫明 Firefox 90% 有兩題不通過（`rwd07-ex-three-tiers`、`rwd11-ex-reflow`），這個例外已經拿掉。
+- 檢查用的頁面多了一層框架，所以隔離測試多測一種放法 `scaled`，三種瀏覽器都通過：讀不到課程頁的資料、離不開框架，也送不出請求。
+- **沒有測**：Safari 縮放頁面、Windows 與 Android 實機。螢幕比例是用瀏覽器的設定模擬的。
+
 ## 1.0 的最後一次完整檢查（RELEASE-1.0，2026-12-23，`release/1.0-acceptance`，520 堂，+0）
 
 對象是 main `2341e56c` 加上 `parse5` 的 lockfile 更新。網站的程式和正式站 `3f54d627` 相同。

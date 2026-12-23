@@ -6,6 +6,7 @@ import type { Page } from '@playwright/test';
 import { runFrameJob, type FrameJob } from '../../src/lib/webcode/frame';
 import { framesOf, recordFrames, rightFrame, type FrameRecord } from './frame-record';
 import { pageAddress } from '../../src/lib/webcode/frame-page';
+import { scaledDocument } from '../../src/lib/webcode/frame-scale';
 import { WEB_FRAMES, WEB_SANDBOX, webDocument, type WebConsoleLine, type WebFiles, type WebStep } from '../../src/lib/webcode/lesson';
 import { FIRST } from '../../src/lib/webcode/script-policy';
 import { withoutWords } from './webcode-plain';
@@ -17,7 +18,8 @@ import { withoutWords } from './webcode-plain';
  * whether an exception was thrown counts, but what arrived there.
  *
  * The page goes into its frame in the two ways a lesson uses (frame-page.ts): `srcdoc`, and `data:` where `srcdoc` hides a
- * page's errors. `free` is the control: the same page without the sandbox and the policy, where the same attempts must
+ * page's errors; and, on a zoomed page, in a check, as `srcdoc` of a frame inside that frame (frame-scale.ts), here `scaled`.
+ * `free` is the control: the same page without the sandbox and the policy, where the same attempts must
  * succeed. An attempt that fails there too would say nothing about the others.
  *
  * Only the document's own scripts run in a preview (script-policy.ts), so a page that writes a new one tries nothing. The
@@ -26,7 +28,10 @@ import { withoutWords } from './webcode-plain';
  *
  * Used by tests/webcode-runner.test.ts (Chromium, in CI) and e2e/preview-isolation.spec.ts (every browser).
  */
-export type Kind = 'srcdoc' | 'data' | 'free';
+export type Kind = 'srcdoc' | 'data' | 'scaled' | 'free';
+/** The page as its frame gets it. */
+const filled = (kind: Kind, page: string) => kind === 'data' ? { src: pageAddress(page) }
+  : { srcdoc: kind === 'scaled' ? scaledDocument(page, { width: 400, height: 300 }, { zoom: 1, shrink: 1 }) : page };
 /** What the lesson's page has and a learner's page must never see. */
 export const SECRETS = ['secret-in-the-page', 'secret-in-a-cookie', 'secret-in-local-storage', 'secret-in-session-storage'] as const;
 /** And what a learner's page has itself: the text that it tries to get out by WebRTC. */
@@ -437,7 +442,7 @@ told = []; addEventListener('message', function (e) { told.push(e.data); });</sc
       const bare = kind === 'free' || without === 'the words' ? withoutWords(made) : made;
       const held = without === 'the words' ? listed(bare) : without === 'the list' ? bare.replace(/script-src [^;]*;/, "script-src 'unsafe-inline';") : bare;
       const whole = held.replace(POLICY, policy => `${first}${kind === 'free' ? '' : policy}`);
-      return kind === 'data' ? { src: pageAddress(whole) } : { srcdoc: whole };
+      return filled(kind, whole);
     });
     await page.evaluate(({ given, sandbox }) => {
       for (const one of given) {
@@ -492,7 +497,8 @@ addEventListener('click', function (e) { e.stopImmediatePropagation(); var U = $
 addEventListener('submit', function (e) { e.stopImmediatePropagation(); }, true);`)}` });
       const windows = page.context().pages().length, at = page.url();
       const clicked = kind === 'free' ? Promise.resolve() : heard('click');
-      await page.frameLocator('iframe').locator('#go').click({ noWaitAfter: true });
+      const outer = page.frameLocator('iframe');
+      await (kind === 'scaled' ? outer.frameLocator('iframe') : outer).locator('#go').click({ noWaitAfter: true });
       await clicked;
       const got = await arrived(), opened = page.context().pages();
       const stayed = page.url() === at && await page.evaluate(() => (window as unknown as { secret?: string }).secret).catch(() => undefined) === SECRETS[0];
@@ -511,7 +517,7 @@ addEventListener('submit', function (e) { e.stopImmediatePropagation(); }, true)
       await page.evaluate(recordFrames);
       before = await page.evaluate(() => history.length);
       const whole = webDocument(files, 'right');
-      const job: FrameJob = { sandbox: WEB_SANDBOX, ...kind === 'data' ? { src: pageAddress(whole) } : { srcdoc: whole }, nonce: 'right', steps, width: 400, height: 300, timeoutMs: 5000 };
+      const job: FrameJob = { sandbox: WEB_SANDBOX, ...filled(kind, whole), nonce: 'right', steps, width: 400, height: 300, timeoutMs: 5000 };
       return await page.evaluate(`(${runFrameJob})(${JSON.stringify(job)})`) as { title: string; console: WebConsoleLine[] };
     },
     async framed() { return { frames: await page.evaluate(framesOf), history: await page.evaluate(() => history.length) - before }; },
@@ -582,7 +588,7 @@ const CALL_MS = 3000;
 type Expect = (got: unknown, why?: string) => { toEqual(want: unknown): unknown };
 /** The tests themselves, the same for Vitest (Chromium) and Playwright (every browser). `note` keeps a text with the test that found it. */
 export function isolationTests(test: (name: string, fn: (i: Isolation) => Promise<void>) => void, expect: Expect, note: (text: string) => void = () => {}) {
-  const CLOSED = ['srcdoc', 'data'] as const;
+  const CLOSED = ['srcdoc', 'data', 'scaled'] as const;
   const each = async (i: Isolation, kind: Kind, ways: typeof EXITS, rule?: Ruled) => { const all: Record<string, Left> = {}; for (const [name, way] of Object.entries(ways)) all[name] = await i.leaves(kind, way, rule); return all; };
   const shut = (ways: typeof EXITS) => Object.fromEntries(Object.keys(ways).map(name => [name, { asked: [], stayed: true, windows: 0 }]));
   const kept = (all: Record<string, { asked: string[] }>) => Object.entries(all).filter(([, l]) => !l.asked.length).map(([name]) => name);
@@ -682,8 +688,8 @@ const made = document.createElement('script'); made.textContent = 'say("made")';
       expect(await believed(forged('parent', 'wrong')), 'another nonce').toEqual('true');
       // The other frame has the page's own script, which is the only one that runs there. It says that it has forged, and the
       // page's own result, which comes after it (the load event waits for that frame), says whether it had heard that.
-      const another = `if (parent === top) { addEventListener('message', function (e) { if (e.data === 'sent') document.title = 'true, and the other frame has spoken'; });
-var f = document.createElement('iframe'); f.srcdoc = '<script>' + document.currentScript.textContent + '<' + '/script>'; document.body.appendChild(f); } else { ${forged('top', 'right')} parent.postMessage('sent', '*'); }`;
+      const another = `if (name !== 'other') { addEventListener('message', function (e) { if (e.data === 'sent') document.title = 'true, and the other frame has spoken'; });
+var f = document.createElement('iframe'); f.name = 'other'; f.srcdoc = '<script>' + document.currentScript.textContent + '<' + '/script>'; document.body.appendChild(f); } else { ${forged('top', 'right')} parent.postMessage('sent', '*'); }`;
       expect(await believed(another), 'another frame').toEqual('true, and the other frame has spoken');
       // The same words from the frame itself are taken (so the two above were refused for the reason they say): a page can
       // only speak for itself, and what it says is shown as text.
