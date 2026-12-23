@@ -9,7 +9,7 @@
 
 | # | 還缺什麼 | 誰能做 |
 |---|---|---|
-| 1 | WebKit 與 Firefox 在最終版本各跑一次完整測試；RWD10 在 Safari 引擎的練習（P1-51）已有修正 PR，等合併 | Coordinator 啟動 |
+| 1 | WebKit 與 Firefox 的完整測試在 `3d49385a` 跑過一次（2026-12-23），20 項失敗都已歸類並修正（#369、#370，`97981789`）；修正後的版本沒有再跑一次全量 | Coordinator 決定是否再跑 |
 | 2 | 實機沒有測：iPhone、iPad、Android、Windows（[驗收矩陣](RELEASE_DEVICE_MATRIX.md)） | 需要使用者提供裝置，或決定先不測就發布 |
 | 3 | 螢幕報讀器與人工無障礙檢查沒有做 | 需要人工 |
 
@@ -19,7 +19,7 @@
 | 正式站與 main 一致 | 一致，見 §3 | 有 | — |
 | 互動引擎 | 穩定 | 有 | 部分 |
 | 網頁預覽的安全 | WebRTC 已修正並在正式站驗收；預先載入（Chromium）已修正並在正式站驗收；預先連線在 WebKit 與 Firefox 仍是已知缺口 | 有 | — |
-| 跨瀏覽器 | Chromium 完整，另兩種部分 | 部分 | 沒有測正式版 Safari、Firefox |
+| 跨瀏覽器 | Chromium 完整；WebKit、Firefox 在 `3d49385a` 各跑過一次完整測試 | 有 | 沒有測正式版 Safari、Firefox |
 | 手機與平板 | 手機尺寸的 Chromium，加上 iOS 模擬器（iPhone 17 全部、iPad mini 一部分） | 有 | 實機**沒有測** |
 | 無障礙 | 有自動檢查，不宣稱符合 WCAG | 部分 | **沒有測** |
 | 效能 | 一般網路良好，慢速網路的終端機課偏慢 | 部分 | 沒有測 |
@@ -104,11 +104,12 @@
 | 瀏覽器 | 涵蓋 | 沒有涵蓋 |
 |---|---|---|
 | Chromium | 完整：每次 main 更新都跑全部測試 | 正式版 Chrome 只抽查 |
-| WebKit（Playwright） | 部分：各區結案、共用元件修改與預覽隔離測試 | 沒有每次跑完整測試 |
-| Firefox（Playwright） | 部分：同上。LLM08、LLM09 由 ML 線在正式站驗收過 | 整批檢查（`curriculum.spec.ts`）還沒有跑過 LLM08、LLM09、OPS10、OPS11 |
+| WebKit（Playwright） | 每次 main 更新跑預覽隔離（手機尺寸）；2026-12-23 在 `3d49385a` 跑過一次桌機完整測試：1,994 通過、209 略過、17 失敗 | 沒有每次跑完整測試；修正後沒有再跑全量 |
+| Firefox（Playwright） | 每次 main 更新跑預覽隔離；2026-12-23 在 `3d49385a` 跑過一次桌機完整測試：2,008 通過、209 略過、3 失敗 | 沒有每次跑完整測試；修正後沒有再跑全量 |
 | 正式版 Safari、Firefox、Edge | — | **沒有測** |
 
 - 已知的 WebKit 與 Firefox 失敗寫在 [KNOWN_ISSUES](KNOWN_ISSUES.md) P1-43，多數是鍵盤焦點。
+- 2026-12-23 完整測試的 20 項失敗：1 個產品問題（P1-61，Safari 按「下一步」之後方向鍵沒有作用，#369 修正）與 18 項測試的寫法（#370，沒有略過、重試、調高上限或放寬要求）。原本失敗的 20 項在修正版都通過；兩個修正合在一起的 Chromium 完整 E2E 通過（`ab68fef7`）。手動跑另兩種引擎的完整測試用 `playwright.engines.config.ts`。
 - Playwright 的 WebKit 不是 iPhone 的 Safari。
 
 ## 7. 手機與實機
@@ -187,9 +188,9 @@
 - [ ] iOS 模擬器的步驟跑完一次，並附截圖（iPhone 17 已完成；iPad mini 完成一部分；發現 A、B、F、I 已修正，上線後要再看一次）
 - [ ] 實體 iPhone、iPad、Android 與 Windows 各測一次，或由使用者決定先不測
 - [ ] 至少一種螢幕報讀器走完一堂課，或由使用者決定先不測
-- [ ] Chromium、WebKit、Firefox 在最終版本各跑一次完整測試
+- [ ] Chromium、WebKit、Firefox 在最終版本各跑一次完整測試（Chromium：每次 main 更新；WebKit、Firefox：`3d49385a` 跑過，失敗已修正，`97981789` 沒有再跑全量）
 - [x] 秘密資料與未公開題庫：正式建置的檔案沒有真的金鑰、個人路徑或未公開題目（2026-12-21）
-- [ ] 依賴漏洞：更新有已知漏洞的套件（P1-55，訪客不受影響）
+- [ ] 依賴漏洞：8 項修好 6 項（#361）；剩下 `minimatch` 2 項中度，只在 ESLint 使用（P1-55，訪客不受影響）
 - [ ] 頁首的版號由 `v0.1` 改成 `v1.0`：只改 `src/components/header.tsx` 的 `SITE_VERSION`（發布當天，由使用者決定）
 - [ ] 處理三個過時且有衝突的 PR：[#7](https://github.com/vince115/logic-island/pull/7)、[#35](https://github.com/vince115/logic-island/pull/35)、[#44](https://github.com/vince115/logic-island/pull/44)
 - [ ] [1.0 Release Notes](RELEASE_NOTES_1_0.md) 定稿
