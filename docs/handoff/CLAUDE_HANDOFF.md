@@ -1,5 +1,28 @@
 # Claude Code 接手入口
 
+## 1.0 結案時的交接（2026-12-23）
+
+> 下面這一節是現況。再往下的內容寫於 2026-10-29，只當作歷史與檔案地圖。
+
+| 想知道 | 看哪裡 |
+|---|---|
+| 現在的版本、進行中的工作、待決定的事 | [PROJECT-STATUS](../governance/PROJECT-STATUS.md)（只由 Coordinator 修改） |
+| 1.0 能不能發布、還缺什麼 | [RELEASE_READINESS](RELEASE_READINESS.md) |
+| 對外的說明 | [RELEASE_NOTES_1_0](RELEASE_NOTES_1_0.md) |
+| 安全檢查與已接受的風險 | [SECURITY_REVIEW_1_0](SECURITY_REVIEW_1_0.md) |
+| 實機與螢幕報讀器要怎麼測 | [RELEASE_DEVICE_MATRIX](RELEASE_DEVICE_MATRIX.md) §4、§5 |
+| 法規課的審閱資料 | [GEN19](GEN19_LEGAL_REVIEW.md)、[MIS16、OPS17、AIF19](MIS16_OPS17_LEGAL_REVIEW.md) |
+| 已知問題 | [KNOWN_ISSUES](KNOWN_ISSUES.md) |
+| 1.0 之後做什麼 | [POST_1_0_ROADMAP](../planning/POST_1_0_ROADMAP.md) |
+
+- **課程凍結在 520 堂**，不新增第 521 堂。
+- **正式站**是 `logic-island.vince115.workers.dev`（Cloudflare 靜態網站）。main 的必要檢查通過後自動部署；只改文件與測試時不會重新部署，`/version.json` 會維持上一個改到網站的 commit。
+- **怎麼改東西**：feature branch → PR → `gates` 通過 → Coordinator 合併。main 受規則集保護，不能直接推送。
+- **關閉的功能不要順手打開**：試煉（`LOGIC_ISLAND_TRIALS`）、多區域世界（`LOGIC_ISLAND_REGIONAL_WORLD`）、P9 世界（`LOGIC_ISLAND_P9_PROTOTYPE`）、訪客人數（PR #44）。它們在瀏覽器的測試平常是略過的，啟用前要先用那個設定建置並跑完（D-28）。
+- **網站上的版號**寫在 `src/components/header.tsx` 的 `SITE_VERSION`。
+
+---
+
 > **2026-12-09 起的現況入口是 [docs/governance/PROJECT-STATUS.md](../governance/PROJECT-STATUS.md)。** 本檔以下內容寫於 2026-10-29（當時沒有 Git），保留為歷史與檔案地圖，不代表目前狀態。
 
 > 盤點日期：2026-10-29，Asia/Taipei。以當日檔案與隔離檢查為準；本輪僅新增交接文件，未修復功能、變更資產或部署。

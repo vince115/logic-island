@@ -1,5 +1,7 @@
 # Logic Island 開發路線圖
 
+> **2026-12-23**：1.0 之後的規劃（1.1 商業架構、1.2 島上人氣、2.0 學習體驗）在 [POST_1_0_ROADMAP](../planning/POST_1_0_ROADMAP.md)。本檔是 1.0 以前的階段規劃，保留為歷史。
+
 > 更新日期：2026-10-29，Asia/Taipei。本文件只記錄規劃；**Proposed／Planned 不等於已批准實作**，每個 Phase 開始前都需要當次明確授權。
 
 > **2026-11-02 更新：Phase F 多群島擴充規劃**見 [`docs/planning/`](../planning/MULTI_ARCHIPELAGO_MASTER_PLAN.md)（15 座學科島＋1 座互動實驗島、320 堂課，其中 60 堂已完成）。該規劃以 **E.5、F.0–F.6** 重新分期，**取代本文件的 F（RPG）、G（APCS 挑戰）、H（AI 群島六島草案）、I、J**，對應表見 [PHASE_F_ROADMAP §0](../planning/PHASE_F_ROADMAP.md#0-與舊編號的關係)。本文件以下內容保留為 2026-10-29 的歷史規劃。
