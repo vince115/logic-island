@@ -10,6 +10,16 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 
 第一份暫存副本直接呼叫 pnpm 時，pnpm 12 的依賴驗證自動嘗試 install，因 snapshot store／網路限制失敗，甚至暫存 node_modules 被重整；**那不是 lint／unit 的產品測試結果**。後續建立第二份完整副本，直接呼叫 node CLI，避免自動 install。原專案的依賴與 lockfile 不變。未下載新工具或安裝 JDK；本輪不將 wrapper 網路失敗冒充應用錯誤。
 
+## 在 iPhone 編輯圖形時，選單不再自己打開（EDITOR-MENU，2026-12-23，`fix/editor-menu-opens`，從 main `3dabefcb` 開始，520 堂，+0）
+
+問題與修正見 KNOWN_ISSUES P1-62。桌面引擎不會因為選單取得焦點就打開它，所以自動測試守的是「焦點到哪裡」，選單有沒有打開只能在模擬器或實機看。
+
+- **DOM**：新的 `tests/model-editor-touch-dom.test.tsx` 8 項。觸控按下後焦點在那一列、播報不變、捲到那一列、鍵盤與滑鼠照舊；另外把每一個已發布的建模練習都開成參考圖，確認每個會取得焦點的選單都在有名稱的列或表單裡。原有的焦點測試沒有改。
+- **E2E**：`e2e/model-diagram.spec.ts` 加 1 項（SA07：新增 2 次、刪除 1 次，再用鍵盤新增 1 次），原有的都沒有改。修正前的建置，手機 Chromium 失敗、桌機通過；修正後都通過。Playwright 的 Firefox 即使設定觸控，也回報沒有觸控螢幕，所以那裡驗證的是滑鼠的行為。
+- **結果**（隔離副本，5 個工作行程，不重試）：Vitest 567 檔、12,348 項通過、996 項略過（這個副本沒有私有題庫等條件）；`model-diagram`、`exercise-hydration`、`select-height` 在桌機與手機尺寸的 Chromium、WebKit、Firefox 共 204 項通過、12 項略過（既有，只在 Chromium 執行）、0 項失敗。TypeScript 與改到的檔案的 ESLint 通過。
+- **iOS 模擬器**（iPhone 17e、iOS 27.3、本機建置）：見 IOS_SIMULATOR_RUNBOOK §5。第一版在 UX10 不會捲到新的那一列，和正式站對照才發現，已補上並重測 SA07 與 UX10；SA08 用的是第一版。
+- **沒有做**：完整 E2E；iPhone 實機、VoiceOver、iPad 接鍵盤與 Android。
+
 ## 桌機 WebKit 與 Firefox 的完整 E2E，以及測試的引擎假設（ENGINE-NEUTRAL，2026-12-23，`test/webkit-firefox-contracts`，520 堂，+0）
 
 main `3d49385a` 的正式建置，3 個工作行程、不重試，期間沒有別的測試程序：

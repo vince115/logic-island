@@ -554,6 +554,49 @@ test('網站地圖（UX10）：只用鍵盤把一頁連同底下的頁移到別�
   await expect(status).toHaveText(/^還有 \d+ 項不符合/);
 });
 
+test('資料流程圖（SA07）：在觸控螢幕按「新增」「刪除」，焦點到那一列，不到選單；用滑鼠或鍵盤仍到選單', async ({ page, browserName, hasTouch }) => {
+  // P1-62 (2026-12-23, iOS simulator): Safari on an iPhone opens a select's menu when the page focuses it during a press.
+  // No engine here does, so what is held is the focus. A touch screen is what the browser says it has (maxTouchPoints):
+  // Chromium's phone project says so, Playwright's Firefox does not even with `hasTouch`.
+  const lesson = modelLessons.find(l => curriculum.contents[l.lessonId]!.models!.exercises.some(x => x.solution.notation === 'dfd'))!;
+  const e = curriculum.contents[lesson.lessonId]!.models!.exercises.find(x => x.solution.notation === 'dfd')!;
+  await page.goto(`/curriculum/${lesson.slug}`);
+  const box = page.getByRole('article', { name: e.title, exact: true }), button = (name: string | RegExp) => box.getByRole('button', { name, exact: true });
+  await expect(button('檢查')).toBeVisible();
+  const touch = await page.evaluate(() => navigator.maxTouchPoints > 0);
+  if (browserName === 'chromium') expect(touch).toBe(!!hasTouch);
+  const point = (b: Locator) => hasTouch ? b.tap() : b.click();
+  const row = box.locator('fieldset:focus'), menu = box.locator('select:focus');
+  const landed = async (what: string) => {
+    await expect(touch ? row : menu, what).toHaveCount(1);
+    await expect(touch ? menu : row, what).toHaveCount(0);
+  };
+  // The starting diagram has the system alone: a relationship needs an external entity, whose own row has no select.
+  const other = e.terms.find(t => t.kinds.includes('external') && !e.starter.nodes.some(n => normName(n.name) === normName(t.name)))!;
+  await box.getByRole('combobox', { name: '新增元素的種類', exact: true }).selectOption({ label: kindLabel(PROFILES.dfd, 'external') });
+  await box.getByRole('combobox', { name: '新增元素：詞庫中的詞', exact: true }).selectOption({ label: other.name });
+  await point(button('新增元素'));
+  await expect(button(`刪除元素：${other.name}`)).toBeFocused();
+  // The ends chosen already are legal ones; the row of a relationship starts with the select of its data.
+  const text = box.getByRole('combobox', { name: `新增關係：${PROFILES.dfd.edges.flow.labelName}`, exact: true }), said = box.locator('[aria-live="polite"]').filter({ hasText: /^已/ });
+  for (const label of e.labels!.slice(0, 2)) {
+    await text.selectOption({ label });
+    await point(button('新增關係'));
+    await expect(said).toContainText(label);
+    await landed(`新增 ${label}`);
+  }
+  const added = box.getByRole('group', { name: new RegExp(`${e.labels![1]}）$`) });
+  await expect(touch ? added.and(row) : added.locator('select:focus'), '在剛加的那一列').toHaveCount(1);
+  await expect(added.getByRole('combobox'), '看得到剛加的那一列').toBeInViewport();
+  await point(added.getByRole('button', { name: /^刪除關係/ }));
+  await expect(said).toContainText('已刪除');
+  await landed('刪除');
+  // The keyboard goes straight to the select on the same page.
+  await text.selectOption({ label: e.labels![1] });
+  await press(button('新增關係'), 'Enter');
+  await expect(menu).toHaveCount(1);
+});
+
 test('減少動態效果時，建模圖的方框和文字同時更新：新增成員的同一刻，每個方框量到的位置與大小就是它的屬性', async ({ page }) => {
   // globals.css gives every element a 0.01 ms transition when the learner asks for reduced motion, as playwright.config.ts
   // does. A rect's x, y, width and height are CSS properties, a text's x and y are not, so without the drawings' own rule

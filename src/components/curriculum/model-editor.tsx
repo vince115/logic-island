@@ -48,6 +48,23 @@ export function ModelEditor(props: { exercise: ModelExercise } | { play: ModelDi
   return props.play.notation === 'state' ? <StatePlayer diagram={props.play} title={props.title}/> : <SequencePlayer diagram={props.play} title={props.title}/>;
 }
 
+/**
+ * Moves the focus after a change. Pressed on a touch screen, it goes to the row (or the form) of a select, not to the
+ * select: iOS opens a select's menu as soon as the page focuses it during a press (P1-62), so the menu came up by itself.
+ * The row says which one it is (its legend), and Tab goes on from it; it takes the focus only while it has it, so it is
+ * no stop of its own. A select that has the focus already keeps it, and so does the keyboard's way: straight to the select.
+ */
+function focusChanged(to: HTMLElement, touched: boolean) {
+  const row = touched && to instanceof HTMLSelectElement && to !== document.activeElement ? to.closest('fieldset') : null;
+  if (!row) { to.focus(); return; }
+  row.tabIndex = -1;
+  row.addEventListener('blur', () => row.removeAttribute('tabindex'), { once: true });
+  row.focus({ preventScroll: true });
+  // iOS scrolls to a select it focuses, not to a row: a new row may be a screen away from the form.
+  const { top, bottom } = to.getBoundingClientRect();
+  to.scrollIntoView({ block: top < 0 || bottom > window.innerHeight ? 'center' : 'nearest' });
+}
+
 function Editor({ exercise }: { exercise: ModelExercise }) {
   const id = useId();
   const p = PROFILES[exercise.solution.notation];
@@ -62,11 +79,14 @@ function Editor({ exercise }: { exercise: ModelExercise }) {
   // Focus after a change goes to the control marked with that key (data-focus may hold several keys): `row:` is an
   // element's first control (its kind, or its place), `in:` its place, so that moving it keeps the focus there.
   const root = useRef<HTMLDivElement>(null), focusTarget = useRef<string | undefined>(undefined);
+  /** Whether the last press in the editor was a finger's (a mouse's too where there is a touch screen): the keyboard's click counts no presses. */
+  const touched = useRef(false);
   useEffect(() => {
     const key = focusTarget.current;
     if (!key) return;
     focusTarget.current = undefined;
-    [...root.current?.querySelectorAll<HTMLElement>('[data-focus]') ?? []].find(el => el.dataset.focus!.split(' ').includes(key))?.focus();
+    const to = [...root.current?.querySelectorAll<HTMLElement>('[data-focus]') ?? []].find(el => el.dataset.focus!.split(' ').includes(key));
+    if (to) focusChanged(to, touched.current);
   });
 
   const groups = diagram.groups ?? [], context = useMemo(() => fixedContext(exercise), [exercise]);
@@ -143,7 +163,7 @@ function Editor({ exercise }: { exercise: ModelExercise }) {
   // The drawing and its text version change only with the diagram or a check, not while the add forms are being filled in.
   const preview = useMemo(() => <ModelDiagramView diagram={diagram} title={`你的${/^[A-Za-z]/.test(p.name) ? ' ' : ''}${p.name}`} violations={violations} context={context}/>, [diagram, p.name, violations, context]);
   const list = checkList(exercise), notes = list.filter(x => x.note);
-  return <div ref={root} className={`${activities.builder} ${styles.editor}`}>
+  return <div ref={root} className={`${activities.builder} ${styles.editor}`} onClickCapture={e => { touched.current = e.detail > 0 && navigator.maxTouchPoints > 0; }}>
     <HydrationGate><div className={styles.editor}>
     <details className={base.details}>
       <summary>檢查的項目（{list.length}）</summary>
