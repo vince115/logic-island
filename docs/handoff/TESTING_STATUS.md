@@ -22,7 +22,9 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 | 隔離與縮放測試（`playwright.isolation.config.ts`），不重試 | WebKit 73、Firefox 85、完整的 Chromium 51，共 209 項通過、0 略過 |
 | 把修正關掉，新的縮放測試 | 12 項全部失敗，所以測試抓得到這個問題 |
 | TypeScript、ESLint | 通過 |
-| Vitest | 完整執行：12,365 項通過、996 項略過、1 項失敗。失敗的是登記檔案的守門測試（新檔案沒有列入 `scripts/preview-heights/marks.ts`），補上之後那份測試單獨通過；完整的一次由 PR 的 CI 再跑 |
+| Vitest | 完整執行：12,365 項通過、996 項略過、1 項失敗。失敗的是登記檔案的守門測試（新檔案沒有列入 `scripts/preview-heights/marks.ts`），補上之後那份測試單獨通過，PR #375 的 CI 全部成功 |
+| Chromium 完整 E2E（GitHub，執行 51322837018） | 4,103 項通過、0 失敗、0 不穩定、359 項略過；比之前多的 20 項是新的隔離測試 |
+| 正式站 `f90a8531` 的縮放測試（`page-zoom.spec.ts`，Chromium 與 Firefox），不重試 | 24 項通過；檢查腳本 36 個要求都正確 |
 
 - `page-zoom.spec.ts` 原本寫明 Firefox 90% 有兩題不通過（`rwd07-ex-three-tiers`、`rwd11-ex-reflow`），這個例外已經拿掉。
 - 檢查用的頁面多了一層框架，所以隔離測試多測一種放法 `scaled`，三種瀏覽器都通過：讀不到課程頁的資料、離不開框架，也送不出請求。

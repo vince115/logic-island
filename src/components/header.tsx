@@ -6,7 +6,7 @@ import { ThemeToggle } from './theme-toggle';
 import navStyles from './header-focus.module.css';
 
 /** The version beside the site's name, seen and read aloud. It becomes v1.0 on the day of the release (docs/handoff/RELEASE_READINESS.md §12). */
-const SITE_VERSION = 'v0.1';
+const SITE_VERSION = 'v1.0';
 
 /**
  * 2026-11-02 (Phase E.5): 探索群島 (the 3D map), 完整課綱 (the 60 lessons), 互動實驗島 (Interactive Lab Island: the six labs). 開始學習 opens the

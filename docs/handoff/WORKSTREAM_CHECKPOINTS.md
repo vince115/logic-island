@@ -136,7 +136,8 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 
 - 負責 Session：1.0 結案；分支 `release/1.0-acceptance`，從 main `2341e56c` 開始；由 coordinator 合併。worktree 在主目錄的 `.claude/worktrees/` 底下（App 建立的位置，不是標準位置；Session 還在用，所以沒有搬）。
 - 改動：`pnpm-lock.yaml`（`parse5` 8.1.1）、README、發布與安全文件、實機與螢幕報讀器的步驟、1.0 之後的路線圖。`e2e/scene-layers.spec.ts` 的拖曳在 WebKit 等畫面更新。沒有改網站的程式。
-- 下一步：使用者決定法規課、實機、螢幕報讀器與正式發布的授權。授權後另開 PR 把 `SITE_VERSION` 改成 `v1.0`，上線驗收後再加 tag `v1.0.0` 與 GitHub Release。
+- 使用者 2026-12-23 附條件核准發布（決定見 RELEASE_READINESS §1）。版號與定稿在分支 `release/v1.0`；合併、部署並通過檢查腳本後，由 coordinator 加 tag `v1.0.0` 與 GitHub Release。
+- 1.0 結案後不再追加功能；之後的規劃看 [POST_1_0_ROADMAP](../planning/POST_1_0_ROADMAP.md)，要使用者另外批准。
 - 下一階段建議：Sonnet＋Medium（步驟固定）。
 
 ### WHOLE-CHROMIUM：網頁課在完整的 Chromium 也由 CI 檢查（2026-12-22，+0）
