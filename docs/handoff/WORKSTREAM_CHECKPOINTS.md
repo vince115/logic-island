@@ -125,6 +125,13 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 
 課數的預估（從 318 起算，實際以合併當時的 main 為準）：OPS-1 ＋4（已合併，322）、MIS10–MIS14 ＋5、SA07 ＋1、轉接 ＋0、MIS04 與 MIS08 的 BPMN 加強 ＋0，合計 **328／520**。之後的 DSY（設計系統島，12 堂）由課程主 Session 負責，2026-12-09 與 MD2 的 Session 確認（UX 由 MD2 的 Session 負責，CLD 由 AI 工作流負責）。
 
+### PAGE-ZOOM-SIZES：縮放頁面時，網頁練習的判分和 100% 一樣（2026-12-23，+0）
+
+- 負責 Session：1.0 結案；分支 `fix/zoomed-sizes`，從 main `86c42082` 開始；由 coordinator 合併。使用者 2026-12-23 要求發布前先修好 P1-57。
+- 共用檔案：`src/lib/webcode/frame.ts`、新的 `frame-scale.ts`、`tests/support/webcode-isolation.ts`（隔離測試多一種放法 `scaled`）、`.github/workflows/e2e.yml` 與 `tests/e2e-workflow.test.ts`（下限改成 WebKit 73、Firefox 85、完整的 Chromium 51）。
+- 下一步：合併並在正式站用縮放後的頁面驗收，再開 v1.0 的版號 PR。
+- 下一階段建議：Sonnet＋Medium（步驟固定）。
+
 ### RELEASE-1.0：1.0 的最後驗收與結案文件（2026-12-23，+0）
 
 - 負責 Session：1.0 結案；分支 `release/1.0-acceptance`，從 main `2341e56c` 開始；由 coordinator 合併。worktree 在主目錄的 `.claude/worktrees/` 底下（App 建立的位置，不是標準位置；Session 還在用，所以沒有搬）。

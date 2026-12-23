@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium, expect, firefox, test, type BrowserContext, type Page } from '@playwright/test';
-import { byOnePixel, missed, results, sameWidth } from './resize-exercises';
+import { byOnePixel, exercise, missed, results, sameWidth } from './resize-exercises';
 
 /*
  * PAGE-ZOOM (KNOWN_ISSUES P1-56): a learner who zooms the page (⌘＋, ⌘−). The browser then rounds a frame's size to the
@@ -16,24 +16,27 @@ import { byOnePixel, missed, results, sameWidth } from './resize-exercises';
  */
 const ZOOMS = [0.67, 0.9, 1, 1.1, 1.25, 1.5];
 /**
- * P1-57, not solved here: Firefox at 90% has no 600 px. The frame says 600 and is 599.65 px, so `min-width: 600px` is not
- * met. Whoever solves it finds these two passing, and takes them out.
+ * P1-57: a zoomed page has no 600 px and no border of 4 px (at 90% they are 599.65 and 3.33), so right answers were refused,
+ * and wrong ones let by. These did, at one zoom or another; a check's page is not zoomed any more (src/lib/webcode/frame-scale.ts).
  */
-const NO_SUCH_WIDTH = (browserName: string, zoom: number) => browserName === 'firefox' && zoom === 0.9 ? ['rwd07-ex-three-tiers', 'rwd11-ex-reflow'] : [];
+const NOT_WHOLE = ['ui15-x-states', 'web05-ex-floors', 'web06-ex-content-width', 'rwd02-ex-percent-columns', 'rwd12-x-finish', 'rwd07-ex-overlap',
+  'rwd07-ex-two-columns', 'rwd07-ex-three-tiers', 'rwd08-ex-units', 'rwd09-ex-cap', 'rwd09-ex-two-points', 'rwd11-ex-reflow'].map(exercise);
+/** Screens whose own scale is no whole number, at 100%: Windows at 150%, and a phone's. */
+const SCREENS = [1.5, 2.625];
 let context: BrowserContext, page: Page, close: () => Promise<void> = async () => {};
 /** A page at this zoom, with the ratio of its pixels as the proof. */
-async function zoomed(zoom: number, folder: string, use: { baseURL?: string }, browserName: string) {
+async function zoomed(zoom: number, folder: string, use: { baseURL?: string }, browserName: string, screen = 1) {
   // The project's own size and scale would stand in the zoom's way.
   const at = { baseURL: use.baseURL, reducedMotion: 'reduce', viewport: null, deviceScaleFactor: undefined, isMobile: undefined } as const;
   if (browserName === 'firefox') {
-    const browser = await firefox.launch({ firefoxUserPrefs: { 'layout.css.devPixelsPerPx': String(zoom) } });
+    const browser = await firefox.launch({ firefoxUserPrefs: { 'layout.css.devPixelsPerPx': String(zoom * screen) } });
     context = await browser.newContext(at); page = await context.newPage(); close = () => browser.close();
     return async () => {};
   }
   await mkdir(`${folder}/zoom`, { recursive: true });
   await writeFile(`${folder}/zoom/manifest.json`, JSON.stringify({ manifest_version: 3, name: 'zoom', version: '1', background: { service_worker: 'zoom.js' }, permissions: ['tabs'] }));
   await writeFile(`${folder}/zoom/zoom.js`, 'self.zoom = async by => { const [tab] = await chrome.tabs.query({ active: true }); await chrome.tabs.setZoom(tab.id, by); };');
-  context = await chromium.launchPersistentContext(`${folder}/profile`, { ...at, channel: 'chromium', args: [`--disable-extensions-except=${folder}/zoom`, `--load-extension=${folder}/zoom`] });
+  context = await chromium.launchPersistentContext(`${folder}/profile`, { ...at, channel: 'chromium', args: [`--disable-extensions-except=${folder}/zoom`, `--load-extension=${folder}/zoom`, ...(screen === 1 ? [] : [`--force-device-scale-factor=${screen}`])] });
   const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker');
   page = context.pages()[0]; close = () => context.close();
   return () => worker.evaluate(by => (self as unknown as { zoom: (by: number) => Promise<void> }).zoom(by), zoom);
@@ -50,8 +53,24 @@ for (const zoom of ZOOMS) test(`頁面縮放 ${Math.round(zoom * 100)}%：會換
     await set();
     // Firefox's zoom is a whole number of its units (60 to a CSS pixel), so a little off.
     await expect.poll(() => page.evaluate(() => devicePixelRatio), `${zoom}`).toBeCloseTo(zoom, 1);
-    const wrong = missed(await results(page, x, x.solution));
-    if (NO_SUCH_WIDTH(browserName, zoom).includes(x.id)) expect(wrong, `${x.id} at ${zoom}: P1-57`).not.toEqual([]);
-    else expect(wrong, `${x.id} at ${zoom}`).toEqual([]);
+    expect(missed(await results(page, x, x.solution)), `${x.id} at ${zoom}`).toEqual([]);
   }
 });
+// The mistakes of every exercise are run at 100% by tests/curriculum-webcode.test.ts. Here: those of the two that let one by, and the first of the others.
+const LET_BY = ['rwd07-ex-overlap', 'rwd07-ex-two-columns'];
+for (const [name, zoom, screen] of [...[0.67, 0.9, 1.1, 1.25].map(z => [`頁面縮放 ${Math.round(z * 100)}%`, z, 1] as const), ...SCREENS.map(s => [`螢幕比例 ${s}`, 1, s] as const)])
+  test(`${name}：尺寸除不盡的練習，正確答案通過，常見錯誤仍然不通過`, async ({ browserName }, info) => {
+    const set = await zoomed(zoom, info.outputPath('browser'), info.project.use, browserName, screen);
+    let open = '';
+    for (const { slug, x } of NOT_WHOLE) {
+      if (slug !== open) {
+        await page.goto(`/curriculum/${slug}`);
+        await set();
+        await expect.poll(() => page.evaluate(() => devicePixelRatio), name).toBeCloseTo(zoom * screen, 1);
+        open = slug;
+      }
+      expect(missed(await results(page, x, x.solution)), `${x.id}, ${name}`).toEqual([]);
+      expect(x.mistakes.length, x.id).toBeGreaterThan(0);
+      for (const { files, why } of LET_BY.includes(x.id) ? x.mistakes : x.mistakes.slice(0, 1)) expect(missed(await results(page, x, files)), `${x.id}, ${name}: ${why}`).not.toEqual([]);
+    }
+  });

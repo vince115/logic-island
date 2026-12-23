@@ -5,6 +5,8 @@ import { WEB_FILE_LABELS, WEB_LIMITS, type WebExercise, type WebStep } from '@/l
 /** For one-pixel-resize.spec.ts and page-zoom.spec.ts: exercises whose check gives its page another width (KNOWN_ISSUES P1-56). */
 export interface Found { slug: string; id: string; x: WebExercise }
 const all: Found[] = lessons.flatMap(l => (curriculum.contents[l.lessonId]?.webCode?.exercises ?? []).map(x => ({ slug: l.slug, id: l.lessonId, x })));
+/** The exercise with this id. */
+export const exercise = (id: string): Found => { const found = all.find(f => f.x.id === id); if (!found) throw new Error(`no exercise ${id}`); return found; };
 /** The exercises with a resize of which this holds: the size it asks for, and the one from before (0: the lesson names none). */
 const withResize = (holds: (to: number, from: number) => boolean) => all.filter(({ x }) => [x.steps, ...(x.variants ?? []).map(v => v.steps)].some((steps: readonly WebStep[]) => {
   let width = x.viewport?.width ?? 0;

@@ -67,7 +67,7 @@
 | 項目 | 出處 |
 |---|---|
 | Safari 只用鍵盤時不能捲動部分程式碼框 | KNOWN_ISSUES P1-54 |
-| 頁面縮放不是 100% 時，10 個網頁練習的正確答案不通過 | P1-57 |
+| 在 Safari 縮放頁面，以及 Windows、Android 的螢幕比例，實機確認網頁練習的判分 | P1-57 |
 | 系統切換深淺色時，打開的頁面不會跟著變 | P1-45 |
 | WebKit 與 Firefox 的預先連線 | issue #340 |
 | `minimatch` 跟著 `typescript-eslint` 更新 | P1-55 |

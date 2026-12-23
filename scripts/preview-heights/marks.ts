@@ -25,6 +25,7 @@ export const NOT_DRAWN: Record<string, string> = {
   [`${WEBCODE}design.ts`]: 'judges the design checks, in a check’s own frame',
   [`${WEBCODE}design-frame.ts`]: 'measures for the design checks, in a check’s own frame',
   [`${WEBCODE}frame.ts`]: 'the frame of a check, which is never shown',
+  [`${WEBCODE}frame-scale.ts`]: 'the zoom of a check’s page, which is never shown',
   [`${WEBCODE}turns.ts`]: 'says which frame runs first, not what is in it',
   [`${WEBCODE}typescript-client.ts`]: 'takes questions to the compiler’s worker and answers back',
   [`${WEBCODE}typescript-lazy.ts`]: 'loads the compiler and the module support',
