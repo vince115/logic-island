@@ -49,7 +49,7 @@ xcrun simctl list devices available
 | 9 | 終端機 | `/curriculum/linux-file-permissions` | 輸入 `ls -l`，按鍵盤的「執行」 | 指令執行，焦點留在輸入框 |
 | 10 | SQL | `/curriculum/database-concepts` | 執行範例查詢 | 出現結果表格 |
 | 11 | 個案看板 | `/curriculum/cloud-security-basics` | 改一格答案並檢查 | 表格可以橫向捲動，回饋看得到 |
-| 12 | 流程圖編輯 | `/curriculum/process-modeling-dfd-bpmn` | 新增並連接一個元素 | 按鈕點得到，圖會更新 |
+| 12 | 流程圖編輯 | `/curriculum/process-modeling-dfd-bpmn` | 新增並連接一個元素，再刪除那條關係 | 按鈕點得到，圖會更新，選單沒有自己打開 |
 | 13 | 觀念測驗 | 任一課 | 作答並送出 | 選項整列都點得到，解說會出現 |
 | 14 | 虛擬鍵盤 | #7、#9 | 打開鍵盤 | 輸入處沒有被遮住，收起後版面恢復 |
 | 15 | 輸入框不放大 | #7、#9、#11 | 點進輸入框 | 頁面沒有自動放大 |
@@ -62,6 +62,8 @@ xcrun simctl list devices available
 | 22 | 手指捲動與頁首列 | `/curriculum/service-workers-and-offline` 的離線範例 | 把預覽的按鈕捲到頁首列下緣，再按三次 | 頁面不移動，每一次都按得到 |
 
 用工具操作時，兩次點擊之間要先截圖。兩下只隔 2–3 毫秒時，Safari 兩下都不會送出 click；在沒有網站程式的空白頁也一樣（2026-12-16 確認），不是網站的問題。
+
+按鈕和它所在的框同名時（「新增關係」「新增元素」「新增成員」），用名稱點會點到框的中央，那裡可能是選單；要用座標點按鈕。畫面最底那一條第一下只會叫出 Safari 的工具列，先往上捲再按（2026-12-23）。
 
 ## 3. 怎麼判斷失敗
 
@@ -87,6 +89,8 @@ xcrun simctl list devices available
 | 2026-12-17 00:30–00:37 | `fix/anchors-and-header` 的本機建置（不是正式站） | iPhone 17、iOS 27.3 | 只複查發現 A、B、F：3 項都已修正 | 截圖在 `docs/planning/evidence/ios-simulator/2026-12-17-page-bars/`；同時多了發現 J |
 | 2026-12-17 | — | iPad mini（A20 Pro）、iOS 27.3 | **全部沒有測** | 使用模擬器需要使用者在面板允許，當時沒有回應 |
 | 2026-12-21 22:30–22:53 | `49430aa4`（開始與結束各讀一次，都相同） | iPad mini（A20 Pro）、iOS 27.3，直式與橫式 | 通過 9 項：#1、#2、#9、#14、#15、#17、#19、#20、#21。只做一部分 8 項：#3、#4、#5、#8、#11、#12、#13、#16。沒有測 5 項：#6、#7、#10、#18、#22 | 截圖在 `docs/planning/evidence/ios-simulator/2026-12-21-ipad-mini/`；新發現 K、L、M |
+| 2026-12-23 14:27–14:38 | `97981789`（開始與結束各讀一次，都相同） | iPhone 17e、iOS 27.3，直式為主 | 12 項的快速檢查（不是 §2 的完整清單）：10 項通過；地圖顏色是已知的 P1-48；圖形編輯器做得出圖，但有新發現 N | 沒有另外放截圖 |
+| 2026-12-23 14:48–14:54 | `fix/editor-menu-opens` 的本機建置（不是正式站） | iPhone 17e、iOS 27.3，直式 | 只複查發現 N：SA07、SA08、UX10 都已修正。SA08 用的是加上捲動之前的版本 | 截圖在 `docs/planning/evidence/ios-simulator/2026-12-23-editor-menu/`，其中一張是修正前的正式站 |
 
 iPad mini 這一輪另外看了記憶體：反覆進出 3D 首頁五次，網頁程序在 187–538 MB 之間，後四次每次增加不到 25 MB，沒有當掉。這是模擬器的數字，不能當成 iPad 的記憶體用量。
 
@@ -124,3 +128,4 @@ iPad mini 只做一部分的項目：
 | K | （iPad mini）3D 地圖兩側的名牌被畫面切掉：直式時「基礎程式島」少 17 px、「資料結構島」少 14 px | 不是，Chromium 與 WebKit 在 744 到 1133 px 寬都一樣 | 首頁地圖的取景 | 已修正（P1-53，`fix/map-names-inside`），等上線 |
 | L | 首頁說明寫基礎程式島「尚無專屬教材」，其實有 20 堂 | 不是 | `src/lib/islands/data.ts` | 已修正（`docs/release-readiness`） |
 | M | 網頁與設計練習的說明寫框架「不能連線到網路」，和 WebKit、Firefox 的已知缺口矛盾 | 不是 | `database-lesson.tsx` | 已修正（同上） |
+| N | （iPhone 17e，2026-12-23）圖形編輯器新增或刪除關係後，新那一列的選單自己打開 | 是，桌面引擎不會因為取得焦點就打開選單 | `model-editor.tsx` 改動後把焦點給選單 | 已修正（P1-62，`fix/editor-menu-opens`） |
