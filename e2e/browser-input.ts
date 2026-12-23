@@ -27,6 +27,14 @@ export const drawn = (page: Page) => page.evaluate(async () => {
 });
 
 /**
+ * Call after each move of a mouse drag, before the button comes up: returns once the move has had a frame of its own.
+ * The map's controls (camera-controls) take one pointermove per drawn frame and drop what is still waiting at mouse.up.
+ * Chromium's mouse.move returns only after frames were drawn, so there is nothing to wait for; WebKit's returns at once
+ * (five moves landed within 3 ms, in one frame, and the camera stopped at 28.8° instead of 28°; 2026-12-23).
+ */
+export const moveDrawn = async (page: Page) => { if (engineOf(page) !== 'chromium') await drawn(page); };
+
+/**
  * Adds a style sheet to the page and returns once the page is drawn with it. Not page.addStyleTag: while that waits, it
  * takes every console error that names the Content Security Policy for its own and throws, so on a lesson whose example
  * logs a blocked picture on purpose (MOB13) it gave up at random. Here the page says whether it took the sheet: one that

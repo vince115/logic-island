@@ -10,6 +10,31 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 
 第一份暫存副本直接呼叫 pnpm 時，pnpm 12 的依賴驗證自動嘗試 install，因 snapshot store／網路限制失敗，甚至暫存 node_modules 被重整；**那不是 lint／unit 的產品測試結果**。後續建立第二份完整副本，直接呼叫 node CLI，避免自動 install。原專案的依賴與 lockfile 不變。未下載新工具或安裝 JDK；本輪不將 wrapper 網路失敗冒充應用錯誤。
 
+## 桌機 WebKit 與 Firefox 的完整 E2E，以及測試的引擎假設（ENGINE-NEUTRAL，2026-12-23，`test/webkit-firefox-contracts`，520 堂，+0）
+
+main `3d49385a` 的正式建置，3 個工作行程、不重試，期間沒有別的測試程序：
+
+| 瀏覽器（Playwright，1440×1000） | 通過 | 略過 | 失敗 | 時間 |
+|---|---|---|---|---|
+| 桌機 WebKit | 1,994 | 209 | 17 | 36.2 分 |
+| 桌機 Firefox | 2,008 | 209 | 3 | 29.0 分 |
+
+20 項失敗各單獨重跑一次，都再次失敗。WebKit 略過的 209 項中，142 項要特別的建置，其餘是手機、觸控或只有 Chromium 才有的工具；略過的不算驗證過。
+
+| 失敗 | 根因 | 處理 |
+|---|---|---|
+| WebKit 9 項：Tab 到不了連結或按鈕 | macOS 的 WebKit 按 Tab 會跳過它們，要 Option＋Tab | 五份測試改用 `tabKey` |
+| WebKit 3 項：KUB14 超過 30 秒 | 這頁約 17,300 個元素，trace 每一步前後都拍整頁快照，各約 1.5 秒；關掉後三項都通過 | 新的 `playwright.engines.config.ts` 不拍快照，時間上限不變 |
+| WebKit 1 項：地圖俯角 28.8°，不是 28° | 見下 | `moveDrawn`：每次移動之後等畫面畫過；角度的要求不變 |
+| WebKit 1 項：`p9-prototype` 的 console 守門 | WebKit 自己的訊息：換頁時中止的預先載入 | `world-helpers.ts` 套用既有的規則（`engine-noise.ts`） |
+| WebKit 1 項、Firefox 2 項：`device-tool` | 測試假設一定是軟體算圖、名字一定是 Chrome 或 Safari | 名字要和引擎相同；有沒有標「軟體算圖」要和頁面自己讀到的顯示卡一致 |
+| Firefox 1 項：供應鏈探索器的高度 43.99998 px | 單精度浮點數 | 取到百分之一 px 再和 44 比 |
+| WebKit 2 項：D05、A11／A12 的方向鍵 | 產品缺口 | 另一個 PR 修正（KNOWN_ISSUES P1-61，`fix/safari-step-keys`）；這裡不改測試 |
+
+- **地圖俯角**：探測 10 次，每次都是 28.800°，1.5 秒後也不變。五次 `pointermove` 都送到，座標正確，但 WebKit 在 3 ms 內送完（Chromium 每次隔約 55 ms）。`camera-controls` 每個畫格只處理一次移動，放開時丟掉還沒處理的，所以只轉了五分之一。每次隔 4 ms 以上就每次都是 28.000°。以接近手拖的速度（每 8 ms 一次）拖 40 px，Chromium 與 Firefox 8 次都沒有誤差，WebKit 8 次有 3 次差 0.6°，所以沒有改產品。
+- **針對性驗證**：改到的 8 份測試，WebKit、Firefox 各 189 項通過、29 項略過；加上用同一個守門的 4 份，桌機 Chromium 193 項通過、106 項略過。地圖俯角重複 10 次都通過。沒有新增略過、重試，也沒有調高時間上限。
+- **沒有做**：修正之後沒有重跑完整 E2E。Playwright 的 WebKit 不是真正的 Safari；實機與螢幕報讀器沒有測。
+
 ## 網頁課在完整的 Chromium 也由 CI 檢查，瀏覽器測試改成 12 組（WHOLE-CHROMIUM，2026-12-22，`ci/whole-chromium`，520 堂，+0）
 
 - **更正 PREVIEW-START**：當時寫 GitHub 的 `isolation` 工作用完整的 Chromium 跑 `preview-start.spec.ts`，其實沒有。`whole-chromium` 專案沒有指定 `channel`，Playwright 就用 headless shell（#366 那一輪的紀錄有下載它），那 3 項在 CI 上抓不到 P1-58。`link-hints` 與 `page-zoom` 自己開完整的 Chromium，不受影響；PREVIEW-START 在本機的驗收用另一份有指定 `channel` 的設定，結果仍然有效。

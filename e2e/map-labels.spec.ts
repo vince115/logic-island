@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { ON, phone, test } from './world-helpers';
+import { tabKey } from './browser-input';
 
 /*
  * The island labels of the hex maps (2026-12-14). A label is drawn beside the coast: the map puts it on a point near
@@ -79,7 +80,7 @@ test('首頁：名牌本身照常接收滑鼠與觸控，Tab 依序聚焦，Ente
   }))).toEqual(HOME.map(() => [true, true, true, true, true]));
   const focused = () => page.evaluate(() => { const e = document.activeElement!; return [e.getAttribute('aria-label'), e.matches(':focus-visible') && getComputedStyle(e).outlineStyle !== 'none']; });
   await labels(page).first().focus();
-  for (const name of HOME) { if (name !== HOME[0]) await page.keyboard.press('Tab'); expect(await focused()).toEqual([name, true]); }
+  for (const name of HOME) { if (name !== HOME[0]) await page.keyboard.press(tabKey(page)); expect(await focused()).toEqual([name, true]); }
   await page.keyboard.press('Enter');
   await expect(labels(page)).toHaveCount(4);
   await page.getByRole('button', { name: '返回全景' }).click();
