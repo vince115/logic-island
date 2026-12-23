@@ -4,6 +4,7 @@ import { tileTop } from '@/lib/islands/hex-terrain';
 import { scalePrototypes } from '@/lib/islands/hex-scale-prototype';
 import { instrument, type Entry } from '../perf/instrument.mjs';
 import { expectListFallback, loseWebGLContext, modes } from './fallbacks';
+import { moveDrawn } from './browser-input';
 
 /*
  * D.3-5a free camera, on the lab page only (/islands/hex/scale/37): mouse drag turns and the wheel zooms; on touch
@@ -59,7 +60,10 @@ const DRAG_MOVES = 5;
 async function mouseDrag(page: Page, from: { x: number; y: number }, dx: number, dy: number) {
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
-  for (let i = 1; i <= DRAG_MOVES; i++) await page.mouse.move(from.x + dx * i / DRAG_MOVES, from.y + dy * i / DRAG_MOVES);
+  for (let i = 1; i <= DRAG_MOVES; i++) {
+    await page.mouse.move(from.x + dx * i / DRAG_MOVES, from.y + dy * i / DRAG_MOVES);
+    await moveDrawn(page);
+  }
   await page.mouse.up();
 }
 /** One finger (or two, spreading apart by `spread` px each) moving across the screen through CDP touch events. */

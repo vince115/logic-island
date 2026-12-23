@@ -681,7 +681,8 @@ test('供應鏈的逐週探索器：鍵盤操作、每一種設定的數字與�
   expect(await noOverflow(page)).toBeLessThanOrEqual(0);
   await expect(explorer.getByRole('region', { name: /這組設定的逐週結果/ })).toHaveAttribute('tabindex', '0');
   for (const control of [explorer.locator('label', { has: page.getByRole('radio') }).first(), explorer.locator('label', { has: page.getByRole('radio') }).last(), select]) {
-    expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    // To a hundredth of a pixel: Firefox reads a 44 px box as 43.99998474121094 (single-precision floats).
+    expect(Math.round((await control.boundingBox())!.height * 100) / 100).toBeGreaterThanOrEqual(44);
   }
 });
 

@@ -1,4 +1,5 @@
 import { test as base, expect, type Page } from '@playwright/test';
+import { isSiteConsoleError, isSitePageError, trackNavigation } from './browser-input';
 import { hexCorner } from '../src/lib/islands/hex';
 import type { RegionId } from '../src/content/world/types';
 import { regionLayout } from '../src/lib/islands/regions/region-layouts';
@@ -14,12 +15,13 @@ export const ON = process.env.LOGIC_ISLAND_REGIONAL_WORLD === '1';
  * turn them on; set the same variable when running against a review build and the tools themselves are checked.
  */
 export const REVIEW = process.env.LOGIC_ISLAND_WORLD_REVIEW === '1';
-/** Fails a test on any console error or uncaught error. */
+/** Fails a test on any console error or uncaught error of the site's (an engine's own reports: browser-input.ts). */
 export const test = base.extend<{ consoleGuard: void }>({
   consoleGuard: [async ({ page }, use) => {
     const errors: string[] = [];
-    page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-    page.on('pageerror', error => errors.push(error.message));
+    trackNavigation(page);
+    page.on('console', message => { if (isSiteConsoleError(page, message)) errors.push(message.text()); });
+    page.on('pageerror', error => { if (isSitePageError(page, error)) errors.push(error.message); });
     await use();
     expect(errors, 'Console 與未捕捉錯誤').toEqual([]);
   }, { auto: true }],

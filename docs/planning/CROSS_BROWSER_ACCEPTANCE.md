@@ -352,3 +352,9 @@ Firefox 的焦點問題以前沒有記錄：修正前 DSY07、FE12、FE13、IXD0
 - **P1-40 在 Playwright 的 WebKit 已經解決**：焦點相關的練習與範例，參考解答都通過、常見錯誤都抓得到，WEB13 以前抓不到的那一個也是。
 - 沒有驗證：真正的 Safari、iPhone、安裝版的 Firefox、螢幕閱讀器。§5 不變。
 
+## 9. 第五次執行：整套測試在桌機 WebKit 與 Firefox（2026-12-23，main `3d49385a`）
+
+整套測試 2,220 項，不是選出的測試檔。結果、每一項失敗的根因與處理，見 [TESTING_STATUS](../handoff/TESTING_STATUS.md)「ENGINE-NEUTRAL」。
+
+- **怎麼重跑**：先做正式建置，再執行 `node node_modules/@playwright/test/cli.js test -c playwright.engines.config.ts --project=desktop-webkit --workers=3`（Firefox 換成 `desktop-firefox`）。CI 不跑這一份。
+- **寫新測試時**：按 Tab 用 `tabKey(page)`；拖曳地圖時每次移動之後呼叫 `moveDrawn(page)`；不要假設顯示卡是軟體算圖。
