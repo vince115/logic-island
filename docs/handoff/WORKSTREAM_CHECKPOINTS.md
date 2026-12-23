@@ -125,6 +125,13 @@ node --experimental-transform-types --no-warnings --import ./scripts/trials/regi
 
 課數的預估（從 318 起算，實際以合併當時的 main 為準）：OPS-1 ＋4（已合併，322）、MIS10–MIS14 ＋5、SA07 ＋1、轉接 ＋0、MIS04 與 MIS08 的 BPMN 加強 ＋0，合計 **328／520**。之後的 DSY（設計系統島，12 堂）由課程主 Session 負責，2026-12-09 與 MD2 的 Session 確認（UX 由 MD2 的 Session 負責，CLD 由 AI 工作流負責）。
 
+### RELEASE-1.0：1.0 的最後驗收與結案文件（2026-12-23，+0）
+
+- 負責 Session：1.0 結案；分支 `release/1.0-acceptance`，從 main `2341e56c` 開始；由 coordinator 合併。worktree 在主目錄的 `.claude/worktrees/` 底下（App 建立的位置，不是標準位置；Session 還在用，所以沒有搬）。
+- 改動：`pnpm-lock.yaml`（`parse5` 8.1.1）、README、發布與安全文件、實機與螢幕報讀器的步驟、1.0 之後的路線圖。`e2e/scene-layers.spec.ts` 的拖曳在 WebKit 等畫面更新。沒有改網站的程式。
+- 下一步：使用者決定法規課、實機、螢幕報讀器與正式發布的授權。授權後另開 PR 把 `SITE_VERSION` 改成 `v1.0`，上線驗收後再加 tag `v1.0.0` 與 GitHub Release。
+- 下一階段建議：Sonnet＋Medium（步驟固定）。
+
 ### WHOLE-CHROMIUM：網頁課在完整的 Chromium 也由 CI 檢查（2026-12-22，+0）
 
 - 負責 Session：SA 線；分支 `ci/whole-chromium`，worktree `part-failure`，從 main `83d6371b` 開始；由 coordinator 合併。只改 CI、測試與文件。

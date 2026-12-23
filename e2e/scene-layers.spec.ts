@@ -1,4 +1,5 @@
 import { test as base, expect, type Page } from '@playwright/test';
+import { moveDrawn } from './browser-input';
 
 /*
  * UI layers over a 3D map (docs/handoff/UI_LAYERS.md). What a scene hangs over its canvas (place tips such as 碼頭,
@@ -116,7 +117,8 @@ async function drag(page: Page, dx: number, dy = 0) {
   const from = await openPoint(page);
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
-  for (let i = 1; i <= 8; i++) await page.mouse.move(from.x + dx * i / 8, from.y + dy * i / 8);
+  // Drawn after each step: the camera takes one move a frame, and WebKit sends all eight within a few milliseconds.
+  for (let i = 1; i <= 8; i++) { await page.mouse.move(from.x + dx * i / 8, from.y + dy * i / 8); await moveDrawn(page); }
   await page.mouse.up();
   await settled(page);
 }

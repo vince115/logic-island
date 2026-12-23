@@ -10,6 +10,31 @@ Next.js build 會產生 `.next`、型別與可能的設定輸出；Vitest／ESLi
 
 第一份暫存副本直接呼叫 pnpm 時，pnpm 12 的依賴驗證自動嘗試 install，因 snapshot store／網路限制失敗，甚至暫存 node_modules 被重整；**那不是 lint／unit 的產品測試結果**。後續建立第二份完整副本，直接呼叫 node CLI，避免自動 install。原專案的依賴與 lockfile 不變。未下載新工具或安裝 JDK；本輪不將 wrapper 網路失敗冒充應用錯誤。
 
+## 1.0 的最後一次完整檢查（RELEASE-1.0，2026-12-23，`release/1.0-acceptance`，520 堂，+0）
+
+對象是 main `2341e56c` 加上 `parse5` 的 lockfile 更新。網站的程式和正式站 `3f54d627` 相同。
+
+| 檢查 | 在哪裡跑 | 結果 |
+|---|---|---|
+| TypeScript、ESLint | 本機 | 通過 |
+| Vitest | 本機 | 12,348 項通過、996 項略過、0 失敗 |
+| 靜態輸出、一般建置 | 本機 | 都成功（45 秒、47 秒） |
+| 靜態輸出的內建檢查、題庫洩漏掃描三處、`trials:preflight --build` | 本機 | 都通過；`preflight` 略過一項（對執行中的伺服器探測路由） |
+| Chromium 完整 E2E，桌機與手機尺寸 | GitHub，執行 51286360632（`2341e56c`） | 4,083 項通過、0 失敗、0 不穩定、359 項略過 |
+| 預覽隔離：WebKit 63、Firefox 69、完整的 Chromium 45 | 同上 | 177 項通過、0 略過 |
+| 網頁練習的答案，完整的 Chromium | 同上 | 成功 |
+| 桌機 WebKit 完整 E2E，5 個工作行程、不重試 | 本機，網站程式同 `3f54d627` | 2,011 項通過、209 項略過、1 項失敗，19.5 分 |
+| 桌機 Firefox 完整 E2E，5 個工作行程、不重試 | 同上 | 2,011 項通過、209 項略過、1 項失敗，16.2 分 |
+| 正式站的檢查腳本 | 正式站 `3f54d627` | 36 個要求都正確 |
+| 網站地圖的每一頁 | 正式站 `3f54d627` | 541 頁都回 200，其中 520 頁是課程 |
+
+- 359 項略過的原因逐項從報告讀出：新版 3D 世界 225（P9 122、區域世界 103）、試煉 52、網路協定預覽 6、只適用一種裝置或跑一次就夠 76。
+- WebKit 與 Firefox 各略過 209 項：143 項要特別的建置（新版世界 114、試煉 26、網路協定 3），66 項是手機、觸控或只有 Chromium 才有的工具。
+- **WebKit 的失敗**：`scene-layers.spec.ts` 的「首頁基礎程式島 1280×800」，拖曳之後沒有標示到過島嶼清單底下。和 `3d49385a` 那一輪的地圖俯角是同一個原因，但當時沒有改到這份測試。單獨重複 8 次失敗 1 次；拖曳的每一步加上 `moveDrawn` 之後，重複 24 次與 12 次都通過，同一份測試在 Chromium 18 項通過。要求與時間上限沒有改。
+- **Firefox 的失敗**：`case-analysis.spec.ts:416`，主控台多了一行 `Failed to read data from the ReadableStream: “TypeError: Error in input stream”`。單獨重複 15 次都通過。用和本站無關的空白頁對照：把資料串流包成 `Response` 再讀（Next 讀頁面資料的做法），讀到一半換頁，10 次都印出同一行；讀完才換頁，0 次。伺服器中途斷線也印同一行，所以沒有加進 `engine-noise.ts` 的忽略清單，以後仍可能偶爾出現。
+- **第一次跑 Firefox 無效，不計入**：2,065 項都停在瀏覽器無法啟動（`Could not find profile folder`）。macOS 不讓執行測試的程式讀使用者自己的 `~/Library/Application Support/Firefox`，而測試用的 Firefox 啟動時會去看那裡。改用空的家目錄（`CFFIXED_USER_HOME=<空資料夾>`）之後正常，沒有更動系統權限。
+- **沒有做**：實機、正式版的 Safari、Firefox 與 Edge、螢幕報讀器。
+
 ## 在 iPhone 編輯圖形時，選單不再自己打開（EDITOR-MENU，2026-12-23，`fix/editor-menu-opens`，從 main `3dabefcb` 開始，520 堂，+0）
 
 問題與修正見 KNOWN_ISSUES P1-62。桌面引擎不會因為選單取得焦點就打開它，所以自動測試守的是「焦點到哪裡」，選單有沒有打開只能在模擬器或實機看。
