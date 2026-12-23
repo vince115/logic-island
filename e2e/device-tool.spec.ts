@@ -1,11 +1,12 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { test as base, expect, type Page } from '@playwright/test';
+import { engineOf } from './browser-input';
 import { expectListFallback } from './fallbacks';
 
 /**
- * D.3-4 preparation: the real-device tool (perf/device/server.mjs) works end to end here, in emulated Chromium, before
- * it goes to a phone. These are checks of the tool, not device results: on SwiftShader it must call its own numbers
- * unreliable.
+ * D.3-4 preparation: the real-device tool (perf/device/server.mjs) works end to end here, in the project's browser, before
+ * it goes to a phone. These are checks of the tool, not device results: it must call its own numbers unreliable, and say
+ * 'software' when the browser draws in software (headless Chromium's SwiftShader).
  */
 type Tool = { url: string; process: ChildProcess };
 const test = base.extend<{ errors: string[] }, { tool: Tool }>({
@@ -29,6 +30,18 @@ const test = base.extend<{ errors: string[] }, { tool: Tool }>({
   }, { scope: 'test' }],
 });
 const ROUTES = ['/islands/candidate', '/islands/legacy'];
+/** What perf/device/report.mjs takes for a software renderer (its SOFTWARE). */
+const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i;
+/** The renderer of the running browser, asked of the page itself as perf/device/probe.mjs asks. */
+const rendererOf = (page: Page) => page.evaluate(() => {
+  const gl = document.createElement('canvas').getContext('webgl2');
+  const ext = gl?.getExtension('WEBGL_debug_renderer_info');
+  const renderer = gl ? String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) : 'none';
+  gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  return renderer;
+});
+/** The browser the tool is to name: the engine that runs. Chromium also emulates an iPhone, whose User-Agent says Safari. */
+const BROWSER: Record<string, RegExp> = { chromium: /^(Chrome|Safari) [\d.]+$/, webkit: /^Safari [\d.]+$/, firefox: /^Firefox [\d.]+$/ };
 const phone = () => test.info().project.name.startsWith('mobile');
 const label = (page: Page) => page.getByRole('button', { name: '聚焦基礎程式島', exact: true });
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -39,7 +52,7 @@ async function register(page: Page, tool: Tool, model: string) {
   await expect(page.getByRole('button', { name: '開始自動量測' })).toBeDisabled();
   await page.getByLabel('裝置型號').fill(model);
   // System and browser come prefilled from the User-Agent, for the tester to confirm.
-  await expect(page.getByLabel(/瀏覽器與版本/)).toHaveValue(/^(Chrome|Safari) [\d.]+$/);
+  await expect(page.getByLabel(/瀏覽器與版本/)).toHaveValue(BROWSER[engineOf(page)]);
   await page.getByRole('button', { name: '儲存裝置資訊' }).click();
   await expect(page.locator('section').filter({ hasText: '目前裝置：' })).toContainText(`目前裝置：${model}`);
   const device = (await results(page, tool)).find(item => item.kind === 'device' && item.model === model);
@@ -93,13 +106,15 @@ test.describe('自動量測', () => {
     // The same frame costs as perf/world.perf.ts measures (D.3-3 preflight §5).
     expect([candidate.overviewDraws, candidate.shadowDraws]).toEqual([43, 0]);
     expect([legacy.overviewDraws, legacy.shadowDraws]).toEqual([146, 112]);
+    const software = SOFTWARE.test(await rendererOf(page));
     for (const route of [candidate, legacy]) {
       expect(route.rounds).toBe(1);
       expect(route.flightFps).toBeGreaterThan(0);
       expect(route.firstFrameMs).toBeGreaterThan(0);
       expect(route.glbReadyMs).toBeGreaterThan(0);
       expect(route.idleFrames).toBe(0);
-      expect(route.flags).toEqual(expect.arrayContaining(['software', 'few-rounds']));
+      expect(route.flags).toContain('few-rounds');
+      expect(route.flags.includes('software'), 'software').toBe(software);
     }
     for (const check of run.result.checks) expect(check.verdict, check.id).toBe('unreliable');
     // D.3-4B, the candidate only: four time switches (no new shader, a frame or a few each) and Auto Orbit.
@@ -115,7 +130,7 @@ test.describe('自動量測', () => {
     expect([legacy.orbitFps, legacy.switchLatencyMs]).toEqual([null, null]);
     await expect(page.getByRole('heading', { name: /自動量測/ })).toBeVisible();
     await expect(page.getByText('不可靠，不判定').first()).toBeVisible();
-    // The export: emulated Chromium is no phone, so nothing counts as measured; nothing is decided or passed.
+    // The export: a desktop or emulated browser is no phone, so nothing counts as measured; nothing is decided or passed.
     const report = await exported(page, tool, id);
     expect(report).toMatchObject({ schema: 'logic-island/d3-4b-device-report@1', decision: null, device: { model: 'self-test' }, blocking: 'undecided' });
     expect(report.measured.runs[0].candidate.orbitFps.status).toBe('unreliable');

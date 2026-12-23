@@ -1,5 +1,6 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
 import { chooseIsland, modes } from './fallbacks';
+import { tabKey } from './browser-input';
 
 /**
  * D.3-4 automated acceptance (docs/handoff/DEVICE_ACCEPTANCE.md, part A): what a browser can prove without a real
@@ -30,7 +31,7 @@ const toolbarName = (page: Page) => modes(page).evaluate(group => group.closest(
 /** Presses Tab until `target` has focus, as a keyboard user would; fails if it is never reached. */
 async function tabTo(page: Page, target: Locator, max = 80) {
   for (let i = 0; i < max; i++) {
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tabKey(page));
     if (await target.evaluate(element => element === document.activeElement).catch(() => false)) return;
   }
   throw new Error(`Tab 無法到達：${target}`);
