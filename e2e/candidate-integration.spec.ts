@@ -2,6 +2,7 @@ import { test as base, expect, type CDPSession, type Page } from '@playwright/te
 import { ENVIRONMENTS, type EnvironmentId } from '@/lib/islands/environments';
 import { instrument, type Entry } from '../perf/instrument.mjs';
 import { chooseIsland, expectListFallback, loseWebGLContext, modes, withoutWebGL } from './fallbacks';
+import { moveDrawn, tabKey } from './browser-input';
 
 /*
  * D.3-5c/D.3-6d candidate integration: /islands/candidate takes the lab's free camera, Auto Orbit and four times of
@@ -73,7 +74,10 @@ const DRAG_MOVES = 5;
 async function mouseDrag(page: Page, from: { x: number; y: number }, dx: number, dy: number) {
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
-  for (let i = 1; i <= DRAG_MOVES; i++) await page.mouse.move(from.x + dx * i / DRAG_MOVES, from.y + dy * i / DRAG_MOVES);
+  for (let i = 1; i <= DRAG_MOVES; i++) {
+    await page.mouse.move(from.x + dx * i / DRAG_MOVES, from.y + dy * i / DRAG_MOVES);
+    await moveDrawn(page);
+  }
   await page.mouse.up();
 }
 /** One finger (or two, spreading apart by `spread` px each) moving across the screen through CDP touch events. */
@@ -532,7 +536,7 @@ for (const width of [360, 390, 430, 1280]) {
     await expect(label(page, '基礎程式島')).toHaveAttribute('data-model-source', 'glb', { timeout: 30_000 });
     await expect.poll(() => skipShown(page), { message: '載入後', timeout: 2_000 }).toBe('out');
     // Keyboard: the first Tab shows it whole with a focus ring; Enter goes to the main content and the link leaves.
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tabKey(page));
     await expect(skipLink(page)).toBeFocused();
     await expect.poll(() => skipShown(page), { message: 'Tab 聚焦', timeout: 2_000 }).toBe('full');
     expect(await skipLink(page).evaluate(a => getComputedStyle(a).outlineStyle), '焦點外框').not.toBe('none');
@@ -540,7 +544,7 @@ for (const width of [360, 390, 430, 1280]) {
     await expect(page).toHaveURL(/#main$/);
     await expect(skipLink(page)).not.toBeFocused();
     await expect.poll(() => skipShown(page), { message: 'Enter 之後', timeout: 2_000 }).toBe('out');
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tabKey(page));
     expect(await page.evaluate(() => document.querySelector('main')!.contains(document.activeElement)), '下一個 Tab 在主要內容裡').toBe(true);
     // Scrolling and clicking the map (open sea, so no flight) never bring it back.
     await page.locator('canvas').scrollIntoViewIfNeeded();
@@ -597,12 +601,12 @@ for (const width of [360, 390, 430]) {
     await check('全景', [select(page), orbit(page), back(page)]);
     // Keyboard reaches the row in order, with a visible focus ring.
     await select(page).focus();
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tabKey(page));
     await expect(orbit(page)).toBeFocused();
     expect(await orbit(page).evaluate(e => getComputedStyle(e).outlineStyle)).not.toBe('none');
     await page.keyboard.press('Space');
     await expect(orbit(page)).toHaveAttribute('aria-pressed', 'true');
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tabKey(page));
     await expect(back(page)).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(orbit(page)).toHaveAttribute('aria-pressed', 'false');

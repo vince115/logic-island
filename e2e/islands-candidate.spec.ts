@@ -1,5 +1,6 @@
 import { test as base, expect, type Page } from '@playwright/test';
 import { chooseIsland, expectLessonsReachable, expectListFallback, loseWebGLContext, modes, withoutWebGL } from './fallbacks';
+import { tabKey } from './browser-input';
 
 /**
  * D.3-3 preflight: /islands/candidate is /islands as it will be after the switch (the shared explorer, the production
@@ -229,10 +230,10 @@ for (const route of [CANDIDATE, '/islands/legacy']) {
     await onScreen().toBe(false);
     // The first Tab from the top of the page focuses it and shows it; the next Tab hides it again.
     await page.goto(route);
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tabKey(page));
     await expect(skip).toBeFocused();
     await onScreen().toBe(true);
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tabKey(page));
     await expect(skip).not.toBeFocused();
     await onScreen().toBe(false);
   });

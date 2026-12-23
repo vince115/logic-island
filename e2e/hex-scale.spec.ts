@@ -4,6 +4,7 @@ import { hexToWorld } from '@/lib/islands/hex';
 import { tileTop } from '@/lib/islands/hex-terrain';
 import { scalePrototypes } from '@/lib/islands/hex-scale-prototype';
 import { expectLessonsReachable, expectListFallback, loseWebGLContext, modes, withoutWebGL } from './fallbacks';
+import { tabKey } from './browser-input';
 
 // Island Scale & World Composition Prototype at /islands/hex/scale/{19,37}; preview only.
 // 37 tiles is the refined candidate (hit proxies, HTML targets, merged routes, D.2c-1 natural style); 19 is the reference.
@@ -105,7 +106,7 @@ test('37 格：HTML 地點入口以觸控或鍵盤操作，結果與 3D 點擊�
   await expect(page.locator('div[data-target="Landmark_Lighthouse"]')).toBeVisible({ visible: !phone });
   if (!phone) {
     // Tab moves on to the next target; Enter opens it and replaces the previous info.
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tabKey(page));
     await expect(poi(page, 'Dock_Entry')).toBeFocused();
     await page.keyboard.press('Enter');
   } else await poi(page, 'Dock_Entry').tap();
