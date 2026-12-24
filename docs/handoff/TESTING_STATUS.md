@@ -754,7 +754,7 @@ MOB-3 的結果（隔離副本，旗標關）：TypeScript 與 ESLint 通過（0
 - **GitHub 的完整 e2e**（`workflow_dispatch`，`a3e012a2`，run 49236291545）：1,251 passed、303 skipped、4 failed。`preview-focus.spec.ts` 的 FE15 桌機（5.8 秒）與手機（7.4 秒）都通過。失敗的 4 項是地圖鏡頭的測試（`candidate-integration.spec.ts` 125、179、209 與 `hex-camera.spec.ts` 313），main 上也失敗（前 3 項在 main `98f9041c` 的同一天 run 49228713798；`hex-camera` 313 那一次通過，main `1ab7df2d` 的 run 48972430708 失敗），由 `fix/map-e2e`（#217）處理；#217 自己的完整 e2e（run 49235236404）唯一的失敗就是 FE15 手機。
   - 最後版本 `ad1d9ac9`（run 49244895528）：1,267 passed、303 skipped、4 failed。FE15 桌機 8.3 秒、手機 8.1 秒通過；失敗的是同樣 4 項地圖測試，這個提交的基準在 #217 之前。
 - **main 的完整 E2E**（2026-12-14，`afc47a72`，run 49253604710）：8 片都成功，1,291 passed、0 failed、309 skipped。`preview-focus.spec.ts`（含 CPU 降速 6 倍的 FE15）與 `check-turns.spec.ts` 在桌機與手機都通過。
-- **正式站驗收**（2026-12-14，`https://logic-island.vince115.workers.dev`，測試前後的 `version.json` 都是 `afc47a72`；Chromium 桌機 1440 px 與模擬手機）：
+- **正式站驗收**（2026-12-14，測試前後的 `version.json` 都是 `afc47a72`；Chromium 桌機 1440 px 與模擬手機）：
   - FE15 各 10／10：通過、未通過、頁面 6 秒不回應、測試跑太久、等不會發生的事，五種都連按兩次，只檢查一次；檢查途中改答案、重設（正常速度與 CPU 降速 6 倍）、離開再回來。兩種逾時都是「沒有檢查完」，不算答錯也不算通過；過期的結果不覆寫；輸入、焦點與預覽都恢復；主控台沒有新錯誤。降速 6 倍、途中改答案之後再檢查，桌機 1.9 秒、手機 2.5 秒完成。
   - 共用同一檢查流程的課（FE12、FE15、WEB13、UI12、IXD05、RWD05）各 8／8。
   - 第一次在桌機執行有 2 項失敗，是驗收測試寫錯：結果列的選取範圍太寬，連說明清單也選到；把「等不會發生的事」當成逾時，這種測試依設計是「未通過」。改正測試後兩種裝置整份重跑，產品沒有改。
@@ -3037,7 +3037,7 @@ main 再前進到 `f3312071`（#255，OPS05）。OPS05 先用了批次編號 124
 
 ### 批次 111 的正式站驗收（ML22、ML23，2026-12-14）
 
-`https://logic-island.vince115.workers.dev`，`version.json` 為 `a9793847`。只開 ML20～ML23 與 `/islands`，沒有全站掃描。
+正式站的 `version.json` 為 `a9793847`。只開 ML20～ML23 與 `/islands`，沒有全站掃描。
 
 - `e2e/ml-lessons.spec.ts` 的 ML20～ML23（桌機與手機 Chromium）24 項通過：探索器每個檢視、練習的對錯判斷、Python 標示、320／375／390 px 不水平捲動、程式載入前的樣式。
 - 1280 與 375 px：回應 200、canonical 正確、沒有主控台訊息、課文沒有星號；上一堂／下一堂的連結正確；sitemap 419 頁。

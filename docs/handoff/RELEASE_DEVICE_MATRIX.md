@@ -41,7 +41,7 @@
 
 **開始前**
 
-1. 用裝置內建的瀏覽器打開 `https://logic-island.vince115.workers.dev/version.json`，記下 `commit` 的前 8 碼。
+1. 用裝置內建的瀏覽器打開正式站的 `/version.json`（網址不公開，值在 repository 變數 `PRODUCTION_ORIGIN`），記下 `commit` 的前 8 碼。
 2. 記下機型、系統版本與瀏覽器。不要用無痕模式，否則第 7 步的進度不會保留。
 
 **照順序做**
