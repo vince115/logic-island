@@ -4,8 +4,6 @@ Think · Visualize · Code
 
 用互動練習學程式與資訊科技的網站：**520 堂課、29 座島、5 個區域**，免登入，直接在瀏覽器使用。
 
-網站：<https://logic-island.vince115.workers.dev>
-
 | 區域 | 島數 | 課數 |
 | --- | --- | --- |
 | 程式與資訊群島 | 8 | 160 |
@@ -39,7 +37,7 @@ pnpm dev
 
 ## 部署
 
-網站是靜態檔案，放在 Cloudflare Workers Static Assets。main 的必要檢查通過後由 GitHub Actions 自動部署，正式站的版本寫在 [`/version.json`](https://logic-island.vince115.workers.dev/version.json)。
+網站是靜態檔案，放在 Cloudflare Workers Static Assets。main 的必要檢查通過後由 GitHub Actions 自動部署，正式站的版本寫在 `/version.json`。
 
 ## 專案文件
 

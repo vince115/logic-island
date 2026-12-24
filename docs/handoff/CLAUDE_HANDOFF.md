@@ -16,7 +16,7 @@
 | 1.0 之後做什麼 | [POST_1_0_ROADMAP](../planning/POST_1_0_ROADMAP.md) |
 
 - **課程凍結在 520 堂**，不新增第 521 堂。
-- **正式站**是 `logic-island.vince115.workers.dev`（Cloudflare 靜態網站）。main 的必要檢查通過後自動部署；只改文件與測試時不會重新部署，`/version.json` 會維持上一個改到網站的 commit。
+- **正式站**是 Cloudflare 靜態網站。網站還沒有對外公開，網址不寫進 repository、PR、Issue 或 Release；需要時看 repository 變數 `PRODUCTION_ORIGIN`（使用者 2026-12-24）。main 的必要檢查通過後自動部署；只改文件與測試時不會重新部署，`/version.json` 會維持上一個改到網站的 commit。
 - **怎麼改東西**：feature branch → PR → `gates` 通過 → Coordinator 合併。main 受規則集保護，不能直接推送。
 - **關閉的功能不要順手打開**：試煉（`LOGIC_ISLAND_TRIALS`）、多區域世界（`LOGIC_ISLAND_REGIONAL_WORLD`）、P9 世界（`LOGIC_ISLAND_P9_PROTOTYPE`）、訪客人數（PR #44）。它們在瀏覽器的測試平常是略過的，啟用前要先用那個設定建置並跑完（D-28）。
 - **網站上的版號**寫在 `src/components/header.tsx` 的 `SITE_VERSION`。

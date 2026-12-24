@@ -41,7 +41,7 @@
 
 ## 3. 正式站與 main
 
-- 正式站是 `logic-island.vince115.workers.dev`。main 的必要檢查通過後自動部署。
+- 正式站在 Cloudflare，網址不公開（repository 變數 `PRODUCTION_ORIGIN`）。main 的必要檢查通過後自動部署。
 - 核對方式：`/version.json` 的 `commit` 要等於 main。2026-12-23 核對，正式站是 `3f54d627`，main 是 `2341e56c`；之後的提交只改兩份文件，所以沒有換版。正式站的檢查腳本（`scripts/deploy/smoke.mjs`，36 個要求）通過。
 - 部署期間打開的舊頁面仍可使用：舊檔案會保留（INFRA-CF-02，已結案）。
 

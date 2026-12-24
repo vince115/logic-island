@@ -84,7 +84,7 @@ ML01、ML23 的藍圖活動 `pipeline-diagram` 與 ML10 的 `probability-explore
 
 協調 Session 於 2026-12-14 宣布機器學習島正式結案，依據是下面兩次正式站驗收。
 
-在正式站 https://logic-island.vince115.workers.dev 進行，分兩次。
+在正式站進行，分兩次。
 
 | 次 | 版本 | 範圍 | 結果 |
 |---|---|---|---|
