@@ -41,7 +41,7 @@
 
 ## 3. 正式站與 main
 
-- 正式站是 `logic-island.vince115.workers.dev`。main 的必要檢查通過後自動部署。
+- 正式站在 Cloudflare，網址不公開（repository 變數 `PRODUCTION_ORIGIN`）。main 的必要檢查通過後自動部署。
 - 核對方式：`/version.json` 的 `commit` 要等於 main。2026-12-23 核對，正式站是 `3f54d627`，main 是 `2341e56c`；之後的提交只改兩份文件，所以沒有換版。正式站的檢查腳本（`scripts/deploy/smoke.mjs`，36 個要求）通過。
 - 部署期間打開的舊頁面仍可使用：舊檔案會保留（INFRA-CF-02，已結案）。
 
@@ -219,7 +219,7 @@
 - [x] 頁首的版號由 `v0.1` 改成 `v1.0`（`src/components/header.tsx` 的 `SITE_VERSION`），`package.json` 一起改成 `1.0.0`
 - [x] 三個過時且有衝突的 PR 保留不動（使用者 2026-12-23 決定，都不影響正式站）：[#7](https://github.com/vince115/logic-island/pull/7)、[#35](https://github.com/vince115/logic-island/pull/35)、[#44](https://github.com/vince115/logic-island/pull/44)
 - [x] [1.0 Release Notes](RELEASE_NOTES_1_0.md) 定稿
-- [x] 正式部署、檢查腳本、tag `v1.0.0` 與 GitHub Release（2026-12-23，`af0e4ecc`：smoke 36 個要求 ok，[Release](https://github.com/vince115/logic-island/releases/tag/v1.0.0)）
+- [x] 正式部署、檢查腳本、tag `v1.0.0` 與 GitHub Release（2026-12-23，`af0e4ecc`：smoke 36 個要求 ok，[tag](https://github.com/vince115/logic-island/tree/v1.0.0)；Release 自 2026-12-24 起是草稿）
 
 ## 13. 秘密資料與依賴的檢查
 
