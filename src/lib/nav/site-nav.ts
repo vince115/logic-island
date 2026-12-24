@@ -6,6 +6,7 @@ import { CONTENT_STATUS_LABELS, contentStatusOf, lessonsOfIsland } from '@/conte
 import type { IslandConfig, RegionId } from '@/content/world/types';
 import { LAB_DOMAIN_LABELS, LAB_DOMAINS, labsOfDomain } from '@/content/world/labs';
 import { databaseIsland, islands as mapIslands, labIsland } from '@/lib/islands/data';
+import { REGION_ACCENT } from '@/lib/world/region-accents';
 
 /*
  * 2026-11-12 unified navigation: the sidebar trees, island previews and breadcrumbs are built here from the existing
@@ -21,7 +22,8 @@ import { databaseIsland, islands as mapIslands, labIsland } from '@/lib/islands/
 
 // The data's shapes and the client-safe helpers are in nav-model.ts (which imports nothing); re-exported for server code.
 export * from './nav-model';
-import type { IslandPreview, NavGroup, NavLeaf, NavNode, PreviewLevel } from './nav-model';
+import { islandHref } from './nav-model';
+import type { IslandPreview, NavGroup, NavLeaf, NavNode, PreviewLevel, RegionCardData } from './nav-model';
 
 const mapIsland = (id: string) => [...mapIslands, labIsland, databaseIsland].find(i => i.id === id);
 const regionName = (id: string) => orderedRegions.find(r => r.id === getIsland(id)?.regionId)?.name;
@@ -48,6 +50,9 @@ export const islandPreviews = (): Record<string, IslandPreview> => Object.fromEn
   ...curriculumIslands.map(i => [i.id, preview(i.id, 'island', lessonIdsOfIsland(i.id))] as const),
   [labIsland.id, preview(labIsland.id, 'tool')] as const,
 ]);
+
+/** V1.0.1: what a region's card in the sidebar needs beyond the tree, by region id. A region has no picture of its own. */
+export const regionCards = (): Record<string, RegionCardData> => Object.fromEntries(orderedRegions.map(r => [r.id, { nameEn: r.nameEn, accent: REGION_ACCENT[r.id] }]));
 
 /** An island with written lessons: its lessons by level, in recommended order (unchanged ids since 2026-11-12). */
 function writtenIsland(island: IslandConfig): NavGroup {
@@ -116,5 +121,5 @@ export function lessonPlace(lessonId: string) {
   const island = curriculumIslands.find(i => i.id === lesson.islandId)!;
   const region = orderedRegions.find(r => r.id === getIsland(island.id)?.regionId)!;
   return { region: { id: region.id, name: region.name }, regionHref: `/regions/${region.id}`, island,
-    level: DIFFICULTY_LABELS[lesson.difficulty as Difficulty], islandHref: `/curriculum#island-${island.id}` };
+    level: DIFFICULTY_LABELS[lesson.difficulty as Difficulty], islandHref: islandHref(island.id) };
 }

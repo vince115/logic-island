@@ -24,7 +24,7 @@ const exercise = (id: string) => ({ id }) as TerminalExercise;
 
 async function site() {
   const { SiteSidebar } = await import('@/components/nav/site-sidebar'), { TerminalExerciseBox } = await import('@/components/curriculum/terminal-lazy');
-  const page = (children: ReactNode) => <SiteSidebar area="curriculum" tree={tree} previews={{ linux: island }} overview={island} trials={false}>{children}</SiteSidebar>;
+  const page = (children: ReactNode) => <SiteSidebar area="curriculum" tree={tree} previews={{ linux: island }} overview={island} regions={{}} trials={false}>{children}</SiteSidebar>;
   return { plain: () => page(<main><p>課文</p></main>), terminal: (...ids: string[]) => page(<main key={ids.join()}>{ids.map(id => <TerminalExerciseBox key={id} exercise={exercise(id)} machines={[]}/>)}</main>) };
 }
 const show = async (node: ReactNode) => { root ??= createRoot(box, { onCaughtError: () => {}, onRecoverableError: () => {} }); await act(async () => root!.render(node)); };

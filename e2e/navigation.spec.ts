@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { engineOf, notCovered } from './browser-input';
 import { courses } from '../src/content/courses';
 import { lessons } from '../src/content/curriculum/lessons';
+import { DIFFICULTY_LABELS } from '../src/content/curriculum/registry';
 import { getIsland } from '@/content/world';
 import { catalogLessons, getCatalogLesson } from '@/content/world/catalog';
 import { getLearningPath } from '@/content/world/paths';
@@ -168,6 +169,7 @@ test('側欄：不在 3D 地圖上的島顯示自己的封面，不假稱有 3D 
 
 // 2026-11-12 unified sidebar: the tree opens the way to the current lesson, the island card leads back to its 3D island,
 // and on phones the menu is a drawer that Escape closes.
+// V1.0.1: beside a lesson the sidebar lists that lesson's island alone (contextual-sidebar.spec.ts goes through all of them).
 test('側欄：目前課程所在的島與難度自動展開並標示，島嶼卡片回到 3D 島嶼；手機版是可用 Escape 關閉的抽屜', async ({ page }, info) => {
   const D10 = lessons.find(l => l.lessonId === 'D10')!;
   await page.goto(`/curriculum/${D10.slug}`);
@@ -178,13 +180,13 @@ test('側欄：目前課程所在的島與難度自動展開並標示，島嶼�
     await expect(sidebar).toBeVisible();
     await expect(page.getByRole('button', { name: '關閉導覽選單' })).toBeFocused();
   }
-  const tree = sidebar.getByRole('navigation', { name: '學習群島目錄' });
-  await expect(tree.getByRole('button', { name: /資料結構島/ })).toHaveAttribute('aria-expanded', 'true');
-  await expect(tree.getByRole('button', { name: /基礎程式島/ })).toHaveAttribute('aria-expanded', 'false');
-  // Multi-archipelago v2: the lesson's region opens with it; the other three regions stay closed.
-  await expect(tree.getByRole('button', { name: /^程式與資訊群島/ })).toHaveAttribute('aria-expanded', 'true');
-  for (const region of ['AI 人工智慧群島', '數位設計群島', '網頁與應用開發群島'])
-    await expect(tree.getByRole('button', { name: new RegExp(`^${region}`) })).toHaveAttribute('aria-expanded', 'false');
+  const tree = sidebar.getByRole('navigation', { name: '資料結構島目錄' });
+  // The lesson's level is open, the island's other levels are closed, and no other island or region is there at all.
+  await expect(tree.getByRole('button', { expanded: true })).toHaveCount(1);
+  await expect(tree.getByRole('button', { expanded: true })).toHaveAccessibleName(new RegExp(`^${DIFFICULTY_LABELS[D10.difficulty]}`));
+  await expect(tree.getByRole('button', { expanded: false })).toHaveCount(new Set(lessons.filter(l => l.islandId === D10.islandId).map(l => l.difficulty)).size - 1);
+  await expect(sidebar.getByRole('button', { name: /島/ })).toHaveCount(0);
+  await expect(sidebar.getByRole('link', { name: '返回程式與資訊群島' }).filter({ visible: true })).toHaveAttribute('href', '/regions/cs');
   await expect(tree.locator('a[aria-current="page"]')).toHaveAttribute('href', `/curriculum/${D10.slug}`);
   // Never all 80 at once: only the open level's lessons are listed.
   expect(await tree.locator('a[href^="/curriculum/"]').count()).toBeLessThan(20);
@@ -402,8 +404,10 @@ test('AI 群島入口：首頁「更多學習群島」→ 群島總覽，七座�
   await expect(page.getByRole('navigation', { name: '麵包屑' })).toHaveText(/探索群島.*五大群島.*AI 人工智慧群島/);
   const sidebar = page.locator('#site-sidebar');
   if (phone) { await page.getByRole('button', { name: '選單' }).click(); await expect(sidebar).toBeVisible(); }
-  const tree = sidebar.getByRole('navigation', { name: '學習群島目錄' });
-  await expect(tree.getByRole('button', { name: /^AI 人工智慧群島/ })).toHaveAttribute('aria-expanded', 'true');
+  // V1.0.1: beside a region the sidebar lists that region alone, its three groups open, every island a way in.
+  const tree = sidebar.getByRole('navigation', { name: 'AI 人工智慧群島目錄' });
+  await expect(tree.getByRole('button', { expanded: true })).toHaveCount(3);
+  await expect(tree.locator('a[href^="/curriculum#island-"]')).toHaveCount(7);
   await expect(tree.locator('a[aria-current="page"]')).toHaveAttribute('href', '/regions/ai');
   if (phone) { await page.keyboard.press('Escape'); await expect(sidebar).toBeHidden(); }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -457,10 +461,12 @@ test(`系統與雲端工程群島：首頁「更多學習群島」已開放 ${op
   await expect(paths.filter({ hasText: 'AI 基礎設施' })).not.toContainText('規劃中'); // LLM-2c: + LLM09, fully open, so no planned tail
   await expect(paths.filter({ hasText: '雲端與 DevOps 基礎' })).toContainText(pathLine('M-cloud-devops-foundations', 48)); // CLD-1: + CLD01, CLD02; CLD-2: + two of CLD03–CLD05; CLD-4: + CLD09, CLD10 (all open)
   await expect(paths.filter({ hasText: '雲端與 DevOps 基礎' })).not.toContainText('規劃中'); // CLD-4: fully open, so no planned tail
-  // The sidebar: the region says its open count of 89 堂 and Docker 容器島 15 堂; all fifteen lessons are links under 入門, 中級 and 進階, no disabled row.
+  // The whole tree is beside the whole curriculum (V1.0.1): there the region says its open count of 89 堂 and Docker 容器島 15 堂; all fifteen lessons are links under 入門, 中級 and 進階, no disabled row.
+  await page.goto('/curriculum');
   const sidebar = page.locator('#site-sidebar');
   if (phone) { await page.getByRole('button', { name: '選單' }).click(); await expect(sidebar).toBeVisible(); }
   const tree = sidebar.getByRole('navigation', { name: '學習群島目錄' });
+  await tree.getByRole('button', { name: /^系統與雲端工程群島/ }).click();
   await expect(tree.getByRole('button', { name: /^系統與雲端工程群島/ })).toHaveAttribute('aria-expanded', 'true');
   await expect(tree.getByRole('button', { name: /^系統與雲端工程群島/ })).toContainText(`${openInRegion('sys')}／89 堂`);
   const dockerButton = tree.getByRole('button', { name: /^Docker 容器島/ });
