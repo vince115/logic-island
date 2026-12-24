@@ -1,6 +1,6 @@
 # 80% 里程碑驗收與 Cloudflare 部署契約（2026-12-15）
 
-> 驗證基準：`origin/main` `97e6c2460d5591fb84ee4bd8c808e16249551738`；正式站 https://logic-island.vince115.workers.dev 的 `/version.json` 是同一個 commit（`environment: production`）。由 Project Coordinator 依使用者 2026-12-15 的指示驗收。
+> 驗證基準：`origin/main` `97e6c2460d5591fb84ee4bd8c808e16249551738`；正式站（網址不公開，見 repository 變數 `PRODUCTION_ORIGIN`）的 `/version.json` 是同一個 commit（`environment: production`）。由 Project Coordinator 依使用者 2026-12-15 的指示驗收。
 >
 > 80%（416 堂）在 `06d35c77`（#234）達到；這份文件驗收的是寫作當下的 426 堂。上一次里程碑見 [MILESTONE-75](MILESTONE-75.md)。
 >

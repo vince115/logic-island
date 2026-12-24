@@ -87,7 +87,7 @@
 
 ## 4. Production 與 main
 
-- **Production：https://logic-island.vince115.workers.dev**（Cloudflare Workers Static Assets，2026-12-14 起；線上版本看 `/version.json`）。流程、開關、成本與回滾見 [INFRA_CF_01](../planning/INFRA_CF_01.md)。測試站 https://logic-island-staging.vince115.workers.dev 手動部署，不給搜尋引擎索引。
+- **Production：正式站**（網址不公開，值在 repository 變數 `PRODUCTION_ORIGIN`；Cloudflare Workers Static Assets，2026-12-14 起；線上版本看 `/version.json`）。流程、開關、成本與回滾見 [INFRA_CF_01](../planning/INFRA_CF_01.md)。測試站（repository 變數 `STAGING_ORIGIN`）手動部署，不給搜尋引擎索引。
 - **中斷紀錄**：舊網址 https://logic-island-psi.vercel.app 自 2026-12-12 約 16:49 起回應 402 `DEPLOYMENT_DISABLED`，Cloudflare 正式站上線前沒有公開網站可用。**根本原因未確認**：沒有取得 Vercel 的通知，請求量與 Deployment Storage 都只是假設。舊專案與部署保留，不升級付費方案；`vercel.json` 停止自動部署。
 - 下表的「Vercel」與「Production 驗收」是當時在 Vercel 上的結果。
 - 收斂期間的合併（2026-12-10～11，Coordinator 以 `--match-head-commit` 合併，每個 PR 都先同步前一個 main 並在新 head 上 gates 通過）：
@@ -258,7 +258,8 @@
 | #372 | 圖形編輯器在觸控螢幕新增或刪除後，焦點給那一列而不是選單，iOS 的選單不再自己打開（P1-62，18 堂共用）；鍵盤、沒有觸控螢幕的滑鼠與播報不變 | 520 | `3f54d627` | success | 停用 | 合併前在 PR 分支跑完整 E2E（run 51272196299）success；SA 線：DOM 8 項、E2E 1 項新增，相關 E2E 三種引擎桌機與手機尺寸 204 通過，完整 Vitest 通過；iOS 模擬器（不是實機）SA07、SA08、UX10 選單不再打開。deploy 51280804724 success，正式站 `3f54d627`，520 個網址 200，main E2E success |
 | #374 | 1.0 最後驗收（發布驗收 Session）：`parse5` 8.1.1（高風險漏洞，只在測試用的 jsdom）、`scene-layers` 拖曳每步等畫面、README 改成現況、安全檢查、路線圖（只有規劃）、裝置與報讀器步驟、iPad mini 模擬器 22 項 | 520 | `86c42082` | success | 停用 | 沒有改 src；桌機 WebKit 全量 2,011／209／1、Firefox 2,011／209／1（產品 `3f54d627`，失敗已歸類）；deploy 51309182281 success，520 個網址 200 |
 | #375 | 縮放頁面時網頁練習判分錯誤（P1-57）：檢查的框架裡再放一層同樣沙盒的框架，抵消縮放；評分要求、誤差、時間上限不變；隔離測試加上這一種（下限 73／85／51） | 520 | `f90a8531` | success | 停用 | 合併前 PR 的完整 E2E 16 個工作 success（Firefox 隔離 16.6 分，上限 20）；正式站縮放 24 項通過（Chromium、Firefox）；WebKit 不走新路徑，Safari 縮放沒有驗證 |
-| #376 | **Logic Island v1.0**：頁首 v1.0、package.json 1.0.0、Release Notes 定稿 | 520 | `af0e4ecc` | success | 停用 | 使用者 2026-12-23 附條件核准（法規課照「尚待審閱」標示、實機與報讀器未測照實揭露、接受已記錄限制含 #340、#7／#35／#44 不動）。deploy 51338983825 success，smoke 36 個要求 ok，520 個網址 200。**tag `v1.0.0` 與 [GitHub Release](https://github.com/vince115/logic-island/releases/tag/v1.0.0) 都在 `af0e4ecc`** |
+| #376 | **Logic Island v1.0**：頁首 v1.0、package.json 1.0.0、Release Notes 定稿 | 520 | `af0e4ecc` | success | 停用 | 使用者 2026-12-23 附條件核准（法規課照「尚待審閱」標示、實機與報讀器未測照實揭露、接受已記錄限制含 #340、#7／#35／#44 不動）。deploy 51338983825 success，smoke 36 個要求 ok，520 個網址 200。**tag [`v1.0.0`](https://github.com/vince115/logic-island/tree/v1.0.0) 在 `af0e4ecc`** |
+| #378 | **Logic Island v1.0.1**：情境式側欄（課程頁與島嶼入口只列目前的島，群島頁只列自己的島；完整課綱與實驗島不變）；頁首 v1.0.1、package.json 1.0.1 | 520 | `00c1c701` | success | 停用 | 合併前 PR 的完整 E2E 51509210901 16 個工作 success；deploy 51516180565 success，520 個網址 200，/trials 404，smoke 36 個要求 ok。tag [`v1.0.1`](https://github.com/vince115/logic-island/tree/v1.0.1) 在 `00c1c701`（GitHub Release 2026-12-24 改為草稿，以後版本只建 tag），`v1.0.0` 不動。發布驗收 Session 在正式站跑側欄測試 69 通過、1 略過 |
 
 #250 起的 E2E 欄只算真正通過的項目；每次另有 321 項略過，到 #267 為止每次還有 12 項預期失敗（#268 修正）；非預期失敗除了表中寫明的都是 0（[TEST-COVERAGE](TEST-COVERAGE.md) §3.1、§4）。
 
