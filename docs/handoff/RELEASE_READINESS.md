@@ -219,7 +219,7 @@
 - [x] 頁首的版號由 `v0.1` 改成 `v1.0`（`src/components/header.tsx` 的 `SITE_VERSION`），`package.json` 一起改成 `1.0.0`
 - [x] 三個過時且有衝突的 PR 保留不動（使用者 2026-12-23 決定，都不影響正式站）：[#7](https://github.com/vince115/logic-island/pull/7)、[#35](https://github.com/vince115/logic-island/pull/35)、[#44](https://github.com/vince115/logic-island/pull/44)
 - [x] [1.0 Release Notes](RELEASE_NOTES_1_0.md) 定稿
-- [x] 正式部署、檢查腳本、tag `v1.0.0` 與 GitHub Release（2026-12-23，`af0e4ecc`：smoke 36 個要求 ok，[Release](https://github.com/vince115/logic-island/releases/tag/v1.0.0)）
+- [x] 正式部署、檢查腳本、tag `v1.0.0` 與 GitHub Release（2026-12-23，`af0e4ecc`：smoke 36 個要求 ok，[tag](https://github.com/vince115/logic-island/tree/v1.0.0)；Release 自 2026-12-24 起是草稿）
 
 ## 13. 秘密資料與依賴的檢查
 
