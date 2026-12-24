@@ -82,6 +82,10 @@
 .group[data-kind='region'] { font-size: var(--text-sm); letter-spacing: .2px; }
 .group[data-kind='group'] .groupLabel { font-weight: 600; color: var(--muted); }
 
+/* V1.0.1: beside an island or a region, the way back up stands before its list and the other ways out after it. */
+.up { padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--border); }
+.areas[data-after] { margin: 14px 0 0; padding: 10px 0 0; border-top: 1px solid var(--border); border-bottom: 0; }
+
 /* Tree */
 .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
 .list[data-depth='1'], .list[data-depth='2'], .list[data-depth='3'], .list[data-depth='4'] { padding-left: 14px; margin-left: 9px; border-left: 1px solid var(--border); }
