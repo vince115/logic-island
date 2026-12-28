@@ -17,12 +17,30 @@ const BRIDGE = {
   stone: { deck: '#eeeae1', rail: '#ffffff', posts: 7 },
 } as const;
 
-/** Road strips (sloped along ramps) and the round joints that close their turns; `widths` widens chosen routes. */
-export function roadParts(world: HexWorld, widths: Record<string, number> = {}): { boxes: BoxPart[]; joints: DiscPart[] } {
+/** How far before a turn a rounded road leaves the straight line (map units). */
+const TURN = .62;
+/** The same road with every turn on level ground drawn as a short curve instead of a corner; its ends stay put. */
+export function roundTurns(points: Vec3[]): Vec3[] {
+  if (points.length < 3) return points;
+  const out: Vec3[] = [points[0]];
+  const toward = (a: Vec3, b: Vec3, d: number): Vec3 => { const run = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1; return [a[0] + (b[0] - a[0]) * d / run, a[1], a[2] + (b[2] - a[2]) * d / run]; };
+  for (let i = 1; i < points.length - 1; i++) {
+    const [a, p, b] = [points[i - 1], points[i], points[i + 1]], level = Math.abs(a[1] - p[1]) < 1e-6 && Math.abs(b[1] - p[1]) < 1e-6;
+    const ra = Math.hypot(a[0] - p[0], a[2] - p[2]), rb = Math.hypot(b[0] - p[0], b[2] - p[2]);
+    const straight = Math.abs((p[0] - a[0]) * (b[2] - p[2]) - (p[2] - a[2]) * (b[0] - p[0])) < 1e-6 * ra * rb;
+    if (!level || straight || !ra || !rb) { out.push(p); continue; }
+    const from = toward(p, a, Math.min(TURN, ra / 2)), to = toward(p, b, Math.min(TURN, rb / 2));
+    for (let k = 0; k <= 6; k++) { const t = k / 6, m = 1 - t; out.push([m * m * from[0] + 2 * m * t * p[0] + t * t * to[0], p[1], m * m * from[2] + 2 * m * t * p[2] + t * t * to[2]]); }
+  }
+  return [...out, points.at(-1)!];
+}
+
+/** Road strips (sloped along ramps) and the round joints that close their turns; `widths` widens chosen routes, `rounded` curves the turns. */
+export function roadParts(world: HexWorld, widths: Record<string, number> = {}, rounded = false): { boxes: BoxPart[]; joints: DiscPart[] } {
   const boxes: BoxPart[] = [], joints: DiscPart[] = [];
-  for (const road of roadProfiles(world)) for (let i = 1; i < road.points.length; i++) {
-    const width = widths[road.routeId] ?? ROAD.width;
-    const a = road.points[i - 1], b = road.points[i];
+  for (const { routeId, points } of roadProfiles(world).map(r => rounded ? { ...r, points: roundTurns(r.points) } : r)) for (let i = 1; i < points.length; i++) {
+    const width = widths[routeId] ?? ROAD.width;
+    const a = points[i - 1], b = points[i];
     const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], run = Math.hypot(dx, dz);
     boxes.push({
       position: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + ROAD.lift, (a[2] + b[2]) / 2],

@@ -87,4 +87,9 @@ export interface LearningIsland extends IslandDefinition {
   unopened?: number;
   /** P8.2 (D4): a planned island's outline on its region's 2D overview (topics only; no lesson page exists yet). */
   outlineHref?: `/regions/${string}`;
+  /**
+   * Home map (2026-12-28): this entry is a whole region, drawn as an archipelago. Choosing it opens its islands (each to
+   * its syllabus) and the way to the region's own page; it is not one of the numbered islands of the list.
+   */
+  region?: { href: `/regions/${string}`; published: number; total: number; islands: { id: string; name: string; accent: string; published: number; total: number; href?: `/curriculum#${string}` }[] };
 }

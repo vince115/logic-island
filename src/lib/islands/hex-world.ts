@@ -27,12 +27,22 @@ export interface HexSettlement {
   planned?: true;
   /** P9: the page draws this island's landmarks itself (src/components/p9/p9-landscapes.tsx); HexLandmarks draws none. */
   ownLandmarks?: true;
+  /** Home map: a group of land pieces with water between them (an archipelago). Every piece still belongs to one island. */
+  islets?: true;
+  /** Home map: this island's own ground and rock colours, by palette key (hex-terrain-natural.ts NATURAL_PALETTE). */
+  palette?: Readonly<Record<string, string>>;
 }
 /** A bridge end: the outward edge of one land tile. */
 export interface HexPort { islandId: string; tile: Axial; edge: HexEdge }
 /** A straight bridge across one or more water hexes; any port can take more routes later. */
 export interface HexBridge { id: string; from: HexPort; to: HexPort; kind: 'wood' | 'stone' }
-export interface HexWorld { size: number; settlements: HexSettlement[]; bridges: HexBridge[] }
+/**
+ * Home map: a boat line between two piers. A pier is a spur that ends at an edge; `side` is the side of the pier the boat
+ * lies at (1: left when looking out to sea), so two lines can share one pier. `via`: points (x, z) the boat steers through.
+ */
+export interface HexLane { id: string; from: HexLaneEnd; to: HexLaneEnd; via?: [number, number][] }
+export interface HexLaneEnd { islandId: string; spurId: string; side: 1 | -1 }
+export interface HexWorld { size: number; settlements: HexSettlement[]; bridges: HexBridge[]; /** Boat lines, on maps that have them. */ lanes?: HexLane[] }
 
 const cluster = (center: Axial, terrain: (tile: Axial) => HexTerrain, height: (tile: Axial) => number = () => 0): HexTile[] =>
   hexSpiral(center, 1).map(tile => ({ ...tile, terrain: terrain(tile), height: height(tile) }));
@@ -129,7 +139,7 @@ export function validateHexWorld(world: HexWorld, islandIds: readonly string[]):
     if (!keys.includes(hexKey(settlement.center))) problems.push(`${settlement.islandId}: center is not a tile`);
     else {
       const reached = settlement.tiles.filter(t => settlementPath(settlement, t, false).length).length;
-      if (reached !== settlement.tiles.length) problems.push(`${settlement.islandId}: tiles are not contiguous`);
+      if (reached !== settlement.tiles.length && !settlement.islets) problems.push(`${settlement.islandId}: tiles are not contiguous`);
     }
     for (const key of keys) {
       const other = owner.get(key);
@@ -190,11 +200,15 @@ export function validateHexWorld(world: HexWorld, islandIds: readonly string[]):
       if (owner.has(key)) problems.push(`${bridge.id}: crosses land at ${key}`);
     }
   }
-  // Every settlement is reachable from the first one over bridges.
+  for (const lane of world.lanes ?? []) for (const end of [lane.from, lane.to]) {
+    const spur = world.settlements.find(s => s.islandId === end.islandId)?.spurs?.find(s => s.id === end.spurId);
+    if (spur?.edge === undefined) problems.push(`${lane.id}: ${end.spurId} is not a pier of ${end.islandId}`);
+  }
+  // Every settlement is reachable from the first one over bridges, or by boat on a map with boat lines.
   const reached = new Set(ids.slice(0, 1));
   for (let grew = true; grew;) {
     grew = false;
-    for (const { from, to } of world.bridges) for (const [a, b] of [[from.islandId, to.islandId], [to.islandId, from.islandId]]) {
+    for (const { from, to } of [...world.bridges, ...world.lanes ?? []]) for (const [a, b] of [[from.islandId, to.islandId], [to.islandId, from.islandId]]) {
       if (reached.has(a) && !reached.has(b)) { reached.add(b); grew = true; }
     }
   }

@@ -10,7 +10,7 @@ import { hexWorld, type HexWorld } from '@/lib/islands/hex-world';
 import { ENVIRONMENTS, type EnvironmentId } from '@/lib/islands/environments';
 import { pageInteractions } from '@/lib/islands/island-interactions';
 import type { LearningIsland } from '@/lib/islands/types';
-import { IslandLabs, IslandSubjects, LearningNavigation } from '../learning-navigation';
+import { IslandLabs, IslandRegion, IslandSubjects, LearningNavigation } from '../learning-navigation';
 import type { HexSceneOptions } from './hex-world-scene';
 import type { CameraHandover } from './hex-camera';
 import type { SceneFrame } from '@/lib/islands/stage-pose';
@@ -59,6 +59,9 @@ const SHEET_GAP=20;
 const ARRIVAL_FALLBACK_MS=2500;
 /** D.3-6b: the time-of-day select's wording, in ENVIRONMENTS order. */
 const TIME_OF_DAY:Record<EnvironmentId,string>={morning:'清晨',noon:'中午',sunset:'黃昏',dusk:'傍晚'};
+
+/** What the focused island's panel lists. */
+const listOf=(island:LearningIsland)=>island.region?'主題島':island.units?'科目':'實驗';
 
 function StageColumn({wrap,children}:{wrap:boolean;children:ReactNode}) {
   return wrap?<div className={styles.hexStageColumn}>{children}</div>:<>{children}</>;
@@ -189,7 +192,7 @@ export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,
   },[onArrival,selectedId]);
   const arriving=onArrival&&Boolean(selectedId)&&arrivedAt!==selectedId;
   // The focused island's subjects over the map (the home map and the region maps).
-  const subjectsOpen=Boolean(modeSwitchTarget&&selected&&(selected.units||selected.labGroups)&&subjectsClosedFor!==selected.id);
+  const subjectsOpen=Boolean(modeSwitchTarget&&selected&&(selected.units||selected.labGroups||selected.region)&&subjectsClosedFor!==selected.id);
   // P8.3 (`phoneRoom`, region maps): on single-column screens the camera frames within this room, and a subjects sheet
   // over the map's lower part adds its height, so the focused island stays in view above it. Unset, nothing changes.
   const phoneRoom=options?.phoneRoom,singleColumn=useMediaQuery('(max-width: 780px)');
@@ -255,10 +258,10 @@ export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,
           </LoadingCopy.Provider>
         </SceneBoundary>
         {!controlsBelow&&bottom}
-        {subjectsOpen&&selected&&<aside ref={subjectsRef} className={styles.subjectsFloating} data-arrival={onArrival?arriving?'waiting':'arrived':undefined} aria-label={`${selected.name}${selected.units?'科目':'實驗'}清單`}>
+        {subjectsOpen&&selected&&<aside ref={subjectsRef} className={styles.subjectsFloating} data-arrival={onArrival?arriving?'waiting':'arrived':undefined} aria-label={`${selected.name}${listOf(selected)}清單`}>
           <div className={styles.subjectsHead}><span><small>{selected.englishName}</small><strong>{selected.name}</strong></span>
-            <button type="button" aria-label={`關閉${selected.units?'科目':'實驗'}清單`} onClick={()=>setSubjectsClosedFor(selected.id)}><X size={16}/></button></div>
-          <div className={styles.subjectsBody}>{selected.units?<IslandSubjects island={selected} units={selected.units}/>:<IslandLabs island={selected} groups={selected.labGroups!}/>}</div>
+            <button type="button" aria-label={`關閉${listOf(selected)}清單`} onClick={()=>setSubjectsClosedFor(selected.id)}><X size={16}/></button></div>
+          <div className={styles.subjectsBody}>{selected.region?<IslandRegion island={selected} region={selected.region}/>:selected.units?<IslandSubjects island={selected} units={selected.units}/>:<IslandLabs island={selected} groups={selected.labGroups!}/>}</div>
         </aside>}
       </div>
       {controlsBelow&&bottom}

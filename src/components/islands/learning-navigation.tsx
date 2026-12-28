@@ -14,11 +14,11 @@ export function LearningNavigation({islands,selectedId,onSelect,listMode,more}:{
   /** R6: what sits below the island list, before the footer (the home page's other regions). */
   more?:React.ReactNode;
 }) {
-  const selected=islands.find(i=>i.id===selectedId);
+  const selected=islands.find(i=>i.id===selectedId),choices=islands.filter(i=>!i.region);
   return <div className={listMode?styles.listNavigation:styles.sideNavigation}>
-    <div className={styles.navigationHeading}><Compass size={17}/><span>{listMode?'選擇你的學習目的地':'航行指南'}</span><small>{String(islands.length).padStart(2,'0')} ISLANDS</small></div>
+    <div className={styles.navigationHeading}><Compass size={17}/><span>{listMode?'選擇你的學習目的地':'航行指南'}</span><small>{String(choices.length).padStart(2,'0')} ISLANDS</small></div>
     <div className={styles.islandChoices} role="group" aria-label="選擇學習島嶼">
-      {islands.map((island,index)=><button type="button" key={island.id}
+      {choices.map((island,index)=><button type="button" key={island.id}
         className={`${styles.choice} ${selectedId===island.id?styles.choiceSelected:''}`}
         aria-pressed={selectedId===island.id} data-island-choice={island.id} onClick={()=>onSelect(island.id)}>
         <span className={styles.choiceNumber} style={{color:`color-mix(in srgb, ${island.accent} 60%, var(--text))`}}>0{index+1}</span>
@@ -37,7 +37,7 @@ export function LearningNavigation({islands,selectedId,onSelect,listMode,more}:{
         {/* P8.2 (D4): its outline (topics only) is on the region's 2D overview; that is the one link a planned island has. */}
         {selected.planned?<><p className={status.plannedNote} role="note"><em className={status.plannedTag}>規劃中</em>預計 {selected.planned.lessonCount} 堂，尚未開放課程</p>
           {selected.outlineHref&&<Link className={status.plannedOutline} href={selected.outlineHref}>查看課程大綱<ArrowRight size={14}/></Link>}</>:
-          selected.units||selected.labGroups?null:selected.catalogEntry?<div className={styles.foundationEntry}><small>導覽島</small><Link href={selected.catalogEntry.href}>{selected.catalogEntry.label}<ArrowRight size={16}/></Link></div>:
+          selected.units||selected.labGroups||selected.region?null:selected.catalogEntry?<div className={styles.foundationEntry}><small>導覽島</small><Link href={selected.catalogEntry.href}>{selected.catalogEntry.label}<ArrowRight size={16}/></Link></div>:
           <ul className={styles.lessonLinks}>{selected.lessons.map((lesson,index)=><li key={lesson.slug}>
             <Link href={`/learn/${lesson.slug}`}><span className={styles.lessonNumber}>0{index+1}</span><span><strong>{lesson.title}</strong><small>{lesson.subtitle}</small></span><ArrowRight size={16}/></Link>
           </li>)}</ul>}
@@ -71,6 +71,18 @@ export function IslandSubjects({island,units}:{island:LearningIsland;units:Learn
     {island.lessons.length>0&&<div className={styles.unitLabs}><small>相關互動實驗</small>{island.lessons.map(lesson=>
       <Link key={lesson.slug} href={`/learn/${lesson.slug}`}>{lesson.title}<ArrowRight size={13}/></Link>)}</div>}
     <Link className={styles.unitAll} href={island.curriculumHref??'/curriculum'}>查看完整課綱<ArrowRight size={14}/></Link>
+  </div>;
+}
+
+/** An archipelago of the home map: its islands, each to its syllabus, then the region's own page. */
+export function IslandRegion({island,region}:{island:LearningIsland;region:NonNullable<LearningIsland['region']>}) {
+  return <div className={styles.subjects}>
+    <p className={status.published}>教材：已開放 {region.published}／{region.total} 堂</p>
+    <ul className={styles.unitLessons} aria-label={`${island.name}的主題島`}>{region.islands.map(i=>{
+      const text=<><span className={styles.statusDot} style={{background:i.accent}} aria-hidden/><span className={styles.unitLessonTitle}>{i.name}</span><span className={styles.labSubtitle}>{i.published} 堂課</span></>;
+      return <li key={i.id}>{i.href?<Link href={i.href}>{text}</Link>:<span>{text}</span>}</li>;
+    })}</ul>
+    <Link className={styles.unitAll} href={region.href}>進入群島總覽<ArrowRight size={14}/></Link>
   </div>;
 }
 

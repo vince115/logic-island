@@ -9,7 +9,7 @@ import { ENVIRONMENTS, PREVIEW_NOON, type EnvironmentId } from '@/lib/islands/en
 import { pageInteractions } from '@/lib/islands/island-interactions';
 import type { IslandDefinition } from '@/lib/islands/types';
 import { HexCamera, VIEW, viewAt, type CameraHandover, type CameraView, type ExploreView, type StageRoom } from './hex-camera';
-import { captionPoint, fitPoints } from '@/lib/islands/hex-framing';
+import { CAPTION_ASIDE, captionBelow, captionPoint, fitPoints } from '@/lib/islands/hex-framing';
 import { HexTiles, WATER_Y } from './hex-tiles';
 import { HexTerrainMesh, type TerrainStyle } from './hex-terrain-mesh';
 import { HexBridges, HexRoads } from './hex-routes';
@@ -51,11 +51,14 @@ export interface HexSceneOptions {
   lighting?: 'preview' | 'contrast';
   /** `merged`: one road mesh and instanced bridge parts instead of a mesh per segment and plank. */
   routes?: 'meshes' | 'merged';
+  /** Home map (`merged` only): roads turn in curves, and the bridges are left to `extras` (home-routes.tsx). */
+  roundedRoutes?: boolean;
   /** Invisible hit proxies and focus pads for GLB targets. */
   hitProxies?: boolean;
   targetPads?: boolean;
-  /** `compact` (D.2c-1) puts each overview label off the island's outer coast, hanging outward, so no tile is covered. */
-  labels?: 'default' | 'compact';
+  /** `compact` (D.2c-1) puts each overview label off the island's outer coast, hanging outward, so no tile is covered;
+   * `below` (home map) hangs it under its island. */
+  labels?: 'default' | 'compact' | 'below';
   /** `content` (D.2c-1) frames the islands' own outline and buildings instead of their bounding boxes. */
   cameraFit?: 'bounds' | 'content';
   /** `static` (D.2c-2) draws the shadow map only when the shadow casters change, not on every camera frame. */
@@ -191,7 +194,7 @@ export function HexWorldContent({world,islands,selectedId,onSelect,onNavigate,re
   const frames=useMemo(()=>settlementFrames(world,islands),[world,islands]);
   const [ox,oz]=useMemo(()=>worldCenter(world),[world]);
   const base=useMemo(()=>baseAzimuth?viewAt(Math.atan2(VIEW.x,VIEW.z)+baseAzimuth*Math.PI/180,Math.acos(VIEW.y)):VIEW,[baseAzimuth]);
-  const fit=useMemo(()=>options.cameraFit==='content'?fitPoints(world,glbLayouts,[ox,oz],options.labels==='compact',options.labelReach,base):undefined,
+  const fit=useMemo(()=>options.cameraFit==='content'?fitPoints(world,glbLayouts,[ox,oz],options.labels==='below'?'below':options.labels==='compact',options.labelReach,base):undefined,
     [options.cameraFit,options.labels,options.labelReach,world,glbLayouts,ox,oz,base]);
   // Which model each settlement shows: GLB buildings, or the placeholders while loading / on failure.
   const [sources,setSources]=useState<Record<string,ModelSource>>({});
@@ -227,7 +230,7 @@ export function HexWorldContent({world,islands,selectedId,onSelect,onNavigate,re
         {options.rocks&&<HexRocks world={world} rocks={options.nature?.rocks}/>}
         {world.settlements.filter(s=>s.surface==='continuous').map(s=><HexTerrainMesh key={s.islandId} world={world} settlement={s} onSelect={onSelect} style={options.terrain}
           onHover={options.hover?setHovered:undefined}/>)}
-        {options.routes==='merged'?<MergedRoutes world={world} widths={options.nature?.roadWidths}/>:<><HexRoads world={world}/><HexBridges world={world}/></>}
+        {options.routes==='merged'?<MergedRoutes world={world} widths={options.nature?.roadWidths} rounded={options.roundedRoutes}/>:<><HexRoads world={world}/><HexBridges world={world}/></>}
         {/* P9 S1: one plaza for each island that has one, in that island's accent. */}
         {options.nature?.plazas.map(plaza=><HexPlaza key={plaza.islandId} layout={plaza} accent={islands.find(i=>i.id===plaza.islandId)?.accent??'#4285f4'}/>)}
         {options.extras}
@@ -235,8 +238,8 @@ export function HexWorldContent({world,islands,selectedId,onSelect,onNavigate,re
           const island=islands.find(i=>i.id===settlement.islandId);
           const layout=glbLayouts.find(l=>l.islandId===settlement.islandId);
           // Compact labels sit off the coast facing away from the other islands, so the overview shows each outline whole.
-          const compact=options.labels==='compact';
-          const caption=compact?captionPoint(world,settlement,1.2,view):null;
+          const compact=options.labels==='compact'||options.labels==='below';
+          const caption=options.labels==='below'?captionBelow(world,settlement,view,CAPTION_ASIDE[settlement.islandId]):compact?captionPoint(world,settlement,1.2,view):null;
           const [x,z]=caption?caption.point:hexToWorld(layout?.label?.tile??settlement.center,world.size);
           const placeholders=<HexLandmarks world={world} settlement={settlement} markerAccent={options.plannedMarkers?island?.accent:undefined}/>;
           const selected=selectedId===settlement.islandId;
