@@ -9,20 +9,23 @@ import { statusOf } from '@/lib/progress';
 import styles from './islands.module.css';
 import status from './island-status.module.css';
 
-export function LearningNavigation({islands,selectedId,onSelect,listMode,more}:{
+export function LearningNavigation({islands,selectedId,onSelect,listMode,more,summary}:{
   islands:LearningIsland[];selectedId:string|null;onSelect:(id:string)=>void;listMode:boolean;
   /** R6: what sits below the island list, before the footer (the home page's other regions). */
   more?:React.ReactNode;
+  /** Home map: what the whole world holds, shown in place of the number of islands listed. */
+  summary?:string;
 }) {
   const selected=islands.find(i=>i.id===selectedId),choices=islands.filter(i=>!i.region);
   return <div className={listMode?styles.listNavigation:styles.sideNavigation}>
-    <div className={styles.navigationHeading}><Compass size={17}/><span>{listMode?'選擇你的學習目的地':'航行指南'}</span><small>{String(choices.length).padStart(2,'0')} ISLANDS</small></div>
+    <div className={styles.navigationHeading}><Compass size={17}/><span>{listMode?'選擇你的學習目的地':'航行指南'}</span>{!summary&&<small>{String(choices.length).padStart(2,'0')} ISLANDS</small>}</div>
+    {summary&&<p className={styles.navigationSummary}>{summary}</p>}
     <div className={styles.islandChoices} role="group" aria-label="選擇學習島嶼">
       {choices.map((island,index)=><button type="button" key={island.id}
         className={`${styles.choice} ${selectedId===island.id?styles.choiceSelected:''}`}
         aria-pressed={selectedId===island.id} data-island-choice={island.id} onClick={()=>onSelect(island.id)}>
         <span className={styles.choiceNumber} style={{color:`color-mix(in srgb, ${island.accent} 60%, var(--text))`}}>0{index+1}</span>
-        <span><strong>{island.name}</strong><small>{island.planned?<><em className={status.plannedTag}>規劃中</em> 預計 {island.planned.lessonCount} 堂</>:island.units?`${island.units.reduce((n,u)=>n+u.lessons.length,0)} 堂課 · ${island.units.length} 個科目`:island.labGroups?`${island.lessons.length} 個互動實驗`:island.lessons.length?`${island.lessons.length} 份現有教材`:'學習起點 · 導覽入口'}</small></span><ArrowRight size={15}/>
+        <span><strong>{island.name}</strong><small>{island.planned?<><em className={status.plannedTag}>規劃中</em> 預計 {island.planned.lessonCount} 堂</>:island.units?`${island.units.reduce((n,u)=>n+u.lessons.length,0)} 堂課 · ${island.units.length} 個科目`:island.labGroups?`${island.lessons.length} 個互動實驗`:island.lessons.length?`${island.lessons.length} 份現有教材`:'學習起點 · 導覽入口'}{island.place&&` · ${island.place.short}`}</small></span><ArrowRight size={15}/>
       </button>)}
     </div>
     {/* R6: with no island chosen, the other regions come before the welcome; once one is, after its details. */}
@@ -37,6 +40,8 @@ export function LearningNavigation({islands,selectedId,onSelect,listMode,more}:{
         {/* P8.2 (D4): its outline (topics only) is on the region's 2D overview; that is the one link a planned island has. */}
         {selected.planned?<><p className={status.plannedNote} role="note"><em className={status.plannedTag}>規劃中</em>預計 {selected.planned.lessonCount} 堂，尚未開放課程</p>
           {selected.outlineHref&&<Link className={status.plannedOutline} href={selected.outlineHref}>查看課程大綱<ArrowRight size={14}/></Link>}</>:
+          // Without the map there is no panel over it, so the home page's list shows what the panel would.
+          listMode&&selected.place?<IslandPanel island={selected}/>:
           selected.units||selected.labGroups||selected.region?null:selected.catalogEntry?<div className={styles.foundationEntry}><small>導覽島</small><Link href={selected.catalogEntry.href}>{selected.catalogEntry.label}<ArrowRight size={16}/></Link></div>:
           <ul className={styles.lessonLinks}>{selected.lessons.map((lesson,index)=><li key={lesson.slug}>
             <Link href={`/learn/${lesson.slug}`}><span className={styles.lessonNumber}>0{index+1}</span><span><strong>{lesson.title}</strong><small>{lesson.subtitle}</small></span><ArrowRight size={16}/></Link>
@@ -45,6 +50,12 @@ export function LearningNavigation({islands,selectedId,onSelect,listMode,more}:{
     {selected&&more}
     <div className={styles.navigationFooter}><span className={styles.statusDot}/>連結現有教材，從概念走進實驗。</div>
   </div>;
+}
+
+/** What the focused place holds: an archipelago's islands, an island's subjects, or the labs. */
+export function IslandPanel({island}:{island:LearningIsland}) {
+  return <>{island.place&&<p className={status.placeNote}>{island.place.note}</p>}
+    {island.region?<IslandRegion island={island} region={island.region}/>:island.units?<IslandSubjects island={island} units={island.units}/>:island.labGroups?<IslandLabs island={island} groups={island.labGroups}/>:null}</>;
 }
 
 /** The island's subjects (units), each opening to its lessons with this learner's progress; then its labs. */
@@ -78,8 +89,8 @@ export function IslandSubjects({island,units}:{island:LearningIsland;units:Learn
 export function IslandRegion({island,region}:{island:LearningIsland;region:NonNullable<LearningIsland['region']>}) {
   return <div className={styles.subjects}>
     <p className={status.published}>教材：已開放 {region.published}／{region.total} 堂</p>
-    <ul className={styles.unitLessons} aria-label={`${island.name}的主題島`}>{region.islands.map(i=>{
-      const text=<><span className={styles.statusDot} style={{background:i.accent}} aria-hidden/><span className={styles.unitLessonTitle}>{i.name}</span><span className={styles.labSubtitle}>{i.published} 堂課</span></>;
+    <ul className={styles.unitLessons} aria-label={`${island.name}的學科島`}>{region.islands.map(i=>{
+      const text=<><span className={styles.statusDot} style={{background:i.accent}} aria-hidden/><span className={styles.unitLessonTitle}>{i.name}</span><span className={styles.labSubtitle}>{i.published} 堂課{i.onMap&&' · 地圖上另有位置'}</span></>;
       return <li key={i.id}>{i.href?<Link href={i.href}>{text}</Link>:<span>{text}</span>}</li>;
     })}</ul>
     <Link className={styles.unitAll} href={region.href}>進入群島總覽<ArrowRight size={14}/></Link>

@@ -96,13 +96,16 @@ test('鍵盤：名牌可以聚焦並以 Enter 選取資料庫應用島，返回�
 /** The label of each island on the home map, written out here so that a label on the wrong island is noticed. */
 const LABEL_OF: Record<string, string> = { foundations: '基礎程式島', structures: '資料結構島', algorithms: '演算法島', labs: '互動實驗島', databases: '資料庫應用島',
   'region-cs': '程式與資訊群島', 'region-ai': 'AI 人工智慧群島', 'region-design': '數位設計群島', 'region-web': '網頁與應用開發群島', 'region-sys': '系統與雲端工程群島' };
-const { world } = homeMap;
-const captionOf = (s: typeof world.settlements[number]) => captionBelow(world, s, undefined, CAPTION_ASIDE[s.islandId]);
+// The project decides the arrangement: a phone held upright shows the tall one.
+const worldHere = () => homeMap(phone() ? 'tall' : 'wide').layout.world;
+type Settlement = ReturnType<typeof worldHere>['settlements'][number];
+const captionOf = (world: ReturnType<typeof worldHere>, s: Settlement) => captionBelow(world, s, undefined, CAPTION_ASIDE[s.islandId]);
 /**
  * Where a point of the map is on the screen. The camera looks along VIEW without perspective, so two labels give the
  * scale and the position; the others must agree. A label hangs off its point by a CSS transform, taken off here.
  */
 async function mapOnScreen(page: Page) {
+  const world = worldHere();
   const right = new Vector3().crossVectors(new Vector3(0, 1, 0), VIEW).normalize(), up = new Vector3().crossVectors(VIEW, right);
   const flat = (x: number, y: number, z: number) => { const p = new Vector3(x, y, z); return [p.dot(right), -p.dot(up)]; };
   const read = () => Promise.all(world.settlements.map(s => label(page, LABEL_OF[s.islandId]).evaluate(button => {
@@ -111,11 +114,11 @@ async function mapOnScreen(page: Page) {
   })));
   let shown = await read();
   await expect.poll(async () => { const before = shown; shown = await read(); return JSON.stringify(shown) === JSON.stringify(before); }, { message: '名牌停在定位', intervals: [100] }).toBe(true);
-  const points = world.settlements.map(s => { const [x, z] = captionOf(s).point; return flat(x, WATER_LEVEL, z); });
+  const points = world.settlements.map(s => { const [x, z] = captionOf(world, s).point; return flat(x, WATER_LEVEL, z); });
   const scale = Math.hypot(shown[1][0] - shown[0][0], shown[1][1] - shown[0][1]) / Math.hypot(points[1][0] - points[0][0], points[1][1] - points[0][1]);
   const onScreen = (x: number, y: number, z: number) => flat(x, y, z).map((v, i) => shown[0][i] + scale * (v - points[0][i]));
   for (const [i, s] of world.settlements.entries()) {
-    const [x, z] = captionOf(s).point, [px, py] = onScreen(x, WATER_LEVEL, z);
+    const [x, z] = captionOf(world, s).point, [px, py] = onScreen(x, WATER_LEVEL, z);
     expect(Math.hypot(px - shown[i][0], py - shown[i][1]), `${LABEL_OF[s.islandId]}的名牌在它的島旁邊`).toBeLessThan(2);
   }
   return { shown, onScreen };
@@ -139,10 +142,10 @@ const pointerState = (page: Page) => page.evaluate(async () => {
 test('滑鼠 hover：每座島只點亮自己的名牌並顯示可點擊游標，移到海面就熄滅', async ({ page }) => {
   test.skip(phone(), '觸控沒有 hover');
   await load(page);
-  const { shown, onScreen } = await mapOnScreen(page);
+  const world = worldHere(), { shown, onScreen } = await mapOnScreen(page);
   const at = (hex: Axial, y: number) => { const [x, z] = hexToWorld(hex, world.size); return onScreen(x, y, z); };
   const tiles = world.settlements.flatMap(s => s.tiles), land = new Set(tiles.map(hexKey));
-  const inland = (s: typeof world.settlements[number]) => s.tiles.filter(t => HEX_EDGES.every(edge => land.has(hexKey(hexNeighbor(t, edge)))));
+  const inland = (s: Settlement) => s.tiles.filter(t => HEX_EDGES.every(edge => land.has(hexKey(hexNeighbor(t, edge)))));
   // Only between the labels, so it is the map that is under the mouse and not the header or the island list.
   const [xs, ys] = [0, 1].map(i => shown.map(point => point[i]));
   const sea = hexSpiral({ q: 0, r: 0 }, Math.max(...tiles.map(t => hexDistance(t, { q: 0, r: 0 }))))
@@ -165,11 +168,11 @@ test('滑鼠 hover：每座島只點亮自己的名牌並顯示可點擊游標�
   expect([...lit].sort()).toEqual(Object.values(LABEL_OF).map(name => `聚焦${name}`).sort());
 });
 
-test('學習群島：在地圖上點選，面板列出它的主題島並可進入群島總覽；清單仍是五座島', async ({ page }) => {
+test('學習群島：在地圖上點選，面板列出它的學科島並可進入群島總覽；清單仍是五座島', async ({ page }) => {
   await load(page);
   await label(page, 'AI 人工智慧群島').click();
   await expect(page).toHaveURL(/\?island=region-ai$/);
-  const list = page.getByRole('list', { name: 'AI 人工智慧群島的主題島' });
+  const list = page.getByRole('list', { name: 'AI 人工智慧群島的學科島' });
   await expect(list.getByRole('listitem')).toHaveCount(7);
   await expect(list.getByRole('link', { name: /機器學習島/ })).toHaveAttribute('href', /^\/curriculum#/);
   await expect(page.getByRole('group', { name: '選擇學習島嶼' }).getByRole('button')).toHaveCount(5);
@@ -192,6 +195,36 @@ test('學習進度沿用原本的資料：已完成的課顯示在面板上，�
   expect(JSON.parse((await page.evaluate(() => localStorage.getItem('logic-island.progress')))!).lessons.DB01.completedAt).toBe('2026-11-02T10:00:00.000Z');
 });
 
+test('世界的數量與每個地點的身分：群島、學科島與課程數，母島與群島的標示，群島面板說明是同一份課程', async ({ page }) => {
+  await load(page);
+  const summary = '5 個群島、29 座學科島、520 堂課';
+  await expect(page.getByText(summary).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText('05 ISLANDS')).toHaveCount(0);
+  await expect(label(page, '基礎程式島')).toContainText('母島');
+  await label(page, '程式與資訊群島').click();
+  const cs = page.getByRole('complementary', { name: '程式與資訊群島學科島清單' });
+  await expect(cs).toContainText('基礎程式島、資料結構島、演算法島、資料庫應用島在地圖上另有自己的位置，課程和進度是同一份');
+  await expect(cs.getByRole('listitem')).toHaveCount(8);
+  await expect(cs.getByRole('listitem').filter({ hasText: '地圖上另有位置' })).toHaveCount(4);
+});
+
+test('手機直向：十個名牌都看得到島名，每座島至少 90 px 寬；轉成橫向時改用橫式地圖', async ({ page }) => {
+  test.skip(!phone(), '只有手機直向用直式地圖');
+  await load(page);
+  for (const name of Object.values(LABEL_OF)) expect((await label(page, name).getByText(name).boundingBox())!.width, name).toBeGreaterThan(40);
+  const world = worldHere(), { onScreen } = await mapOnScreen(page);
+  for (const s of world.settlements) {
+    const xs = s.tiles.map(t => { const [x, z] = hexToWorld(t, world.size); return onScreen(x, LAND_TOP, z)[0]; });
+    expect(Math.max(...xs) - Math.min(...xs), LABEL_OF[s.islandId]).toBeGreaterThan(90);
+  }
+  const canvas = page.locator('canvas'), { width, height } = page.viewportSize()!;
+  await page.setViewportSize({ width: height, height: width });
+  await expect.poll(async () => (await canvas.boundingBox())!.width).toBeGreaterThan(400);
+  await expect(label(page, '基礎程式島')).toBeVisible();
+  await page.setViewportSize({ width, height });
+  await expectLabelsClear(page);
+});
+
 base('沒有 WebGL 時改為清單導航，清單裡有資料庫應用島與它的簡介', async ({ page }) => {
   await withoutWebGL(page);
   await page.goto('/');
@@ -199,6 +232,10 @@ base('沒有 WebGL 時改為清單導航，清單裡有資料庫應用島與它�
   await expect(page.locator('canvas')).toHaveCount(0);
   await chooseIsland(page, '資料庫應用島').click();
   await expect(page.getByRole('region', { name: '資料庫應用島教材入口' })).toContainText('從資料表與 SQL 查詢出發');
+  // The panel over the map is not there, so the list itself leads to the lessons, and to the five archipelagos.
+  await expect(page.getByRole('region', { name: '資料庫應用島教材入口' }).getByRole('link', { name: '查看完整課綱' })).toBeVisible();
+  await expect(page.getByText('5 個群島、29 座學科島、520 堂課')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: '更多學習群島' }).getByRole('link')).toHaveCount(5);
 });
 
 test('DB01–DB20 每一堂都能開啟', async ({ request }) => {

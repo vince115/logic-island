@@ -63,6 +63,8 @@ export interface IslandDefinition {
    * (src/lib/world/island-registry.ts). Pages that pass none show the home map's set (island-interactions.ts).
    */
   interactions?: IslandInteractionSpec;
+  /** Home map: a word on this place's map label that says what kind of place it is (母島, or how many islands an archipelago has). */
+  mapTag?: string;
 }
 export interface LearningLink { slug: Course['slug']; title: string; subtitle: string }
 /** 2026-11-01: a subject unit of the island's curriculum lessons (src/content/curriculum/units.ts). */
@@ -88,8 +90,13 @@ export interface LearningIsland extends IslandDefinition {
   /** P8.2 (D4): a planned island's outline on its region's 2D overview (topics only; no lesson page exists yet). */
   outlineHref?: `/regions/${string}`;
   /**
+   * Home map: what this place is among the others. `short` ends its line in the list, `note` opens its panel; both say
+   * that 基礎程式島 and the islands beside it are part of 程式與資訊群島, not a second set of courses.
+   */
+  place?: { short: string; note: string };
+  /**
    * Home map (2026-12-28): this entry is a whole region, drawn as an archipelago. Choosing it opens its islands (each to
    * its syllabus) and the way to the region's own page; it is not one of the numbered islands of the list.
    */
-  region?: { href: `/regions/${string}`; published: number; total: number; islands: { id: string; name: string; accent: string; published: number; total: number; href?: `/curriculum#${string}` }[] };
+  region?: { href: `/regions/${string}`; published: number; total: number; islands: { id: string; name: string; accent: string; published: number; total: number; href?: `/curriculum#${string}`; /** It also has a place of its own on the map. */ onMap?: boolean }[] };
 }

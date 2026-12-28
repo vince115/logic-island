@@ -6,6 +6,14 @@
   color: var(--muted);
 }
 
+/* Home map: what the chosen place is among the others, first in its panel. */
+.placeNote {
+  margin: 0 0 .5rem;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--text);
+}
+
 /* M3.1 (regional world prototype): an island of the plan with no written lesson says so in words, on its map label, in
    the list and in its panel. Neutral, not the island accent, so it never reads as an open island. */
 .plannedTag {

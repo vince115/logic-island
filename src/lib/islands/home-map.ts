@@ -15,10 +15,57 @@ import { FOUNDATIONS_ISLAND, STRUCTURES_ISLAND, ALGORITHMS_ISLAND, DATABASES_SPE
  * overview, the covers). No planning data is imported here: this file is part of the page's client code.
  */
 
-const HOME_CENTERS = {
-  structures: A(9, -9), algorithms: A(9, 0), databases: A(-8, 9), labs: A(1, 9),
-} as const;
-export const HOME_REGION_CENTERS: Record<RegionId, Axial> = { cs: A(-15, 5), ai: A(-8, -5), design: A(2, -13), web: A(18, -7), sys: A(-4, 18) };
+/**
+ * How the ten places are spread over the sea. `wide` is for screens wider than tall; `tall` is a phone held upright: two
+ * columns and five rows, so each island is drawn much larger than the wide map would be on the same screen. Both hold the
+ * same places with the same ids, and the mother island is at the origin of both. Where a place is (its center, which way
+ * its pier faces, the boats' ways) is all that differs, so another way of showing the world needs only another of these.
+ */
+export type HomeShape = 'wide' | 'tall';
+type Near = 'structures' | 'algorithms' | 'databases' | 'labs';
+type MotherPier = 'foundations-dock' | 'foundations-west-pier' | 'foundations-north-pier' | 'foundations-east-pier';
+interface Boat { from: MotherPier; side: 1 | -1; /** Which side of the pier it arrives at; 1 if left out. */ berth?: 1 | -1; /** Points it steers through, in (fractional) hex coordinates. */ via?: [number, number][] }
+interface Arrangement {
+  centers: Record<Near, Axial>;
+  regions: Record<RegionId, { center: Axial; pier: HexEdge }>;
+  /** The piers of the two near islands reached by boat: a coast tile (from the island's center) and its outward edge. */
+  piers: Record<'databases' | 'labs', [tile: Axial, edge: HexEdge]>;
+  /** Where the two bridges land. */
+  landings: Record<'structures' | 'algorithms', Axial>;
+  boats: Record<'databases' | 'labs' | RegionId, Boat>;
+}
+const ARRANGEMENTS: Record<HomeShape, Arrangement> = {
+  wide: {
+    centers: { structures: A(9, -9), algorithms: A(9, 0), databases: A(-8, 9), labs: A(1, 9) },
+    regions: { cs: { center: A(-15, 5), pier: 1 }, ai: { center: A(-8, -5), pier: 1 }, design: { center: A(2, -13), pier: 5 }, web: { center: A(18, -7), pier: 3 }, sys: { center: A(-4, 18), pier: 2 } },
+    piers: { databases: [A(1, -1), 1], labs: [A(-1, 1), 4] },
+    landings: { structures: A(7, -7), algorithms: A(7, 0) },
+    boats: {
+      databases: { from: 'foundations-west-pier', side: 1, via: [[-5.9, 1.4]] },
+      labs: { from: 'foundations-dock', side: 1, berth: -1 },
+      cs: { from: 'foundations-west-pier', side: -1 },
+      ai: { from: 'foundations-north-pier', side: 1, via: [[-1.2, -7.4]] },
+      design: { from: 'foundations-north-pier', side: -1 },
+      web: { from: 'foundations-east-pier', side: 1, via: [[8.6, -4.4], [12, -5.4]] },
+      sys: { from: 'foundations-dock', side: -1 },
+    },
+  },
+  tall: {
+    centers: { structures: A(9, -9), algorithms: A(9, 0), databases: A(3, -14), labs: A(2, 8) },
+    regions: { cs: { center: A(-7, -4), pier: 5 }, ai: { center: A(-11, -10), pier: 0 }, design: { center: A(-4, -18), pier: 5 }, web: { center: A(20, -1), pier: 3 }, sys: { center: A(11, 8), pier: 2 } },
+    piers: { databases: [A(-1, 1), 4], labs: [A(0, -2), 3] },
+    landings: { structures: A(7, -7), algorithms: A(7, 0) },
+    boats: {
+      databases: { from: 'foundations-north-pier', side: -1 },
+      labs: { from: 'foundations-dock', side: -1 },
+      cs: { from: 'foundations-west-pier', side: 1 },
+      ai: { from: 'foundations-west-pier', side: -1, via: [[-3.1, -8.3]] },
+      design: { from: 'foundations-north-pier', side: 1 },
+      web: { from: 'foundations-east-pier', side: 1, berth: -1, via: [[11.1, -5.3]] },
+      sys: { from: 'foundations-dock', side: 1, via: [[5.6, 4.5]] },
+    },
+  },
+};
 /** The island id of a region on the home map (also its `?island=` value). */
 export const homeRegionId = (region: RegionId) => `region-${region}`;
 
@@ -36,17 +83,17 @@ const pier = (id: string, center: Axial, rel: Axial, edge: HexEdge) => ({ id, ti
  * faces its boat line. `main` joins the seven tiles around the plaza; `islets` lie across water; `sites` puts one
  * landmark (an island's main building, src/components/p9/landmarks) on a tile.
  */
-interface Archipelago { main: Axial[]; islets: Axial[]; forest: Axial[]; stone?: Axial[]; sites: [islandId: string, tile: Axial][]; pier: HexEdge }
+interface Archipelago { main: Axial[]; islets: Axial[]; forest: Axial[]; stone?: Axial[]; sites: [islandId: string, tile: Axial][] }
 const ARCHIPELAGOS: Record<RegionId, Archipelago> = {
-  cs: { pier: 1, main: [A(2, -1), A(1, -2), A(2, -2)], islets: [A(-3, 1), A(-3, 2), A(-1, -2), A(0, -3)], forest: [A(2, -2), A(-3, 1), A(0, -3)],
+  cs: { main: [A(2, -1), A(1, -2), A(2, -2)], islets: [A(-3, 1), A(-3, 2), A(-1, -2), A(0, -3)], forest: [A(2, -2), A(-3, 1), A(0, -3)],
     sites: [['programming-languages', A(1, -2)], ['networks', A(-1, -2)], ['systems-analysis', A(2, -1)], ['information-systems', A(-1, 0)]] },
-  ai: { pier: 1, main: [A(0, -2), A(1, -2), A(-1, -1), A(-2, 0)], islets: [A(3, -1), A(3, -2), A(-3, 2), A(-3, 3), A(-2, 3)], forest: [A(3, -2), A(-3, 2), A(-1, -1)], stone: [A(0, -2)],
+  ai: { main: [A(0, -2), A(1, -2), A(-1, -1), A(-2, 0)], islets: [A(3, -1), A(3, -2), A(-3, 2), A(-3, 3), A(-2, 3)], forest: [A(3, -2), A(-3, 2), A(-1, -1)], stone: [A(0, -2)],
     sites: [['large-language-models', A(0, -2)], ['deep-learning', A(-2, 0)], ['machine-learning', A(1, -1)], ['ai-agents', A(3, -1)], ['ai-foundations', A(-1, 0)], ['ai-engineering', A(1, -2)], ['generative-ai', A(-2, 3)]] },
-  design: { pier: 5, main: [A(2, -1), A(2, -2), A(1, -2)], islets: [A(-2, -1), A(-3, 0), A(-1, 3), A(-2, 3)], forest: [A(-3, 0), A(2, -2), A(-2, 3)],
+  design: { main: [A(2, -1), A(2, -2), A(1, -2)], islets: [A(-2, -1), A(-3, 0), A(-1, 3), A(-2, 3)], forest: [A(-3, 0), A(2, -2), A(-2, 3)],
     sites: [['ux-research', A(1, -2)], ['ui-design', A(2, -1)], ['interaction-design', A(-1, 0)], ['design-systems', A(-2, -1)]] },
-  web: { pier: 3, main: [A(-1, -1), A(0, -2), A(-2, 0), A(-2, 1)], islets: [A(3, -2), A(3, -3), A(2, 1)], forest: [A(-1, -1), A(3, -3), A(2, 1)],
+  web: { main: [A(-1, -1), A(0, -2), A(-2, 0), A(-2, 1)], islets: [A(3, -2), A(3, -3), A(2, 1)], forest: [A(-1, -1), A(3, -3), A(2, 1)],
     sites: [['frontend', A(0, -2)], ['web-foundations', A(-2, 0)], ['mobile-apps', A(3, -2)], ['responsive-design', A(1, -1)]] },
-  sys: { pier: 2, main: [A(1, -2), A(0, -2), A(2, -2), A(2, -1), A(-1, -1)], islets: [A(-3, 1), A(-3, 2), A(2, 1)], forest: [A(-1, -1), A(-3, 1)], stone: [A(0, -2), A(2, -2)],
+  sys: { main: [A(1, -2), A(0, -2), A(2, -2), A(2, -1), A(-1, -1)], islets: [A(-3, 1), A(-3, 2), A(2, 1)], forest: [A(-1, -1), A(-3, 1)], stone: [A(0, -2), A(2, -2)],
     sites: [['kubernetes-reliability', A(0, -2)], ['cloud-infrastructure', A(2, -2)], ['docker-containers', A(-3, 2)], ['devops-cicd', A(1, -1)], ['linux-systems', A(-1, 0)], ['network-servers', A(2, 1)]] },
 };
 /** One sixth of a turn moves edge 5 to edge 4. */
@@ -54,38 +101,34 @@ const turnedBy = (steps: number) => (t: Axial): Axial => { let { q, r } = t; for
 
 export interface LandmarkSite { /** Whose pieces (landmarks/index.ts). */ islandId: string; /** Where: map tiles, in the order of the pieces' own tiles. */ tiles: Axial[]; /** The settlement they stand on. */ on: string; region: RegionId | 'hub' }
 const REGIONS = Object.keys(ARCHIPELAGOS) as RegionId[];
-const regionSites: LandmarkSite[] = [];
-const regionSpecs: IslandSpec[] = REGIONS.map(region => {
-  const a = ARCHIPELAGOS[region], center = HOME_REGION_CENTERS[region], turn = turnedBy(5 - a.pier), on = homeRegionId(region);
-  const rel = (list: Axial[]) => list.map(turn), stone = inList(rel(a.stone ?? [])), forest = rel(a.forest), wood = inList(forest);
-  const land = rel([...shape(1, [], []), ...a.main, ...a.islets]), landing = turn(A(0, 1));
-  for (const [islandId, tile] of a.sites) regionSites.push({ islandId, on, region, tiles: shift([turn(tile)], center) });
-  return {
-    islandId: on, center,
-    tiles: tiles(center, land, t => hexKey(t) === '0,0' ? { terrain: 'plaza' } : stone(t) ? { terrain: 'stone', height: .45 } : wood(t) ? { terrain: 'forest' }
-      : hexKey(t) === hexKey(landing) ? { terrain: 'sand' } : { terrain: 'grass' }),
-    forest: { tiles: shift(forest, center), density: 4 }, spurs: [pier(`${on}-pier`, center, landing, a.pier)], plaza: { mainRoutes: [] },
-  };
-});
-
-const C = HOME_CENTERS, F = 'foundations';
+const F = 'foundations';
 const foundations: IslandSpec = { ...FOUNDATIONS_ISLAND, spurs: [...FOUNDATIONS_ISLAND.spurs!,
   { id: 'foundations-west-pier', tile: A(-1, -2), edge: 3 }, { id: 'foundations-north-pier', tile: A(1, -4), edge: 2 }, { id: 'foundations-east-pier', tile: A(3, -2), edge: 0 }] };
-const databases = shapedIsland('databases', 'terraced', { ...DATABASES_SPEC, center: C.databases });
 
-const lane = (to: string, spurId: string, fromSpur: string, side: 1 | -1, via?: [number, number][]): HexLane =>
-  ({ id: `${F}-${to}`, from: { islandId: F, spurId: fromSpur, side }, to: { islandId: to, spurId, side: 1 }, ...(via ? { via } : {}) });
-/** Points a boat steers through, in (fractional) hex coordinates. */
-const through = (...points: [number, number][]) => points.map(([q, r]) => hexToWorld(A(q, r), 1.25));
+/** The five archipelagos of an arrangement, each turned so its pier faces its boat line, and where their landmarks stand. */
+function regionsOf(at: Arrangement['regions']): { specs: IslandSpec[]; sites: LandmarkSite[] } {
+  const sites: LandmarkSite[] = [];
+  const specs = REGIONS.map((region): IslandSpec => {
+    const a = ARCHIPELAGOS[region], { center, pier: edge } = at[region], turn = turnedBy(5 - edge), on = homeRegionId(region);
+    const rel = (list: Axial[]) => list.map(turn), stone = inList(rel(a.stone ?? [])), forest = rel(a.forest), wood = inList(forest);
+    const land = rel([...shape(1, [], []), ...a.main, ...a.islets]), landing = turn(A(0, 1));
+    for (const [islandId, tile] of a.sites) sites.push({ islandId, on, region, tiles: shift([turn(tile)], center) });
+    return {
+      islandId: on, center,
+      tiles: tiles(center, land, t => hexKey(t) === '0,0' ? { terrain: 'plaza' } : stone(t) ? { terrain: 'stone', height: .45 } : wood(t) ? { terrain: 'forest' }
+        : hexKey(t) === hexKey(landing) ? { terrain: 'sand' } : { terrain: 'grass' }),
+      forest: { tiles: shift(forest, center), density: 4 }, spurs: [pier(`${on}-pier`, center, landing, edge)], plaza: { mainRoutes: [] },
+    };
+  });
+  return { specs, sites };
+}
+
 /** Every boat line starts at the mother island; no more than two share a pier, one on each side. */
-const LANES: HexLane[] = [
-  lane('databases', 'databases-pier', 'foundations-west-pier', 1, through([-4, -1.2], [-6.1, 1.2], [-6, 4.2])),
-  lane('labs', 'labs-pier', 'foundations-dock', -1),
-  ...REGIONS.map(r => lane(homeRegionId(r), `${homeRegionId(r)}-pier`,
-    { cs: 'foundations-west-pier', ai: 'foundations-north-pier', design: 'foundations-north-pier', web: 'foundations-east-pier', sys: 'foundations-dock' }[r],
-    ({ cs: -1, ai: 1, design: -1, web: 1, sys: 1 } as const)[r],
-    ({ ai: through([-1.2, -7.4]), web: through([8.6, -4.4], [12, -5.4]) } as Partial<Record<RegionId, [number, number][]>>)[r])),
-];
+const lanesOf = (boats: Arrangement['boats']): HexLane[] => (['databases', 'labs', ...REGIONS] as const).map(key => {
+  const boat = boats[key], to = key === 'databases' || key === 'labs' ? key : homeRegionId(key);
+  return { id: `${F}-${to}`, from: { islandId: F, spurId: boat.from, side: boat.side }, to: { islandId: to, spurId: `${to}-pier`, side: boat.berth ?? 1 },
+    ...(boat.via ? { via: boat.via.map(([q, r]) => hexToWorld(A(q, r), 1.25)) } : {}) };
+});
 
 /** Each island's own ground: warm harbour, green ridge, mint terraces, pale sandbank, and one tint a region. */
 const PALETTES: Record<string, Record<string, string>> = {
@@ -104,18 +147,20 @@ const PALETTES: Record<string, Record<string, string>> = {
 const STRUCTURES_SITES = [A(0, -2), A(-1, -1), A(1, -1), A(-1, 2), A(0, 2), A(-1, 3)];
 const STRUCTURES_RISE: Record<string, number> = { '0,-2': .9, '0,-1': .45, '-1,-1': .45, '1,-1': .3 };
 
-function build(): { layout: WorldLayout; sites: LandmarkSite[] } {
+export interface HomeMap { layout: WorldLayout; sites: readonly LandmarkSite[] }
+function build({ centers: C, regions, piers, landings, boats }: Arrangement): HomeMap {
+  const { specs: regionSpecs, sites: regionSites } = regionsOf(regions), databases = shapedIsland('databases', 'terraced', { ...DATABASES_SPEC, center: C.databases });
   const base = assembleLayout({
     islands: [foundations, moved(STRUCTURES_ISLAND, C.structures), moved(ALGORITHMS_ISLAND, C.algorithms),
-      moved(LABS_ISLAND, C.labs, [pier('labs-pier', C.labs, A(-1, 1), 4)]),
-      { ...databases, spurs: [pier('databases-pier', C.databases, A(1, -1), 1)], plaza: { mainRoutes: [] } }, ...regionSpecs],
+      moved(LABS_ISLAND, C.labs, [pier('labs-pier', C.labs, ...piers.labs)]),
+      { ...databases, spurs: [pier('databases-pier', C.databases, ...piers.databases)], plaza: { mainRoutes: [] } }, ...regionSpecs],
     bridges: [
-      { id: 'foundations-structures', kind: 'wood', from: { islandId: F, tile: A(3, -3), edge: 1 }, to: { islandId: 'structures', tile: A(7, -7), edge: 4 } },
-      { id: 'foundations-algorithms', kind: 'stone', from: { islandId: F, tile: A(3, 0), edge: 0 }, to: { islandId: 'algorithms', tile: A(7, 0), edge: 3 } },
+      { id: 'foundations-structures', kind: 'wood', from: { islandId: F, tile: A(3, -3), edge: 1 }, to: { islandId: 'structures', tile: landings.structures, edge: 4 } },
+      { id: 'foundations-algorithms', kind: 'stone', from: { islandId: F, tile: A(3, 0), edge: 0 }, to: { islandId: 'algorithms', tile: landings.algorithms, edge: 3 } },
     ],
     natural: true,
   });
-  const rough: HexWorld = { ...base.world, lanes: LANES };
+  const rough: HexWorld = { ...base.world, lanes: lanesOf(boats) };
   const of = (id: string) => rough.settlements.find(s => s.islandId === id)!;
   const sites: LandmarkSite[] = [
     { islandId: 'structures', on: 'structures', region: 'cs', tiles: shift(STRUCTURES_SITES, C.structures) },
@@ -136,6 +181,10 @@ function build(): { layout: WorldLayout; sites: LandmarkSite[] } {
   return { sites, layout: { ...base, world, natural: { ...natural, keepOut,
     trees: clusteredForest(world, base.forests, keepOut), rocks: naturalRocks(world, naturalTerrains(world), keepOut) } } };
 }
-const built = build();
-export const homeMap: WorldLayout = built.layout;
-export const HOME_LANDMARK_SITES: readonly LandmarkSite[] = built.sites;
+const built = new Map<HomeShape, HomeMap>();
+/** The home map in one arrangement, worked out the first time it is asked for: a device shows one of them. */
+export function homeMap(shape: HomeShape): HomeMap {
+  let map = built.get(shape);
+  if (!map) built.set(shape, map = build(ARRANGEMENTS[shape]));
+  return map;
+}

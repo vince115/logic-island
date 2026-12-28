@@ -96,6 +96,8 @@ export interface HexSceneOptions {
    * or a small laptop the captions ended up under the island list, outside the map or over each other.
    */
   pins?: boolean;
+  /** Home map, held upright: the overview labels keep their names on a phone too, instead of turning into pins. */
+  phoneNames?: boolean;
   /**
    * P9.1 visual prototype: more of the map, drawn inside the map's own group (map coordinates, after the terrain and
    * routes), e.g. the landscapes of a region's planned islands. Nothing the explorer knows about: no label, no target.
@@ -253,7 +255,7 @@ export function HexWorldContent({world,islands,selectedId,onSelect,onNavigate,re
             {/* The box around a label stays on the coast when CSS moves a compact label off it: it lets the mouse and touch through
               to the land there, and only the label itself takes them (.hexLabel). */}
             {island&&!selected&&<group position={[x,0,z]}><NameHtml side={caption?.side} insetRight={insetRight} position={[0,compact?WATER_LEVEL:layout?.label?.height??3.4,0]} center zIndexRange={[15,0]} style={{pointerEvents:'none'}}>
-              <button type="button" className={`${styles.islandLabel} ${styles.hexLabel}${compact?` ${styles.hexLabelCompact}`:''}${island.planned?` ${status.plannedLabel}`:''}${options.largeTargets?` ${status.largeTarget}`:''}${options.pins?` ${styles.hexLabelPin} ${status.pinLabel}`:''}`}
+              <button type="button" className={`${styles.islandLabel} ${styles.hexLabel}${compact?` ${styles.hexLabelCompact}`:''}${island.planned?` ${status.plannedLabel}`:''}${options.phoneNames?` ${styles.hexLabelNamed}`:''}${options.largeTargets?` ${status.largeTarget}`:''}${options.pins?` ${styles.hexLabelPin} ${status.pinLabel}`:''}`}
                 style={{'--island-accent':island.accent} as React.CSSProperties} title={options.pins?island.name:undefined}
                 aria-pressed={false} aria-label={`聚焦${island.name}${island.planned?'（規劃中）':''}`} data-model-source={layout?sources[island.id]??'loading':'geometry'} data-side={caption?.side}
                 data-hovered={lit===island.id?'true':undefined}
@@ -267,7 +269,7 @@ export function HexWorldContent({world,islands,selectedId,onSelect,onNavigate,re
                 <span/>{island.planned
                   // M3.1: the name with「規劃中」under it (a narrower label); on phones a hollow pin, the words in the list.
                   ?<span className={status.plannedName}><strong className={styles.hexLabelText}>{island.name}</strong><em className={`${status.plannedTag} ${status.plannedMapTag}`}>規劃中</em></span>
-                  :<strong className={styles.hexLabelText}>{island.name}</strong>}<small>{'↗\uFE0E'}</small>
+                  :<strong className={styles.hexLabelText}>{island.name}</strong>}{island.mapTag&&<em className={styles.mapTag}>{island.mapTag}</em>}<small>{'↗\uFE0E'}</small>
               </button>
             </NameHtml></group>}
           </group>;

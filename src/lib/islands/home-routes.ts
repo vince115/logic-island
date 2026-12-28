@@ -60,3 +60,15 @@ export function boatAt(time: number, length: number): { along: number; heading: 
   const sail = Math.min(1, u / cross), eased = sail * sail * (3 - 2 * sail), rested = (u - cross - (BOAT.rest - BOAT.turning) / 2) / BOAT.turning, k = Math.max(0, Math.min(1, rested));
   return { along: home ? 1 - eased : eased, heading: (home ? Math.PI : 0) + Math.PI * k * k * (3 - 2 * k), pace: 4 * sail * (1 - sail) };
 }
+
+const apart = (a: [number, number], b: [number, number], p: [number, number]) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+/** Whether two stretches on the ground cut through each other. */
+const cross = (a: [number, number], b: [number, number], c: [number, number], d: [number, number]) =>
+  apart(a, b, c) * apart(a, b, d) < 0 && apart(c, d, a) * apart(c, d, b) < 0;
+/** Every pair of ways of the map (bridges and boat lines) that cross, by id. A map people can follow has none (tests/home-map.test.ts). */
+export function routeCrossings(world: HexWorld): [string, string][] {
+  const ways = [...world.bridges.map(b => ({ id: b.id, path: [portPoint(world, b.from), portPoint(world, b.to)] })),
+    ...(world.lanes ?? []).map(l => ({ id: l.id, path: lanePath(world, l) }))];
+  return ways.flatMap((a, i) => ways.slice(i + 1).filter(b => a.path.slice(1).some((p, k) => b.path.slice(1).some((q, m) => cross(a.path[k], p, b.path[m], q))))
+    .map((b): [string, string] => [a.id, b.id]));
+}

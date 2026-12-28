@@ -10,7 +10,7 @@ import { hexWorld, type HexWorld } from '@/lib/islands/hex-world';
 import { ENVIRONMENTS, type EnvironmentId } from '@/lib/islands/environments';
 import { pageInteractions } from '@/lib/islands/island-interactions';
 import type { LearningIsland } from '@/lib/islands/types';
-import { IslandLabs, IslandRegion, IslandSubjects, LearningNavigation } from '../learning-navigation';
+import { IslandPanel, LearningNavigation } from '../learning-navigation';
 import type { HexSceneOptions } from './hex-world-scene';
 import type { CameraHandover } from './hex-camera';
 import type { SceneFrame } from '@/lib/islands/stage-pose';
@@ -61,7 +61,7 @@ const ARRIVAL_FALLBACK_MS=2500;
 const TIME_OF_DAY:Record<EnvironmentId,string>={morning:'清晨',noon:'中午',sunset:'黃昏',dusk:'傍晚'};
 
 /** What the focused island's panel lists. */
-const listOf=(island:LearningIsland)=>island.region?'主題島':island.units?'科目':'實驗';
+const listOf=(island:LearningIsland)=>island.region?'學科島':island.units?'科目':'實驗';
 
 function StageColumn({wrap,children}:{wrap:boolean;children:ReactNode}) {
   return wrap?<div className={styles.hexStageColumn}>{children}</div>:<>{children}</>;
@@ -87,13 +87,13 @@ function HeaderSlot({id,children}:{id:string;children:ReactNode}) {
  * without it the toolbar keeps to one row on phones. `footer` sits below the map and the list, in both modes.
  */
 /** Whether a CSS media query matches now (false while rendering on the server). */
-function useMediaQuery(query:string) {
+export function useMediaQuery(query:string) {
   return useSyncExternalStore(
     onChange=>{const list=matchMedia(query);list.addEventListener('change',onChange);return ()=>list.removeEventListener('change',onChange);},
     ()=>matchMedia(query).matches,()=>false);
 }
 
-export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,captionAbove=false,controlsBelow=false,layout='card',modeSwitchTarget,copy,toolbar,footer,listMore,selectedId:selectedFromUrl,onSelectedChange,baseAzimuth,cameraHandover,sharedCanvas}:{
+export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,captionAbove=false,controlsBelow=false,layout='card',modeSwitchTarget,copy,toolbar,footer,listMore,listSummary,selectedId:selectedFromUrl,onSelectedChange,baseAzimuth,cameraHandover,sharedCanvas}:{
   islands:LearningIsland[];world?:HexWorld;options?:HexSceneOptions;
   /** Show the HTML list of the focused island's places (touch and keyboard equivalent of the 3D targets). */
   poiPanel?:boolean;
@@ -113,6 +113,8 @@ export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,
   copy?:Partial<ExplorerCopy>;toolbar?:ReactNode;footer?:ReactNode;
   /** R6: shown in the island list under the islands (the home page's other regions). */
   listMore?:ReactNode;
+  /** Home map: what the whole world holds, under the list's heading in place of the number of islands listed. */
+  listSummary?:string;
   /** M3.1 (regional world): the focused island comes from the page (its URL) and every choice goes back through
    * `onSelectedChange`, so the address and the map never disagree. Without it the explorer keeps its own, as before. */
   selectedId?:string|null;onSelectedChange?:(id:string|null)=>void;
@@ -261,7 +263,7 @@ export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,
         {subjectsOpen&&selected&&<aside ref={subjectsRef} className={styles.subjectsFloating} data-arrival={onArrival?arriving?'waiting':'arrived':undefined} aria-label={`${selected.name}${listOf(selected)}清單`}>
           <div className={styles.subjectsHead}><span><small>{selected.englishName}</small><strong>{selected.name}</strong></span>
             <button type="button" aria-label={`關閉${listOf(selected)}清單`} onClick={()=>setSubjectsClosedFor(selected.id)}><X size={16}/></button></div>
-          <div className={styles.subjectsBody}>{selected.region?<IslandRegion island={selected} region={selected.region}/>:selected.units?<IslandSubjects island={selected} units={selected.units}/>:<IslandLabs island={selected} groups={selected.labGroups!}/>}</div>
+          <div className={styles.subjectsBody}><IslandPanel island={selected}/></div>
         </aside>}
       </div>
       {controlsBelow&&bottom}
@@ -269,7 +271,7 @@ export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,
       {poiLayout&&selected&&<div className={styles.arrivalWrap} data-arrival={onArrival?arriving?'waiting':'arrived':undefined}><HexPoiPanel layout={poiLayout} interactions={pageInteractions(selected)} islandName={selected.name} infoNode={infoNode}
         onInfoChange={setInfoNode} onNavigate={navigate}/></div>}
       </StageColumn>}
-      {showList&&<LearningNavigation islands={islands} selectedId={selectedId} onSelect={select} listMode={listMode} more={listMore}/>}
+      {showList&&<LearningNavigation islands={islands} selectedId={selectedId} onSelect={select} listMode={listMode} more={listMore} summary={listSummary}/>}
     </div>
     {footer&&<div className={styles.explorerFooter}>{footer}</div>}
   </section>;

@@ -1,10 +1,10 @@
 'use client';
 
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
-import { HOME_LANDMARK_SITES, homeMap } from '@/lib/islands/home-map';
+import { homeMap, type HomeShape } from '@/lib/islands/home-map';
 import { LAB_ISLAND_ID, islandsWorld } from '@/lib/islands/islands-world';
 import type { LearningIsland } from '@/lib/islands/types';
-import { HexWorldExplorer, type ExplorerCopy } from './hex-world-explorer';
+import { HexWorldExplorer, useMediaQuery, type ExplorerCopy } from './hex-world-explorer';
 import { SCENE_PRESETS, sceneOptions } from './hex-scene-presets';
 import { HomeLandmarks } from './home-landmarks';
 import { HomeRoutes } from './home-routes';
@@ -22,7 +22,10 @@ const ISLANDS_COPY: ExplorerCopy = {
 };
 const OPTIONS = sceneOptions(islandsWorld, SCENE_PRESETS.production);
 // 2026-12-28: given 互動實驗島 (the home page), the map is the home page's own: every bridge and boat starts at the mother island.
-const HOME_OPTIONS = { ...sceneOptions(homeMap, SCENE_PRESETS.production), roundedRoutes: true, labels: 'below' } as const;
+// On a phone the caption and the buttons are outside the map, so the islands may use nearly all of its height.
+const homeOptions = (shape: HomeShape) => ({ ...sceneOptions(homeMap(shape).layout, SCENE_PRESETS.production), roundedRoutes: true, labels: 'below', phoneRoom: { top: 10, bottom: 22 }, largeTargets: true, phoneNames: shape === 'tall' }) as const;
+/** A phone (or a small tablet) held upright gets the map's tall arrangement (src/lib/islands/home-map.ts). */
+const UPRIGHT = '(max-width: 780px) and (orientation: portrait)';
 const HOME_COPY: ExplorerCopy = { ...ISLANDS_COPY, title: <>從母島出發，<br/>走橋或搭船到每一座島。</>, canvas: 'Logic Islands 地圖：母島基礎程式島居中，以橋通往資料結構島與演算法島，以船通往資料庫應用島、互動實驗島與五個學習群島，亦可使用場景外的清單導航' };
 /** The site header's slot for page tools (src/components/header.tsx); the full-screen map puts its 清單 button there. */
 export const HEADER_TOOLS_ID = 'header-tools';
@@ -53,18 +56,20 @@ function useIslandInAddress(ids:string[]){
   return {selectedId,change};
 }
 
-export function IslandsWorldExplorer({islands,layout,islandInAddress=false,listMore}:{islands:LearningIsland[];layout?:'card'|'fullscreen';islandInAddress?:boolean;listMore?:React.ReactNode}) {
+export function IslandsWorldExplorer({islands,layout,islandInAddress=false,listMore,summary}:{islands:LearningIsland[];layout?:'card'|'fullscreen';islandInAddress?:boolean;listMore?:React.ReactNode;/** Home page: what the whole world holds (archipelagos, islands, lessons). */summary?:string}) {
   const lessons=islands.reduce((sum,island)=>sum+island.lessons.length,0);
   const home=islands.some(island=>island.id===LAB_ISLAND_ID);
+  const shape:HomeShape=useMediaQuery(UPRIGHT)?'tall':'wide';
   // Each island's own colour: on its sails, and on its landmarks.
   const options=useMemo(()=>{
     if(!home) return OPTIONS;
     const accents=Object.fromEntries(islands.flatMap(i=>[[i.id,i.accent],...(i.region?.islands??[]).map(r=>[r.id,r.accent])]));
-    return {...HOME_OPTIONS,extras:<><HomeLandmarks world={homeMap.world} sites={HOME_LANDMARK_SITES} accents={accents}/><HomeRoutes world={homeMap.world} accents={accents}/></>};
-  },[home,islands]);
+    const {layout:{world},sites}=homeMap(shape);
+    return {...homeOptions(shape),extras:<><HomeLandmarks world={world} sites={sites} accents={accents}/><HomeRoutes world={world} accents={accents}/></>};
+  },[home,islands,shape]);
   const address=useIslandInAddress(islands.map(i=>i.id));
-  return <HexWorldExplorer islands={islands} world={(home?homeMap:islandsWorld).world} options={options} poiPanel captionAbove controlsBelow layout={layout} modeSwitchTarget={layout==='fullscreen'?HEADER_TOOLS_ID:undefined} copy={home?HOME_COPY:ISLANDS_COPY}
-    {...islandInAddress?{selectedId:address.selectedId,onSelectedChange:address.change}:{}} listMore={listMore}
+  return <HexWorldExplorer islands={islands} world={(home?homeMap(shape).layout:islandsWorld).world} options={options} poiPanel captionAbove controlsBelow layout={layout} modeSwitchTarget={layout==='fullscreen'?HEADER_TOOLS_ID:undefined} copy={home?{...HOME_COPY,...(summary?{eyebrow:summary}:{})}:ISLANDS_COPY}
+    {...islandInAddress?{selectedId:address.selectedId,onSelectedChange:address.change}:{}} listMore={listMore} listSummary={summary}
     // The island and lesson counts stay with the inner map page; the full-screen home map leaves them out.
     footer={layout==='fullscreen'?undefined:<span>{islands.length} 座主題島嶼 <b>/</b> {lessons} 份教材入口 <b>/</b> 一步步建立理解</span>}/>;
 }
