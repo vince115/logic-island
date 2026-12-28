@@ -27,8 +27,13 @@ for (const [from, to] of REDIRECTS) { const a = await ask(from), where = a.r.hea
 expect(assets.length > 0, 'no script found on a lesson page');
 // A browser must ask again, above all for a file it was told is missing: with a long time it keeps that 404 (static-site.ts, headersFile).
 const asksAgain = r => r.headers.get('cache-control') === 'public, max-age=0, must-revalidate';
-for (const p of [assets.find(a => a.endsWith('.js')), assets.find(a => a.endsWith('.css'))].filter(Boolean)) { const a = await ask(p); expect(a.r.status === 200 && asksAgain(a.r), `${p}: ${a.r.status} ${a.r.headers.get('cache-control')}`); }
-const none = await ask('/_next/static/chunks/no-such-file.js'); expect(none.r.status === 404 && asksAgain(none.r), `a missing file: ${none.r.status} ${none.r.headers.get('cache-control')}`);
+// Pages answers a 404 with no-store, whatever the path's rule says: a browser keeps nothing of it.
+const keepsNothing = r => asksAgain(r) || r.headers.get('cache-control') === 'no-store';
+// On a domain of one's own, the zone's Browser Cache TTL (4 h by default) replaces a shorter time of a script or style that is
+// there (INFRA_CF_04.md §3). It does no harm to a hashed file, which never changes; the 404 of a missing one stays as above.
+const found = r => asksAgain(r) || r.headers.get('cache-control') === 'public, max-age=14400, must-revalidate';
+for (const p of [assets.find(a => a.endsWith('.js')), assets.find(a => a.endsWith('.css'))].filter(Boolean)) { const a = await ask(p); expect(a.r.status === 200 && found(a.r), `${p}: ${a.r.status} ${a.r.headers.get('cache-control')}`); }
+const none = await ask('/_next/static/chunks/no-such-file.js'); expect(none.r.status === 404 && keepsNothing(none.r), `a missing file: ${none.r.status} ${none.r.headers.get('cache-control')}`);
 const glb = await ask('/models/islands/basics-island.v2.1.glb'); expect(glb.r.status === 200 && glb.bytes > 500_000, `GLB: ${glb.r.status}, ${glb.bytes} bytes`);
 for (const h of ['strict-transport-security', 'x-content-type-options', 'referrer-policy', 'connection-allowlist']) expect(lessonHeaders.get(h), `no ${h} header`);
 const robots = await ask('/robots.txt'), sitemap = await ask('/sitemap.xml'), noindex = /noindex/.test(lessonHeaders.get('x-robots-tag') ?? ''), canonical = /<link rel="canonical" href="([^"]+)"/.exec(lesson)?.[1];

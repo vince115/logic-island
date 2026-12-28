@@ -38,7 +38,7 @@ describe('the deployment', () => {
     const order = ['Give both sites the files of both versions', 'Compare with the pages that are online', 'First step', 'Wait until the new files are there', 'Second step', 'Visit the site while it changes', 'Check the deployed site'].map(name => deploy.indexOf(`- name: ${name}`));
     expect(order.every(at => at > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(deploy.indexOf('wrangler deploy ')).toBeGreaterThan(order[1]);
+    expect(deploy.indexOf('wrangler pages deploy ')).toBeGreaterThan(order[1]);
   });
   it('can stop after the first step or go back to it only on the test site, when asked by hand', () => {
     const inputs = workflow.slice(workflow.indexOf('  workflow_dispatch:'), workflow.indexOf('\npermissions:'));
@@ -48,8 +48,8 @@ describe('the deployment', () => {
     expect(rules).toHaveLength(6);
     for (const rule of rules) expect(rule).toMatch(/inputs\.rehearse != 'stop after the first step'$|^github\.event_name == 'workflow_dispatch' && inputs\.rehearse == '/);
     expect(decide + build).not.toContain('inputs.');
-    expect(deploy.match(/bin\/wrangler rollback/g)).toHaveLength(1);
-    expect(deploy.slice(deploy.lastIndexOf('- name:', deploy.indexOf('bin/wrangler rollback')), deploy.indexOf('bin/wrangler rollback'))).toContain("if: github.event_name == 'workflow_dispatch' && inputs.rehearse == 'both steps and back to the first'");
+    const back = deploy.lastIndexOf('bin/wrangler pages deploy online');
+    expect(deploy.slice(deploy.lastIndexOf('- name:', back), back)).toContain("if: github.event_name == 'workflow_dispatch' && inputs.rehearse == 'both steps and back to the first'");
   });
   it('uses only pinned actions that ACTION_PINS.md records', () => {
     const uses = [...workflow.matchAll(/uses: (\S+)@([0-9a-f]{40}) # (v[\d.]+)/g)];
@@ -149,10 +149,14 @@ describe('smoke.mjs: the check after a deployment', () => {
     const [code, said] = await run();
     expect(said).toMatch(/\nok$/); expect(code).toBe(0);
   });
+  it('passes what Cloudflare Pages answers: no-store with a 404, and on a domain of one\'s own four hours for a file that is there', async () => {
+    missing = 'no-store'; found = 'public, max-age=14400, must-revalidate'; const [code, said] = await run(); missing = found = ASK;
+    expect(said).toMatch(/\nok$/); expect(code).toBe(0);
+  });
   it('fails when a browser may keep a file, or the 404 of a missing one, for long; and when a missing file is not a 404', async () => {
     found = YEAR; let [code, said] = await run(); found = ASK;
     expect([code, said.match(/a\.(js|css): 200 public, max-age=31536000, immutable/g)]).toEqual([1, ['a.js: 200 public, max-age=31536000, immutable', 'a.css: 200 public, max-age=31536000, immutable']]);
-    for (const bad of [YEAR, 'public, max-age=3600', '']) {
+    for (const bad of [YEAR, 'public, max-age=3600', 'public, max-age=14400, must-revalidate', '']) {
       missing = bad; [code, said] = await run(); missing = ASK;
       expect(code).toBe(1); expect(said.split('\n').slice(1)).toEqual([expect.stringContaining(`a missing file: 404 ${bad || 'null'}`)]);
     }
