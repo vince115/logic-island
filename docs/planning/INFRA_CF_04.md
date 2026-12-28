@@ -4,6 +4,7 @@
 - 狀態：**流程已改好，只在預覽環境驗證過；正式站還沒有切換。** repository 變數 `CLOUDFLARE_PAGES_PROJECT` 沒有設定時，`deploy.yml` 不部署任何東西。
 - 前文：[INFRA_CF_01](INFRA_CF_01.md)（靜態輸出與部署流程）、[INFRA_CF_02](INFRA_CF_02.md)（分兩步部署）。vince115/logic-island#381 的評估文件把這件事稱為方案 B。
 - 網址與 Pages 專案名稱（等於網址）不寫在這個公開的 repository。
+- **使用者決定（2026-12-28）**：對外的正式網址是自訂網域；Pages 專案自己的網址（`<專案>.pages.dev`）的部署同樣重要，兩個都要正常。
 
 ## 1. 為什麼
 
@@ -49,6 +50,10 @@ Pages 只要看到 `_worker.js`、`_routes.json` 或 `functions/` 就會執行�
 
 **沒有驗證**：正式環境的切換、GitHub Actions 裡的執行（要先有 Token 權限）、其他地區的節點、自訂網域接到 Pages 之後的行為。
 
+## 兩個網址
+
+兩個網址來自同一次部署，內容一定相同。canonical、sitemap 與 robots.txt 在兩邊都指向自訂網域（`PRODUCTION_ORIGIN`），搜尋引擎因此只收錄一個。專案自己的網址不轉址，自訂網域出問題時仍然打得開。正式部署後，workflow 對兩個網址各跑一次 `smoke.mjs`；第二次用 `--official` 指定頁面應該指向的正式網址。學習進度存在瀏覽器裡，兩個網址各自獨立，所以對外只給自訂網域。
+
 ## 5. 切換步驟
 
 每一步都要使用者核准。1–5 不影響訪客。
@@ -59,7 +64,7 @@ Pages 只要看到 `_worker.js`、`_routes.json` 或 `functions/` 就會執行�
 4. 設定變數 `CLOUDFLARE_PAGES_PROJECT`（專案名稱）；`STAGING_ORIGIN` 改為 `https://staging.<專案>.pages.dev`。設好專案名稱後，main 的下一次網站變更就會部署到 Pages，所以第 4–7 步要連續做完，期間不合併其他 PR。
 5. 手動執行 `deploy` 的三種演練，都要通過。
 6. 自訂網域從 Worker 移除，加到 Pages 專案。此時專案仍是轉接程式，內容不變，只換路徑；可能有短暫無法連線。確認 HTTPS、`/version.json` 與 smoke。
-7. 重跑 main 最近一次 `trials-ci`，或合併下一個 PR，讓 workflow 把正式站部署到 Pages。執行摘要應該是「Two steps」，smoke 通過。
+7. 重跑 main 最近一次 `trials-ci`，或合併下一個 PR，讓 workflow 把正式站部署到 Pages。執行摘要應該是「Two steps」，兩個網址的 smoke 都通過。
 8. 確認不再執行程式：Pages 專案的 Functions 用量不再增加。之後轉接程式只存在舊部署裡。
 
 第 6 步一定在第 7 步之前：workflow 檢查的是 `PRODUCTION_ORIGIN`，網域還在 Worker 時，等待步驟找不到新檔案，會停下來。
@@ -79,6 +84,6 @@ Worker `logic-island` 與 `wrangler.jsonc` 都保留，舊網址照常可用：�
 
 ## 7. 需要使用者決定
 
-1. canonical、sitemap 與 robots.txt 用哪個網址。變數 `PRODUCTION_ORIGIN` 已是自訂網域，建議維持：以後換平台也不用換網址。
-2. 舊網址停在最後一版（建議），或另外維持更新。
+1. ~~正式網址~~：已決定用自訂網域，變數 `PRODUCTION_ORIGIN` 已是這個值，不用改。
+2. Worker 的舊網址停在最後一版（建議），或另外維持更新。
 3. vince115/logic-island#381：切換後轉接程式就用不到了。建議關閉，或只留下評估文件。

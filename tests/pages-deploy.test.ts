@@ -20,6 +20,12 @@ it('deploys nothing until the owner names the project, and does not write its na
   expect(workflow).toMatch(/if: >-\n\s+vars\.CLOUDFLARE_PAGES_PROJECT != '' && \(/);
   expect(workflow).not.toMatch(/\w\.pages\.dev|--project-name (?!"\$PROJECT")/);
 });
+it('checks both addresses of the public site after a deployment: the official one, and the project\'s own, whose pages name the official one', () => {
+  const at = workflow.indexOf("- name: Check the project's own address too"), step = workflow.slice(at, workflow.indexOf('\n      - ', at));
+  expect(at).toBeGreaterThan(workflow.indexOf('- name: Check the deployed site'));
+  expect(step).toContain("if: env.SITE == 'production'");
+  expect(step).toContain('smoke.mjs "https://${PROJECT}.pages.dev" --commit "$COMMIT" --site production --official "$SITE_ORIGIN"');
+});
 it('gives the host no code to run: requests for files are free, requests that run code are counted', () => {
   // Wrangler would also take a folder `functions` beside the site.
   expect(existsSync(path.join(ROOT, 'functions'))).toBe(false);

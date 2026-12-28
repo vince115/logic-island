@@ -177,6 +177,12 @@ jobs:
         if: inputs.rehearse != 'stop after the first step'
         shell: bash
         run: node scripts/deploy/smoke.mjs "$SITE_ORIGIN" --commit "$COMMIT" --site "$SITE" | tee -a "$GITHUB_STEP_SUMMARY"
+      # The public site has two addresses that both must work: the official one, and the project's own. The pages of both name
+      # the official one as theirs (INFRA_CF_04.md).
+      - name: Check the project's own address too
+        if: env.SITE == 'production'
+        shell: bash
+        run: node scripts/deploy/smoke.mjs "https://${PROJECT}.pages.dev" --commit "$COMMIT" --site production --official "$SITE_ORIGIN" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Rehearsal, stopped after the first step
         if: github.event_name == 'workflow_dispatch' && inputs.rehearse == 'stop after the first step' && needs.decide.outputs.online != ''
         shell: bash

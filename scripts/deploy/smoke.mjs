@@ -1,13 +1,14 @@
 /**
  * The check after a deployment (docs/planning/INFRA_CF_01.md): some thirty requests, not a scan.
- *   node scripts/deploy/smoke.mjs <origin> [--commit <sha>] [--site production|staging] [/curriculum/<changed lesson> ...]
+ *   node scripts/deploy/smoke.mjs <origin> [--commit <sha>] [--site production|staging] [--official <origin>] [/curriculum/<changed lesson> ...]
+ * --official: the address that the pages, robots.txt and the sitemap must name, when <origin> is another address of the same site.
  * Prints what it cost (requests, bytes, seconds) for the acceptance record. Exits 1 when anything differs.
  */
 import { SAMPLE_PAGES } from './pages.mjs';
 
 const [origin, ...rest] = process.argv.slice(2), option = name => { const at = rest.indexOf(name); return at >= 0 ? rest.splice(at, 2)[1] : undefined; };
-const commit = option('--commit'), site = option('--site');
-if (!/^https?:\/\/[^/]+$/.test(origin ?? '')) { console.error('usage: smoke.mjs <origin> [--commit <sha>] [paths]'); process.exit(2); }
+const commit = option('--commit'), site = option('--site'), official = option('--official') ?? origin;
+if (!/^https?:\/\/[^/]+$/.test(origin ?? '')) { console.error('usage: smoke.mjs <origin> [--commit <sha>] [--site production|staging] [--official <origin>] [paths]'); process.exit(2); }
 const PAGES = [...SAMPLE_PAGES, ...rest];
 // Behind a flag that is off, or no page at all.
 const GONE = ['/trials', '/trials/review', '/world', '/world/cs', '/cs', '/p9', '/preview/network-protocol', '/off', '/curriculum/no-such-lesson',
@@ -39,10 +40,10 @@ for (const h of ['strict-transport-security', 'x-content-type-options', 'referre
 const robots = await ask('/robots.txt'), sitemap = await ask('/sitemap.xml'), noindex = /noindex/.test(lessonHeaders.get('x-robots-tag') ?? ''), canonical = /<link rel="canonical" href="([^"]+)"/.exec(lesson)?.[1];
 if (site === 'production') {
   expect(!noindex, 'the public site says noindex');
-  expect(canonical === `${origin}/curriculum/frontend-testing`, `canonical ${canonical}`);
-  expect(robots.r.status === 200 && robots.text().includes(`Sitemap: ${origin}/sitemap.xml`) && !/^Disallow: \/\s*$/m.test(robots.text()), 'robots.txt does not name the sitemap, or forbids the site');
+  expect(canonical === `${official}/curriculum/frontend-testing`, `canonical ${canonical}`);
+  expect(robots.r.status === 200 && robots.text().includes(`Sitemap: ${official}/sitemap.xml`) && !/^Disallow: \/\s*$/m.test(robots.text()), 'robots.txt does not name the sitemap, or forbids the site');
   const listed = (sitemap.text().match(/<loc>/g) ?? []).length;
-  expect(sitemap.r.status === 200 && listed > 400, `sitemap.xml: ${sitemap.r.status}, ${listed} pages`);
+  expect(sitemap.r.status === 200 && listed > 400 && sitemap.text().includes(`<loc>${official}/curriculum/`), `sitemap.xml: ${sitemap.r.status}, ${listed} pages, or other addresses than ${official}`);
 }
 if (site === 'staging') expect(noindex && !canonical && sitemap.r.status === 404, 'the test site can be indexed');
 const version = await ask('/version.json'), said = version.r.ok ? JSON.parse(version.text()) : {};
