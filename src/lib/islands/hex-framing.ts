@@ -25,7 +25,7 @@ const UP = new Vector3(0, 1, 0);
  * P8.3: `room` replaces the top and bottom allowances (px) for a stage whose caption and controls are not over the
  * map (a region map on a phone), plus whatever does cover its lower part (a sheet). Without it, exactly as before.
  */
-export type StageRoom={top:number;bottom:number};
+export type StageRoom={top:number;bottom:number;/** Home map: pixels on the left covered by the focused island's panel. */left?:number;/** Home map on a phone: the margin around the content, as a factor (1.1 without it). */pad?:number};
 export function frame(points:Vector3[],view:Vector3,width:number,height:number,focused:boolean,insetRight=0,room?:StageRoom) {
   const right=new Vector3().crossVectors(UP,view).normalize(),up=new Vector3().crossVectors(view,right);
   // Extents on screen axes; the center is the middle of those extents (for a box, the box center).
@@ -36,9 +36,9 @@ export function frame(points:Vector3[],view:Vector3,width:number,height:number,f
   const phone=width<700;
   const top=room?.top??(phone?72:40),bottom=room?.bottom??(phone?(focused?64:96):56);
   // An orthographic camera shows width/zoom world units across, so zoom = pixels / units.
-  const pad=phone?1.1:1.12;
-  const zoom=Math.min((width-insetRight)/(2*halfWidth*pad),(height-top-bottom)/(2*halfHeight*pad));
-  return {center,zoom,up,right,shift:(top-bottom)/(2*zoom),side:insetRight/(2*zoom)};
+  const pad=room?.pad??(phone?1.1:1.12),left=room?.left??0;
+  const zoom=Math.min((width-insetRight-left)/(2*halfWidth*pad),(height-top-bottom)/(2*halfHeight*pad));
+  return {center,zoom,up,right,shift:(top-bottom)/(2*zoom),side:(insetRight-left)/(2*zoom)};
 }
 
 export type CaptionSide='left'|'right'|'above'|'below';
@@ -87,7 +87,7 @@ export function nameShift(x:number,side:CaptionSide,width:number,stage:number) {
 }
 /** Points the camera must keep in view, in scene space: tile corners, the shore just beyond them, building tops. */
 export function fitPoints(world:HexWorld,layouts:HexGlbSettlement[],[ox,oz]:[number,number],captions:boolean|'below',reach?:number,view=VIEW) {
-  const byId:Record<string,Vector3[]>={};
+  const byId:Record<string,Vector3[]>={},tops:Vector3[]=[];
   for(const settlement of world.settlements){
     const points:Vector3[]=[];
     for(const tile of settlement.tiles){
@@ -99,11 +99,16 @@ export function fitPoints(world:HexWorld,layouts:HexGlbSettlement[],[ox,oz]:[num
     }
     for(const layout of layouts.filter(l=>l.islandId===settlement.islandId)) for(const placement of layout.placements){
       const [x,y,z]=placementPose(world,layout.islandId,placement).position;
-      points.push(new Vector3(x-ox,y+2.7,z-oz));
+      points.push(new Vector3(x-ox,y+(captions==='below'?3.9:2.7),z-oz));
     }
-    // An island whose landmarks the page draws (home map): room for the tallest building on its land.
-    if(captions==='below'&&settlement.ownLandmarks) for(const tile of settlement.tiles){const [x,z]=hexToWorld(tile,world.size);points.push(new Vector3(x-ox,tileTop(tile)+4.4,z-oz));}
-    byId[settlement.islandId]=points;
+    // An island whose landmarks the page draws (home map): room for the tallest building on its land. In focus also for
+    // the turn and tilt it is looked at from; the overview needs the buildings' own height only.
+    const land=[...points];
+    if(captions==='below'&&settlement.ownLandmarks) for(const tile of settlement.landmarkTiles??settlement.tiles){
+      const [x,z]=hexToWorld(tile,world.size),top=tileTop(settlement.tiles.find(t=>t.q===tile.q&&t.r===tile.r)!);
+      points.push(new Vector3(x-ox,top+4.4,z-oz));land.push(new Vector3(x-ox,top+3.6,z-oz));
+    }
+    byId[settlement.islandId]=points;tops.push(...land);
   }
   // The overview also keeps the island captions in view (only the overview shows them); a caption hangs
   // outward from its point, so keep about a caption's width beyond it.
@@ -114,5 +119,5 @@ export function fitPoints(world:HexWorld,layouts:HexGlbSettlement[],[ox,oz]:[num
     const sideways=reach!==undefined&&['left','right'].includes(captionPoint(world,s,1.2,view).side);
     const {point:[x,z]}=captionPoint(world,s,sideways?reach:4.2);return new Vector3(x-ox,WATER_LEVEL,z-oz);
   }):[];
-  return {all:[...Object.values(byId).flat(),...labels],byId};
+  return {all:[...tops,...labels],byId};
 }

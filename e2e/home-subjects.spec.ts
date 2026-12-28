@@ -1,0 +1,191 @@
+import { test as base, expect, type Page } from '@playwright/test';
+import { UNITS } from '../src/content/curriculum/units';
+import { getLessonById } from '../src/content/curriculum';
+import { islandsInRegion } from '../src/content/world';
+import { chooseIsland, withoutWebGL } from './fallbacks';
+
+/*
+ * World Redesign P1: semantic zoom on the home map's two sample islands. From afar only the ten places are named; in focus
+ * an island names its subjects at their landmarks; a subject opens its units, lessons and progress; and each step leads back.
+ * One map all the way: the canvas is never replaced.
+ */
+const test = base.extend<{ consoleGuard: void }>({
+  consoleGuard: [async ({ page }, use) => {
+    const errors: string[] = [];
+    page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+    page.on('pageerror', error => errors.push(error.message));
+    await use();
+    expect(errors, 'Console 與未捕捉錯誤').toEqual([]);
+  }, { auto: true }],
+});
+const phone = () => test.info().project.name.startsWith('mobile');
+const place = (page: Page, name: string) => page.getByRole('button', { name: `聚焦${name}`, exact: true });
+const subjects = (page: Page) => page.locator('[data-map-subject]');
+const subject = (page: Page, id: string) => page.locator(`[data-map-subject="${id}"]`);
+const press = (page: Page, target: ReturnType<Page['locator']>) => phone() ? target.tap() : target.click();
+const AI = islandsInRegion('ai');
+const SAMPLES = [
+  { id: 'foundations', name: '基礎程式島', aside: '基礎程式島科目清單', ids: UNITS.foundations.map((_, i) => `foundations-${i + 1}`) },
+  { id: 'region-ai', name: 'AI 人工智慧群島', aside: 'AI 人工智慧群島學科島清單', ids: AI.map(i => i.id) },
+];
+async function load(page: Page, url = '/') {
+  await page.goto(url);
+  await expect(page.locator('canvas')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('[data-map-place]').first()).toBeAttached({ timeout: 30_000 });
+}
+/** The names' boxes once they have stopped moving. */
+async function settledBoxes(page: Page, selector: string) {
+  const read = () => page.locator(selector).evaluateAll(all => all.map(e => { const b = e.getBoundingClientRect(); return { name: e.textContent!, x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) }; }).filter(b => b.w));
+  let boxes = await read();
+  await expect.poll(async () => { const before = JSON.stringify(boxes); await page.waitForTimeout(300); boxes = await read(); return JSON.stringify(boxes) === before; }, { intervals: [250], timeout: 15_000 }).toBe(true);
+  return boxes;
+}
+type Boxes = Awaited<ReturnType<typeof settledBoxes>>;
+function expectApart(boxes: Boxes) {
+  for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1))
+    expect(a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h, `${a.name}／${b.name}`).toBe(false);
+}
+
+for (const sample of SAMPLES) {
+  test(`${sample.name}：全景只有地點名稱，聚焦後出現學科地標名稱，互不遮擋、都在地圖可見範圍內`, async ({ page }) => {
+    await load(page);
+    await expect(subjects(page)).toHaveCount(0);
+    await page.locator('canvas').evaluate(c => { (c as HTMLElement).dataset.first = 'yes'; });
+    await press(page, place(page, sample.name));
+    await expect(subjects(page)).toHaveCount(sample.ids.length, { timeout: 15_000 });
+    expect(await subjects(page).evaluateAll(all => all.map(e => (e as HTMLElement).dataset.mapSubject))).toEqual(sample.ids);
+    const boxes = await settledBoxes(page, '[data-map-subject], [data-anchor]');
+    expectApart(boxes);
+    const map = (await page.locator('canvas').boundingBox())!, panel = (await page.getByRole('complementary', { name: sample.aside }).boundingBox())!;
+    const header = await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll('header')].map(h => h.getBoundingClientRect().bottom)));
+    for (const b of boxes) {
+      expect(b.y, `${b.name} 不在頁首底下`).toBeGreaterThanOrEqual(Math.max(map.y, header) - 1);
+      expect(b.x >= map.x && b.x + b.w <= map.x + map.width, `${b.name} 在地圖內`).toBe(true);
+      expect(b.x + b.w <= panel.x || b.x >= panel.x + panel.width || b.y + b.h <= panel.y || b.y >= panel.y + panel.height, `${b.name} 不在面板底下`).toBe(true);
+    }
+    // Still the same map.
+    await expect(page.locator('canvas')).toHaveCount(1);
+    await expect(page.locator('canvas')).toHaveAttribute('data-first', 'yes');
+    await page.getByRole('button', { name: '返回全景' }).click();
+    await expect(subjects(page)).toHaveCount(0);
+    await expect(place(page, sample.name)).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+  });
+}
+
+test('點選學科地標：顯示單元、課程與進度，課程網址不變，回到群島與全景各一步', async ({ page }) => {
+  const units = UNITS['machine-learning'], lessons = units.flatMap(u => u.lessonIds).map(id => getLessonById(id)!);
+  await page.addInitScript(([done, begun]) => {
+    const at = '2026-12-20T10:00:00.000Z';
+    localStorage.setItem('logic-island.progress', JSON.stringify({ version: 1, lessons: { [done]: { startedAt: at, readAt: at, quiz: { correct: 9, total: 9, at }, completedAt: at }, [begun]: { startedAt: at } } }));
+  }, [lessons[0].lessonId, lessons[2].lessonId]);
+  await load(page, '/?island=region-ai');
+  await expect(subjects(page)).toHaveCount(7, { timeout: 15_000 });
+  await settledBoxes(page, '[data-map-subject]');
+  await press(page, subject(page, 'machine-learning'));
+  await expect(page).toHaveURL(/\?island=region-ai&subject=machine-learning$/);
+  await expect(subject(page, 'machine-learning')).toHaveAttribute('aria-pressed', 'true');
+  const panel = page.getByRole('complementary', { name: SAMPLES[1].aside });
+  await expect(panel.getByRole('heading', { name: '機器學習島' })).toBeVisible();
+  await expect(panel.getByText('機器學習島：已完成 1／25 堂')).toBeVisible();
+  await expect(panel.getByRole('list', { name: '機器學習島的單元' }).locator(':scope > li')).toHaveCount(units.length);
+  expect(await panel.locator('ol a[href^="/curriculum/"]').evaluateAll(as => as.map(a => a.getAttribute('href')))).toEqual(lessons.map(l => `/curriculum/${l.slug}`));
+  // One begun comes before the first unfinished one.
+  await expect(panel.getByRole('link', { name: /繼續學習/ })).toHaveAttribute('href', `/curriculum/${lessons[2].slug}`);
+  await panel.getByRole('button', { name: 'AI 人工智慧群島' }).click();
+  await expect(page).toHaveURL(/\?island=region-ai$/);
+  await expect(panel.getByRole('list', { name: 'AI 人工智慧群島的學科島' }).getByRole('button')).toHaveCount(7);
+  await panel.getByRole('button', { name: /機器學習島/ }).click();
+  await panel.getByRole('link', { name: /繼續學習/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/curriculum/${lessons[2].slug}$`));
+  await page.goBack();
+  await expect(page).toHaveURL(/subject=machine-learning$/);
+  await expect(panel.getByRole('heading', { name: '機器學習島' })).toBeVisible();
+});
+
+test('母島的科目：每個地標開啟自己的單元；沒有進度時是開始學習', async ({ page }) => {
+  await load(page, '/?island=foundations');
+  await expect(subjects(page)).toHaveCount(5, { timeout: 15_000 });
+  const panel = page.getByRole('complementary', { name: SAMPLES[0].aside });
+  for (const [i, unit] of UNITS.foundations.entries()) {
+    await settledBoxes(page, '[data-map-subject]');
+    await press(page, subject(page, `foundations-${i + 1}`));
+    await expect(panel.getByRole('heading', { name: unit.title })).toBeVisible();
+    await expect(panel.locator('ol a[href^="/curriculum/"]')).toHaveCount(unit.lessonIds.length);
+    await expect(panel.getByRole('link', { name: /開始學習/ })).toHaveAttribute('href', `/curriculum/${getLessonById(unit.lessonIds[0])!.slug}`);
+  }
+});
+
+test('鍵盤：Enter 開啟學科，Esc 一次退一層，焦點回到原本的位置', async ({ page }) => {
+  test.skip(phone(), '手機沒有實體鍵盤');
+  await load(page);
+  await place(page, 'AI 人工智慧群島').focus();
+  await page.keyboard.press('Enter');
+  await expect(subjects(page)).toHaveCount(7, { timeout: 15_000 });
+  await subject(page, 'deep-learning').focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/subject=deep-learning$/);
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/\?island=region-ai$/);
+  await expect(page.locator(':focus')).toContainText('深度學習');
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/\/$/);
+  await expect(place(page, 'AI 人工智慧群島')).toBeFocused({ timeout: 5_000 });
+});
+
+test('拖曳不會被當成點擊：在學科名牌或建築上拖曳只旋轉地圖', async ({ page }) => {
+  test.skip(phone(), '以滑鼠檢查；觸控的旋轉由同一個控制器處理');
+  await load(page, '/?island=region-ai');
+  await expect(subjects(page)).toHaveCount(7, { timeout: 15_000 });
+  await settledBoxes(page, '[data-map-subject]');
+  const name = (await subject(page, 'ai-agents').boundingBox())!, x = name.x + name.width / 2;
+  // On the name, and on the dome under it.
+  for (const y of [name.y + name.height / 2, name.y + name.height + 90]) {
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 60, y, { steps: 6 }); await page.mouse.up();
+    await settledBoxes(page, '[data-map-subject]');
+    await expect(page).toHaveURL(/\?island=region-ai$/);
+    expectApart(await settledBoxes(page, '[data-map-subject]'));
+    await page.reload();
+    await expect(subjects(page)).toHaveCount(7, { timeout: 15_000 });
+    await settledBoxes(page, '[data-map-subject]');
+  }
+  // Without the drag, the building itself opens its subject.
+  await page.mouse.click(x, name.y + name.height + 90);
+  await expect(page).toHaveURL(/subject=ai-agents$/);
+});
+
+test('語意縮放：不選島只放大，也會出現學科名稱；縮回就收起', async ({ page }) => {
+  test.skip(phone(), '以滾輪檢查');
+  await load(page);
+  await settledBoxes(page, '[data-map-place]');
+  // The wheel zooms in on what is under the pointer: here the mother island, whose name hangs just below it.
+  const name = (await place(page, '基礎程式島').boundingBox())!;
+  await page.mouse.move(name.x + name.width / 2 + 40, name.y - 90);
+  for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -240);
+  await expect(subjects(page)).toHaveCount(5, { timeout: 15_000 });
+  await expect(page).toHaveURL(/\/$/);
+  for (let i = 0; i < 20; i++) await page.mouse.wheel(0, 240);
+  await expect(subjects(page)).toHaveCount(0, { timeout: 15_000 });
+});
+
+base('減少動態效果：聚焦直接到位，學科名稱照樣出現，地圖停下來', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await load(page, '/?island=region-ai');
+  await expect(subjects(page)).toHaveCount(7, { timeout: 15_000 });
+  await settledBoxes(page, '[data-map-subject]');
+  await page.waitForTimeout(500);
+  const first = await page.locator('canvas').screenshot();
+  await page.waitForTimeout(1500);
+  expect(Buffer.compare(first, await page.locator('canvas').screenshot())).toBe(0);
+});
+
+base('沒有 WebGL：清單一樣能走到學科、單元與課程', async ({ page }) => {
+  await withoutWebGL(page);
+  await page.goto('/?island=region-ai');
+  await expect(page.getByRole('status').filter({ hasText: '此裝置的 3D 場景無法使用' })).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('button', { name: /生成式 AI 島/ }).click();
+  await expect(page.getByRole('heading', { name: '生成式 AI 島' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /開始學習.*GEN01/ })).toBeVisible();
+  await chooseIsland(page, '基礎程式島').click();
+  await expect(page.getByRole('region', { name: '基礎程式島教材入口' }).getByRole('link', { name: /程式與演算法入門/ })).toBeVisible();
+});

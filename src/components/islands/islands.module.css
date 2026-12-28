@@ -1010,8 +1010,8 @@
   }
   /* Home map, held upright: two columns leave room for the names, so the labels stay labels. */
   .hexLabel.hexLabelNamed {
-    gap: 5px;
-    padding: 4px 9px 4px 7px;
+    gap: 4px;
+    padding: 1px 7px 1px 5px;
   }
   .hexLabelNamed .hexLabelText {
     position: static;
@@ -1024,7 +1024,8 @@
     width: 8px;
     height: 8px;
   }
-  .hexLabelNamed .mapTag {
+  /* How many islands an archipelago has is in the list; the mother island's own word stays. */
+  .hexLabelNamed[data-map-place='foundations'] .mapTag {
     display: inline;
   }
 }
@@ -1036,7 +1037,70 @@
   transform: translateX(50%);
 }
 .hexLabelCompact[data-side='below'] {
-  transform: translateY(60%);
+  /* Home map: a name steps aside for another (hex-names.tsx); without the variables it hangs where it did. */
+  transform: translate(var(--name-dx, 0px), calc(60% + var(--name-dy, 0px)));
+}
+/* Home map, one island in focus: the other names step back, down to what is needed to go there. */
+.hexLabelCompact[data-away] {
+  font-weight: 500;
+  padding: 3px 9px 3px 7px;
+  background: #ffffffb8;
+  box-shadow: none;
+}
+.hexLabelCompact[data-away] small,
+.hexLabelCompact[data-away] .mapTag {
+  display: none;
+}
+@media (max-width: 700px) {
+  /* A phone shows the island in focus and its subjects only; the list and「返回全景」lead to the others. */
+  .hexLabelCompact[data-away='named'] {
+    display: none;
+  }
+}
+/* World Redesign P1: a subject's name above its landmark, with a stem down to the roof (10 px: hex-names.tsx STEM). */
+.subjectLabel {
+  position: relative;
+  pointer-events: auto;
+  gap: 6px;
+  padding: 4px 10px 4px 8px;
+  border-color: color-mix(in srgb, var(--island-accent) 45%, #ffffff);
+  background: #fffffff2;
+  transform: translate(var(--name-dx, 0px), calc(-50% - 10px + var(--name-dy, 0px)));
+  /* It appears where it belongs, instead of sliding there from under another. */
+  transition: box-shadow 0.2s;
+  animation: subjectName 0.22s ease-out;
+}
+@keyframes subjectName {
+  from {
+    opacity: 0;
+  }
+}
+.subjectLabel::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: calc(50% - var(--name-dx, 0px));
+  width: 2px;
+  height: max(0px, calc(10px - var(--name-dy, 0px)));
+  margin-left: -1px;
+  background: var(--island-accent);
+  pointer-events: none;
+}
+@media (max-width: 700px) {
+  .subjectLabel {
+    gap: 4px;
+    padding: 1px 7px 1px 5px;
+  }
+}
+.subjectLabel:hover,
+.subjectLabel[aria-pressed='true'] {
+  transform: translate(var(--name-dx, 0px), calc(-50% - 10px + var(--name-dy, 0px)));
+  border-color: var(--island-accent);
+  box-shadow: 0 0 0 2px var(--island-accent), 0 6px 18px #172b4830;
+}
+.subjectLabel[aria-pressed='true'] {
+  background: #1d2b42;
+  color: #ffffff;
 }
 .hexLabelCompact[data-side='above'] {
   transform: translateY(-60%);
@@ -1325,6 +1389,10 @@
     bottom: 8px;
     max-height: 56%;
     padding: 12px 0 10px;
+  }
+  /* World Redesign P1: the island and the names of its subjects keep the larger part of the map. */
+  .explorer[data-layout='fullscreen'] .subjectsFloating[data-named] {
+    max-height: 46%;
   }
   .explorer[data-layout='fullscreen'] .subjectsHead {
     padding: 0 12px 8px;

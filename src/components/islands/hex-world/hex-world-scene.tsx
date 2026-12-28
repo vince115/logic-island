@@ -25,6 +25,7 @@ import { HexNaturalOcean, HexOcean } from './hex-ocean';
 import { HexPlaza } from './hex-plaza';
 import { GlowProvider, HexEnvironment, STATIC_SHADOW_MAP } from './hex-environment';
 import { NameHtml, useOverlaysReady } from './scene-html';
+import { NameArranger, NameField, NameFieldMap, nameRef } from './hex-names';
 import { canvasSlot } from './canvas-slot';
 import { handoverFor, type SceneFrame } from '@/lib/islands/stage-pose';
 import styles from '../islands.module.css';
@@ -88,7 +89,7 @@ export interface HexSceneOptions {
    * the height of a sheet over the map's lower part, so a focused island is framed above it. Wide screens and every
    * explorer that does not set this keep the camera's own allowances.
    */
-  phoneRoom?: { top: number; bottom: number };
+  phoneRoom?: { top: number; bottom: number; pad?: number };
   /**
    * P8.4 (regional world): the overview labels are pins (a colored dot; the name stays as the accessible name, a
    * tooltip and in the list) on any screen, not only on phones. A region map sets it when its stage is too narrow for
@@ -98,6 +99,9 @@ export interface HexSceneOptions {
   pins?: boolean;
   /** Home map, held upright: the overview labels keep their names on a phone too, instead of turning into pins. */
   phoneNames?: boolean;
+  /** Home map: names step aside for one another (hex-names.tsx), and while an island is focused the others' step
+   * back. The places listed name their subjects close up (home-subjects.tsx): on a phone the other islands' names leave then. */
+  arrangeNames?: readonly string[];
   /**
    * P9.1 visual prototype: more of the map, drawn inside the map's own group (map coordinates, after the terrain and
    * routes), e.g. the landscapes of a region's planned islands. Nothing the explorer knows about: no label, no target.
@@ -217,6 +221,7 @@ export function HexWorldContent({world,islands,selectedId,onSelect,onNavigate,re
   },[onViewChange,base]);
   // Where the pointer went down on a label, and how far from there it was lifted.
   const press=useRef<{from:[number,number];moved?:number}|null>(null);
+  const names=useMemo(()=>options.arrangeNames?new NameFieldMap(options.hover?setHovered:undefined):null,[options.arrangeNames,options.hover]);
   const hand=Boolean(pointer);
   useEffect(()=>{onPointerChange?.(hand);},[hand,onPointerChange]);
   return <>
@@ -226,7 +231,7 @@ export function HexWorldContent({world,islands,selectedId,onSelect,onNavigate,re
       {!continuousOcean&&<mesh rotation-x={-Math.PI/2} position-y={WATER_Y} receiveShadow raycast={()=>undefined}>
         <planeGeometry args={[250,250]}/><meshStandardMaterial color="#3db2e6" roughness={.7}/>
       </mesh>}
-      <GlowProvider value={environment}><group position={[-ox,0,-oz]}>
+      <GlowProvider value={environment}><NameField.Provider value={names}><group position={[-ox,0,-oz]}>
         {options.ocean==='natural'?<HexNaturalOcean world={world} tint={environment.sea.tint}/>:continuousOcean?<HexOcean world={world}/>:<HexTiles world={world} onSelect={onSelect}/>}
         {options.forests&&<HexForest world={world} patches={options.forests} trees={options.nature?.trees} lod={options.treeLod}/>}
         {options.rocks&&<HexRocks world={world} rocks={options.nature?.rocks}/>}
@@ -236,7 +241,7 @@ export function HexWorldContent({world,islands,selectedId,onSelect,onNavigate,re
         {/* P9 S1: one plaza for each island that has one, in that island's accent. */}
         {options.nature?.plazas.map(plaza=><HexPlaza key={plaza.islandId} layout={plaza} accent={islands.find(i=>i.id===plaza.islandId)?.accent??'#4285f4'}/>)}
         {options.extras}
-        {world.settlements.map(settlement=>{
+        {world.settlements.map((settlement,order)=>{
           const island=islands.find(i=>i.id===settlement.islandId);
           const layout=glbLayouts.find(l=>l.islandId===settlement.islandId);
           // Compact labels sit off the coast facing away from the other islands, so the overview shows each outline whole.
@@ -255,7 +260,8 @@ export function HexWorldContent({world,islands,selectedId,onSelect,onNavigate,re
             {/* The box around a label stays on the coast when CSS moves a compact label off it: it lets the mouse and touch through
               to the land there, and only the label itself takes them (.hexLabel). */}
             {island&&!selected&&<group position={[x,0,z]}><NameHtml side={caption?.side} insetRight={insetRight} position={[0,compact?WATER_LEVEL:layout?.label?.height??3.4,0]} center zIndexRange={[15,0]} style={{pointerEvents:'none'}}>
-              <button type="button" className={`${styles.islandLabel} ${styles.hexLabel}${compact?` ${styles.hexLabelCompact}`:''}${island.planned?` ${status.plannedLabel}`:''}${options.phoneNames?` ${styles.hexLabelNamed}`:''}${options.largeTargets?` ${status.largeTarget}`:''}${options.pins?` ${styles.hexLabelPin} ${status.pinLabel}`:''}`}
+              <button type="button" ref={nameRef(names,settlement.islandId,{at:[x,WATER_LEVEL,z],side:'below',caption:caption?.side,rank:20+order})} data-away={names&&selectedId?options.arrangeNames?.includes(selectedId)?'named':'true':undefined} data-map-place={names?island.id:undefined}
+                className={`${styles.islandLabel} ${styles.hexLabel}${compact?` ${styles.hexLabelCompact}`:''}${island.planned?` ${status.plannedLabel}`:''}${options.phoneNames?` ${styles.hexLabelNamed}`:''}${options.largeTargets?` ${status.largeTarget}`:''}${options.pins?` ${styles.hexLabelPin} ${status.pinLabel}`:''}`}
                 style={{'--island-accent':island.accent} as React.CSSProperties} title={options.pins?island.name:undefined}
                 aria-pressed={false} aria-label={`聚焦${island.name}${island.planned?'（規劃中）':''}`} data-model-source={layout?sources[island.id]??'loading':'geometry'} data-side={caption?.side}
                 data-hovered={lit===island.id?'true':undefined}
@@ -274,7 +280,8 @@ export function HexWorldContent({world,islands,selectedId,onSelect,onNavigate,re
             </NameHtml></group>}
           </group>;
         })}
-      </group></GlowProvider>
+      </group></NameField.Provider></GlowProvider>
+      {names&&<NameArranger field={names} ox={ox} oz={oz} insetRight={insetRight} room={room}/>}
       <HexCamera frames={frames} selectedId={selectedId} reducedMotion={reducedMotion} fit={fit}
         free={free} resetKey={resetKey} onViewChange={free?viewChange:undefined} orbit={free&&orbit} onOrbitStop={free?onOrbitStop:undefined} insetRight={insetRight} view={base}
         pan={free&&options.mapControls} onResetRequest={onResetRequest} room={room} explore={free?options.explore:undefined} onArrive={onArrive}

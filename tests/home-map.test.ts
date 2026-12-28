@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { hexDistance, hexKey, hexToWorld, worldToHex } from '@/lib/islands/hex';
-import { homeMap, homeRegionId, type HomeShape } from '@/lib/islands/home-map';
+import { SAMPLE_ISLANDS, homeMap, homeRegionId, type HomeShape } from '@/lib/islands/home-map';
 import { BOAT, boatAt, bridgeRun, deckHeight, drawnPiers, lanePath, routeCrossings } from '@/lib/islands/home-routes';
 import { roadProfiles } from '@/lib/islands/hex-terrain';
 import { roundTurns } from '@/lib/islands/hex-route-parts';
 import { portPoint, validateHexWorld, type HexWorld } from '@/lib/islands/hex-world';
 import { landmarkPieces } from '@/components/p9/landmarks';
+import { foundationsPieces } from '@/components/islands/hex-world/foundations-landmarks';
+import { UNITS } from '@/content/curriculum/units';
+import { COAST_SWELL, buildNaturalTerrain, reservedEdges } from '@/lib/islands/hex-terrain-natural';
+import { clearTiles } from '@/lib/p9/island-sites';
 import { islandsInRegion, orderedRegions } from '@/content/world';
 import { regionEntries } from '@/lib/world/region-overview';
 
@@ -90,7 +94,38 @@ describe.each<HomeShape>(['wide', 'tall'])('home map, %s', shape => {
     for (const site of landmarkSites) {
       const land = world.settlements.find(s => s.islandId === site.on)!;
       for (const t of site.tiles) expect(land.tiles.some(u => hexKey(u) === hexKey(t)), `${site.islandId} at ${hexKey(t)}`).toBe(true);
-      expect(landmarkPieces(site.islandId, '#000000').length, site.islandId).toBeGreaterThan(0);
+      expect(landmarkPieces(site.islandId, '#000000').length + foundationsPieces(site.islandId, '#000000').length, site.islandId).toBeGreaterThan(0);
+    }
+  });
+
+  it('gives each subject of the mother island a landmark, clear of the roads', () => {
+    const mother = world.settlements.find(s => s.islandId === 'foundations')!, sites = landmarkSites.filter(s => s.on === 'foundations');
+    expect(sites.map(s => s.islandId)).toEqual(UNITS.foundations.map((_, i) => `foundations-${i + 1}`));
+    // The harbour storehouse stands on the shore, which clearTiles leaves to docks; no road runs over it either way.
+    const clear = clearTiles(world, { ...mother, tiles: mother.tiles.map(t => t.terrain === 'shore' ? { ...t, terrain: 'sand' as const } : t) }).map(hexKey);
+    for (const s of sites) expect(clear, s.islandId).toContain(hexKey(s.tiles[0]));
+  });
+
+  it('draws the sample islands’ coast without a gap: every edge of the land is shared, or ends under water', () => {
+    for (const id of SAMPLE_ISLANDS) {
+      const settlement = world.settlements.find(s => s.islandId === id)!, plain = buildNaturalTerrain(world, { ...settlement, coast: undefined }), swollen = buildNaturalTerrain(world, settlement);
+      const at = (p: readonly number[]) => p.map(v => Math.round(v * 1e4)).join();
+      // The rim of the top surfaces: an edge used by one top triangle only must be the top of a wall.
+      const rim = (t: typeof plain) => { const seen = new Map<string, number>(); for (const { a, b, c, part } of t.triangles) if (part === 'top') for (const [p, q] of [[a, b], [b, c], [c, a]]) { const k = [at(p), at(q)].sort().join('|'); seen.set(k, (seen.get(k) ?? 0) + 1); } return [...seen].filter(([, n]) => n === 1).map(([k]) => k); };
+      const walls = new Set(swollen.walls.flatMap(w => [0, 1, 2].map(c => [at(w.grid[c][0]), at(w.grid[c + 1][0])].sort().join('|'))));
+      // A step's wall is drawn in thirds and the higher top in one piece, on the same straight line: only the coast is compared.
+      const coast = swollen.walls.filter(w => w.kind === 'coast').flatMap(w => [0, 1, 2].map(c => [at(w.grid[c][0]), at(w.grid[c + 1][0])].sort().join('|'))), rims = new Set(rim(swollen));
+      for (const k of coast) expect(rims.has(k), `${id}: ${k}`).toBe(true);
+      expect(walls.size).toBeGreaterThan(coast.length);
+      // Nothing moves far, and the ends of bridges and piers not at all.
+      const reserved = reservedEdges(world, id);
+      let moved = 0;
+      swollen.walls.forEach((w, i) => { if (w.kind !== 'coast') return; w.grid.forEach((column, c) => {
+        const [x, , z] = column[0], [px, , pz] = plain.walls[i].grid[c][0], d = Math.hypot(x - px, z - pz);
+        expect(d).toBeLessThanOrEqual(world.size * COAST_SWELL * 1.3);
+        if (reserved.has(`${hexKey(w.tile)}:${w.edge}`)) expect(d, `${id} ${hexKey(w.tile)}:${w.edge}`).toBe(0);
+        moved = Math.max(moved, d); }); });
+      expect(moved).toBeGreaterThan(.1);
     }
   });
 });

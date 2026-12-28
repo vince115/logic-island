@@ -55,6 +55,13 @@ const HexWorldScene=dynamic(()=>import('./hex-world-scene'),{ssr:false,loading:(
 
 /** P8.3: the sheet's offset from the stage's bottom edge plus the clear sea kept between it and the framed island (px). */
 const SHEET_GAP=20;
+/** World Redesign P1: room above a focused island for the names of its subjects, and beside it for its panel (px; 16 + 380 in islands.module.css). */
+const NAMES_ABOVE=34,PANEL_WIDTH=396;
+/** Moves the keyboard's focus to an element that is about to appear (the map's names mount a few frames later). */
+function focusSoon(root:HTMLElement,selector:string,tries=30) {
+  const found=root.querySelector<HTMLElement>(selector);
+  if(found) found.focus({preventScroll:true}); else if(tries) requestAnimationFrame(()=>focusSoon(root,selector,tries-1));
+}
 /** P9.6: the longest the focused island's panels wait for the camera's arrival (ms). */
 const ARRIVAL_FALLBACK_MS=2500;
 /** D.3-6b: the time-of-day select's wording, in ENVIRONMENTS order. */
@@ -93,7 +100,7 @@ export function useMediaQuery(query:string) {
     ()=>matchMedia(query).matches,()=>false);
 }
 
-export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,captionAbove=false,controlsBelow=false,layout='card',modeSwitchTarget,copy,toolbar,footer,listMore,listSummary,selectedId:selectedFromUrl,onSelectedChange,baseAzimuth,cameraHandover,sharedCanvas}:{
+export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,captionAbove=false,controlsBelow=false,layout='card',modeSwitchTarget,copy,toolbar,footer,listMore,listSummary,selectedId:selectedFromUrl,onSelectedChange,subjectId=null,onSubjectChange,baseAzimuth,cameraHandover,sharedCanvas}:{
   islands:LearningIsland[];world?:HexWorld;options?:HexSceneOptions;
   /** Show the HTML list of the focused island's places (touch and keyboard equivalent of the 3D targets). */
   poiPanel?:boolean;
@@ -118,6 +125,8 @@ export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,
   /** M3.1 (regional world): the focused island comes from the page (its URL) and every choice goes back through
    * `onSelectedChange`, so the address and the map never disagree. Without it the explorer keeps its own, as before. */
   selectedId?:string|null;onSelectedChange?:(id:string|null)=>void;
+  /** World Redesign P1: the subject opened on the focused island (LearningIsland.subjects), kept by the page as the island is. */
+  subjectId?:string|null;onSubjectChange?:(id:string|null)=>void;
   /** M3.1: degrees added to the default camera azimuth (a region turned on phones). */
   baseAzimuth?:number;
   /** P9.8b: the pose the map's camera starts from when its scene mounts (hex-camera.tsx `handover`); unset, as before. */
@@ -173,7 +182,7 @@ export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,
   const router=useRouter();
   const navigate=useCallback((href:string)=>router.push(href),[router]);
   const listMode=mode==='list';
-  const selected=islands.find(i=>i.id===selectedId);
+  const selected=islands.find(i=>i.id===selectedId),subject=selected?.subjects?.find(s=>s.id===subjectId)??null;
   // On phones the island list sits below the map, so choosing there brings the map, with its subjects panel, into view.
   useEffect(()=>{subjectsRef.current?.parentElement?.scrollIntoView({block:'nearest',behavior:reducedMotion?'auto':'smooth'});},[selectedId,reducedMotion]);
   const poiLayout=poiPanel&&selected?options?.glbLayouts?.find(l=>l.islandId===selected.id):undefined;
@@ -185,7 +194,10 @@ export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,
   // A new focus has not arrived yet, even one the camera reached earlier (reset while rendering, before the camera's
   // own effect can report this focus).
   const [arrivalFor,setArrivalFor]=useState(selectedId);
-  if(arrivalFor!==selectedId){setArrivalFor(selectedId);setArrivedAt(null);}
+  if(arrivalFor!==selectedId){setArrivalFor(selectedId);setArrivedAt(null);if(selectedId) setOrbiting(false);}
+  // Opening a subject on the map brings a closed panel back.
+  const [subjectFor,setSubjectFor]=useState(subjectId);
+  if(subjectFor!==subjectId){setSubjectFor(subjectId);if(subjectId) setSubjectsClosedFor(null);}
   const arrive=useCallback((id:string|null)=>setArrivedAt(id),[]);
   useEffect(()=>{
     if(!onArrival||!selectedId) return;
@@ -207,7 +219,26 @@ export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,
     observer.observe(element);
     return ()=>{observer.disconnect();setSheet(0);};
   },[phoneRoom,singleColumn,subjectsOpen]);
-  const room=useMemo(()=>phoneRoom&&singleColumn?{top:phoneRoom.top,bottom:sheet?sheet+SHEET_GAP:phoneRoom.bottom}:undefined,[phoneRoom,singleColumn,sheet]);
+  // World Redesign P1: an island with subjects also needs room for their names above its buildings, and on a wide screen
+  // it is framed beside its panel instead of behind it.
+  const beside=useMediaQuery('(min-width: 1000px)'),focused=Boolean(selected),named=Boolean(selected?.subjects),panelLeft=named&&beside&&subjectsOpen;
+  const room=useMemo(()=>phoneRoom&&singleColumn?{top:phoneRoom.top+(named?NAMES_ABOVE+14:0),bottom:sheet?sheet+SHEET_GAP:phoneRoom.bottom,pad:focused?undefined:phoneRoom.pad}
+    :named?{top:40+NAMES_ABOVE,bottom:64,left:panelLeft?PANEL_WIDTH:0}:undefined,[phoneRoom,singleColumn,sheet,focused,named,panelLeft]);
+  // Escape goes one level back: from a subject to its island, from an island to the whole world. With the keyboard the
+  // focus follows to what was open, as its name comes back on the map.
+  const section=useRef<HTMLElement>(null);
+  useEffect(()=>{
+    const element=section.current;
+    if(!onSubjectChange||!element||!selectedId) return;
+    const key=(event:KeyboardEvent)=>{
+      if(event.key!=='Escape'||event.defaultPrevented) return;
+      event.preventDefault();
+      if(subjectId){onSubjectChange(null);focusSoon(element,`[data-subject-choice="${subjectId}"], [data-map-subject="${subjectId}"]`);}
+      else{overview();focusSoon(element,`[data-map-place="${selectedId}"]`);}
+    };
+    element.addEventListener('keydown',key);
+    return ()=>element.removeEventListener('keydown',key);
+  },[onSubjectChange,selectedId,subjectId,overview]);
   const caption=selected
     ?<><span>{selected.englishName}</span><strong>{selected.name}</strong></>
     :<><span>{text.eyebrow}</span><strong>{text.title}</strong></>;
@@ -233,7 +264,7 @@ export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,
   // navbar); the camera frames the islands left of it. The widths match islands.module.css.
   const listOver=useMediaQuery('(min-width: 781px)'),narrowList=useMediaQuery('(max-width: 1050px)');
   const insetRight=modeSwitchTarget&&showList&&!listMode&&listOver?(narrowList?300:340):0;
-  return <section className={styles.explorer} aria-label={text.section} data-layout={layout==='fullscreen'?'fullscreen':undefined}>
+  return <section ref={section} className={styles.explorer} aria-label={text.section} data-layout={layout==='fullscreen'?'fullscreen':undefined}>
     {modeSwitchTarget?<HeaderSlot id={modeSwitchTarget}>{listToggle}</HeaderSlot>:<div className={`${styles.toolbar}${toolbar?'':` ${styles.singleRowToolbar}`}`}>
       <div className={styles.viewCaption}><Hexagon size={15}/><span>{selected?selected.name:text.overview}</span><small>{listMode?'LEARNING INDEX':text.tag}</small></div>
       <div className={styles.previewLinks}>{toolbar}
@@ -260,10 +291,10 @@ export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,
           </LoadingCopy.Provider>
         </SceneBoundary>
         {!controlsBelow&&bottom}
-        {subjectsOpen&&selected&&<aside ref={subjectsRef} className={styles.subjectsFloating} data-arrival={onArrival?arriving?'waiting':'arrived':undefined} aria-label={`${selected.name}${listOf(selected)}清單`}>
+        {subjectsOpen&&selected&&<aside ref={subjectsRef} className={styles.subjectsFloating} data-named={named||undefined} data-arrival={onArrival?arriving?'waiting':'arrived':undefined} aria-label={`${selected.name}${listOf(selected)}清單`}>
           <div className={styles.subjectsHead}><span><small>{selected.englishName}</small><strong>{selected.name}</strong></span>
-            <button type="button" aria-label={`關閉${listOf(selected)}清單`} onClick={()=>setSubjectsClosedFor(selected.id)}><X size={16}/></button></div>
-          <div className={styles.subjectsBody}><IslandPanel island={selected}/></div>
+            <button type="button" aria-label={`關閉${listOf(selected)}清單`} onClick={()=>{setSubjectsClosedFor(selected.id);if(subject) onSubjectChange?.(null);}}><X size={16}/></button></div>
+          <div className={styles.subjectsBody} key={subject?.id??selected.id}><IslandPanel island={selected} subject={subject} onSubject={onSubjectChange}/></div>
         </aside>}
       </div>
       {controlsBelow&&bottom}
@@ -271,7 +302,7 @@ export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,
       {poiLayout&&selected&&<div className={styles.arrivalWrap} data-arrival={onArrival?arriving?'waiting':'arrived':undefined}><HexPoiPanel layout={poiLayout} interactions={pageInteractions(selected)} islandName={selected.name} infoNode={infoNode}
         onInfoChange={setInfoNode} onNavigate={navigate}/></div>}
       </StageColumn>}
-      {showList&&<LearningNavigation islands={islands} selectedId={selectedId} onSelect={select} listMode={listMode} more={listMore} summary={listSummary}/>}
+      {showList&&<LearningNavigation islands={islands} selectedId={selectedId} onSelect={select} listMode={listMode} more={listMore} summary={listSummary} subject={subject} onSubject={onSubjectChange}/>}
     </div>
     {footer&&<div className={styles.explorerFooter}>{footer}</div>}
   </section>;

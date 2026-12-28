@@ -31,6 +31,10 @@ export interface HexSettlement {
   islets?: true;
   /** Home map: this island's own ground and rock colours, by palette key (hex-terrain-natural.ts NATURAL_PALETTE). */
   palette?: Readonly<Record<string, string>>;
+  /** Home map, natural terrain style only: the coast swells out of the straight hex edges, except at bridges and piers. */
+  coast?: 'natural';
+  /** Home map: the tiles that carry a tall landmark, so the camera leaves room above them and not above the whole island. */
+  landmarkTiles?: Axial[];
 }
 /** A bridge end: the outward edge of one land tile. */
 export interface HexPort { islandId: string; tile: Axial; edge: HexEdge }

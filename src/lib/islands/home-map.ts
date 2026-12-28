@@ -66,6 +66,14 @@ const ARRANGEMENTS: Record<HomeShape, Arrangement> = {
     },
   },
 };
+/**
+ * World Redesign P1: the two sample islands. Close up, each of their subjects has a landmark of its own that can be chosen,
+ * their ground is one surface with a natural coast, and their landmarks are drawn with their small parts.
+ */
+export const SAMPLE_ISLANDS: readonly string[] = ['foundations', 'region-ai'];
+/** The mother island's subjects, in the order of its units: a landmark each, `foundations-1` … `foundations-5`. */
+export const foundationsSubjectId = (index: number) => `foundations-${index + 1}`;
+const FOUNDATIONS_SITES = [A(-1, 0), A(-2, -1), A(0, 2), A(2, -3), A(-2, 2)];
 /** The island id of a region on the home map (also its `?island=` value). */
 export const homeRegionId = (region: RegionId) => `region-${region}`;
 
@@ -83,11 +91,12 @@ const pier = (id: string, center: Axial, rel: Axial, edge: HexEdge) => ({ id, ti
  * faces its boat line. `main` joins the seven tiles around the plaza; `islets` lie across water; `sites` puts one
  * landmark (an island's main building, src/components/p9/landmarks) on a tile.
  */
-interface Archipelago { main: Axial[]; islets: Axial[]; forest: Axial[]; stone?: Axial[]; sites: [islandId: string, tile: Axial][] }
+interface Archipelago { main: Axial[]; islets: Axial[]; forest: Axial[]; stone?: Axial[]; /** Raised ground (0 if left out). */ rise?: Record<string, number>; /** Main-island tiles a road leads to from the plaza. */ roads?: Axial[]; sites: [islandId: string, tile: Axial][] }
 const ARCHIPELAGOS: Record<RegionId, Archipelago> = {
   cs: { main: [A(2, -1), A(1, -2), A(2, -2)], islets: [A(-3, 1), A(-3, 2), A(-1, -2), A(0, -3)], forest: [A(2, -2), A(-3, 1), A(0, -3)],
     sites: [['programming-languages', A(1, -2)], ['networks', A(-1, -2)], ['systems-analysis', A(2, -1)], ['information-systems', A(-1, 0)]] },
   ai: { main: [A(0, -2), A(1, -2), A(-1, -1), A(-2, 0)], islets: [A(3, -1), A(3, -2), A(-3, 2), A(-3, 3), A(-2, 3)], forest: [A(3, -2), A(-3, 2), A(-1, -1)], stone: [A(0, -2)],
+    rise: { '0,-2': .9, '0,-1': .45, '1,-2': .45, '-1,-1': .45, '3,-1': .3, '3,-2': .6, '-3,2': .3 }, roads: [A(1, -1), A(-1, 0), A(0, -1)],
     sites: [['large-language-models', A(0, -2)], ['deep-learning', A(-2, 0)], ['machine-learning', A(1, -1)], ['ai-agents', A(3, -1)], ['ai-foundations', A(-1, 0)], ['ai-engineering', A(1, -2)], ['generative-ai', A(-2, 3)]] },
   design: { main: [A(2, -1), A(2, -2), A(1, -2)], islets: [A(-2, -1), A(-3, 0), A(-1, 3), A(-2, 3)], forest: [A(-3, 0), A(2, -2), A(-2, 3)],
     sites: [['ux-research', A(1, -2)], ['ui-design', A(2, -1)], ['interaction-design', A(-1, 0)], ['design-systems', A(-2, -1)]] },
@@ -111,13 +120,13 @@ function regionsOf(at: Arrangement['regions']): { specs: IslandSpec[]; sites: La
   const specs = REGIONS.map((region): IslandSpec => {
     const a = ARCHIPELAGOS[region], { center, pier: edge } = at[region], turn = turnedBy(5 - edge), on = homeRegionId(region);
     const rel = (list: Axial[]) => list.map(turn), stone = inList(rel(a.stone ?? [])), forest = rel(a.forest), wood = inList(forest);
-    const land = rel([...shape(1, [], []), ...a.main, ...a.islets]), landing = turn(A(0, 1));
+    const land = rel([...shape(1, [], []), ...a.main, ...a.islets]), landing = turn(A(0, 1)), rise = new Map(Object.entries(a.rise ?? {}).map(([k, h]) => { const [q, r] = k.split(',').map(Number); return [hexKey(turn(A(q, r))), h]; }));
     for (const [islandId, tile] of a.sites) sites.push({ islandId, on, region, tiles: shift([turn(tile)], center) });
     return {
       islandId: on, center,
-      tiles: tiles(center, land, t => hexKey(t) === '0,0' ? { terrain: 'plaza' } : stone(t) ? { terrain: 'stone', height: .45 } : wood(t) ? { terrain: 'forest' }
-        : hexKey(t) === hexKey(landing) ? { terrain: 'sand' } : { terrain: 'grass' }),
-      forest: { tiles: shift(forest, center), density: 4 }, spurs: [pier(`${on}-pier`, center, landing, edge)], plaza: { mainRoutes: [] },
+      tiles: tiles(center, land, t => hexKey(t) === '0,0' ? { terrain: 'plaza' } : stone(t) ? { terrain: 'stone', height: rise.get(hexKey(t)) ?? .45 } : wood(t) ? { terrain: 'forest', height: rise.get(hexKey(t)) }
+        : hexKey(t) === hexKey(landing) ? { terrain: 'sand' } : { terrain: 'grass', height: rise.get(hexKey(t)) }),
+      forest: { tiles: shift(forest, center), density: 4 }, spurs: [pier(`${on}-pier`, center, landing, edge), ...rel(a.roads ?? []).map((t, i) => ({ id: `${on}-road-${i + 1}`, tile: shift([t], center)[0] }))], plaza: { mainRoutes: [] },
     };
   });
   return { specs, sites };
@@ -132,12 +141,14 @@ const lanesOf = (boats: Arrangement['boats']): HexLane[] => (['databases', 'labs
 
 /** Each island's own ground: warm harbour, green ridge, mint terraces, pale sandbank, and one tint a region. */
 const PALETTES: Record<string, Record<string, string>> = {
+  // The two samples have no rim between one hex and the next: the ground reads as one surface.
+  foundations: { grass: '#c3d9a6', grassRim: '#bfd6a2', grassEdge: '#9dba84', forestFloor: '#a5c492', forestRim: '#a5c492', sandRim: '#ead9b2' },
   structures: { grass: '#dccfa6', grassEdge: '#c0ad80', grassRim: '#cfc095', forestFloor: '#bfc596', forestRim: '#aeb788' },
   algorithms: { grass: '#a5c792', grassEdge: '#86ab78', grassRim: '#96b985', cliffTop: '#c9c3b8', rockMid: '#aca598', cliff: '#a39b8f', rockPale: '#d3cdc2', cliffDeep: '#837b70' },
   databases: { grass: '#a3d0bb', grassEdge: '#82b39d', grassRim: '#94c2ac', forestFloor: '#93c0a2', forestRim: '#86b395' },
   labs: { grass: '#d8cfe8', grassEdge: '#b9abd0', grassRim: '#cabfdd', forestFloor: '#bcc9b8', forestRim: '#adbbaa', sand: '#f3ebd6', sandRim: '#eae0c8' },
   [homeRegionId('cs')]: { grass: '#bfd59a', grassEdge: '#9fb87c', grassRim: '#afc78b', forestFloor: '#a9c48b', forestRim: '#9cb87f' },
-  [homeRegionId('ai')]: { grass: '#a2d3e6', grassEdge: '#7cb0c6', grassRim: '#8fc2d7', forestFloor: '#9cc3bd', forestRim: '#8eb5af' },
+  [homeRegionId('ai')]: { grass: '#a6d9cd', grassRim: '#a2d6ca', grassEdge: '#82b3b1', forestFloor: '#93c6ad', forestRim: '#93c6ad', sand: '#eee3c8', sandRim: '#eee3c8', cliffTop: '#d5dee3', rockMid: '#a3b4c0', cliff: '#8b9dac', rockPale: '#cdd8de' },
   [homeRegionId('design')]: { grass: '#ebc9d3', grassEdge: '#cfa3b0', grassRim: '#dfb8c3', forestFloor: '#d3c0b4', forestRim: '#c6b1a5' },
   [homeRegionId('web')]: { grass: '#efd3a0', grassEdge: '#d2b078', grassRim: '#e2c48e', forestFloor: '#cfc78f', forestRim: '#c0b880' },
   [homeRegionId('sys')]: { grass: '#c0ccd0', grassEdge: '#9fafb5', grassRim: '#b0bec3', forestFloor: '#a6baae', forestRim: '#98ada1' },
@@ -163,6 +174,7 @@ function build({ centers: C, regions, piers, landings, boats }: Arrangement): Ho
   const rough: HexWorld = { ...base.world, lanes: lanesOf(boats) };
   const of = (id: string) => rough.settlements.find(s => s.islandId === id)!;
   const sites: LandmarkSite[] = [
+    ...FOUNDATIONS_SITES.map((tile, i): LandmarkSite => ({ islandId: foundationsSubjectId(i), on: F, region: 'hub', tiles: [tile] })),
     { islandId: 'structures', on: 'structures', region: 'cs', tiles: shift(STRUCTURES_SITES, C.structures) },
     ...(['algorithms', 'databases', 'labs'] as const).map((id): LandmarkSite => ({ islandId: id, on: id, region: 'cs', tiles: pickSites(rough, of(id), 4) })),
     ...regionSites,
@@ -174,11 +186,12 @@ function build({ centers: C, regions, piers, landings, boats }: Arrangement): Ho
     const main = ['algorithms', 'databases', 'labs'].includes(s.islandId) ? sites.find(x => x.on === s.islandId)?.tiles[0] : undefined;
     return main && hexKey(main) === hexKey(t) ? { ...t, terrain: 'grass' as const, height: Math.max(t.height ?? 0, .3) } : t;
   });
-  const world: HexWorld = { ...rough, settlements: rough.settlements.map((s): HexSettlement => s.islandId === F ? s : {
-    ...s, tiles: raised(s), ownLandmarks: true, palette: PALETTES[s.islandId], ...(s.islandId.startsWith('region-') ? { islets: true as const } : {}) }) };
+  const natural = (s: HexSettlement) => SAMPLE_ISLANDS.includes(s.islandId) ? { coast: 'natural' as const } : {};
+  const world: HexWorld = { ...rough, settlements: rough.settlements.map((s): HexSettlement => s.islandId === F ? { ...s, ...natural(s), palette: PALETTES[F] } : {
+    ...s, ...natural(s), landmarkTiles: sites.filter(x => x.on === s.islandId).flatMap(x => x.tiles), tiles: raised(s), ownLandmarks: true, palette: PALETTES[s.islandId], ...(s.islandId.startsWith('region-') ? { islets: true as const } : {}) }) };
   // Trees and rocks keep off the landmarks as they keep off the buildings.
-  const natural = base.natural!, keepOut: KeepOut[] = [...natural.keepOut, ...sites.flatMap(s => s.tiles.map((t): KeepOut => [...hexToWorld(t, world.size), world.size * .8]))];
-  return { sites, layout: { ...base, world, natural: { ...natural, keepOut,
+  const nature = base.natural!, keepOut: KeepOut[] = [...nature.keepOut, ...sites.flatMap(s => s.tiles.map((t): KeepOut => [...hexToWorld(t, world.size), world.size * .8]))];
+  return { sites, layout: { ...base, world, natural: { ...nature, keepOut,
     trees: clusteredForest(world, base.forests, keepOut), rocks: naturalRocks(world, naturalTerrains(world), keepOut) } } };
 }
 const built = new Map<HomeShape, HomeMap>();

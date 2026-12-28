@@ -1,20 +1,22 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, Check, Compass, MapPin } from 'lucide-react';
-import type { LabGroup, LearningIsland, LearningUnit } from '@/lib/islands/types';
+import { ArrowLeft, ArrowRight, Check, Compass, MapPin } from 'lucide-react';
+import type { IslandSubject, LabGroup, LearningIsland, LearningUnit } from '@/lib/islands/types';
 import { IslandProgress } from '@/components/curriculum/progress';
 import { useProgress } from '@/components/curriculum/use-progress';
 import { statusOf } from '@/lib/progress';
 import styles from './islands.module.css';
 import status from './island-status.module.css';
 
-export function LearningNavigation({islands,selectedId,onSelect,listMode,more,summary}:{
+export function LearningNavigation({islands,selectedId,onSelect,listMode,more,summary,subject,onSubject}:{
   islands:LearningIsland[];selectedId:string|null;onSelect:(id:string)=>void;listMode:boolean;
   /** R6: what sits below the island list, before the footer (the home page's other regions). */
   more?:React.ReactNode;
   /** Home map: what the whole world holds, shown in place of the number of islands listed. */
   summary?:string;
+  /** World Redesign P1: the subject opened on the chosen island, and how to open another (null: back to the island). */
+  subject?:IslandSubject|null;onSubject?:(id:string|null)=>void;
 }) {
   const selected=islands.find(i=>i.id===selectedId),choices=islands.filter(i=>!i.region);
   return <div className={listMode?styles.listNavigation:styles.sideNavigation}>
@@ -41,7 +43,7 @@ export function LearningNavigation({islands,selectedId,onSelect,listMode,more,su
         {selected.planned?<><p className={status.plannedNote} role="note"><em className={status.plannedTag}>規劃中</em>預計 {selected.planned.lessonCount} 堂，尚未開放課程</p>
           {selected.outlineHref&&<Link className={status.plannedOutline} href={selected.outlineHref}>查看課程大綱<ArrowRight size={14}/></Link>}</>:
           // Without the map there is no panel over it, so the home page's list shows what the panel would.
-          listMode&&selected.place?<IslandPanel island={selected}/>:
+          listMode&&selected.place?<IslandPanel island={selected} subject={subject} onSubject={onSubject}/>:
           selected.units||selected.labGroups||selected.region?null:selected.catalogEntry?<div className={styles.foundationEntry}><small>導覽島</small><Link href={selected.catalogEntry.href}>{selected.catalogEntry.label}<ArrowRight size={16}/></Link></div>:
           <ul className={styles.lessonLinks}>{selected.lessons.map((lesson,index)=><li key={lesson.slug}>
             <Link href={`/learn/${lesson.slug}`}><span className={styles.lessonNumber}>0{index+1}</span><span><strong>{lesson.title}</strong><small>{lesson.subtitle}</small></span><ArrowRight size={16}/></Link>
@@ -53,22 +55,70 @@ export function LearningNavigation({islands,selectedId,onSelect,listMode,more,su
 }
 
 /** What the focused place holds: an archipelago's islands, an island's subjects, or the labs. */
-export function IslandPanel({island}:{island:LearningIsland}) {
+export function IslandPanel({island,subject,onSubject}:{island:LearningIsland;subject?:IslandSubject|null;onSubject?:(id:string|null)=>void}) {
+  if(subject&&onSubject) return <SubjectPanel key={subject.id} island={island} subject={subject} onBack={()=>onSubject(null)}/>;
   return <>{island.place&&<p className={status.placeNote}>{island.place.note}</p>}
-    {island.region?<IslandRegion island={island} region={island.region}/>:island.units?<IslandSubjects island={island} units={island.units}/>:island.labGroups?<IslandLabs island={island} groups={island.labGroups}/>:null}</>;
+    {island.region&&island.subjects&&onSubject?<SubjectChoices island={island} region={island.region} subjects={island.subjects} onSubject={onSubject}/>
+      :island.region?<IslandRegion island={island} region={island.region}/>:island.units?<IslandSubjects island={island} units={island.units}/>:island.labGroups?<IslandLabs island={island} groups={island.labGroups}/>:null}</>;
+}
+
+/** The lessons of a subject in order, across its units. */
+const lessonsOf=(units:LearningUnit[])=>units.flatMap(u=>u.lessons);
+
+/** An archipelago's subjects, as on the map: each opens its units and lessons, with this learner's progress. */
+function SubjectChoices({island,region,subjects,onSubject}:{island:LearningIsland;region:NonNullable<LearningIsland['region']>;subjects:IslandSubject[];onSubject:(id:string)=>void}) {
+  const {progress}=useProgress();
+  return <div className={styles.subjects}>
+    <p className={status.published}>教材：已開放 {region.published}／{region.total} 堂</p>
+    <ul className={`${styles.unitLessons} ${status.subjectChoices}`} aria-label={`${island.name}的學科島`}>{subjects.map(s=>{
+      const all=lessonsOf(s.units),done=all.filter(l=>statusOf(progress.lessons[l.id])==='completed').length;
+      return <li key={s.id}><button type="button" data-subject-choice={s.id} onClick={()=>onSubject(s.id)}>
+        <span className={styles.statusDot} style={{background:s.accent}} aria-hidden/><span className={styles.unitLessonTitle}>{s.name}</span><span className={styles.labSubtitle}>{done?`${done}／`:''}{all.length} 堂課</span><ArrowRight size={14} aria-hidden/>
+      </button></li>;
+    })}</ul>
+    <Link className={styles.unitAll} href={region.href}>進入群島總覽<ArrowRight size={14}/></Link>
+  </div>;
+}
+
+/**
+ * World Redesign P1, the third level: one subject's units and lessons, how far this learner is, and one way in. The next
+ * lesson is one already begun, else the first not finished; every link is the lesson's own page.
+ */
+function SubjectPanel({island,subject,onBack}:{island:LearningIsland;subject:IslandSubject;onBack:()=>void}) {
+  const {progress}=useProgress(),all=lessonsOf(subject.units),state=(id:string)=>statusOf(progress.lessons[id]);
+  const begun=all.some(l=>state(l.id)!=='not-started'),next=all.find(l=>state(l.id)==='in-progress')??all.find(l=>state(l.id)!=='completed');
+  const go=next??all[0];
+  return <div className={`${styles.subjects} ${status.subjectPanel}`} style={{'--island-accent':subject.accent} as React.CSSProperties}>
+    <button type="button" className={status.subjectBack} onClick={onBack}><ArrowLeft size={14} aria-hidden/>{island.name}</button>
+    <h3>{subject.name}</h3>
+    <p className={status.subjectSummary}>{subject.summary}</p>
+    <IslandProgress name={subject.name} lessonIds={all.map(l=>l.id)} unopened={subject.unopened}/>
+    {go&&<Link className={status.subjectStart} href={`/curriculum/${go.slug}`}><strong>{next?begun?'繼續學習':'開始學習':'重新複習'}</strong><span>{go.id} {go.title}</span><ArrowRight size={16} aria-hidden/></Link>}
+    <UnitList label={`${subject.name}的單元`} accent={subject.accent} units={subject.units} open={next&&Math.max(0,subject.units.findIndex(u=>u.lessons.includes(next)))}/>
+    <Link className={styles.unitAll} href={subject.curriculumHref}>查看完整課綱<ArrowRight size={14}/></Link>
+  </div>;
 }
 
 /** The island's subjects (units), each opening to its lessons with this learner's progress; then its labs. */
 export function IslandSubjects({island,units}:{island:LearningIsland;units:LearningUnit[]}) {
-  const { progress }=useProgress();
   return <div className={styles.subjects}>
     {/* Phase F.2: what is written (content) stays apart from what this learner finished (the progress line below). */}
     {island.published&&<p className={status.published}>教材：已開放 {island.published.open}／{island.published.total} 堂</p>}
     <IslandProgress name={island.name} lessonIds={units.flatMap(u=>u.lessons.map(l=>l.id))} unopened={island.unopened}/>
-    <ol className={styles.unitList} aria-label={`${island.name}的科目`}>{units.map((unit,i)=>{
+    <UnitList label={`${island.name}的科目`} accent={island.accent} units={units}/>
+    {island.lessons.length>0&&<div className={styles.unitLabs}><small>相關互動實驗</small>{island.lessons.map(lesson=>
+      <Link key={lesson.slug} href={`/learn/${lesson.slug}`}>{lesson.title}<ArrowRight size={13}/></Link>)}</div>}
+    <Link className={styles.unitAll} href={island.curriculumHref??'/curriculum'}>查看完整課綱<ArrowRight size={14}/></Link>
+  </div>;
+}
+
+/** Units, each opening to its lessons with this learner's progress; `open` is the one open at first. */
+function UnitList({label,accent,units,open=0}:{label:string;accent:string;units:LearningUnit[];open?:number}) {
+  const { progress }=useProgress();
+  return <ol className={styles.unitList} aria-label={label}>{units.map((unit,i)=>{
       const done=unit.lessons.filter(l=>statusOf(progress.lessons[l.id])==='completed').length;
-      return <li key={unit.title}><details open={i===0}>
-        <summary><span className={styles.unitNumber} style={{color:island.accent}}>{String(i+1).padStart(2,'0')}</span>
+      return <li key={unit.title}><details open={i===open}>
+        <summary><span className={styles.unitNumber} style={{color:accent}}>{String(i+1).padStart(2,'0')}</span>
           <span><strong>{unit.title}</strong><small>{unit.summary} · {unit.lessons.length} 堂{done?`，已完成 ${done}`:''}</small></span></summary>
         <ul className={styles.unitLessons}>{unit.lessons.map(lesson=>{
           const status=statusOf(progress.lessons[lesson.id]);
@@ -78,11 +128,7 @@ export function IslandSubjects({island,units}:{island:LearningIsland;units:Learn
           </Link></li>;
         })}</ul>
       </details></li>;
-    })}</ol>
-    {island.lessons.length>0&&<div className={styles.unitLabs}><small>相關互動實驗</small>{island.lessons.map(lesson=>
-      <Link key={lesson.slug} href={`/learn/${lesson.slug}`}>{lesson.title}<ArrowRight size={13}/></Link>)}</div>}
-    <Link className={styles.unitAll} href={island.curriculumHref??'/curriculum'}>查看完整課綱<ArrowRight size={14}/></Link>
-  </div>;
+  })}</ol>;
 }
 
 /** An archipelago of the home map: its islands, each to its syllabus, then the region's own page. */

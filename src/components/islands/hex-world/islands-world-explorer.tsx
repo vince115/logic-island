@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
-import { homeMap, type HomeShape } from '@/lib/islands/home-map';
+import { SAMPLE_ISLANDS, homeMap, type HomeShape } from '@/lib/islands/home-map';
 import { LAB_ISLAND_ID, islandsWorld } from '@/lib/islands/islands-world';
 import type { LearningIsland } from '@/lib/islands/types';
 import { HexWorldExplorer, useMediaQuery, type ExplorerCopy } from './hex-world-explorer';
@@ -23,7 +23,7 @@ const ISLANDS_COPY: ExplorerCopy = {
 const OPTIONS = sceneOptions(islandsWorld, SCENE_PRESETS.production);
 // 2026-12-28: given 互動實驗島 (the home page), the map is the home page's own: every bridge and boat starts at the mother island.
 // On a phone the caption and the buttons are outside the map, so the islands may use nearly all of its height.
-const homeOptions = (shape: HomeShape) => ({ ...sceneOptions(homeMap(shape).layout, SCENE_PRESETS.production), roundedRoutes: true, labels: 'below', phoneRoom: { top: 10, bottom: 22 }, largeTargets: true, phoneNames: shape === 'tall' }) as const;
+const homeOptions = (shape: HomeShape) => ({ ...sceneOptions(homeMap(shape).layout, SCENE_PRESETS.production), roundedRoutes: true, labels: 'below', arrangeNames: SAMPLE_ISLANDS, explore: { elevation: 36, zoom: 1, minElevation: 28, zoomIn: 1.6, toCursor: true }, phoneRoom: { top: 6, bottom: 12, pad: 1.03 }, largeTargets: true, phoneNames: shape === 'tall' }) as const;
 /** A phone (or a small tablet) held upright gets the map's tall arrangement (src/lib/islands/home-map.ts). */
 const UPRIGHT = '(max-width: 780px) and (orientation: portrait)';
 const HOME_COPY: ExplorerCopy = { ...ISLANDS_COPY, title: <>從母島出發，<br/>走橋或搭船到每一座島。</>, canvas: 'Logic Islands 地圖：母島基礎程式島居中，以橋通往資料結構島與演算法島，以船通往資料庫應用島、互動實驗島與五個學習群島，亦可使用場景外的清單導航' };
@@ -44,32 +44,47 @@ export const HEADER_TOOLS_ID = 'header-tools';
 const ISLAND_CHANGE='logic-island:island-param';
 const subscribeIsland=(onChange:()=>void)=>{addEventListener('popstate',onChange);addEventListener(ISLAND_CHANGE,onChange);return ()=>{removeEventListener('popstate',onChange);removeEventListener(ISLAND_CHANGE,onChange);};};
 const islandParam=()=>new URLSearchParams(location.search).get('island');
-function useIslandInAddress(ids:string[]){
+const subjectParam=()=>new URLSearchParams(location.search).get('subject');
+/** `subject` (World Redesign P1) is the subject opened on that island; it goes with the island, so another choice drops it. */
+function useIslandInAddress(islands:LearningIsland[]){
   const requested=useSyncExternalStore(subscribeIsland,islandParam,()=>null);
-  const selectedId=requested&&ids.includes(requested)?requested:null;
-  const change=useCallback((id:string|null)=>{
+  const selectedId=requested&&islands.some(i=>i.id===requested)?requested:null;
+  const wanted=useSyncExternalStore(subscribeIsland,subjectParam,()=>null);
+  const subjectId=wanted&&islands.find(i=>i.id===selectedId)?.subjects?.some(s=>s.id===wanted)?wanted:null;
+  const change=useCallback((id:string|null,subject:string|null=null)=>{
     const url=new URL(location.href);
     if(id) url.searchParams.set('island',id); else url.searchParams.delete('island');
+    if(id&&subject) url.searchParams.set('subject',subject); else url.searchParams.delete('subject');
     history.replaceState(history.state,'',`${url.pathname}${url.search}${url.hash}`);
     dispatchEvent(new Event(ISLAND_CHANGE));
   },[]);
-  return {selectedId,change};
+  return {selectedId,subjectId,change};
 }
 
 export function IslandsWorldExplorer({islands,layout,islandInAddress=false,listMore,summary}:{islands:LearningIsland[];layout?:'card'|'fullscreen';islandInAddress?:boolean;listMore?:React.ReactNode;/** Home page: what the whole world holds (archipelagos, islands, lessons). */summary?:string}) {
   const lessons=islands.reduce((sum,island)=>sum+island.lessons.length,0);
   const home=islands.some(island=>island.id===LAB_ISLAND_ID);
   const shape:HomeShape=useMediaQuery(UPRIGHT)?'tall':'wide';
+  const address=useIslandInAddress(islands),{selectedId,subjectId,change}=address;
+  const choosePlace=useCallback((id:string|null)=>change(id),[change]);
+  const chooseSubject=useCallback((subject:string|null)=>change(selectedId,subject),[change,selectedId]);
   // Each island's own colour: on its sails, and on its landmarks.
-  const options=useMemo(()=>{
-    if(!home) return OPTIONS;
-    const accents=Object.fromEntries(islands.flatMap(i=>[[i.id,i.accent],...(i.region?.islands??[]).map(r=>[r.id,r.accent])]));
+  const drawn=useMemo(()=>{
+    if(!home) return null;
+    const accents=Object.fromEntries(islands.flatMap(i=>[[i.id,i.accent],...(i.region?.islands??[]).map(r=>[r.id,r.accent]),...(i.subjects??[]).map(s=>[s.id,s.accent])]));
     const {layout:{world},sites}=homeMap(shape);
-    return {...homeOptions(shape),extras:<><HomeLandmarks world={world} sites={sites} accents={accents}/><HomeRoutes world={world} accents={accents}/></>};
+    const places=islands.flatMap(i=>i.subjects?[{islandId:i.id,subjects:i.subjects}]:[]);
+    return {options:homeOptions(shape),world,sites,accents,places};
   },[home,islands,shape]);
-  const address=useIslandInAddress(islands.map(i=>i.id));
+  const listOver=useMediaQuery('(min-width: 781px)');
+  const options=useMemo(()=>{
+    if(!drawn) return OPTIONS;
+    const {world,sites,accents,places}=drawn;
+    return {...drawn.options,extras:<><HomeLandmarks world={world} sites={sites} accents={accents}
+      subjects={islandInAddress?{places,selectedId,subjectId,onSubject:change,onPlace:choosePlace,insetRight:listOver?300:0}:undefined}/><HomeRoutes world={world} accents={accents}/></>};
+  },[drawn,islandInAddress,selectedId,subjectId,change,choosePlace,listOver]);
   return <HexWorldExplorer islands={islands} world={(home?homeMap(shape).layout:islandsWorld).world} options={options} poiPanel captionAbove controlsBelow layout={layout} modeSwitchTarget={layout==='fullscreen'?HEADER_TOOLS_ID:undefined} copy={home?{...HOME_COPY,...(summary?{eyebrow:summary}:{})}:ISLANDS_COPY}
-    {...islandInAddress?{selectedId:address.selectedId,onSelectedChange:address.change}:{}} listMore={listMore} listSummary={summary}
+    {...islandInAddress?{selectedId:address.selectedId,onSelectedChange:choosePlace,subjectId,onSubjectChange:chooseSubject}:{}} listMore={listMore} listSummary={summary}
     // The island and lesson counts stay with the inner map page; the full-screen home map leaves them out.
     footer={layout==='fullscreen'?undefined:<span>{islands.length} 座主題島嶼 <b>/</b> {lessons} 份教材入口 <b>/</b> 一步步建立理解</span>}/>;
 }

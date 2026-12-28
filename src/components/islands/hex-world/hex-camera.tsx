@@ -46,9 +46,10 @@ const turn=(a:number,b:number)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
  * P9.1 visual prototype: how a focused island is looked at when the scene asks for an explore view. `elevation` is the
  * tilt a new focus starts from (degrees above the water; the map's own view is about 40), `zoom` how much closer than
  * the fit that shows the whole island, `minElevation` how low the view may then be turned and `zoomIn` how far in it
- * may go (times the closest island fit; FREE_CAMERA.zoomIn is the default).
+ * may go (times the closest island fit; FREE_CAMERA.zoomIn is the default). `toCursor`: the wheel and two fingers zoom in on
+ * what is under them, instead of on the middle of the stage.
  */
-export type ExploreView={elevation:number;zoom:number;minElevation:number;zoomIn:number};
+export type ExploreView={elevation:number;zoom:number;minElevation:number;zoomIn:number;toCursor?:true};
 
 /**
  * P9.8b camera handover: a pose for a map's camera to start from as it mounts, e.g. the view another canvas showed
@@ -175,17 +176,19 @@ export function HexCamera({frames,selectedId,reducedMotion,fit,free=false,resetK
     const closest=Math.max(...frames.map(island=>frame(pointsFor(island),base,width,height,true,insetRight,room).zoom));
     return {min:out*FREE_CAMERA.zoomOut,max:Math.min(FREE_CAMERA.maxZoom,closest*(explore?.zoomIn??FREE_CAMERA.zoomIn))};
   },[free,width,height,pointsFor,frames,insetRight,base,room,explore]);
-  const framed=useRef<{points:Vector3[];reset:number;base:Vector3;zoom:number|null;target:Vector3}|null>(null);
+  const framed=useRef<{points:Vector3[];reset:number;base:Vector3;zoom:number|null;target:Vector3;shifted:[number,number]}|null>(null);
+  // `explore.toCursor`: the user is zooming; cleared by the next framing.
+  const zooming=useRef(false);
   const mapControls=free&&pan;
   // Camera bounds: the view's center never leaves the box around the islands' own middles (plus a margin), at any
   // height. P8.3: the middles, not every shore and caption point: on a narrow stage the wider box let a turned,
   // diagonal region be panned until only the tips of its islands were left in view.
   const boundary=useMemo(()=>{
-    if(!mapControls) return null;
+    if(!mapControls&&!explore?.toCursor) return null;
     const box=new Box3().setFromPoints(frames.map(island=>{const points=pointsFor(island);return points.reduce((sum,p)=>sum.add(p),new Vector3()).divideScalar(points.length);}));
     box.min.set(box.min.x-MAP_CONTROLS.margin,-200,box.min.z-MAP_CONTROLS.margin);box.max.set(box.max.x+MAP_CONTROLS.margin,200,box.max.z+MAP_CONTROLS.margin);
     return box;
-  },[mapControls,pointsFor,frames]);
+  },[mapControls,explore,pointsFor,frames]);
   // Only the free camera listens to「返回全景」in the overview; the fixed one reframes on selection alone, as before.
   const reset=free?resetKey:0;
   useEffect(()=>{
@@ -222,7 +225,8 @@ export function HexCamera({frames,selectedId,reducedMotion,fit,free=false,resetK
     controller.normalizeRotations();
     moves.push(controller.setFocalOffset(side,-shift,0,animate),controller.zoomTo(zoom,animate));
     arriveAfter(selectedId,moves,animate,zoom);
-    framed.current={points,reset,base,zoom:!selected&&view===base?zoom:null,target:center};
+    framed.current={points,reset,base,zoom:!selected&&view===base?zoom:null,target:center,shifted:[side*zoom,-shift*zoom]};
+    zooming.current=false;
     initialized.current=true;
     // P8.3: the move takes effect in the next frame, and with `frameloop="demand"` nothing else may ask for one (a new
     // focus usually redraws the scene, but that frame can come before this effect; a changed `room` redraws nothing).
@@ -235,7 +239,7 @@ export function HexCamera({frames,selectedId,reducedMotion,fit,free=false,resetK
     if(!free||!connected) return;
     connected.style.touchAction='pan-y';
     const down=(event:PointerEvent)=>{if(controls.current) controls.current.polarRotateSpeed=event.pointerType==='mouse'?1:0;};
-    const wheel=()=>onOrbitStop?.();
+    const wheel=()=>{zooming.current=true;onOrbitStop?.();};
     connected.addEventListener('pointerdown',down,{capture:true});
     connected.addEventListener('wheel',wheel,{capture:true,passive:true});
     return ()=>{connected.removeEventListener('pointerdown',down,{capture:true});connected.removeEventListener('wheel',wheel,{capture:true});};
@@ -308,6 +312,15 @@ export function HexCamera({frames,selectedId,reducedMotion,fit,free=false,resetK
   const sector=useRef<number|null>(null);
   const flying=useMemo(()=>({now:new Spherical(),end:new Spherical(),at:new Vector3(),to:new Vector3(),offset:new Vector3(),offsetEnd:new Vector3()}),[]);
   useEffect(()=>{if(orbiting) invalidate();},[orbiting,invalidate]);
+  // World Redesign P1 (`explore.toCursor`): camera-controls zooms in on the point under the pointer as if the view had no
+  // focal offset. The offset that keeps the map clear of the panels is a length in the world, so it grew on the stage with
+  // every step and carried that point away; held at the same number of pixels, the point stays under the pointer.
+  useFrame(()=>{
+    const controller=controls.current,shifted=framed.current?.shifted;
+    if(!free||!explore?.toCursor||!controller||!shifted) return;
+    if(controller.currentAction===ACTION.TOUCH_ZOOM||controller.currentAction===ACTION.TOUCH_ZOOM_TRUCK) zooming.current=true;
+    if(zooming.current) void controller.setFocalOffset(shifted[0]/controller.camera.zoom,shifted[1]/controller.camera.zoom,0,false);
+  },-2);
   useFrame((_,delta)=>{
     const controller=controls.current;
     if(!orbiting||!controller) return;
@@ -328,7 +341,7 @@ export function HexCamera({frames,selectedId,reducedMotion,fit,free=false,resetK
     mouseButtons={{left:ACTION.NONE,middle:ACTION.NONE,right:ACTION.NONE,wheel:ACTION.NONE}}
     touches={{one:ACTION.NONE,two:ACTION.TOUCH_ZOOM,three:ACTION.NONE}}/>;
   return <CameraControls ref={controls} makeDefault smoothTime={.65}
-    minZoom={zoomRange.min} maxZoom={zoomRange.max}
+    minZoom={zoomRange.min} maxZoom={zoomRange.max} dollyToCursor={Boolean(explore?.toCursor)}
     minPolarAngle={(90-FREE_CAMERA.elevation[1])*DEGREE} maxPolarAngle={(90-(explore?.minElevation??FREE_CAMERA.elevation[0]))*DEGREE}
     mouseButtons={{left:ACTION.ROTATE,middle:ACTION.NONE,right:mapControls?ACTION.TRUCK:ACTION.NONE,wheel:ACTION.ZOOM}}
     touches={{one:ACTION.TOUCH_ROTATE,two:mapControls?ACTION.TOUCH_ZOOM_TRUCK:ACTION.TOUCH_ZOOM,three:ACTION.NONE}}

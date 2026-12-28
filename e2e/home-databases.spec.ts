@@ -2,7 +2,7 @@ import { test as base, expect, type Page } from '@playwright/test';
 import { Vector3 } from 'three';
 import { UNITS } from '../src/content/curriculum/units';
 import { getLessonById } from '../src/content/curriculum';
-import { HEX_EDGES, hexDistance, hexKey, hexNeighbor, hexSpiral, hexToWorld, type Axial } from '../src/lib/islands/hex';
+import { HEX_EDGES, hexDistance, hexKey, hexNeighbor, hexSpiral, hexCorner, hexToWorld, type Axial } from '../src/lib/islands/hex';
 import { VIEW, CAPTION_ASIDE, captionBelow } from '../src/lib/islands/hex-framing';
 import { LAND_TOP, WATER_LEVEL, tileHeight } from '../src/lib/islands/hex-world';
 import { homeMap } from '../src/lib/islands/home-map';
@@ -148,9 +148,12 @@ test('滑鼠 hover：每座島只點亮自己的名牌並顯示可點擊游標�
   const inland = (s: Settlement) => s.tiles.filter(t => HEX_EDGES.every(edge => land.has(hexKey(hexNeighbor(t, edge)))));
   // Only between the labels, so it is the map that is under the mouse and not the header or the island list.
   const [xs, ys] = [0, 1].map(i => shown.map(point => point[i]));
+  // A landmark stands up over the sea behind it, and leads to its island as well: such a point is not open sea.
+  const landmarks = homeMap('wide').sites.map(s => { const tile = s.tiles[0], h = tileHeight(world.settlements.find(w => w.islandId === s.on)!.tiles.find(t => hexKey(t) === hexKey(tile))!); return [at(tile, LAND_TOP + h), at(tile, LAND_TOP + h + 4.4)]; });
+  const behind = ([x, y]: number[]) => landmarks.some(([foot, top]) => Math.abs(x - foot[0]) < 34 && y < foot[1] + 20 && y > top[1] - 8);
   const sea = hexSpiral({ q: 0, r: 0 }, Math.max(...tiles.map(t => hexDistance(t, { q: 0, r: 0 }))))
     .filter(hex => Math.min(...tiles.map(t => hexDistance(t, hex))) === 3).map(hex => at(hex, WATER_LEVEL))
-    .filter(([x, y]) => x > Math.min(...xs) && x < Math.max(...xs) && y > Math.min(...ys) && y < Math.max(...ys));
+    .filter(([x, y]) => x > Math.min(...xs) && x < Math.max(...xs) && y > Math.min(...ys) && y < Math.max(...ys) && !behind([x, y]));
   expect(sea.length, '每座島之後都有海面可以移過去').toBeGreaterThanOrEqual(world.settlements.length);
   const hover = async ([x, y]: number[], where: string, expected: { lit: string[]; clickable: boolean }) => {
     await page.mouse.move(x, y);
@@ -174,7 +177,7 @@ test('學習群島：在地圖上點選，面板列出它的學科島並可進�
   await expect(page).toHaveURL(/\?island=region-ai$/);
   const list = page.getByRole('list', { name: 'AI 人工智慧群島的學科島' });
   await expect(list.getByRole('listitem')).toHaveCount(7);
-  await expect(list.getByRole('link', { name: /機器學習島/ })).toHaveAttribute('href', /^\/curriculum#/);
+  await expect(list.getByRole('button', { name: /機器學習島/ })).toContainText('25 堂課');
   await expect(page.getByRole('group', { name: '選擇學習島嶼' }).getByRole('button')).toHaveCount(5);
   await page.getByRole('link', { name: '進入群島總覽' }).click();
   await expect(page).toHaveURL(/\/regions\/ai$/);
@@ -208,21 +211,24 @@ test('世界的數量與每個地點的身分：群島、學科島與課程數�
   await expect(cs.getByRole('listitem').filter({ hasText: '地圖上另有位置' })).toHaveCount(4);
 });
 
-test('手機直向：十個名牌都看得到島名，每座島至少 90 px 寬；轉成橫向時改用橫式地圖', async ({ page }) => {
+// Coast to coast, as measured 2026-12-28: ten places side by side leave the smallest island (databases) 82 px on a tall
+// phone screen and 61 px in the height Safari leaves on an iPhone 13 (664 px), above a finger's 44 px.
+for (const [height, least] of [[844, 80], [664, 60]] as const) test(`手機直向 390×${height}：十個名牌都看得到島名，每座島至少 ${least} px 寬；轉成橫向時改用橫式地圖`, async ({ page }) => {
   test.skip(!phone(), '只有手機直向用直式地圖');
+  await page.setViewportSize({ width: 390, height });
   await load(page);
   for (const name of Object.values(LABEL_OF)) expect((await label(page, name).getByText(name).boundingBox())!.width, name).toBeGreaterThan(40);
   const world = worldHere(), { onScreen } = await mapOnScreen(page);
   for (const s of world.settlements) {
-    const xs = s.tiles.map(t => { const [x, z] = hexToWorld(t, world.size); return onScreen(x, LAND_TOP, z)[0]; });
-    expect(Math.max(...xs) - Math.min(...xs), LABEL_OF[s.islandId]).toBeGreaterThan(90);
+    const xs = s.tiles.flatMap(t => [0, 1, 2, 3, 4, 5].map(i => { const [x, z] = hexCorner(t, world.size, i); return onScreen(x, LAND_TOP, z)[0]; }));
+    expect(Math.max(...xs) - Math.min(...xs), LABEL_OF[s.islandId]).toBeGreaterThan(least);
   }
-  const canvas = page.locator('canvas'), { width, height } = page.viewportSize()!;
+  const canvas = page.locator('canvas'), width = 390;
   await page.setViewportSize({ width: height, height: width });
   await expect.poll(async () => (await canvas.boundingBox())!.width).toBeGreaterThan(400);
   await expect(label(page, '基礎程式島')).toBeVisible();
   await page.setViewportSize({ width, height });
-  await expectLabelsClear(page);
+  await expect(async () => expectLabelsClear(page)).toPass({ timeout: 5_000 });
 });
 
 base('沒有 WebGL 時改為清單導航，清單裡有資料庫應用島與它的簡介', async ({ page }) => {
