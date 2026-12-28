@@ -1382,6 +1382,12 @@
     max-height: calc(100svh - var(--header-h) - 190px);
   }
 }
+@media (min-width: 781px) and (max-width: 999px) {
+  /* World Redesign P1: no room beside the panel, so the island is framed above it; one height for every subject keeps the view still. */
+  .explorer[data-layout='fullscreen'] .subjectsFloating[data-named] {
+    height: 44%;
+  }
+}
 @media (max-width: 780px) {
   .explorer[data-layout='fullscreen'] .subjectsFloating {
     left: 8px;
@@ -1393,6 +1399,18 @@
   /* World Redesign P1: the island and the names of its subjects keep the larger part of the map. */
   .explorer[data-layout='fullscreen'] .subjectsFloating[data-named] {
     max-height: 46%;
+  }
+  /* A subject's panel begins with the way back to its island, which names it; the lesson to go on with stays in sight. */
+  .explorer[data-layout='fullscreen'] .subjectsFloating[data-subject] .subjectsHead {
+    position: absolute;
+    z-index: 1;
+    top: 10px;
+    right: 0;
+    padding: 0 12px 0 0;
+    border: 0;
+  }
+  .explorer[data-layout='fullscreen'] .subjectsFloating[data-subject] .subjectsHead > span {
+    display: none;
   }
   .explorer[data-layout='fullscreen'] .subjectsHead {
     padding: 0 12px 8px;

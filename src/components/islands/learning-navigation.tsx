@@ -89,11 +89,11 @@ function SubjectPanel({island,subject,onBack}:{island:LearningIsland;subject:Isl
   const begun=all.some(l=>state(l.id)!=='not-started'),next=all.find(l=>state(l.id)==='in-progress')??all.find(l=>state(l.id)!=='completed');
   const go=next??all[0];
   return <div className={`${styles.subjects} ${status.subjectPanel}`} style={{'--island-accent':subject.accent} as React.CSSProperties}>
-    <button type="button" className={status.subjectBack} onClick={onBack}><ArrowLeft size={14} aria-hidden/>{island.name}</button>
+    <button type="button" className={status.subjectBack} data-subject-back onClick={onBack}><ArrowLeft size={14} aria-hidden/>{island.name}</button>
     <h3>{subject.name}</h3>
-    <p className={status.subjectSummary}>{subject.summary}</p>
-    <IslandProgress name={subject.name} lessonIds={all.map(l=>l.id)} unopened={subject.unopened}/>
     {go&&<Link className={status.subjectStart} href={`/curriculum/${go.slug}`}><strong>{next?begun?'繼續學習':'開始學習':'重新複習'}</strong><span>{go.id} {go.title}</span><ArrowRight size={16} aria-hidden/></Link>}
+    <IslandProgress name={subject.name} lessonIds={all.map(l=>l.id)} unopened={subject.unopened}/>
+    <p className={status.subjectSummary}>{subject.summary}</p>
     <UnitList label={`${subject.name}的單元`} accent={subject.accent} units={subject.units} open={next&&Math.max(0,subject.units.findIndex(u=>u.lessons.includes(next)))}/>
     <Link className={styles.unitAll} href={subject.curriculumHref}>查看完整課綱<ArrowRight size={14}/></Link>
   </div>;

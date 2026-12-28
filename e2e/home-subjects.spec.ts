@@ -90,6 +90,8 @@ test('點選學科地標：顯示單元、課程與進度，課程網址不變�
   await expect(panel.getByText('機器學習島：已完成 1／25 堂')).toBeVisible();
   await expect(panel.getByRole('list', { name: '機器學習島的單元' }).locator(':scope > li')).toHaveCount(units.length);
   expect(await panel.locator('ol a[href^="/curriculum/"]').evaluateAll(as => as.map(a => a.getAttribute('href')))).toEqual(lessons.map(l => `/curriculum/${l.slug}`));
+  // The way in is in sight without scrolling, on a phone as well.
+  await expect(panel.getByRole('link', { name: /繼續學習/ })).toBeInViewport({ ratio: .9 });
   // One begun comes before the first unfinished one.
   await expect(panel.getByRole('link', { name: /繼續學習/ })).toHaveAttribute('href', `/curriculum/${lessons[2].slug}`);
   await panel.getByRole('button', { name: 'AI 人工智慧群島' }).click();
@@ -101,6 +103,17 @@ test('點選學科地標：顯示單元、課程與進度，課程網址不變�
   await page.goBack();
   await expect(page).toHaveURL(/subject=machine-learning$/);
   await expect(panel.getByRole('heading', { name: '機器學習島' })).toBeVisible();
+});
+
+for (const width of [820, 1024]) test(`平板寬度 ${width}：學科名稱都不在面板底下，開始學習不必捲動就看得到`, async ({ page }) => {
+  test.skip(phone(), '桌面專案改視窗大小');
+  await page.setViewportSize({ width, height: 1100 });
+  await load(page, '/?island=region-ai&subject=deep-learning');
+  await expect(subjects(page)).toHaveCount(7, { timeout: 15_000 });
+  const boxes = await settledBoxes(page, '[data-map-subject]'), panel = (await page.getByRole('complementary', { name: SAMPLES[1].aside }).boundingBox())!;
+  expectApart(boxes);
+  for (const b of boxes) expect(b.x + b.w <= panel.x || b.x >= panel.x + panel.width || b.y + b.h <= panel.y || b.y >= panel.y + panel.height, b.name).toBe(true);
+  await expect(page.getByRole('link', { name: /開始學習.*DL01/ })).toBeInViewport({ ratio: 1 });
 });
 
 test('母島的科目：每個地標開啟自己的單元；沒有進度時是開始學習', async ({ page }) => {
@@ -131,6 +144,57 @@ test('鍵盤：Enter 開啟學科，Esc 一次退一層，焦點回到原本的�
   await page.keyboard.press('Escape');
   await expect(page).toHaveURL(/\/$/);
   await expect(place(page, 'AI 人工智慧群島')).toBeFocused({ timeout: 5_000 });
+});
+
+test('鍵盤：一路用 Enter 與 Esc，焦點不會掉到頁面外；沒有 WebGL 時也一樣', async ({ page, browser }) => {
+  test.skip(phone(), '手機沒有實體鍵盤');
+  const inside = (p: Page) => p.evaluate(() => document.activeElement !== document.body);
+  await load(page);
+  await place(page, 'AI 人工智慧群島').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: '關閉學科島清單' })).toBeFocused();
+  await page.locator('[data-subject-choice="ai-agents"]').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-subject-back]')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-subject-choice="ai-agents"]')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(place(page, 'AI 人工智慧群島')).toBeFocused();
+  const list = await browser.newPage();
+  await withoutWebGL(list);
+  await list.goto('/?island=region-ai');
+  // The list takes over from the map once WebGL has proved missing; only then is the panel the one that stays.
+  await expect(list.getByRole('status').filter({ hasText: '此裝置的 3D 場景無法使用' })).toBeVisible({ timeout: 20_000 });
+  await list.locator('[data-subject-choice="ai-agents"]').focus();
+  await list.keyboard.press('Enter');
+  await expect(list.locator('[data-subject-back]')).toBeFocused();
+  await list.keyboard.press('Escape');
+  await expect(list.locator('[data-subject-choice="ai-agents"]')).toBeFocused();
+  await list.keyboard.press('Escape');
+  await expect(list).toHaveURL(/\/$/);
+  await expect.poll(() => inside(list)).toBe(true);
+  await list.close();
+});
+
+test('關掉面板、回到全景後，再點島會重新打開面板；點島上的地面不會丟掉已選的學科', async ({ page }) => {
+  test.skip(phone(), '以滑鼠檢查');
+  await load(page, '/?island=region-ai');
+  await page.getByRole('button', { name: '關閉學科島清單' }).click();
+  await page.getByRole('button', { name: '返回全景' }).click();
+  await expect(subjects(page)).toHaveCount(0);
+  await settledBoxes(page, '[data-map-place]');
+  // The archipelago's own landmark, well above its name.
+  const name = (await place(page, 'AI 人工智慧群島').boundingBox())!;
+  await page.mouse.click(name.x + name.width / 2 - 30, name.y - 60);
+  await expect(page).toHaveURL(/\?island=region-ai$/);
+  await expect(page.getByRole('complementary', { name: SAMPLES[1].aside })).toBeVisible();
+  await subject(page, 'ai-agents').click();
+  await expect(page).toHaveURL(/subject=ai-agents$/);
+  await settledBoxes(page, '[data-map-subject]');
+  const agents = (await subject(page, 'ai-agents').boundingBox())!;
+  await page.mouse.click(agents.x + agents.width / 2 - 40, agents.y + 330);
+  await page.waitForTimeout(300);
+  await expect(page).toHaveURL(/subject=ai-agents$/);
 });
 
 test('拖曳不會被當成點擊：在學科名牌或建築上拖曳只旋轉地圖', async ({ page }) => {
@@ -164,6 +228,16 @@ test('語意縮放：不選島只放大，也會出現學科名稱；縮回就�
   for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -240);
   await expect(subjects(page)).toHaveCount(5, { timeout: 15_000 });
   await expect(page).toHaveURL(/\/$/);
+  // Once it has come to rest a still map draws nothing (Reduced Motion: no boats).
+  await settledBoxes(page, '[data-map-subject]');
+  await page.waitForTimeout(1000);
+  await page.evaluate(() => {
+    const w = window as unknown as { __draws: number }, gl = WebGL2RenderingContext.prototype as unknown as Record<string, (...args: unknown[]) => unknown>;
+    w.__draws = 0;
+    for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const draw = gl[name]; gl[name] = function (...args) { w.__draws++; return draw.apply(this, args); }; }
+  });
+  await page.waitForTimeout(600);
+  expect(await page.evaluate(() => (window as unknown as { __draws: number }).__draws), '停下來之後不再重畫').toBe(0);
   for (let i = 0; i < 20; i++) await page.mouse.wheel(0, 240);
   await expect(subjects(page)).toHaveCount(0, { timeout: 15_000 });
 });

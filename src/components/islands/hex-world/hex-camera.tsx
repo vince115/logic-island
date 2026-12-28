@@ -319,7 +319,10 @@ export function HexCamera({frames,selectedId,reducedMotion,fit,free=false,resetK
     const controller=controls.current,shifted=framed.current?.shifted;
     if(!free||!explore?.toCursor||!controller||!shifted) return;
     if(controller.currentAction===ACTION.TOUCH_ZOOM||controller.currentAction===ACTION.TOUCH_ZOOM_TRUCK) zooming.current=true;
-    if(zooming.current) void controller.setFocalOffset(shifted[0]/controller.camera.zoom,shifted[1]/controller.camera.zoom,0,false);
+    if(!zooming.current) return;
+    // Only when it changes: every call asks for another frame, and a still map draws none.
+    const x=shifted[0]/controller.camera.zoom,y=shifted[1]/controller.camera.zoom,now=controller.getFocalOffset(sphere.offset,true);
+    if(Math.abs(now.x-x)>1e-4||Math.abs(now.y-y)>1e-4||Math.abs(now.z)>1e-4) void controller.setFocalOffset(x,y,0,false);
   },-2);
   useFrame((_,delta)=>{
     const controller=controls.current;

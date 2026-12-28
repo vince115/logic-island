@@ -1,6 +1,6 @@
 # 首頁群島地圖改版：主島用橋，其他島搭船
 
-日期：2026-12-28。狀態：**使用者已同意設計，本機版本已完成；尚未提交、合併或部署。**
+日期：2026-12-28。狀態：**P1 樣板已完成，在 `world/p1-overview` 分支，等待 Product Owner 確認方向；尚未合併或部署。**
 
 > **實作時的增修（2026-12-28，使用者：「更多學習群島也乾脆加進來」）**：地圖共十座，母島居中，加上五大群島，每個群島一條船，合計兩座橋、七條航線。群島是一座主島加小嶼，各放旗下主題島的地標；點選後的面板列出主題島與群島總覽。「程式與資訊群島」的地圖上只放沒有獨立位置的四座島。
 >
@@ -9,6 +9,24 @@
 > - `islandsHomeWorld` 保持不變，區域地圖與封面仍使用它。
 >
 > 下文是原設計；與本段不同時以本段為準。
+
+## P1 樣板：語意縮放（2026-12-28 修正決策）
+
+只用這一個場景，分三層：世界全景 → 島嶼聚焦 → 學科與課程。樣板是母島與 AI 人工智慧群島（`home-map.ts` 的 `SAMPLE_ISLANDS`），其他地點的內容與美術沒有改。
+
+| 部分 | 檔案 |
+|---|---|
+| 學科地標的點擊範圍、圈選與名稱 | `hex-world/home-subjects.tsx` |
+| 名稱互不遮擋（純計算；不刪名稱） | `src/lib/islands/name-places.ts`、`hex-world/hex-names.tsx` |
+| 母島五個科目的地標 | `hex-world/foundations-landmarks.ts` |
+| 自然海岸與高低差 | `src/lib/islands/hex-terrain-natural.ts`（`coast: 'natural'`） |
+| 第 2、3 層的面板 | `src/components/islands/learning-navigation.tsx` |
+| 網址 `?island=…&subject=…` | `hex-world/islands-world-explorer.tsx` |
+
+- 學科的名稱、順序、課程與網址都來自 Registry 與既有課綱，在 `src/app/page.tsx` 組成；課程資料沒有改。
+- 滾輪與雙指朝指標所在位置放大；Esc 一次退一層，鍵盤焦點跟著走。這兩項與聚焦時的鏡頭傾角適用於地圖上全部地點。
+- 手機上最小的島（資料庫應用島）：390×844 時寬 82 px，390×664 時 61 px。
+- 沒有驗證：實體 iPhone 與 Android、正式版 Safari、螢幕報讀器。
 
 ## 為什麼做
 

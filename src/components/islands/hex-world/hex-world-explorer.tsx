@@ -57,10 +57,21 @@ const HexWorldScene=dynamic(()=>import('./hex-world-scene'),{ssr:false,loading:(
 const SHEET_GAP=20;
 /** World Redesign P1: room above a focused island for the names of its subjects, and beside it for its panel (px; 16 + 380 in islands.module.css). */
 const NAMES_ABOVE=34,PANEL_WIDTH=396;
-/** Moves the keyboard's focus to an element that is about to appear (the map's names mount a few frames later). */
-function focusSoon(root:HTMLElement,selector:string,tries=30) {
-  const found=root.querySelector<HTMLElement>(selector);
-  if(found) found.focus({preventScroll:true}); else if(tries) requestAnimationFrame(()=>focusSoon(root,selector,tries-1));
+/**
+ * After a step between levels made with the keyboard: if the control that made it is gone, the focus goes to the first of
+ * `selectors` that is there (the map's names mount a few frames later, so the first gets some time), never to the page.
+ */
+function keepFocus(root:HTMLElement,selectors:string[]) {
+  let frame=0,tries=0;
+  const step=()=>{
+    if(document.activeElement===document.body||!document.activeElement){
+      const found=(++tries<20?selectors.slice(0,1):selectors).map(s=>root.querySelector<HTMLElement>(s)).find(Boolean);
+      if(found){found.focus({preventScroll:true});return;}
+    }
+    if(++frame<60) next=requestAnimationFrame(step);
+  };
+  let next=requestAnimationFrame(step);
+  return ()=>cancelAnimationFrame(next);
 }
 /** P9.6: the longest the focused island's panels wait for the camera's arrival (ms). */
 const ARRIVAL_FALLBACK_MS=2500;
@@ -194,7 +205,7 @@ export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,
   // A new focus has not arrived yet, even one the camera reached earlier (reset while rendering, before the camera's
   // own effect can report this focus).
   const [arrivalFor,setArrivalFor]=useState(selectedId);
-  if(arrivalFor!==selectedId){setArrivalFor(selectedId);setArrivedAt(null);if(selectedId) setOrbiting(false);}
+  if(arrivalFor!==selectedId){setArrivalFor(selectedId);setArrivedAt(null);if(selectedId){setOrbiting(false);if(onSubjectChange) setSubjectsClosedFor(null);}}
   // Opening a subject on the map brings a closed panel back.
   const [subjectFor,setSubjectFor]=useState(subjectId);
   if(subjectFor!==subjectId){setSubjectFor(subjectId);if(subjectId) setSubjectsClosedFor(null);}
@@ -210,35 +221,48 @@ export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,
   // P8.3 (`phoneRoom`, region maps): on single-column screens the camera frames within this room, and a subjects sheet
   // over the map's lower part adds its height, so the focused island stays in view above it. Unset, nothing changes.
   const phoneRoom=options?.phoneRoom,singleColumn=useMediaQuery('(max-width: 780px)');
+  // World Redesign P1: an island with subjects also needs room for their names above its buildings, and is framed beside
+  // its panel on a wide screen and above it on a narrower one, never behind it.
+  const beside=useMediaQuery('(min-width: 1000px)'),focused=Boolean(selected),named=Boolean(selected?.subjects),panelLeft=named&&beside&&subjectsOpen;
+  const above=singleColumn||(named&&!beside);
   const [sheet,setSheet]=useState(0);
   useEffect(()=>{
     const element=subjectsRef.current;
-    if(!phoneRoom||!singleColumn||!subjectsOpen||!element) return;
+    if(!phoneRoom||!above||!subjectsOpen||!element) return;
     // The sheet stays mounted from one focused island to the next, so one observer follows it until it closes.
     const observer=new ResizeObserver(()=>setSheet(element.offsetHeight));
     observer.observe(element);
     return ()=>{observer.disconnect();setSheet(0);};
-  },[phoneRoom,singleColumn,subjectsOpen]);
-  // World Redesign P1: an island with subjects also needs room for their names above its buildings, and on a wide screen
-  // it is framed beside its panel instead of behind it.
-  const beside=useMediaQuery('(min-width: 1000px)'),focused=Boolean(selected),named=Boolean(selected?.subjects),panelLeft=named&&beside&&subjectsOpen;
+  },[phoneRoom,above,subjectsOpen]);
   const room=useMemo(()=>phoneRoom&&singleColumn?{top:phoneRoom.top+(named?NAMES_ABOVE+14:0),bottom:sheet?sheet+SHEET_GAP:phoneRoom.bottom,pad:focused?undefined:phoneRoom.pad}
-    :named?{top:40+NAMES_ABOVE,bottom:64,left:panelLeft?PANEL_WIDTH:0}:undefined,[phoneRoom,singleColumn,sheet,focused,named,panelLeft]);
-  // Escape goes one level back: from a subject to its island, from an island to the whole world. With the keyboard the
-  // focus follows to what was open, as its name comes back on the map.
-  const section=useRef<HTMLElement>(null);
+    :named?{top:40+NAMES_ABOVE,bottom:64+sheet,left:panelLeft?PANEL_WIDTH:0}:undefined,[phoneRoom,singleColumn,sheet,focused,named,panelLeft]);
+  // Escape goes one level back: from a subject to its island, from an island to the whole world.
+  const section=useRef<HTMLElement>(null),byKeyboard=useRef(false);
   useEffect(()=>{
     const element=section.current;
-    if(!onSubjectChange||!element||!selectedId) return;
+    if(!onSubjectChange||!element) return;
+    const pointer=()=>{byKeyboard.current=false;};
     const key=(event:KeyboardEvent)=>{
-      if(event.key!=='Escape'||event.defaultPrevented) return;
+      byKeyboard.current=true;
+      if(event.key!=='Escape'||event.defaultPrevented||!selectedId) return;
       event.preventDefault();
-      if(subjectId){onSubjectChange(null);focusSoon(element,`[data-subject-choice="${subjectId}"], [data-map-subject="${subjectId}"]`);}
-      else{overview();focusSoon(element,`[data-map-place="${selectedId}"]`);}
+      if(subjectId) onSubjectChange(null); else overview();
     };
     element.addEventListener('keydown',key);
-    return ()=>element.removeEventListener('keydown',key);
+    element.addEventListener('pointerdown',pointer,{capture:true});
+    return ()=>{element.removeEventListener('keydown',key);element.removeEventListener('pointerdown',pointer,{capture:true});};
   },[onSubjectChange,selectedId,subjectId,overview]);
+  // With the keyboard, the focus follows from level to level: into what opened, and back to what it was opened from.
+  const level=useRef({selectedId,subjectId});
+  useEffect(()=>{
+    const from=level.current,element=section.current;
+    level.current={selectedId,subjectId};
+    if(!onSubjectChange||!element||!byKeyboard.current||(from.selectedId===selectedId&&from.subjectId===subjectId)) return;
+    const island=(id:string|null)=>`[data-island-choice="${id}"]`;
+    return keepFocus(element,subjectId?['[data-subject-back]']
+      :selectedId?[...(from.subjectId&&from.selectedId===selectedId?[`[data-subject-choice="${from.subjectId}"]`,`[data-map-subject="${from.subjectId}"]`]:[]),'[data-panel-close]',island(selectedId)]
+      :[`[data-map-place="${from.selectedId}"]`,island(from.selectedId),'[data-island-choice]']);
+  },[onSubjectChange,selectedId,subjectId]);
   const caption=selected
     ?<><span>{selected.englishName}</span><strong>{selected.name}</strong></>
     :<><span>{text.eyebrow}</span><strong>{text.title}</strong></>;
@@ -291,9 +315,9 @@ export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,
           </LoadingCopy.Provider>
         </SceneBoundary>
         {!controlsBelow&&bottom}
-        {subjectsOpen&&selected&&<aside ref={subjectsRef} className={styles.subjectsFloating} data-named={named||undefined} data-arrival={onArrival?arriving?'waiting':'arrived':undefined} aria-label={`${selected.name}${listOf(selected)}清單`}>
+        {subjectsOpen&&selected&&<aside ref={subjectsRef} className={styles.subjectsFloating} data-named={named||undefined} data-subject={subject?.id} data-arrival={onArrival?arriving?'waiting':'arrived':undefined} aria-label={`${selected.name}${listOf(selected)}清單`}>
           <div className={styles.subjectsHead}><span><small>{selected.englishName}</small><strong>{selected.name}</strong></span>
-            <button type="button" aria-label={`關閉${listOf(selected)}清單`} onClick={()=>{setSubjectsClosedFor(selected.id);if(subject) onSubjectChange?.(null);}}><X size={16}/></button></div>
+            <button type="button" data-panel-close aria-label={`關閉${listOf(selected)}清單`} onClick={()=>{setSubjectsClosedFor(selected.id);if(subject) onSubjectChange?.(null);}}><X size={16}/></button></div>
           <div className={styles.subjectsBody} key={subject?.id??selected.id}><IslandPanel island={selected} subject={subject} onSubject={onSubjectChange}/></div>
         </aside>}
       </div>

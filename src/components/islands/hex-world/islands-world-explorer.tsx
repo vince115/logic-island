@@ -66,7 +66,8 @@ export function IslandsWorldExplorer({islands,layout,islandInAddress=false,listM
   const home=islands.some(island=>island.id===LAB_ISLAND_ID);
   const shape:HomeShape=useMediaQuery(UPRIGHT)?'tall':'wide';
   const address=useIslandInAddress(islands),{selectedId,subjectId,change}=address;
-  const choosePlace=useCallback((id:string|null)=>change(id),[change]);
+  // A press on the island already in focus (its ground, beside a landmark) leaves the open subject as it is.
+  const choosePlace=useCallback((id:string|null)=>change(id,id===selectedId?subjectId:null),[change,selectedId,subjectId]);
   const chooseSubject=useCallback((subject:string|null)=>change(selectedId,subject),[change,selectedId]);
   // Each island's own colour: on its sails, and on its landmarks.
   const drawn=useMemo(()=>{
