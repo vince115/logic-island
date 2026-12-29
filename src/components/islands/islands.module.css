@@ -545,7 +545,7 @@
   padding: 12px 14px;
   border: 1px solid var(--tone-border, var(--border-strong));
   border-radius: 10px;
-  background: var(--tone-bg, var(--soft));
+  background: var(--tone-soft, var(--soft));
   color: var(--tone-fg, var(--text));
 }
 .current small {

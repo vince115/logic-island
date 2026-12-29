@@ -311,7 +311,7 @@ figcaption.muted > ul {
   padding: 3px 12px;
   border: 1px solid var(--tone-border);
   border-radius: 999px;
-  background: var(--tone-bg);
+  background: var(--tone-soft);
   color: var(--tone-fg);
 }
 .lessonHeader[data-tone] .facts li {

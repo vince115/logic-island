@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 /*
  * 2026-12-29 colour tokens of a subject (docs/planning/SUBJECT_COLOUR_TOKENS.md). The registry's `theme.accent` stays the
  * one identity of a subject and is not changed; its tone is the bright pair drawn from the same hue for names, cards and
- * progress. A tone is two colours for each theme; every other colour (border, hover, active, muted, line, ring) is mixed
+ * progress. A tone is two colours for each theme; every other colour (border, muted, line, ring) is mixed
  * from them in one place, globals.css `[data-tone]`. 人工智慧群島 has them everywhere (TONES); the other
  * places have them on the home map alone (MAP_TONES) until the palette is chosen for the whole site. What has none keeps
  * its present look, since every use falls back to it (`var(--tone-bg, …)`).
@@ -101,6 +101,8 @@ export const MAP_TAGS: Readonly<Record<string, MapTag>> = {
   'labs': tag('#efd4fe', '#3f214e', '#a547d0'),
 };
 
+const mapTag = (id: string): MapTag | undefined => MAP_TAGS[id] ?? MAP_TAGS[id.replace(/-\d+$/, '')];
+
 /**
  * What an element needs to take a subject's colours: spread it on the element that draws them. `--island-accent` is set as
  * before when `accent` is given. Keep it on what belongs to that subject alone: everything inside inherits it.
@@ -112,13 +114,13 @@ export function toneProps(id: string | undefined, accent?: string): { 'data-tone
 export const mapToneProps: typeof toneProps = (id, accent) => props(id, id === undefined ? undefined : mapTone(id), accent);
 /** The colours of a name on the map, an island's or a subject's: islands.module.css `.placeTone` and `.subjectLabel`. */
 export function mapTagProps(id: string, accent: string): { style: CSSProperties } {
-  const day = MAP_TAGS[id] ?? MAP_TAGS[id.replace(/-\d+$/, '')], own = mapTone(id);
+  const day = mapTag(id), own = mapTone(id);
   return { style: { '--island-accent': accent,
     ...(day && { '--tag-soft': day.soft, '--tag-ink': day.ink, '--tag-brick': day.brick }),
     ...(own && { '--tag-night': own.dark.bg, '--tag-night-ink': own.dark.fg, '--tag-glow': own.light.bg, '--tag-glow-ink': own.light.fg }) } as CSSProperties };
 }
 function props(id: string | undefined, own: Tone | undefined, accent: string | undefined): ReturnType<typeof toneProps> {
-  const base: Record<string, string> = accent === undefined ? {} : { '--island-accent': accent };
-  if (!own) return accent === undefined ? {} : { style: base as CSSProperties };
-  return { 'data-tone': id, style: { ...base, '--tone-light-bg': own.light.bg, '--tone-light-fg': own.light.fg, '--tone-dark-bg': own.dark.bg, '--tone-dark-fg': own.dark.fg } as CSSProperties };
+  const tag = id === undefined ? undefined : mapTag(id), base: Record<string, string> = accent === undefined ? {} : { '--island-accent': accent };
+  if (!own || !tag) return accent === undefined ? {} : { style: base as CSSProperties };
+  return { 'data-tone': id, style: { ...base, '--tone-light-bg': own.light.bg, '--tone-light-fg': own.light.fg, '--tone-light-soft': tag.soft, '--tone-brick': tag.brick, '--tone-dark-bg': own.dark.bg, '--tone-dark-fg': own.dark.fg } as CSSProperties };
 }

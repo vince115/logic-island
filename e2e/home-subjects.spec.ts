@@ -178,11 +178,21 @@ for (const theme of ['light', 'dark'] as const) base(`AI 群島配色（${theme}
   // Away from it, so what shows is that it is chosen, not that the pointer is on it.
   if (!phone()) await page.mouse.move(2, 2);
   await expect.poll(() => colours(subject(page, 'machine-learning'))).toMatchObject(lit('machine-learning'));
+  // The blocks of the panel and of the guide beside it: a pastel by day, the deep ground at dusk; the button lights up as the names do.
+  const block = theme === 'light' ? MAP_TAGS['machine-learning'].soft : TONES['machine-learning'].dark.bg;
+  const start = page.locator('[data-tone="machine-learning"] a[href^="/curriculum/"]', { hasText: '開始學習' }).locator('visible=true').first();
+  expect((await colours(start)).bg).toBe(css(block));
+  if (!phone()) {
+    expect((await colours(page.getByRole('region', { name: /教材入口$/ }))).bg).toBe(css(theme === 'light' ? MAP_TAGS['region-ai'].soft : TONES['region-ai'].dark.bg));
+    await start.hover();
+    await expect.poll(async () => (await colours(start)).bg).toBe(css(theme === 'light' ? MAP_TAGS['machine-learning'].brick : TONES['machine-learning'].light.bg));
+    expect((await colours(start)).ratio).toBeGreaterThanOrEqual(4.5);
+  }
   await page.goto('/curriculum/linear-regression');
   const capsule = page.locator('main header[data-tone] .eyebrow');
   await expect(capsule).toContainText('機器學習島');
   const here = await colours(capsule);
-  expect(here.bg).toBe(css(TONES['machine-learning'][theme].bg));
+  expect(here.bg).toBe(css(theme === 'light' ? MAP_TAGS['machine-learning'].soft : TONES['machine-learning'].dark.bg));
   expect(here.ratio).toBeGreaterThanOrEqual(4.5);
   if (!phone()) expect((await colours(page.locator('#site-sidebar a[aria-current="page"]'))).bg).toBe(here.bg);
   // The other places have theirs on the home map; their lessons look as they did until the palette is chosen for the site.

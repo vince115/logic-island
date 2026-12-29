@@ -192,14 +192,15 @@
   padding: 10px 14px;
   border-radius: 10px;
   border: 1px solid var(--tone-border, transparent);
-  background: var(--tone-bg, #1d2b42);
+  background: var(--tone-soft, #1d2b42);
   color: var(--tone-fg, #ffffff);
 }
-.subjectPanel[data-tone] .subjectStart:hover {
-  background: var(--tone-hover);
+.subjectPanel[data-tone] .subjectStart:is(:hover, :active) {
+  background: var(--tone-lit);
 }
-.subjectPanel[data-tone] .subjectStart:active {
-  background: var(--tone-active);
+.subjectPanel[data-tone] .subjectStart:is(:hover, :active),
+.subjectPanel[data-tone] .subjectStart:is(:hover, :active) span {
+  color: var(--tone-lit-fg);
 }
 .subjectPanel[data-tone] a:focus-visible {
   outline-color: var(--tone-ring);

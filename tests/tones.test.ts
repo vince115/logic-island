@@ -31,10 +31,11 @@ describe('subject colour tokens', () => {
     for (const { id, theme } of worldIslands) expect(light(mapTone(id)!.light.bg), id).toBeGreaterThan(light(theme.accent));
   });
 
-  it('read at 4.5:1 or more in both themes, at rest, under the pointer, pressed and on the muted ground', () => {
+  it('read at 4.5:1 or more in both themes, at rest, under the pointer or pressed, and on the muted ground', () => {
     for (const [id, tone] of Object.entries({ ...TONES, ...MAP_TONES })) for (const theme of ['light', 'dark'] as const) {
       const bg = parseHex(tone[theme].bg)!, fg = parseHex(tone[theme].fg)!, ground = parseHex(panel[theme])!;
-      const grounds = { bg, hover: mix(ground, shareOf('hover'), bg), active: mix(ground, shareOf('active'), bg), muted: mix(bg, shareOf('muted'), ground), panel: ground };
+      // Blocks rest on the pastel by day and on the deep ground in the dark theme; lit, white on the brick by day (below) and the bright pair.
+      const soft = theme === 'light' ? parseHex(MAP_TAGS[id].soft)! : bg, grounds = { bg, soft, muted: mix(soft, shareOf('muted'), ground), panel: ground };
       for (const [name, colour] of Object.entries(grounds)) expect(contrastRatio(fg, colour), `${id} ${theme} on ${name}`).toBeGreaterThanOrEqual(4.5);
       // Bars, dots and the line down to a landmark are not text: 3:1 (WCAG 1.4.11) on the panel they are drawn on.
       expect(contrastRatio(mix(fg, shareOf('line'), bg), ground), `${id} ${theme} line`).toBeGreaterThanOrEqual(3);
@@ -73,6 +74,6 @@ describe('subject colour tokens', () => {
     expect(toneProps('databases', '#2f7d6d')).toEqual({ style: { '--island-accent': '#2f7d6d' } });
     expect(toneProps('databases')).toEqual({});
     expect(toneProps(undefined)).toEqual({});
-    expect(toneProps('ai-agents', '#3949ab')).toMatchObject({ 'data-tone': 'ai-agents', style: { '--island-accent': '#3949ab', '--tone-light-bg': TONES['ai-agents'].light.bg } });
+    expect(toneProps('ai-agents', '#3949ab')).toMatchObject({ 'data-tone': 'ai-agents', style: { '--island-accent': '#3949ab', '--tone-light-bg': TONES['ai-agents'].light.bg, '--tone-light-soft': MAP_TAGS['ai-agents'].soft, '--tone-brick': MAP_TAGS['ai-agents'].brick } });
   });
 });

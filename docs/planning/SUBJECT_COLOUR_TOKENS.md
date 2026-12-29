@@ -30,13 +30,13 @@
 | `--tone-bg` | Background | 定義值 |
 | `--tone-fg` | Foreground | 定義值 |
 | `--tone-border` | Border | 文字色 35% ＋ 背景 |
-| `--tone-hover` | Hover | 面板色 30% ＋ 背景 |
-| `--tone-active` | Active、已選取 | 面板色 50% ＋ 背景 |
-| `--tone-muted` | Muted（課程資訊等大面積） | 背景 40% ＋ 面板色 |
+| `--tone-soft` | 有文字的色塊（目前所在、開始學習、側欄目前課程、課程頁學科名） | 白天為下方 `MAP_TAGS` 的馬卡龍淡底；黑夜為背景 |
+| `--tone-lit`／`--tone-lit-fg` | 可按色塊的 Hover、Active | 白天為 `brick`＋白字；黑夜為鮮明底＋深字 |
+| `--tone-muted` | Muted（課程資訊等大面積） | `--tone-soft` 40% ＋ 面板色 |
 | `--tone-ring` | Focus Ring | 文字色 |
 | `--tone-line` | 連接線、圓點、進度條；不用在文字 | 文字色 60% ＋ 背景 |
 
-Hover 與 Active 往面板色提亮而不加深，所以文字對比只升不降。已選取另有雙層外框與粗體，不只靠顏色。
+白天大面積的色塊不用鮮明底色（2026-12-29，Product Owner 指定）；鮮明色只留給圓點、線條與反白。已選取另有雙層外框與粗體，不只靠顏色。
 
 ## 色票（實測對比）
 
@@ -89,7 +89,7 @@ AI 群島在 `TONES`（課程頁也用），其餘在 `MAP_TONES`（只有首頁
 | 白天（清晨、中午、黃昏） | 馬卡龍淡底 `soft`＋深色字 `ink` | 積木色深底 `brick`＋白字 |
 | 黑夜（傍晚，深色主題） | 上面色票的暗色底與淺色字 | 底色加亮成上面色票的鮮明底，配同色系深字 |
 
-白天三個時辰的顏色完全相同。白字要有 4.5:1，所以黃色系的 `brick` 會偏金棕。白天的顏色在 `src/lib/world/tones.ts` 的 `MAP_TAGS`（下表），黑夜用 `mapTone`，都由 `mapTagProps` 套用。面板、航行指南與課程頁沿用上面的色票。
+白天三個時辰的顏色完全相同。白字要有 4.5:1，所以黃色系的 `brick` 會偏金棕。白天的顏色在 `src/lib/world/tones.ts` 的 `MAP_TAGS`（下表），黑夜用 `mapTone`，都由 `mapTagProps` 套用。面板、航行指南與課程頁的色塊用 `--tone-soft`，規則相同。
 
 | ID | 白天預設底／字 | 對比 | 白天反白底（白字） | 對比 |
 |---|---|---:|---|---:|
