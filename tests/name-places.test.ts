@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { NAME_GAP, namesSubjects, placeNames, type NameBox } from '@/lib/islands/name-places';
+import { contrastRatio, parseHex } from '@/lib/contrast';
+import { regionOverviewIslands } from '@/lib/world/region-overview';
+import { NAME_GAP, namesSubjects, placeNames, tagColour, type NameBox } from '@/lib/islands/name-places';
 
 const stage = { left: 0, top: 0, right: 400, bottom: 300 };
 const name = (id: string, left: number, top: number, more: Partial<NameBox> = {}): NameBox => ({ id, left, top, width: 100, height: 24, side: 'below', rank: 1, ...more });
@@ -56,5 +58,16 @@ describe('names on the map', () => {
     expect(namesSubjects(700, 1100, { chosen: false, shown: false })).toBe(true);
     expect(namesSubjects(560, 1100, { chosen: false, shown: true })).toBe(true);
     expect(namesSubjects(560, 1100, { chosen: false, shown: false })).toBe(false);
+  });
+
+  it('puts white names on every island’s own colour, readable and still that hue', () => {
+    const accents = (['cs', 'ai', 'design', 'web', 'sys'] as const).flatMap(r => regionOverviewIslands(r).map(i => i.accent));
+    expect(accents).toHaveLength(29);
+    for (const accent of [...accents, '#ffeb3b', '#ffffff']) {
+      const tag = parseHex(tagColour(accent))!, own = parseHex(accent)!;
+      expect(contrastRatio(tag, [255, 255, 255]), accent).toBeGreaterThanOrEqual(4.5);
+      expect(tag.indexOf(Math.max(...tag)), accent).toBe(own.indexOf(Math.max(...own)));
+    }
+    expect(tagColour('#1a237e')).toBe('#1a237e');
   });
 });

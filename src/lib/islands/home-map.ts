@@ -67,10 +67,10 @@ const ARRANGEMENTS: Record<HomeShape, Arrangement> = {
   },
 };
 /**
- * World Redesign P1: the two sample islands. Close up, each of their subjects has a landmark of its own that can be chosen,
+ * World Redesign P1: the sample islands (the web archipelago joined them at the Product Owner's request, 2026-12-29). Close up, each of their subjects has a landmark of its own that can be chosen,
  * their ground is one surface with a natural coast, and their landmarks are drawn with their small parts.
  */
-export const SAMPLE_ISLANDS: readonly string[] = ['foundations', 'region-ai'];
+export const SAMPLE_ISLANDS: readonly string[] = ['foundations', 'region-ai', 'region-web'];
 /** The mother island's subjects, in the order of its units: a landmark each, `foundations-1` … `foundations-5`. */
 export const foundationsSubjectId = (index: number) => `foundations-${index + 1}`;
 const FOUNDATIONS_SITES = [A(-1, 0), A(-2, -1), A(0, 2), A(2, -3), A(-2, 2)];

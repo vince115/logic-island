@@ -1,3 +1,5 @@
+import { contrastRatio, parseHex, toHex, type Rgb } from '../contrast';
+
 /*
  * Home map: where the names on the map go when they would cover each other. Plain arithmetic, no renderer: every name has
  * the place it would like (its box on the stage, px) and may step aside a little.
@@ -88,3 +90,16 @@ export function placeNames(names: readonly NameBox[], stage: NameStage, last?: R
 export function namesSubjects(span: number, free: number, { chosen, shown }: { chosen: boolean; shown: boolean }): boolean {
   return span >= (chosen ? Math.min(180, free * .4) : Math.max(300, free * .55)) * (shown ? .88 : 1);
 }
+
+/**
+ * The colour behind a subject's white name: its island's own, darkened in small steps only as far as white text needs to
+ * be read on it (WCAG AA, 4.5:1), so a yellow or an orange island keeps its hue.
+ */
+export function tagColour(accent: string): string {
+  const own = parseHex(accent);
+  if (!own) return '#1d2b42';
+  let colour = own;
+  for (let keep = 1; contrastRatio(colour, WHITE) < 4.5; keep -= .02) colour = own.map(c => Math.floor(c * keep)) as unknown as Rgb;
+  return toHex(colour);
+}
+const WHITE: Rgb = [255, 255, 255];

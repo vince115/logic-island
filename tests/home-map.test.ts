@@ -116,7 +116,9 @@ describe.each<HomeShape>(['wide', 'tall'])('home map, %s', shape => {
       // A step's wall is drawn in thirds and the higher top in one piece, on the same straight line: only the coast is compared.
       const coast = swollen.walls.filter(w => w.kind === 'coast').flatMap(w => [0, 1, 2].map(c => [at(w.grid[c][0]), at(w.grid[c + 1][0])].sort().join('|'))), rims = new Set(rim(swollen));
       for (const k of coast) expect(rims.has(k), `${id}: ${k}`).toBe(true);
-      expect(walls.size).toBeGreaterThan(coast.length);
+      // An island with steps has walls inland as well; a level one (the web archipelago) has its coast only.
+      if (swollen.walls.some(w => w.kind !== 'coast')) expect(walls.size).toBeGreaterThan(coast.length); else expect(walls.size).toBe(coast.length);
+      expect(swollen.walls.some(w => w.kind !== 'coast'), id).toBe(id !== 'region-web');
       // Nothing moves far, and the ends of bridges and piers not at all.
       const reserved = reservedEdges(world, id);
       let moved = 0;

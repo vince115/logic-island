@@ -5,7 +5,7 @@ import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { MeshBasicMaterial, Vector3, type Box3, type Group } from 'three';
 import { hexToWorld } from '@/lib/islands/hex';
 import { WATER_LEVEL, type HexWorld } from '@/lib/islands/hex-world';
-import { namesSubjects } from '@/lib/islands/name-places';
+import { namesSubjects, tagColour } from '@/lib/islands/name-places';
 import { NameField, nameRef } from './hex-names';
 import { SceneHtml } from './scene-html';
 import styles from '../islands.module.css';
@@ -83,7 +83,7 @@ export function HomeSubjects({ world, boxes, places, selectedId, subjectId, onSu
       </mesh>}
       {close && <SceneHtml position={top} center zIndexRange={chosen ? [18, 17] : [16, 0]} style={{ pointerEvents: 'none' }}>
         <button type="button" ref={nameRef(field, subject.id, { at: top, side: 'above', rank: chosen ? 0 : 20 - Math.min(18, subject.short.length) })}
-          className={`${styles.islandLabel} ${styles.subjectLabel} ${status.largeTarget}`} style={{ '--island-accent': subject.accent } as CSSProperties}
+          className={`${styles.islandLabel} ${styles.subjectLabel} ${status.largeTarget}`} style={{ '--island-accent': subject.accent, '--tag': tagColour(subject.accent) } as CSSProperties}
           aria-pressed={chosen} aria-label={`${subject.name}：查看單元與課程`} data-map-subject={subject.id}
           onPointerDown={event => { press.current = { from: [event.clientX, event.clientY], moved: 0 }; }}
           onPointerUp={event => { const p = press.current; if (p) p.moved = Math.hypot(event.clientX - p.from[0], event.clientY - p.from[1]); }}

@@ -5,7 +5,7 @@ import { islandsInRegion } from '../src/content/world';
 import { chooseIsland, withoutWebGL } from './fallbacks';
 
 /*
- * World Redesign P1: semantic zoom on the home map's two sample islands. From afar only the ten places are named; in focus
+ * World Redesign P1: semantic zoom on the home map's sample islands. From afar only the ten places are named; in focus
  * an island names its subjects at their landmarks; a subject opens its units, lessons and progress; and each step leads back.
  * One map all the way: the canvas is never replaced.
  */
@@ -27,6 +27,7 @@ const AI = islandsInRegion('ai');
 const SAMPLES = [
   { id: 'foundations', name: '基礎程式島', aside: '基礎程式島科目清單', ids: UNITS.foundations.map((_, i) => `foundations-${i + 1}`) },
   { id: 'region-ai', name: 'AI 人工智慧群島', aside: 'AI 人工智慧群島學科島清單', ids: AI.map(i => i.id) },
+  { id: 'region-web', name: '網頁與應用開發群島', aside: '網頁與應用開發群島學科島清單', ids: islandsInRegion('web').map(i => i.id) },
 ];
 async function load(page: Page, url = '/') {
   await page.goto(url);

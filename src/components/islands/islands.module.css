@@ -1063,12 +1063,17 @@
   pointer-events: auto;
   gap: 6px;
   padding: 4px 10px 4px 8px;
-  border-color: color-mix(in srgb, var(--island-accent) 45%, #ffffff);
-  background: #fffffff2;
+  /* In the island's own colour, reversed: white on it, dark enough to read (`--tag`, name-places.ts tagColour). */
+  border-color: #ffffff;
+  background: var(--tag);
+  color: #ffffff;
   transform: translate(var(--name-dx, 0px), calc(-50% - 10px + var(--name-dy, 0px)));
   /* It appears where it belongs, instead of sliding there from under another. */
   transition: box-shadow 0.2s;
   animation: subjectName 0.22s ease-out;
+}
+.subjectLabel > span {
+  background: #ffffff;
 }
 @keyframes subjectName {
   from {
@@ -1083,7 +1088,7 @@
   width: 2px;
   height: max(0px, calc(10px - var(--name-dy, 0px)));
   margin-left: -1px;
-  background: var(--island-accent);
+  background: var(--tag);
   pointer-events: none;
 }
 @media (max-width: 700px) {
@@ -1095,12 +1100,12 @@
 .subjectLabel:hover,
 .subjectLabel[aria-pressed='true'] {
   transform: translate(var(--name-dx, 0px), calc(-50% - 10px + var(--name-dy, 0px)));
-  border-color: var(--island-accent);
-  box-shadow: 0 0 0 2px var(--island-accent), 0 6px 18px #172b4830;
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px var(--tag), 0 6px 18px #172b4830;
 }
+/* The one opened: a wide white band and a dark line around it, so it does not depend on the colour. */
 .subjectLabel[aria-pressed='true'] {
-  background: #1d2b42;
-  color: #ffffff;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 5px #1d2b42, 0 6px 18px #172b4840;
 }
 .hexLabelCompact[data-side='above'] {
   transform: translateY(-60%);
