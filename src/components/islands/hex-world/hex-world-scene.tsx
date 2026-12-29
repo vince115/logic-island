@@ -24,7 +24,7 @@ import { HexForest, HexRocks } from './hex-nature';
 import { HexNaturalOcean, HexOcean } from './hex-ocean';
 import { VividColours } from './vivid-colours';
 import { VIVID_SEA } from '@/lib/world/vivid';
-import { mapToneProps } from '@/lib/world/tones';
+import { mapTagProps } from '@/lib/world/tones';
 import { HexPlaza } from './hex-plaza';
 import { GlowProvider, HexEnvironment, STATIC_SHADOW_MAP } from './hex-environment';
 import { NameHtml, useOverlaysReady } from './scene-html';
@@ -269,7 +269,7 @@ export function HexWorldContent({world,islands,selectedId,onSelect,onNavigate,re
             {island&&!selected&&!(names&&selectedId)&&<group position={[x,0,z]}><NameHtml side={caption?.side} insetRight={insetRight} position={[0,compact?WATER_LEVEL:layout?.label?.height??3.4,0]} center zIndexRange={[15,0]} style={{pointerEvents:'none'}}>
               <button type="button" ref={nameRef(names,settlement.islandId,{at:[x,WATER_LEVEL,z],side:'below',caption:caption?.side,rank:20+order})} data-map-place={names?island.id:undefined}
                 className={`${styles.islandLabel} ${styles.hexLabel}${options.vivid?` ${styles.placeTone}`:''}${compact?` ${styles.hexLabelCompact}`:''}${island.planned?` ${status.plannedLabel}`:''}${options.phoneNames?` ${styles.hexLabelNamed}`:''}${options.largeTargets?` ${status.largeTarget}`:''}${options.pins?` ${styles.hexLabelPin} ${status.pinLabel}`:''}`}
-                {...(options.vivid?mapToneProps(island.id,island.accent):{style:{'--island-accent':island.accent} as React.CSSProperties})} title={options.pins?island.name:undefined}
+                {...(options.vivid?mapTagProps(island.id,island.accent):{style:{'--island-accent':island.accent} as React.CSSProperties})} title={options.pins?island.name:undefined}
                 aria-pressed={false} aria-label={`聚焦${island.name}${island.planned?'（規劃中）':''}`} data-model-source={layout?sources[island.id]??'loading':'geometry'} data-side={caption?.side}
                 data-hovered={lit===island.id?'true':undefined}
                 onPointerDown={free?event=>{press.current={from:[event.clientX,event.clientY]};}:undefined}

@@ -63,8 +63,10 @@ legend{width:fit-content}
 
 /* 2026-12-29 subject colour tokens (src/lib/world/tones.ts holds the pairs; docs/planning/SUBJECT_COLOUR_TOKENS.md the
    table). A tone's pair follows the theme here, and every other colour of it is mixed from the pair, here only. Use them as
-   var(--tone-bg, <the look without a tone>). Text is --tone-fg on --tone-bg, hover, active or muted: at least 4.5:1 in both
-   themes (tests/tones.test.ts works the same shares out). --tone-line is for bars and lines, never for text. */
-[data-tone]{--tone-bg:var(--tone-light-bg);--tone-fg:var(--tone-light-fg)}
-[data-theme=dark] [data-tone]{--tone-bg:var(--tone-dark-bg);--tone-fg:var(--tone-dark-fg)}
-[data-tone]{--tone-border:color-mix(in srgb,var(--tone-fg) 35%,var(--tone-bg));--tone-line:color-mix(in srgb,var(--tone-fg) 60%,var(--tone-bg));--tone-hover:color-mix(in srgb,var(--panel) 30%,var(--tone-bg));--tone-active:color-mix(in srgb,var(--panel) 50%,var(--tone-bg));--tone-muted:color-mix(in srgb,var(--tone-bg) 40%,var(--panel));--tone-ring:var(--tone-fg)}
+   var(--tone-bg, <the look without a tone>). Blocks with text take --tone-soft (by day a pastel, in the
+   dark theme the deep ground) under --tone-fg, and what can be pressed --tone-lit under --tone-lit-fg when pointed at or
+   pressed (by day a brick colour under white, in the dark theme the bright pair): at least 4.5:1 (tests/tones.test.ts).
+   --tone-line is for bars and lines, never for text. */
+[data-tone]{--tone-bg:var(--tone-light-bg);--tone-fg:var(--tone-light-fg);--tone-soft:var(--tone-light-soft);--tone-lit:var(--tone-brick);--tone-lit-fg:#fff}
+[data-theme=dark] [data-tone]{--tone-bg:var(--tone-dark-bg);--tone-fg:var(--tone-dark-fg);--tone-soft:var(--tone-dark-bg);--tone-lit:var(--tone-light-bg);--tone-lit-fg:var(--tone-light-fg)}
+[data-tone]{--tone-border:color-mix(in srgb,var(--tone-fg) 35%,var(--tone-bg));--tone-line:color-mix(in srgb,var(--tone-fg) 60%,var(--tone-bg));--tone-muted:color-mix(in srgb,var(--tone-soft) 40%,var(--panel));--tone-ring:var(--tone-fg)}

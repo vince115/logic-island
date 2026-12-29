@@ -18,7 +18,7 @@
 | 鮮明主色系 Design Tokens、學科名牌樣式與避讓規則 | 相機、旋轉、縮放、遮蔽（`planet-view.ts`、`planet-driver.ts`） |
 | 右側導覽、左側面板、日夜時段、減少動態、清單備援 | 海洋、礁石、雲、大氣（`planet-sea.ts`、`planet-scene.tsx`） |
 
-`HexWorldExplorer` 只多一個選用的 `alternative` 參數；沒有傳入的頁面行為不變。偏好存在 `localStorage` 的 `logic-island.world-view`；`?view=planet` 可直接開啟星球，使用者一按切換鈕就以選擇為準。
+`HexWorldExplorer` 只多一個選用的 `alternative` 參數；沒有傳入的頁面行為不變。偏好存在 `localStorage` 的 `logic-island.world-view`；`?view=planet` 可直接開啟星球，使用者一按切換鈕就以選擇為準。切換鈕只有右上角一顆，寫的是按下去會到的檢視（在海圖時是「星球」，在星球時是「海圖」）。
 
 ## 3. 技術評估
 

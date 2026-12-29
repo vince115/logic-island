@@ -154,8 +154,10 @@
   border: 1.5px solid var(--tone-line);
   background: var(--tone-bg);
 }
+/* On the dark panel the bright colour of the light theme itself, as a toy brick: the dark theme's pair is too deep or too pale. */
 :global([data-theme='dark']) .subjectDot[data-tone] {
-  background: var(--tone-fg);
+  border-color: var(--tone-light-bg);
+  background: var(--tone-light-bg);
 }
 .subjectPanel h3 {
   margin: 0;
@@ -190,14 +192,15 @@
   padding: 10px 14px;
   border-radius: 10px;
   border: 1px solid var(--tone-border, transparent);
-  background: var(--tone-bg, #1d2b42);
+  background: var(--tone-soft, #1d2b42);
   color: var(--tone-fg, #ffffff);
 }
-.subjectPanel[data-tone] .subjectStart:hover {
-  background: var(--tone-hover);
+.subjectPanel[data-tone] .subjectStart:is(:hover, :active) {
+  background: var(--tone-lit);
 }
-.subjectPanel[data-tone] .subjectStart:active {
-  background: var(--tone-active);
+.subjectPanel[data-tone] .subjectStart:is(:hover, :active),
+.subjectPanel[data-tone] .subjectStart:is(:hover, :active) span {
+  color: var(--tone-lit-fg);
 }
 .subjectPanel[data-tone] a:focus-visible {
   outline-color: var(--tone-ring);

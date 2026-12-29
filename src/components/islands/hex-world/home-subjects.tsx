@@ -1,12 +1,12 @@
 'use client';
 
-import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { MeshBasicMaterial, Vector3, type Box3, type Group } from 'three';
 import { hexToWorld } from '@/lib/islands/hex';
 import { WATER_LEVEL, type HexWorld } from '@/lib/islands/hex-world';
-import { namesSubjects, tagColour } from '@/lib/islands/name-places';
-import { mapToneProps } from '@/lib/world/tones';
+import { namesSubjects } from '@/lib/islands/name-places';
+import { mapTagProps } from '@/lib/world/tones';
 import { NameField, nameRef } from './hex-names';
 import { SceneHtml } from './scene-html';
 import styles from '../islands.module.css';
@@ -75,7 +75,6 @@ export function HomeSubjects({ world, boxes, places, selectedId, subjectId, onSu
       event.stopPropagation();
       if (close) onSubject(place.islandId, subject.id); else onPlace(place.islandId);
     };
-    const own = mapToneProps(subject.id, subject.accent);
     return <group key={subject.id}>
       {all.map((b, i) => <mesh key={i} position={[(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2]} material={proxy} onClick={click}
         onPointerOver={event => { event.stopPropagation(); if (event.pointerType === 'mouse') { hand(true); field?.light?.(place.islandId); } }} onPointerOut={() => { hand(false); field?.light?.(null); }}>
@@ -86,7 +85,7 @@ export function HomeSubjects({ world, boxes, places, selectedId, subjectId, onSu
       </mesh>}
       {close && <SceneHtml position={top} center zIndexRange={chosen ? [18, 17] : [16, 0]} style={{ pointerEvents: 'none' }}>
         <button type="button" ref={nameRef(field, subject.id, { at: top, side: 'above', rank: chosen ? 0 : 20 - Math.min(18, subject.short.length) })}
-          className={`${styles.islandLabel} ${styles.subjectLabel} ${status.largeTarget}`} {...own} style={{ ...own.style, '--tag': tagColour(subject.accent) } as CSSProperties}
+          className={`${styles.islandLabel} ${styles.subjectLabel} ${status.largeTarget}`} {...mapTagProps(subject.id, subject.accent)}
           aria-pressed={chosen} aria-label={`${subject.name}：查看${subject.labs ? '互動實驗' : '單元與課程'}`} data-map-subject={subject.id}
           onPointerDown={event => { press.current = { from: [event.clientX, event.clientY], moved: 0 }; }}
           onPointerUp={event => { const p = press.current; if (p) p.moved = Math.hypot(event.clientX - p.from[0], event.clientY - p.from[1]); }}

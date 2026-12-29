@@ -30,13 +30,13 @@
 | `--tone-bg` | Background | 定義值 |
 | `--tone-fg` | Foreground | 定義值 |
 | `--tone-border` | Border | 文字色 35% ＋ 背景 |
-| `--tone-hover` | Hover | 面板色 30% ＋ 背景 |
-| `--tone-active` | Active、已選取 | 面板色 50% ＋ 背景 |
-| `--tone-muted` | Muted（課程資訊等大面積） | 背景 40% ＋ 面板色 |
+| `--tone-soft` | 有文字的色塊（目前所在、開始學習、側欄目前課程、課程頁學科名） | 白天為下方 `MAP_TAGS` 的馬卡龍淡底；黑夜為背景 |
+| `--tone-lit`／`--tone-lit-fg` | 可按色塊的 Hover、Active | 白天為 `brick`＋白字；黑夜為鮮明底＋深字 |
+| `--tone-muted` | Muted（課程資訊等大面積） | `--tone-soft` 40% ＋ 面板色 |
 | `--tone-ring` | Focus Ring | 文字色 |
 | `--tone-line` | 連接線、圓點、進度條；不用在文字 | 文字色 60% ＋ 背景 |
 
-Hover 與 Active 往面板色提亮而不加深，所以文字對比只升不降。已選取另有雙層外框與粗體，不只靠顏色。
+白天大面積的色塊不用鮮明底色（2026-12-29，Product Owner 指定）；鮮明色只留給圓點、線條與反白。已選取另有雙層外框與粗體，不只靠顏色。
 
 ## 色票（實測對比）
 
@@ -79,6 +79,55 @@ AI 群島在 `TONES`（課程頁也用），其餘在 `MAP_TONES`（只有首頁
 | `devops-cicd` | `#fd7304`／`#3e1701` | 5.75 | `#8d3d00`／`#feeae0` | 6.45 |
 | `kubernetes-reliability` | `#99b0ff`／`#273366` | 5.71 | `#3d4fa5`／`#e9eefe` | 6.34 |
 | `labs` | `#d37bff`／`#3b1a4a` | 5.62 | `#733b8e`／`#f6e9fe` | 6.56 |
+
+## 地圖名牌：白天反白、黑夜加亮（2026-12-29，Product Owner 指定）
+
+島與群島的名牌、點進去後的學科名牌，用同一套規則；海圖與星球相同：
+
+| 時辰 | 預設 | 滑過、按下、選取 |
+|---|---|---|
+| 白天（清晨、中午、黃昏） | 馬卡龍淡底 `soft`＋深色字 `ink` | 積木色深底 `brick`＋白字 |
+| 黑夜（傍晚，深色主題） | 上面色票的暗色底與淺色字 | 底色加亮成上面色票的鮮明底，配同色系深字 |
+
+白天三個時辰的顏色完全相同。白字要有 4.5:1，所以黃色系的 `brick` 會偏金棕。白天的顏色在 `src/lib/world/tones.ts` 的 `MAP_TAGS`（下表），黑夜用 `mapTone`，都由 `mapTagProps` 套用。面板、航行指南與課程頁的色塊用 `--tone-soft`，規則相同。
+
+| ID | 白天預設底／字 | 對比 | 白天反白底（白字） | 對比 |
+|---|---|---:|---|---:|
+| `region-ai` | `#e2d9ff`／`#352556` | 10.06 | `#8853e4` | 4.77 |
+| `ai-foundations` | `#bceecb`／`#003c1d` | 9.75 | `#07844a` | 4.76 |
+| `machine-learning` | `#f4ddab`／`#3e2d00` | 9.98 | `#9c6800` | 4.78 |
+| `deep-learning` | `#fed3db`／`#521a2a` | 10.10 | `#d82a69` | 4.71 |
+| `large-language-models` | `#e8d7fe`／`#3b2352` | 10.06 | `#994ddb` | 4.73 |
+| `generative-ai` | `#ffd6bf`／`#502100` | 10.02 | `#b75805` | 4.76 |
+| `ai-agents` | `#d5dfff`／`#222b5b` | 10.12 | `#5063f0` | 4.79 |
+| `ai-engineering` | `#b8e8ff`／`#003649` | 9.87 | `#027da3` | 4.70 |
+| `region-cs` | `#cee1ff`／`#152f5b` | 9.96 | `#1a6cee` | 4.75 |
+| `region-design` | `#ffd3d9`／`#521a28` | 10.13 | `#d92964` | 4.72 |
+| `region-web` | `#ffd5c6`／`#521e08` | 10.07 | `#c84807` | 4.79 |
+| `region-sys` | `#a8edf8`／`#00383f` | 9.85 | `#0b7f8d` | 4.74 |
+| `foundations` | `#cee1ff`／`#152f5b` | 9.96 | `#1a6cee` | 4.75 |
+| `structures` | `#c1edc6`／`#043b15` | 9.87 | `#008635` | 4.71 |
+| `algorithms` | `#ffd4cd`／`#531b15` | 10.13 | `#db2d24` | 4.76 |
+| `programming-languages` | `#dfdbfe`／`#312657` | 10.16 | `#7e56e9` | 4.78 |
+| `databases` | `#abefe4`／`#003933` | 9.92 | `#098175` | 4.76 |
+| `networks` | `#b2eaff`／`#003646` | 9.97 | `#037d9b` | 4.76 |
+| `systems-analysis` | `#f3deab`／`#3e2e00` | 9.93 | `#946c00` | 4.77 |
+| `information-systems` | `#ffd7b9`／`#4c2400` | 10.05 | `#af5f08` | 4.71 |
+| `ui-design` | `#ffd3d9`／`#521a28` | 10.13 | `#d92964` | 4.72 |
+| `ux-research` | `#f4d2fe`／`#42204c` | 10.05 | `#ab43c8` | 4.81 |
+| `interaction-design` | `#a8eef5`／`#00383d` | 9.93 | `#07808a` | 4.70 |
+| `design-systems` | `#fed5c8`／`#521d0a` | 10.11 | `#cc4608` | 4.72 |
+| `web-foundations` | `#ffd5c6`／`#521e08` | 10.07 | `#c84807` | 4.79 |
+| `frontend` | `#c6e4ff`／`#003356` | 9.92 | `#0278c0` | 4.72 |
+| `responsive-design` | `#ccebbc`／`#1c3904` | 9.89 | `#458208` | 4.72 |
+| `mobile-apps` | `#ffd2dd`／`#511a2d` | 10.10 | `#d62a71` | 4.74 |
+| `linux-systems` | `#c4edc3`／`#0d3b11` | 9.84 | `#0b861f` | 4.73 |
+| `docker-containers` | `#cce2fe`／`#0e305a` | 9.99 | `#0771de` | 4.74 |
+| `network-servers` | `#a8eef7`／`#00383e` | 9.93 | `#047f8a` | 4.76 |
+| `cloud-infrastructure` | `#e4d9ff`／`#362455` | 10.17 | `#8d52e3` | 4.72 |
+| `devops-cicd` | `#fed6c2`／`#511f00` | 10.10 | `#be5402` | 4.71 |
+| `kubernetes-reliability` | `#d4dfff`／`#212c5b` | 10.02 | `#4e65f1` | 4.71 |
+| `labs` | `#efd4fe`／`#3f214e` | 10.08 | `#a547d0` | 4.76 |
 
 ## 推廣前要決定的事
 

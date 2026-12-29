@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 /*
  * 2026-12-29 colour tokens of a subject (docs/planning/SUBJECT_COLOUR_TOKENS.md). The registry's `theme.accent` stays the
  * one identity of a subject and is not changed; its tone is the bright pair drawn from the same hue for names, cards and
- * progress. A tone is two colours for each theme; every other colour (border, hover, active, muted, line, ring) is mixed
+ * progress. A tone is two colours for each theme; every other colour (border, muted, line, ring) is mixed
  * from them in one place, globals.css `[data-tone]`. 人工智慧群島 has them everywhere (TONES); the other
  * places have them on the home map alone (MAP_TONES) until the palette is chosen for the whole site. What has none keeps
  * its present look, since every use falls back to it (`var(--tone-bg, …)`).
@@ -57,6 +57,53 @@ export const MAP_TONES: Readonly<Record<string, Tone>> = {
 export const mapTone = (id: string): Tone | undefined => TONES[id] ?? MAP_TONES[id] ?? MAP_TONES[id.replace(/-\d+$/, '')];
 
 /**
+ * The names on the map itself (2026-12-29, the owner's choice), an island's and a subject's alike. By day dark text (`ink`)
+ * on a macaron pastel (`soft`), and under the pointer or chosen white on a toy-brick colour (`brick`), as bright as white
+ * text at 4.5:1 lets it be. At dusk the tone's dark pair, which lights up to its bright pair. All keep the hue of the tone.
+ */
+export interface MapTag { soft: string; ink: string; brick: string }
+const tag = (soft: string, ink: string, brick: string): MapTag => ({ soft, ink, brick });
+export const MAP_TAGS: Readonly<Record<string, MapTag>> = {
+  'region-ai': tag('#e2d9ff', '#352556', '#8853e4'),
+  'ai-foundations': tag('#bceecb', '#003c1d', '#07844a'),
+  'machine-learning': tag('#f4ddab', '#3e2d00', '#9c6800'),
+  'deep-learning': tag('#fed3db', '#521a2a', '#d82a69'),
+  'large-language-models': tag('#e8d7fe', '#3b2352', '#994ddb'),
+  'generative-ai': tag('#ffd6bf', '#502100', '#b75805'),
+  'ai-agents': tag('#d5dfff', '#222b5b', '#5063f0'),
+  'ai-engineering': tag('#b8e8ff', '#003649', '#027da3'),
+  'region-cs': tag('#cee1ff', '#152f5b', '#1a6cee'),
+  'region-design': tag('#ffd3d9', '#521a28', '#d92964'),
+  'region-web': tag('#ffd5c6', '#521e08', '#c84807'),
+  'region-sys': tag('#a8edf8', '#00383f', '#0b7f8d'),
+  'foundations': tag('#cee1ff', '#152f5b', '#1a6cee'),
+  'structures': tag('#c1edc6', '#043b15', '#008635'),
+  'algorithms': tag('#ffd4cd', '#531b15', '#db2d24'),
+  'programming-languages': tag('#dfdbfe', '#312657', '#7e56e9'),
+  'databases': tag('#abefe4', '#003933', '#098175'),
+  'networks': tag('#b2eaff', '#003646', '#037d9b'),
+  'systems-analysis': tag('#f3deab', '#3e2e00', '#946c00'),
+  'information-systems': tag('#ffd7b9', '#4c2400', '#af5f08'),
+  'ui-design': tag('#ffd3d9', '#521a28', '#d92964'),
+  'ux-research': tag('#f4d2fe', '#42204c', '#ab43c8'),
+  'interaction-design': tag('#a8eef5', '#00383d', '#07808a'),
+  'design-systems': tag('#fed5c8', '#521d0a', '#cc4608'),
+  'web-foundations': tag('#ffd5c6', '#521e08', '#c84807'),
+  'frontend': tag('#c6e4ff', '#003356', '#0278c0'),
+  'responsive-design': tag('#ccebbc', '#1c3904', '#458208'),
+  'mobile-apps': tag('#ffd2dd', '#511a2d', '#d62a71'),
+  'linux-systems': tag('#c4edc3', '#0d3b11', '#0b861f'),
+  'docker-containers': tag('#cce2fe', '#0e305a', '#0771de'),
+  'network-servers': tag('#a8eef7', '#00383e', '#047f8a'),
+  'cloud-infrastructure': tag('#e4d9ff', '#362455', '#8d52e3'),
+  'devops-cicd': tag('#fed6c2', '#511f00', '#be5402'),
+  'kubernetes-reliability': tag('#d4dfff', '#212c5b', '#4e65f1'),
+  'labs': tag('#efd4fe', '#3f214e', '#a547d0'),
+};
+
+const mapTag = (id: string): MapTag | undefined => MAP_TAGS[id] ?? MAP_TAGS[id.replace(/-\d+$/, '')];
+
+/**
  * What an element needs to take a subject's colours: spread it on the element that draws them. `--island-accent` is set as
  * before when `accent` is given. Keep it on what belongs to that subject alone: everything inside inherits it.
  */
@@ -65,8 +112,15 @@ export function toneProps(id: string | undefined, accent?: string): { 'data-tone
 }
 /** The same on the home map (its names, its panel and the guide beside it), where every place has a tone. */
 export const mapToneProps: typeof toneProps = (id, accent) => props(id, id === undefined ? undefined : mapTone(id), accent);
+/** The colours of a name on the map, an island's or a subject's: islands.module.css `.placeTone` and `.subjectLabel`. */
+export function mapTagProps(id: string, accent: string): { style: CSSProperties } {
+  const day = mapTag(id), own = mapTone(id);
+  return { style: { '--island-accent': accent,
+    ...(day && { '--tag-soft': day.soft, '--tag-ink': day.ink, '--tag-brick': day.brick }),
+    ...(own && { '--tag-night': own.dark.bg, '--tag-night-ink': own.dark.fg, '--tag-glow': own.light.bg, '--tag-glow-ink': own.light.fg }) } as CSSProperties };
+}
 function props(id: string | undefined, own: Tone | undefined, accent: string | undefined): ReturnType<typeof toneProps> {
-  const base: Record<string, string> = accent === undefined ? {} : { '--island-accent': accent };
-  if (!own) return accent === undefined ? {} : { style: base as CSSProperties };
-  return { 'data-tone': id, style: { ...base, '--tone-light-bg': own.light.bg, '--tone-light-fg': own.light.fg, '--tone-dark-bg': own.dark.bg, '--tone-dark-fg': own.dark.fg } as CSSProperties };
+  const tag = id === undefined ? undefined : mapTag(id), base: Record<string, string> = accent === undefined ? {} : { '--island-accent': accent };
+  if (!own || !tag) return accent === undefined ? {} : { style: base as CSSProperties };
+  return { 'data-tone': id, style: { ...base, '--tone-light-bg': own.light.bg, '--tone-light-fg': own.light.fg, '--tone-light-soft': tag.soft, '--tone-brick': tag.brick, '--tone-dark-bg': own.dark.bg, '--tone-dark-fg': own.dark.fg } as CSSProperties };
 }

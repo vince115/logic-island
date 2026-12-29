@@ -19,8 +19,8 @@ const open = async (page: Page, path = '/?view=planet') => { await page.goto(pat
 test('海圖是預設；切換到星球保留所選島嶼、學科與面板，同時只有一個 3D 畫面', async ({ page }) => {
   await watchRenderers(page);
   await page.goto('/?island=region-ai');
-  await expect(control(page, '海圖')).toHaveAttribute('aria-pressed', 'true');
-  await expect(control(page, '星球')).toHaveAttribute('aria-pressed', 'false');
+  await expect(control(page, '切換到星球')).toHaveText('星球');
+  await expect(control(page, '切換到海圖')).toHaveCount(0);
   await expect(page.locator('[data-planet]')).toHaveCount(0);
   const tag = page.locator('[data-map-subject="machine-learning"]');
   await expect(tag).toBeVisible({ timeout: 45_000 });
@@ -29,7 +29,7 @@ test('海圖是預設；切換到星球保留所選島嶼、學科與面板，�
   const address = page.url(), panel = page.locator('[data-panel-close]');
   await expect(panel).toBeVisible();
 
-  await control(page, '星球').click();
+  await control(page, '切換到星球').click();
   await expect(planet(page)).toBeVisible({ timeout: 45_000 });
   expect(page.url()).toBe(address);
   await expect(panel).toBeVisible();
@@ -40,7 +40,8 @@ test('海圖是預設；切換到星球保留所選島嶼、學科與面板，�
   // The choice stays on the device, and going back keeps the place too.
   await page.reload();
   await expect(planet(page)).toBeVisible({ timeout: 45_000 });
-  await control(page, '海圖').click();
+  await expect(control(page, '切換到星球')).toHaveCount(0);
+  await control(page, '切換到海圖').click();
   await expect(page.locator('[data-planet]')).toHaveCount(0);
   await expect(page.locator('[data-map-subject="machine-learning"]')).toHaveAttribute('aria-pressed', 'true', { timeout: 45_000 });
   expect(page.url()).toBe(address);
@@ -149,15 +150,15 @@ test('沒有 WebGL 時改用清單，十個地點都在', async ({ page }) => {
   for (const name of ['基礎程式島', '演算法島', 'AI 人工智慧群島', '系統與雲端工程群島']) await expect(page.getByText(name).first()).toBeVisible({ timeout: 30_000 });
 });
 
-test('海圖與星球的切換在右上角，不被頁首或清單蓋住，也不擋到名牌', async ({ page }) => {
+test('海圖與星球的切換是右上角的一顆按鈕，不被頁首或清單蓋住，也不擋到名牌', async ({ page }) => {
   await open(page, '/?view=planet&island=region-ai');
   await expect(page.locator('[data-planet] [data-map-subject="ai-agents"]')).toBeVisible();
-  const group = page.getByRole('group', { name: '世界檢視方式' });
-  await expect(group).toHaveCount(1);
-  const box = (await group.boundingBox())!, stage = (await page.locator('[data-planet]').boundingBox())!, width = page.viewportSize()!.width;
+  const other = control(page, '切換到海圖');
+  await expect(other).toHaveCount(1);
+  const box = (await other.boundingBox())!, stage = (await page.locator('[data-planet]').boundingBox())!, width = page.viewportSize()!.width;
   expect(box.x + box.width / 2).toBeGreaterThan(width / 2);
   expect(box.y).toBeLessThan(stage.y + 120);
-  for (const name of ['海圖', '星球']) expect(await control(page, name).evaluate(e => { const b = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)); }), name).toBe(true);
+  expect(await other.evaluate(e => { const b = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)); })).toBe(true);
   for (const b of await page.locator('[data-planet] button').evaluateAll(all => all.filter(e => getComputedStyle(e).visibility === 'visible').map(e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })))
     expect(b.x + b.w <= box.x || b.x >= box.x + box.width || b.y + b.h <= box.y || b.y >= box.y + box.height).toBe(true);
 });
