@@ -18,9 +18,9 @@ import { PlanetDriver, marksOf, type Mark } from './planet-driver';
 import { clouds, facing, laneDashes, reefs, seaTexture } from './planet-sea';
 import { PlanetSource } from './planet-source';
 import type { BakedIsland } from './planet-bake';
-import islandStyles from '../islands/islands.module.css';
+import styles from '../islands/islands.module.css';
 import status from '../islands/island-status.module.css';
-import styles from './planet.module.css';
+import planetStyles from './planet.module.css';
 
 /*
  * Planet View P0 (docs/planning/PLANET_VIEW_P0.md): the home map's places on a round sea one can turn. A scene of its own,
@@ -269,22 +269,23 @@ export default function PlanetScene(props: PlanetSceneProps) {
   const press = useRef<{ from: [number, number]; moved: number }>({ from: [0, 0], moved: 0 });
   const pressed = { onPointerDown: (e: React.PointerEvent) => { press.current = { from: [e.clientX, e.clientY], moved: 0 }; }, onPointerUp: (e: React.PointerEvent) => { press.current.moved = Math.hypot(e.clientX - press.current.from[0], e.clientY - press.current.from[1]); } };
   const acts = (e: React.MouseEvent) => e.detail === 0 || press.current.moved < 6;
-  return <div ref={wrapper} className={`${islandStyles.canvasWrap} ${styles.planet}`} data-camera="free" data-planet={ready ? 'ready' : 'loading'} data-time={environmentId} tabIndex={0} role="group" aria-label="海洋星球：方向鍵旋轉，加減鍵縮放">
+  return <div ref={wrapper} className={styles.canvasWrap} style={{ outlineOffset: -3 }} data-camera="free" data-planet={ready ? 'ready' : 'loading'} tabIndex={0} role="group" aria-label="海洋星球：方向鍵旋轉，加減鍵縮放">
+    <div className={planetStyles.sky} data-time={environmentId}/>
     <Canvas frameloop="demand" dpr={[1, 1.5]} shadows={{ enabled: true, type: PCFShadowMap, autoUpdate: false }} camera={{ fov: FOV, position: [0, 0, 120], near: 1, far: 300 }}
-      gl={{ antialias: true, alpha: true, powerPreference: 'low-power' }} fallback={<p className={islandStyles.canvasFallback}>此裝置無法顯示 3D，請使用清單導航。</p>}>
+      gl={{ antialias: true, alpha: true, powerPreference: 'low-power' }} fallback={<p className={styles.canvasFallback}>此裝置無法顯示 3D，請使用清單導航。</p>}>
       <Lifecycle label="Logic Islands 海洋星球：十個地點分布在不同海域，拖曳可旋轉到背面，亦可使用場景外的清單導航" onUnavailable={onUnavailable}/>
       {made ? <World map={map} baked={made.islands} marks={made.marks} driver={driver} props={props} still={still}/> : <PlanetSource map={map} islands={islands} accents={accents} onBaked={baked}/>}
     </Canvas>
-    {!ready && <div className={islandStyles.loading} role="status"><span className={islandStyles.loadingMark}>⬡</span>正在準備海洋星球…<small>也可以先用清單選擇教材。</small></div>}
-    <div ref={el => { driver.setLayer(el); }} className={styles.names}>
-      {made && islands.map((island, i) => <div key={island.id} className={styles.at} data-at data-rank={20 + i} data-shown="false">
-        <button type="button" data-map-place={island.id} className={`${islandStyles.islandLabel} ${islandStyles.hexLabel} ${islandStyles.hexLabelCompact} ${islandStyles.hexLabelNamed} ${status.largeTarget}`} style={{ '--island-accent': island.accent } as CSSProperties} data-side="below"
-          aria-label={`聚焦${island.name}`} {...pressed} onClick={e => { if (acts(e)) onSelect(island.id); }}><span/><strong className={islandStyles.hexLabelText}>{island.name}</strong>{island.mapTag && <em className={islandStyles.mapTag}>{island.mapTag}</em>}</button>
+    {!ready && <div className={styles.loading} role="status"><span className={styles.loadingMark}>⬡</span>正在準備海洋星球…<small>也可以先用清單選擇教材。</small></div>}
+    <div ref={el => { driver.setLayer(el); }} className={planetStyles.names}>
+      {made && islands.map((island, i) => <div key={island.id} className={planetStyles.at} data-at data-rank={20 + i} data-shown="false">
+        <button type="button" data-map-place={island.id} className={`${styles.islandLabel} ${styles.hexLabel} ${styles.hexLabelCompact} ${styles.hexLabelNamed} ${status.largeTarget}`} style={{ '--island-accent': island.accent } as CSSProperties} data-side="below"
+          aria-label={`聚焦${island.name}`} {...pressed} onClick={e => { if (acts(e)) onSelect(island.id); }}><span/><strong className={styles.hexLabelText}>{island.name}</strong>{island.mapTag && <em className={styles.mapTag}>{island.mapTag}</em>}</button>
       </div>)}
       {made && places.flatMap(place => place.subjects.filter(s => made.marks.some(m => m.id === s.id && m.islandId === place.islandId)).map(s => {
         const chosen = subjectId === s.id && selectedId === place.islandId, own = toneProps(s.id, s.accent);
-        return <div key={`${place.islandId}/${s.id}`} className={styles.at} data-at data-rank={chosen ? 0 : 20 - Math.min(18, s.short.length)} data-shown="false">
-          <button type="button" data-map-subject={s.id} className={`${islandStyles.islandLabel} ${islandStyles.subjectLabel} ${status.largeTarget}`} {...own} style={{ ...own.style, '--tag': tagColour(s.accent) } as CSSProperties}
+        return <div key={`${place.islandId}/${s.id}`} className={planetStyles.at} data-at data-rank={chosen ? 0 : 20 - Math.min(18, s.short.length)} data-shown="false">
+          <button type="button" data-map-subject={s.id} className={`${styles.islandLabel} ${styles.subjectLabel} ${status.largeTarget}`} {...own} style={{ ...own.style, '--tag': tagColour(s.accent) } as CSSProperties}
             aria-pressed={chosen} aria-label={`${s.name}：查看單元與課程`} {...pressed} onClick={e => { if (acts(e)) onSubject(place.islandId, s.id); }}><span/><strong>{s.short}</strong></button>
         </div>;
       }))}
