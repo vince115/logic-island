@@ -279,12 +279,10 @@ export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,
   const caption=selected
     ?<><span>{selected.englishName}</span><strong>{selected.name}</strong></>
     :<><span>{text.eyebrow}</span><strong>{text.title}</strong></>;
-  // Which world: at the map's top right corner, apart from the buttons that move within it; on narrow screens at the right
+  // Which world: one button, naming the other one, since the map itself shows which is on. At the map's top right corner, apart from the buttons that move within it; on narrow screens at the right
   // of the caption's row, where it covers no name. As with the captions, only one of the two shows (CSS).
-  const viewSwitch=alternative&&<div className={styles.viewSwitch} role="group" aria-label="世界檢視方式">
-    <button type="button" aria-pressed={!planet} onClick={()=>alternative.onChange(false)}><MapIcon size={15}/>海圖</button>
-    <button type="button" aria-pressed={planet} onClick={()=>alternative.onChange(true)}><Earth size={15}/>星球</button>
-  </div>;
+  const viewSwitch=alternative&&<button type="button" className={styles.viewSwitch} aria-label={planet?'切換到海圖':'切換到星球'} onClick={()=>alternative.onChange(!planet)}>
+    {planet?<><MapIcon size={15}/>海圖</>:<><Earth size={15}/>星球</>}</button>;
   // The hint and the map buttons: over the map, or with `controlsBelow` in a row of their own on narrow screens.
   const bottom=<div className={`${styles.stageBottom}${controlsBelow?` ${styles.stageDock}`:''}`}><span><i/>{ready?(planet&&alternative?alternative.hint:text.hint):'準備 3D 場景中 · 也可以用清單導航'}</span>{freeCamera
     ?<div className={styles.stageActions}>

@@ -161,6 +161,9 @@ for (const theme of ['light', 'dark'] as const) base(`AI 群島配色（${theme}
   }
   await load(page, '/?island=region-ai');
   await expect(subjects(page)).toHaveCount(7, { timeout: 15_000 });
+  // The discs before the names in the lists: the bright colour itself in both themes.
+  const disc = page.locator('[data-subject-choice="machine-learning"] [data-tone]').locator('visible=true').first();
+  expect((await colours(disc)).bg).toBe(css(TONES['machine-learning'].light.bg));
   const seen = new Set<string>();
   for (const id of AI_PLACE.ids) {
     const shown = await colours(subject(page, id));

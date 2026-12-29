@@ -339,39 +339,28 @@
   color: #1a4fa0;
   box-shadow: inset 0 0 0 1px #2563c5;
 }
-/* Planet View: 海圖 and 星球, one of the two always pressed, as one control at the map's top right corner. */
+/* Planet View: the one button to the other view, 海圖 or 星球, at the map's top right corner. */
 .viewSwitch {
   position: absolute;
   top: 16px;
   right: 16px;
   z-index: 2;
-  display: flex;
-}
-.viewSwitch button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 36px;
   border: 1px solid #b6c7dd;
+  border-radius: 8px;
   background: #fff;
   color: #1d2b42;
   font-size: var(--text-sm);
   font-weight: 600;
   padding: 6px 13px;
 }
-.viewSwitch button:first-child {
-  border-radius: 8px 0 0 8px;
-}
-.viewSwitch button:last-child {
-  margin-left: -1px;
-  border-radius: 0 8px 8px 0;
-}
-.viewSwitch button[aria-pressed='true'] {
-  position: relative;
+.viewSwitch:hover {
   border-color: #2563c5;
   background: #e8f0fe;
   color: #1a4fa0;
-  box-shadow: inset 0 0 0 1px #2563c5;
 }
 @media (max-width: 780px) {
   .stage .viewSwitch {
@@ -381,7 +370,7 @@
     position: static;
     flex: none;
   }
-  .viewSwitch button {
+  .viewSwitch {
     min-height: 44px;
     padding: 6px 10px;
   }

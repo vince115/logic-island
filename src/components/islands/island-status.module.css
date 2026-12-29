@@ -154,8 +154,10 @@
   border: 1.5px solid var(--tone-line);
   background: var(--tone-bg);
 }
+/* On the dark panel the bright colour of the light theme itself, as a toy brick: the dark theme's pair is too deep or too pale. */
 :global([data-theme='dark']) .subjectDot[data-tone] {
-  background: var(--tone-fg);
+  border-color: var(--tone-light-bg);
+  background: var(--tone-light-bg);
 }
 .subjectPanel h3 {
   margin: 0;
