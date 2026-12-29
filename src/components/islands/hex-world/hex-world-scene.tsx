@@ -259,8 +259,9 @@ export function HexWorldContent({world,islands,selectedId,onSelect,onNavigate,re
             {/* A focused settlement hands its space to the anchor labels; the toolbar still names it. */}
             {/* The box around a label stays on the coast when CSS moves a compact label off it: it lets the mouse and touch through
               to the land there, and only the label itself takes them (.hexLabel). */}
-            {island&&!selected&&<group position={[x,0,z]}><NameHtml side={caption?.side} insetRight={insetRight} position={[0,compact?WATER_LEVEL:layout?.label?.height??3.4,0]} center zIndexRange={[15,0]} style={{pointerEvents:'none'}}>
-              <button type="button" ref={nameRef(names,settlement.islandId,{at:[x,WATER_LEVEL,z],side:'below',caption:caption?.side,rank:20+order})} data-away={names&&selectedId?options.arrangeNames?.includes(selectedId)?'named':'true':undefined} data-map-place={names?island.id:undefined}
+            {/* Home map: with a place in focus, the map names what is on it and no other place; the list beside it leads to those. */}
+            {island&&!selected&&!(names&&selectedId)&&<group position={[x,0,z]}><NameHtml side={caption?.side} insetRight={insetRight} position={[0,compact?WATER_LEVEL:layout?.label?.height??3.4,0]} center zIndexRange={[15,0]} style={{pointerEvents:'none'}}>
+              <button type="button" ref={nameRef(names,settlement.islandId,{at:[x,WATER_LEVEL,z],side:'below',caption:caption?.side,rank:20+order})} data-map-place={names?island.id:undefined}
                 className={`${styles.islandLabel} ${styles.hexLabel}${compact?` ${styles.hexLabelCompact}`:''}${island.planned?` ${status.plannedLabel}`:''}${options.phoneNames?` ${styles.hexLabelNamed}`:''}${options.largeTargets?` ${status.largeTarget}`:''}${options.pins?` ${styles.hexLabelPin} ${status.pinLabel}`:''}`}
                 style={{'--island-accent':island.accent} as React.CSSProperties} title={options.pins?island.name:undefined}
                 aria-pressed={false} aria-label={`聚焦${island.name}${island.planned?'（規劃中）':''}`} data-model-source={layout?sources[island.id]??'loading':'geometry'} data-side={caption?.side}

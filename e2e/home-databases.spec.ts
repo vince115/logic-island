@@ -78,9 +78,9 @@ test('點選資料庫應用島：6 個科目、DB01–DB20 連到各自的課；
   await expect(links).toHaveCount(20);
   expect(await links.evaluateAll(as => as.map(a => a.getAttribute('href')))).toEqual(lessons.map(l => `/curriculum/${l.slug}`));
   await expect(subjects.getByRole('link', { name: '查看完整課綱' })).toHaveAttribute('href', '/curriculum#island-databases');
-  // The island is focused: its own label gives way to the anchors, the others stay.
-  await expect(label(page, '資料庫應用島')).toHaveCount(0);
-  await expect(label(page, '資料結構島')).toBeVisible();
+  // The island is focused: the map names its subjects only, no longer the ten places.
+  for (const name of ISLANDS) await expect(label(page, name)).toHaveCount(0);
+  await expect(page.locator('[data-map-subject]')).toHaveCount(6, { timeout: 15_000 });
   expect(await noOverflow(page)).toBeLessThanOrEqual(0);
 });
 
@@ -149,7 +149,7 @@ test('滑鼠 hover：每座島只點亮自己的名牌並顯示可點擊游標�
   // Only between the labels, so it is the map that is under the mouse and not the header or the island list.
   const [xs, ys] = [0, 1].map(i => shown.map(point => point[i]));
   // A landmark stands up over the sea behind it, and leads to its island as well: such a point is not open sea.
-  const landmarks = homeMap('wide').sites.map(s => { const tile = s.tiles[0], h = tileHeight(world.settlements.find(w => w.islandId === s.on)!.tiles.find(t => hexKey(t) === hexKey(tile))!); return [at(tile, LAND_TOP + h), at(tile, LAND_TOP + h + 4.4)]; });
+  const landmarks = homeMap('wide').sites.flatMap(s => s.tiles.map(tile => { const h = tileHeight(world.settlements.find(w => w.islandId === s.on)!.tiles.find(t => hexKey(t) === hexKey(tile))!); return [at(tile, LAND_TOP + h), at(tile, LAND_TOP + h + 4.4)]; }));
   const behind = ([x, y]: number[]) => landmarks.some(([foot, top]) => Math.abs(x - foot[0]) < 34 && y < foot[1] + 20 && y > top[1] - 8);
   const sea = hexSpiral({ q: 0, r: 0 }, Math.max(...tiles.map(t => hexDistance(t, { q: 0, r: 0 }))))
     .filter(hex => Math.min(...tiles.map(t => hexDistance(t, hex))) === 3).map(hex => at(hex, WATER_LEVEL))

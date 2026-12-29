@@ -147,6 +147,16 @@
 .subjectChoices button:hover {
   background: var(--soft);
 }
+/* A subject's own colour before its name: a small disc with an edge, so a pale one is still seen on white. */
+.subjectDot[data-tone] {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--tone-line);
+  background: var(--tone-bg);
+}
+:global([data-theme='dark']) .subjectDot[data-tone] {
+  background: var(--tone-fg);
+}
 .subjectPanel h3 {
   margin: 0;
   font-size: var(--text-lg);
@@ -179,8 +189,18 @@
   gap: 0 8px;
   padding: 10px 14px;
   border-radius: 10px;
-  background: #1d2b42;
-  color: #ffffff;
+  border: 1px solid var(--tone-border, transparent);
+  background: var(--tone-bg, #1d2b42);
+  color: var(--tone-fg, #ffffff);
+}
+.subjectPanel[data-tone] .subjectStart:hover {
+  background: var(--tone-hover);
+}
+.subjectPanel[data-tone] .subjectStart:active {
+  background: var(--tone-active);
+}
+.subjectPanel[data-tone] a:focus-visible {
+  outline-color: var(--tone-ring);
 }
 .subjectStart strong {
   font-size: var(--text-sm);
@@ -188,7 +208,7 @@
 .subjectStart span {
   grid-row: 2;
   font-size: var(--text-xs);
-  color: #d5deea;
+  color: var(--tone-fg, #d5deea);
 }
 .subjectStart svg {
   grid-row: 1 / 3;

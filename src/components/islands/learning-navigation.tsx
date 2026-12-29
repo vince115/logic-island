@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ArrowLeft, ArrowRight, Check, Compass, MapPin } from 'lucide-react';
 import type { IslandSubject, LabGroup, LearningIsland, LearningUnit } from '@/lib/islands/types';
 import { IslandProgress } from '@/components/curriculum/progress';
+import { toneProps } from '@/lib/world/tones';
 import { useProgress } from '@/components/curriculum/use-progress';
 import { statusOf } from '@/lib/progress';
 import styles from './islands.module.css';
@@ -19,10 +20,21 @@ export function LearningNavigation({islands,selectedId,onSelect,listMode,more,su
   subject?:IslandSubject|null;onSubject?:(id:string|null)=>void;
 }) {
   const selected=islands.find(i=>i.id===selectedId),choices=islands.filter(i=>!i.region);
+  // Home map, a place in focus: its own panel over the map holds its lessons, so here are only where one is and the ways on.
+  const beside=Boolean(summary)&&!listMode&&selected;
   return <div className={listMode?styles.listNavigation:styles.sideNavigation}>
     <div className={styles.navigationHeading}><Compass size={17}/><span>{listMode?'選擇你的學習目的地':'航行指南'}</span>{!summary&&<small>{String(choices.length).padStart(2,'0')} ISLANDS</small>}</div>
-    {summary&&<p className={styles.navigationSummary}>{summary}</p>}
-    <div className={styles.islandChoices} role="group" aria-label="選擇學習島嶼">
+    {summary&&!beside&&<p className={styles.navigationSummary}>{summary}</p>}
+    {beside&&<section {...toneProps(beside.id)} className={styles.current} aria-live="polite" aria-label={`${beside.name}教材入口`}>
+      <small>目前所在</small><h2>{beside.name}</h2>{beside.region?<IslandProgress name="我的進度" lessonIds={beside.subjects?.flatMap(s=>lessonsOf(s.units).map(l=>l.id))??[]} tone={beside.id}/>:<small>{beside.landmark}</small>}
+    </section>}
+    {beside&&<div className={styles.switches}><h3 id="switch-region">切換群島</h3>
+      <div className={`${styles.islandChoices} ${styles.compactChoices}`} role="group" aria-labelledby="switch-region">{islands.filter(i=>i.region).map(i=><button type="button" key={i.id}
+        className={`${styles.choice} ${selectedId===i.id?styles.choiceSelected:''}`} aria-pressed={selectedId===i.id} data-region-choice={i.id} onClick={()=>onSelect(i.id)}>
+        <span className={styles.statusDot} style={{background:i.accent}} aria-hidden/><span><strong>{i.name}</strong></span>{selectedId===i.id?<Check size={15} aria-hidden/>:<ArrowRight size={15} aria-hidden/>}
+      </button>)}</div>
+      <h3>切換島嶼</h3></div>}
+    <div className={`${styles.islandChoices}${beside?` ${styles.compactChoices}`:''}`} role="group" aria-label="選擇學習島嶼">
       {choices.map((island,index)=><button type="button" key={island.id}
         className={`${styles.choice} ${selectedId===island.id?styles.choiceSelected:''}`}
         aria-pressed={selectedId===island.id} data-island-choice={island.id} onClick={()=>onSelect(island.id)}>
@@ -32,7 +44,7 @@ export function LearningNavigation({islands,selectedId,onSelect,listMode,more,su
     </div>
     {/* R6: with no island chosen, the other regions come before the welcome; once one is, after its details. */}
     {!selected&&more}
-    {!selected?<div className={styles.welcome}><span className={styles.welcomeIcon}><MapPin size={23}/></span><h2>從好奇心，開始航行。</h2><p>選一座島，認識它的主題，再進入教材動手實驗。</p><div className={styles.guide}><span>01</span> 選擇島嶼 <span>02</span> 探索教材 <span>03</span> 動手實驗</div></div>:
+    {beside?null:!selected?<div className={styles.welcome}><span className={styles.welcomeIcon}><MapPin size={23}/></span><h2>從好奇心，開始航行。</h2><p>選一座島，認識它的主題，再進入教材動手實驗。</p><div className={styles.guide}><span>01</span> 選擇島嶼 <span>02</span> 探索教材 <span>03</span> 動手實驗</div></div>:
       <section className={styles.detail} aria-live="polite" aria-label={`${selected.name}教材入口`}>
         <span className={styles.detailEyebrow}>{selected.englishName}</span>
         <h2>{selected.name}</h2><p>{selected.description}</p>
@@ -49,7 +61,7 @@ export function LearningNavigation({islands,selectedId,onSelect,listMode,more,su
             <Link href={`/learn/${lesson.slug}`}><span className={styles.lessonNumber}>0{index+1}</span><span><strong>{lesson.title}</strong><small>{lesson.subtitle}</small></span><ArrowRight size={16}/></Link>
           </li>)}</ul>}
       </section>}
-    {selected&&more}
+    {selected&&!beside&&more}
     <div className={styles.navigationFooter}><span className={styles.statusDot}/>連結現有教材，從概念走進實驗。</div>
   </div>;
 }
@@ -71,9 +83,9 @@ function SubjectChoices({island,region,subjects,onSubject}:{island:LearningIslan
   return <div className={styles.subjects}>
     <p className={status.published}>教材：已開放 {region.published}／{region.total} 堂</p>
     <ul className={`${styles.unitLessons} ${status.subjectChoices}`} aria-label={`${island.name}的學科島`}>{subjects.map(s=>{
-      const all=lessonsOf(s.units),done=all.filter(l=>statusOf(progress.lessons[l.id])==='completed').length;
+      const tone=toneProps(s.id),all=lessonsOf(s.units),done=all.filter(l=>statusOf(progress.lessons[l.id])==='completed').length;
       return <li key={s.id}><button type="button" data-subject-choice={s.id} onClick={()=>onSubject(s.id)}>
-        <span className={styles.statusDot} style={{background:s.accent}} aria-hidden/><span className={styles.unitLessonTitle}>{s.name}</span><span className={styles.labSubtitle}>{done?`${done}／`:''}{all.length} 堂課{region.islands.find(i=>i.id===s.id)?.onMap&&' · 地圖上另有位置'}</span><ArrowRight size={14} aria-hidden/>
+        <span {...tone} className={`${styles.statusDot} ${status.subjectDot}`} style={{...tone.style,background:tone['data-tone']?undefined:s.accent}} aria-hidden/><span className={styles.unitLessonTitle}>{s.name}</span><span className={styles.labSubtitle}>{done?`${done}／`:''}{all.length} 堂課{region.islands.find(i=>i.id===s.id)?.onMap&&' · 地圖上另有位置'}</span><ArrowRight size={14} aria-hidden/>
       </button></li>;
     })}</ul>
     <Link className={styles.unitAll} href={region.href}>進入群島總覽<ArrowRight size={14}/></Link>
@@ -88,7 +100,7 @@ function SubjectPanel({island,subject,onBack}:{island:LearningIsland;subject:Isl
   const {progress}=useProgress(),all=lessonsOf(subject.units),state=(id:string)=>statusOf(progress.lessons[id]);
   const begun=all.some(l=>state(l.id)!=='not-started'),next=all.find(l=>state(l.id)==='in-progress')??all.find(l=>state(l.id)!=='completed');
   const go=next??all[0];
-  return <div className={`${styles.subjects} ${status.subjectPanel}`} style={{'--island-accent':subject.accent} as React.CSSProperties}>
+  return <div {...toneProps(subject.id,subject.accent)} className={`${styles.subjects} ${status.subjectPanel}`}>
     <button type="button" className={status.subjectBack} data-subject-back onClick={onBack}><ArrowLeft size={14} aria-hidden/>{island.name}</button>
     <h3>{subject.name}</h3>
     {go&&<Link className={status.subjectStart} href={`/curriculum/${go.slug}`}><strong>{next?begun?'繼續學習':'開始學習':'重新複習'}</strong><span>{go.id} {go.title}</span><ArrowRight size={16} aria-hidden/></Link>}
@@ -118,7 +130,7 @@ function UnitList({label,accent,units,open=0}:{label:string;accent:string;units:
   return <ol className={styles.unitList} aria-label={label}>{units.map((unit,i)=>{
       const done=unit.lessons.filter(l=>statusOf(progress.lessons[l.id])==='completed').length;
       return <li key={unit.title}><details open={i===open}>
-        <summary><span className={styles.unitNumber} style={{color:accent}}>{String(i+1).padStart(2,'0')}</span>
+        <summary><span className={styles.unitNumber} style={{color:`var(--tone-fg, ${accent})`}}>{String(i+1).padStart(2,'0')}</span>
           <span><strong>{unit.title}</strong><small>{unit.summary} · {unit.lessons.length} 堂{done?`，已完成 ${done}`:''}</small></span></summary>
         <ul className={styles.unitLessons}>{unit.lessons.map(lesson=>{
           const status=statusOf(progress.lessons[lesson.id]);

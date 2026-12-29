@@ -2,6 +2,8 @@ import { test as base, expect, type Page } from '@playwright/test';
 import { UNITS } from '../src/content/curriculum/units';
 import { getLessonById } from '../src/content/curriculum';
 import { islandsInRegion } from '../src/content/world';
+import { contrastRatio, parseHex, type Rgb } from '../src/lib/contrast';
+import { TONES } from '../src/lib/world/tones';
 import { chooseIsland, withoutWebGL } from './fallbacks';
 
 /*
@@ -23,7 +25,6 @@ const place = (page: Page, name: string) => page.getByRole('button', { name: `�
 const subjects = (page: Page) => page.locator('[data-map-subject]');
 const subject = (page: Page, id: string) => page.locator(`[data-map-subject="${id}"]`);
 const press = (page: Page, target: ReturnType<Page['locator']>) => phone() ? target.tap() : target.click();
-const AI = islandsInRegion('ai');
 const NEAR = [['foundations', '基礎程式島'], ['structures', '資料結構島'], ['algorithms', '演算法島'], ['databases', '資料庫應用島']] as const;
 const REGIONS = [['ai', 'AI 人工智慧群島'], ['cs', '程式與資訊群島'], ['design', '數位設計群島'], ['web', '網頁與應用開發群島'], ['sys', '系統與雲端工程群島']] as const;
 /** Every place with subjects: an island's units, an archipelago's islands (but those with a place of their own on the map). */
@@ -35,7 +36,7 @@ const MOTHER = PLACES[0], AI_PLACE = PLACES[4];
 async function load(page: Page, url = '/') {
   await page.goto(url);
   await expect(page.locator('canvas')).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('[data-map-place]').first()).toBeAttached({ timeout: 30_000 });
+  await expect(page.locator('[data-map-place], [data-map-subject]').first()).toBeAttached({ timeout: 30_000 });
 }
 /** The names' boxes once they have stopped moving. */
 async function settledBoxes(page: Page, selector: string) {
@@ -58,6 +59,8 @@ for (const sample of PLACES) {
     await press(page, place(page, sample.name));
     await expect(subjects(page)).toHaveCount(sample.ids.length, { timeout: 15_000 });
     expect(await subjects(page).evaluateAll(all => all.map(e => (e as HTMLElement).dataset.mapSubject))).toEqual(sample.ids);
+    // In focus the map names what is on this place, and none of the other nine.
+    await expect(page.locator('[data-map-place]')).toHaveCount(0);
     const boxes = await settledBoxes(page, '[data-map-subject], [data-anchor]');
     expectApart(boxes);
     const map = (await page.locator('canvas').boundingBox())!, panel = (await page.getByRole('complementary', { name: sample.aside }).boundingBox())!;
@@ -73,6 +76,7 @@ for (const sample of PLACES) {
     await page.getByRole('button', { name: '返回全景' }).click();
     await expect(subjects(page)).toHaveCount(0);
     await expect(place(page, sample.name)).toBeVisible();
+    await expect(page.locator('[data-map-place]')).toHaveCount(10);
     await expect(page).toHaveURL(/\/$/);
   });
 }
@@ -130,6 +134,60 @@ test('程式與資訊群島的清單：在地圖上有自己位置的島，會�
   await press(page, subject(page, 'structures-2'));
   await expect(page).toHaveURL(/\?island=structures&subject=structures-2$/);
   await expect(page.getByRole('complementary', { name: '資料結構島科目清單' }).getByRole('heading', { name: '堆疊與佇列' })).toBeVisible();
+});
+
+/** The colours an element shows, and the contrast between them (src/lib/contrast.ts). */
+async function colours(target: ReturnType<Page['locator']>) {
+  const [bg, fg] = await target.evaluate(e => { const s = getComputedStyle(e); return [s.backgroundColor, s.color]; });
+  const rgb = (text: string) => text.match(/[\d.]+/g)!.slice(0, 3).map(Number) as unknown as Rgb;
+  return { bg, fg, ratio: contrastRatio(rgb(bg), rgb(fg)) };
+}
+// Without the console guard: leaving a lesson at once cuts its links' prefetches short, which WebKit reports as errors.
+for (const theme of ['light', 'dark'] as const) base(`AI 群島配色（${theme}）：七個名牌各用自己的色票，課程頁與側欄同一組顏色，文字對比都在 4.5:1 以上；其他群島不變`, async ({ page }) => {
+  await page.addInitScript(t => localStorage.setItem('logiclab-theme', t), theme);
+  await load(page, '/?island=region-ai');
+  await expect(subjects(page)).toHaveCount(7, { timeout: 15_000 });
+  const seen = new Map<string, string>();
+  for (const id of AI_PLACE.ids) {
+    const shown = await colours(subject(page, id));
+    expect(shown.ratio, `${id} ${shown.bg} ${shown.fg}`).toBeGreaterThanOrEqual(4.5);
+    expect(shown.bg, id).toBe(`rgb(${parseHex(TONES[id][theme].bg)!.join(', ')})`);
+    seen.set(id, shown.bg);
+  }
+  expect(new Set(seen.values()).size).toBe(7);
+  await page.goto('/curriculum/linear-regression');
+  const capsule = page.locator('main header[data-tone] .eyebrow');
+  await expect(capsule).toContainText('機器學習島');
+  const here = await colours(capsule);
+  expect(here.bg).toBe(seen.get('machine-learning'));
+  expect(here.ratio).toBeGreaterThanOrEqual(4.5);
+  if (!phone()) expect((await colours(page.locator('#site-sidebar a[aria-current="page"]'))).bg).toBe(here.bg);
+  // What has no tokens yet looks as it did.
+  await load(page, '/?island=region-web');
+  await expect(subjects(page)).toHaveCount(4, { timeout: 15_000 });
+  await expect(page.locator('[data-tone]')).toHaveCount(0);
+});
+
+test('航行指南：聚焦後先顯示目前所在，左右不重複；可以直接切換到其他群島與島嶼', async ({ page }) => {
+  test.skip(phone(), '手機的地圖旁沒有航行指南');
+  await load(page, '/?island=region-ai');
+  const here = page.getByRole('region', { name: /教材入口$/ }), regions = page.getByRole('group', { name: '切換群島' });
+  await expect(here).toContainText('AI 人工智慧群島');
+  await expect(here).toContainText('我的進度：已完成 0／160 堂');
+  await expect(here).not.toContainText('7 座學科島');
+  expect((await here.boundingBox())!.y).toBeLessThan((await regions.boundingBox())!.y);
+  await expect(regions.getByRole('button')).toHaveCount(5);
+  await expect(regions.getByRole('button', { pressed: true })).toHaveText('AI 人工智慧群島');
+  await regions.getByRole('button', { name: '數位設計群島' }).click();
+  await expect(page).toHaveURL(/\?island=region-design$/);
+  await expect(subjects(page)).toHaveCount(4, { timeout: 15_000 });
+  await expect(here).toContainText('數位設計群島');
+  await chooseIsland(page, '演算法島').click();
+  await expect(page).toHaveURL(/\?island=algorithms$/);
+  await expect(subjects(page)).toHaveCount(6, { timeout: 15_000 });
+  await page.getByRole('button', { name: '返回全景' }).click();
+  await expect(regions).toHaveCount(0);
+  await expect(page.locator('[data-map-place]')).toHaveCount(10);
 });
 
 test('母島的科目：每個地標開啟自己的單元；沒有進度時是開始學習', async ({ page }) => {
@@ -260,13 +318,21 @@ test('語意縮放：不選島只放大，也會出現學科名稱；縮回就�
 
 base('減少動態效果：聚焦直接到位，學科名稱照樣出現，地圖停下來', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  // The map's own draw calls: a screenshot also has the panel's blur, which may be composed again a shade (1/255) apart.
+  await page.addInitScript(() => {
+    const gl = WebGL2RenderingContext.prototype as unknown as Record<string, (...a: unknown[]) => unknown>, count = window as unknown as { draws: number };
+    count.draws = 0;
+    for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const draw = gl[name]; gl[name] = function (this: unknown, ...a) { count.draws++; return draw.apply(this, a); }; }
+  });
+  const draws = () => page.evaluate(() => (window as unknown as { draws: number }).draws);
   await load(page, '/?island=region-ai');
   await expect(subjects(page)).toHaveCount(7, { timeout: 15_000 });
   await settledBoxes(page, '[data-map-subject]');
   await page.waitForTimeout(500);
-  const first = await page.locator('canvas').screenshot();
+  const first = await draws();
+  expect(first).toBeGreaterThan(0);
   await page.waitForTimeout(1500);
-  expect(Buffer.compare(first, await page.locator('canvas').screenshot())).toBe(0);
+  expect(await draws()).toBe(first);
 });
 
 base('沒有 WebGL：清單一樣能走到學科、單元與課程', async ({ page }) => {

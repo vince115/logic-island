@@ -164,8 +164,9 @@ for (const [width, height] of [...SIZES.desktop, ...SIZES.phone]) {
     const opened = await expectLayersOnTop(page, '開啟時');
     await shot(page, `menu-open-${width}x${height}`);
     let underMenu = opened.filter(o => o.layer === 'menu');
-    // A phone frames the island clear of its menu (World Redesign P1), so the map is moved until a tip goes under it.
-    if (phone()) for (const move of [() => zoom(page, 3), () => drag(page, 70), () => drag(page, -140), () => drag(page, -140)]) {
+    // The island is framed clear of its menu and the map names no other place meanwhile (World Redesign P1), so the map is
+    // moved until a tip goes under it.
+    for (const move of [() => zoom(page, 3), () => drag(page, 70), () => drag(page, -140), () => drag(page, -140)]) {
       if (underMenu.length) break;
       await move();
       underMenu = (await expectLayersOnTop(page, '放大或轉動後')).filter(o => o.layer === 'menu');

@@ -24,7 +24,9 @@ export const NAME_GAP = 3;
 /** What covering one px² of a building costs, in px of stepping aside. */
 const SIGHT = .05;
 /** What a name costs that is drawn on its building instead of above it: more than any step up. */
-const ON_BUILDING = 150;
+const ON_BUILDING = 300;
+/** A stem longer than this (px) costs double: it would cross the buildings behind, and its name be taken for theirs. */
+const STEM_FREE = 40;
 /** Sideways in widths, up or down in heights (away from its place first), nearest first. */
 const STEPS: readonly (readonly [number, number])[] = ([0, 1, 2, 3, 4, 5, -1] as const)
   .flatMap(rows => [0, -.2, .2, -.4, .4, -.6, .6, -.85, .85].map(across => [across, rows] as const))
@@ -54,7 +56,7 @@ export function placeNames(names: readonly NameBox[], stage: NameStage, last?: R
       // A name at the edge of the stage slides along it rather than leaving it, unless its place has left the stage.
       const middle = n.left + n.width / 2;
       if (middle > stage.left && middle < stage.right) left = Math.min(Math.max(left, stage.left), Math.max(stage.left, stage.right - n.width));
-      const moved = Math.hypot(left - n.left, top - n.top) + (n.side === 'above' && rows < 0 ? ON_BUILDING : 0);
+      const moved = Math.hypot(left - n.left, top - n.top) + (n.side === 'above' ? rows < 0 ? ON_BUILDING : Math.max(0, n.top - top - STEM_FREE) : 0);
       if (best && moved >= best.cost) continue;
       const box: Box = [left - NAME_GAP, top - NAME_GAP, left + n.width + NAME_GAP, top + n.height + NAME_GAP];
       const outside = Math.max(0, stage.top - top) + Math.max(0, top + n.height - stage.bottom);

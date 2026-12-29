@@ -497,6 +497,48 @@
   border-color: var(--accent-ink, var(--accent));
   background: var(--soft);
 }
+/* Home map, a place in focus: where one is comes first, then short ways to the other places. */
+.current {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--tone-border, var(--border-strong));
+  border-radius: 10px;
+  background: var(--tone-bg, var(--soft));
+  color: var(--tone-fg, var(--text));
+}
+.current small {
+  font-size: var(--text-xs);
+}
+.current h2 {
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+.switches {
+  display: grid;
+  gap: 8px;
+}
+/* The second heading stands apart from the list above it. */
+.switches > div + h3 {
+  margin-top: 8px;
+}
+.switches h3 {
+  font-size: var(--text-xs);
+  font-weight: 650;
+  color: var(--muted);
+}
+.compactChoices {
+  gap: 6px;
+}
+.compactChoices .choice {
+  min-height: 40px;
+  gap: 10px;
+  padding: 6px 12px;
+}
+.compactChoices .choice small {
+  display: none;
+}
 .choiceNumber {
   font: 600 var(--text-xs) ui-monospace, monospace;
 }
@@ -1040,23 +1082,6 @@
   /* Home map: a name steps aside for another (hex-names.tsx); without the variables it hangs where it did. */
   transform: translate(var(--name-dx, 0px), calc(60% + var(--name-dy, 0px)));
 }
-/* Home map, one island in focus: the other names step back, down to what is needed to go there. */
-.hexLabelCompact[data-away] {
-  font-weight: 500;
-  padding: 3px 9px 3px 7px;
-  background: #ffffffb8;
-  box-shadow: none;
-}
-.hexLabelCompact[data-away] small,
-.hexLabelCompact[data-away] .mapTag {
-  display: none;
-}
-@media (max-width: 700px) {
-  /* A phone shows the island in focus and its subjects only; the list and「返回全景」lead to the others. */
-  .hexLabelCompact[data-away='named'] {
-    display: none;
-  }
-}
 /* World Redesign P1: a subject's name above its landmark, with a stem down to the roof (10 px: hex-names.tsx STEM). */
 .subjectLabel {
   position: relative;
@@ -1106,6 +1131,38 @@
 /* The one opened: a wide white band and a dark line around it, so it does not depend on the colour. */
 .subjectLabel[aria-pressed='true'] {
   box-shadow: 0 0 0 2px #ffffff, 0 0 0 5px #1d2b42, 0 6px 18px #172b4840;
+}
+/* A subject with colour tokens (src/lib/world/tones.ts): its soft background, dark text of the same hue, a fine border. */
+.subjectLabel[data-tone] {
+  border-color: var(--tone-border);
+  background: var(--tone-bg);
+  color: var(--tone-fg);
+  /* A thin light rim outside the border keeps a pale name apart from a pale sea. */
+  box-shadow: 0 0 0 1.5px #ffffffd9, 0 2px 5px #172b4826;
+}
+.subjectLabel[data-tone] > span,
+.subjectLabel[data-tone]::after {
+  background: var(--tone-line);
+}
+.subjectLabel[data-tone]:hover {
+  border-color: var(--tone-fg);
+  background: var(--tone-hover);
+}
+:global([data-theme='dark']) .subjectLabel[data-tone]:not([aria-pressed='true']) {
+  box-shadow: 0 2px 5px #0000004d;
+}
+.subjectLabel[data-tone]:active {
+  background: var(--tone-active);
+}
+.subjectLabel[data-tone][aria-pressed='true'] {
+  border-color: var(--tone-fg);
+  background: var(--tone-active);
+  font-weight: 750;
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--tone-ring);
+}
+.subjectLabel[data-tone]:focus-visible {
+  outline: 2px solid var(--tone-ring);
+  outline-offset: 3px;
 }
 .hexLabelCompact[data-side='above'] {
   transform: translateY(-60%);
