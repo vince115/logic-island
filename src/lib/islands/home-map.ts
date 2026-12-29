@@ -67,12 +67,12 @@ const ARRANGEMENTS: Record<HomeShape, Arrangement> = {
   },
 };
 /**
- * World Redesign P1: the sample islands (the web archipelago joined them at the Product Owner's request, 2026-12-29). Close up, each of their subjects has a landmark of its own that can be chosen,
- * their ground is one surface with a natural coast, and their landmarks are drawn with their small parts.
+ * World Redesign P1: the places with subjects of their own, which are named at their landmarks close up. All but
+ * 互動實驗島, which holds labs. (Two samples first; the rest followed at the Product Owner's request, 2026-12-29.)
  */
-export const SAMPLE_ISLANDS: readonly string[] = ['foundations', 'region-ai', 'region-web'];
-/** The mother island's subjects, in the order of its units: a landmark each, `foundations-1` … `foundations-5`. */
-export const foundationsSubjectId = (index: number) => `foundations-${index + 1}`;
+export const SUBJECT_ISLANDS: readonly string[] = ['foundations', 'structures', 'algorithms', 'databases', 'region-cs', 'region-ai', 'region-design', 'region-web', 'region-sys'];
+/** A subject of one island, by the order of the island's units: `foundations-1` … `foundations-5`. */
+export const unitSubjectId = (islandId: string, index: number) => `${islandId}-${index + 1}`;
 const FOUNDATIONS_SITES = [A(-1, 0), A(-2, -1), A(0, 2), A(2, -3), A(-2, 2)];
 /** The island id of a region on the home map (also its `?island=` value). */
 export const homeRegionId = (region: RegionId) => `region-${region}`;
@@ -103,12 +103,14 @@ const ARCHIPELAGOS: Record<RegionId, Archipelago> = {
   web: { main: [A(-1, -1), A(0, -2), A(-2, 0), A(-2, 1)], islets: [A(3, -2), A(3, -3), A(2, 1)], forest: [A(-1, -1), A(3, -3), A(2, 1)],
     sites: [['frontend', A(0, -2)], ['web-foundations', A(-2, 0)], ['mobile-apps', A(3, -2)], ['responsive-design', A(1, -1)]] },
   sys: { main: [A(1, -2), A(0, -2), A(2, -2), A(2, -1), A(-1, -1)], islets: [A(-3, 1), A(-3, 2), A(2, 1)], forest: [A(-1, -1), A(-3, 1)], stone: [A(0, -2), A(2, -2)],
-    sites: [['kubernetes-reliability', A(0, -2)], ['cloud-infrastructure', A(2, -2)], ['docker-containers', A(-3, 2)], ['devops-cicd', A(1, -1)], ['linux-systems', A(-1, 0)], ['network-servers', A(2, 1)]] },
+    sites: [['linux-systems', A(0, -2)], ['cloud-infrastructure', A(2, -2)], ['docker-containers', A(-3, 2)], ['devops-cicd', A(1, -1)], ['kubernetes-reliability', A(-1, 0)], ['network-servers', A(2, 1)]] },
 };
 /** One sixth of a turn moves edge 5 to edge 4. */
 const turnedBy = (steps: number) => (t: Axial): Axial => { let { q, r } = t; for (let i = 0; i < steps; i++) [q, r] = [-r, q + r]; return A(q + 0, r + 0); };
 
-export interface LandmarkSite { /** Whose pieces (landmarks/index.ts). */ islandId: string; /** Where: map tiles, in the order of the pieces' own tiles. */ tiles: Axial[]; /** The settlement they stand on. */ on: string; region: RegionId | 'hub' }
+export interface LandmarkSite { /** Whose pieces (landmarks/index.ts). */ islandId: string; /** Where: map tiles, in the order of the pieces' own tiles. */ tiles: Axial[]; /** The settlement they stand on. */ on: string; region: RegionId | 'hub';
+  /** For an island whose units are its subjects: the unit (from 0) each tile's landmark is, or null for scenery. */ units?: readonly (number | null)[];
+  /** From this tile on, the pieces are the home map's (hex-world/near-landmarks.ts), not the island's own. */ own?: number }
 const REGIONS = Object.keys(ARCHIPELAGOS) as RegionId[];
 const F = 'foundations';
 const foundations: IslandSpec = { ...FOUNDATIONS_ISLAND, spurs: [...FOUNDATIONS_ISLAND.spurs!,
@@ -141,21 +143,30 @@ const lanesOf = (boats: Arrangement['boats']): HexLane[] => (['databases', 'labs
 
 /** Each island's own ground: warm harbour, green ridge, mint terraces, pale sandbank, and one tint a region. */
 const PALETTES: Record<string, Record<string, string>> = {
-  // The two samples have no rim between one hex and the next: the ground reads as one surface.
+  // No rim between one hex and the next (hardly a shade): the ground reads as one surface.
   foundations: { grass: '#c3d9a6', grassRim: '#bfd6a2', grassEdge: '#9dba84', forestFloor: '#a5c492', forestRim: '#a5c492', sandRim: '#ead9b2' },
-  structures: { grass: '#dccfa6', grassEdge: '#c0ad80', grassRim: '#cfc095', forestFloor: '#bfc596', forestRim: '#aeb788' },
-  algorithms: { grass: '#a5c792', grassEdge: '#86ab78', grassRim: '#96b985', cliffTop: '#c9c3b8', rockMid: '#aca598', cliff: '#a39b8f', rockPale: '#d3cdc2', cliffDeep: '#837b70' },
-  databases: { grass: '#a3d0bb', grassEdge: '#82b39d', grassRim: '#94c2ac', forestFloor: '#93c0a2', forestRim: '#86b395' },
-  labs: { grass: '#d8cfe8', grassEdge: '#b9abd0', grassRim: '#cabfdd', forestFloor: '#bcc9b8', forestRim: '#adbbaa', sand: '#f3ebd6', sandRim: '#eae0c8' },
-  [homeRegionId('cs')]: { grass: '#bfd59a', grassEdge: '#9fb87c', grassRim: '#afc78b', forestFloor: '#a9c48b', forestRim: '#9cb87f' },
+  structures: { grass: '#dccfa6', grassEdge: '#c0ad80', grassRim: '#d9cca3', forestFloor: '#bfc596', forestRim: '#bcc293' },
+  algorithms: { grass: '#a5c792', grassEdge: '#86ab78', grassRim: '#a2c48f', cliffTop: '#c9c3b8', rockMid: '#aca598', cliff: '#a39b8f', rockPale: '#d3cdc2', cliffDeep: '#837b70' },
+  databases: { grass: '#a3d0bb', grassEdge: '#82b39d', grassRim: '#a0cdb8', forestFloor: '#93c0a2', forestRim: '#90bd9f' },
+  labs: { grass: '#d8cfe8', grassEdge: '#b9abd0', grassRim: '#d5cce6', forestFloor: '#bcc9b8', forestRim: '#b9c6b5', sand: '#f3ebd6', sandRim: '#f1e9d3' },
+  [homeRegionId('cs')]: { grass: '#bfd59a', grassEdge: '#9fb87c', grassRim: '#bcd297', forestFloor: '#a9c48b', forestRim: '#a6c289' },
   [homeRegionId('ai')]: { grass: '#a6d9cd', grassRim: '#a2d6ca', grassEdge: '#82b3b1', forestFloor: '#93c6ad', forestRim: '#93c6ad', sand: '#eee3c8', sandRim: '#eee3c8', cliffTop: '#d5dee3', rockMid: '#a3b4c0', cliff: '#8b9dac', rockPale: '#cdd8de' },
-  [homeRegionId('design')]: { grass: '#ebc9d3', grassEdge: '#cfa3b0', grassRim: '#dfb8c3', forestFloor: '#d3c0b4', forestRim: '#c6b1a5' },
-  [homeRegionId('web')]: { grass: '#efd3a0', grassEdge: '#d2b078', grassRim: '#e2c48e', forestFloor: '#cfc78f', forestRim: '#c0b880' },
-  [homeRegionId('sys')]: { grass: '#c0ccd0', grassEdge: '#9fafb5', grassRim: '#b0bec3', forestFloor: '#a6baae', forestRim: '#98ada1' },
+  [homeRegionId('design')]: { grass: '#ebc9d3', grassEdge: '#cfa3b0', grassRim: '#e9c6d0', forestFloor: '#d3c0b4', forestRim: '#d0bdb1' },
+  [homeRegionId('web')]: { grass: '#efd3a0', grassEdge: '#d2b078', grassRim: '#ecd09c', forestFloor: '#cfc78f', forestRim: '#ccc48c' },
+  [homeRegionId('sys')]: { grass: '#c0ccd0', grassEdge: '#9fafb5', grassRim: '#bdc9cd', forestFloor: '#a6baae', forestRim: '#a3b7ab' },
 };
 
-/** 資料結構島's sites (its pieces' own order, as on the CS region's map) and the rises under two of them. */
-const STRUCTURES_SITES = [A(0, -2), A(-1, -1), A(1, -1), A(-1, 2), A(0, 2), A(-1, 3)];
+/**
+ * Where the three near islands' landmarks stand (from the island's center), clear of roads, bridges and piers in both
+ * arrangements, and the unit each is. An island's own buildings first, in their pieces' order, then from `own` on those
+ * made for the units left over. 堆疊與佇列 has two: the stack tower, which carries its name, and the queue's arcade.
+ */
+export const NEAR_SITES: Record<'structures' | 'algorithms' | 'databases', { tiles: Axial[]; units: (number | null)[]; own: number }> = {
+  structures: { tiles: [A(0, -2), A(-1, -1), A(1, -1), A(-1, 2), A(0, 2), A(-1, 3), A(2, 1), A(1, 0)], units: [1, 3, 4, 1, 1, null, 0, 2], own: 6 },
+  algorithms: { tiles: [A(0, 1), A(3, -3), A(0, -2), A(2, -1), A(-3, 1), A(-2, 3)], units: [0, 1, 4, 2, 3, 5], own: 3 },
+  databases: { tiles: [A(0, 1), A(-2, 1), A(1, -2), A(0, 2), A(2, 0), A(-1, -1)], units: [0, 3, 1, 2, 4, 5], own: 3 },
+};
+/** The rises under 資料結構島's landmarks. */
 const STRUCTURES_RISE: Record<string, number> = { '0,-2': .9, '0,-1': .45, '-1,-1': .45, '1,-1': .3 };
 
 export interface HomeMap { layout: WorldLayout; sites: readonly LandmarkSite[] }
@@ -174,9 +185,9 @@ function build({ centers: C, regions, piers, landings, boats }: Arrangement): Ho
   const rough: HexWorld = { ...base.world, lanes: lanesOf(boats) };
   const of = (id: string) => rough.settlements.find(s => s.islandId === id)!;
   const sites: LandmarkSite[] = [
-    ...FOUNDATIONS_SITES.map((tile, i): LandmarkSite => ({ islandId: foundationsSubjectId(i), on: F, region: 'hub', tiles: [tile] })),
-    { islandId: 'structures', on: 'structures', region: 'cs', tiles: shift(STRUCTURES_SITES, C.structures) },
-    ...(['algorithms', 'databases', 'labs'] as const).map((id): LandmarkSite => ({ islandId: id, on: id, region: 'cs', tiles: pickSites(rough, of(id), 4) })),
+    ...FOUNDATIONS_SITES.map((tile, i): LandmarkSite => ({ islandId: unitSubjectId(F, i), on: F, region: 'hub', tiles: [tile] })),
+    ...(['structures', 'algorithms', 'databases'] as const).map((id): LandmarkSite => ({ ...NEAR_SITES[id], islandId: id, on: id, region: 'cs', tiles: shift(NEAR_SITES[id].tiles, C[id]) })),
+    { islandId: 'labs', on: 'labs', region: 'cs', tiles: pickSites(rough, of('labs'), 4) },
     ...regionSites,
   ];
   // The ground under the landmarks: 資料結構島's rises, and each other island's main site a step up.
@@ -186,9 +197,8 @@ function build({ centers: C, regions, piers, landings, boats }: Arrangement): Ho
     const main = ['algorithms', 'databases', 'labs'].includes(s.islandId) ? sites.find(x => x.on === s.islandId)?.tiles[0] : undefined;
     return main && hexKey(main) === hexKey(t) ? { ...t, terrain: 'grass' as const, height: Math.max(t.height ?? 0, .3) } : t;
   });
-  const natural = (s: HexSettlement) => SAMPLE_ISLANDS.includes(s.islandId) ? { coast: 'natural' as const } : {};
-  const world: HexWorld = { ...rough, settlements: rough.settlements.map((s): HexSettlement => s.islandId === F ? { ...s, ...natural(s), palette: PALETTES[F] } : {
-    ...s, ...natural(s), landmarkTiles: sites.filter(x => x.on === s.islandId).flatMap(x => x.tiles), tiles: raised(s), ownLandmarks: true, palette: PALETTES[s.islandId], ...(s.islandId.startsWith('region-') ? { islets: true as const } : {}) }) };
+  const world: HexWorld = { ...rough, settlements: rough.settlements.map((s): HexSettlement => s.islandId === F ? { ...s, coast: 'natural', palette: PALETTES[F] } : {
+    ...s, coast: 'natural', landmarkTiles: sites.filter(x => x.on === s.islandId).flatMap(x => x.tiles), tiles: raised(s), ownLandmarks: true, palette: PALETTES[s.islandId], ...(s.islandId.startsWith('region-') ? { islets: true as const } : {}) }) };
   // Trees and rocks keep off the landmarks as they keep off the buildings.
   const nature = base.natural!, keepOut: KeepOut[] = [...nature.keepOut, ...sites.flatMap(s => s.tiles.map((t): KeepOut => [...hexToWorld(t, world.size), world.size * .8]))];
   return { sites, layout: { ...base, world, natural: { ...nature, keepOut,

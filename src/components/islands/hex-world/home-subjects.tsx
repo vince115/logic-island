@@ -32,7 +32,7 @@ function handCursor(canvas: HTMLElement, on: boolean) { canvas.style.cursor = on
  * was chosen or simply zoomed in on, each of its subjects is named at its landmark, and the landmark and its name both
  * open that subject. `boxes` are the landmarks as drawn (home-landmarks.tsx), by subject id, in map coordinates.
  */
-export function HomeSubjects({ world, boxes, places, selectedId, subjectId, onSubject, onPlace, insetRight = 0 }: HomeSubjectsProps & { world: HexWorld; boxes: ReadonlyMap<string, Box3> }) {
+export function HomeSubjects({ world, boxes, places, selectedId, subjectId, onSubject, onPlace, insetRight = 0 }: HomeSubjectsProps & { world: HexWorld; boxes: ReadonlyMap<string, readonly Box3[]> }) {
   const field = useContext(NameField), get = useThree(s => s.get);
   const [shown, setShown] = useState<string | null>(null);
   const extents = useMemo(() => places.map(({ islandId }) => {
@@ -64,8 +64,9 @@ export function HomeSubjects({ world, boxes, places, selectedId, subjectId, onSu
   // Where the pointer went down on a name, and how far away it was lifted: further than a click's 6 px, it turned the map.
   const press = useRef<{ from: [number, number]; moved: number } | null>(null);
   return <group ref={holder}>{places.flatMap(place => place.subjects.map(subject => {
-    const box = boxes.get(subject.id);
-    if (!box) return null;
+    // An archipelago's island with a place of its own on the map has its landmarks there, not here.
+    const all = boxes.get(subject.id), box = all?.[0];
+    if (!all || !box) return null;
     const close = shown === place.islandId, chosen = close && subjectId === subject.id && selectedId === place.islandId;
     const [x, z] = [(box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2], top: [number, number, number] = [x, box.max.y, z];
     const click = (event: ThreeEvent<MouseEvent>) => {
@@ -74,10 +75,10 @@ export function HomeSubjects({ world, boxes, places, selectedId, subjectId, onSu
       if (close) onSubject(place.islandId, subject.id); else onPlace(place.islandId);
     };
     return <group key={subject.id}>
-      <mesh position={[x, (box.min.y + box.max.y) / 2, z]} material={proxy} onClick={click}
+      {all.map((b, i) => <mesh key={i} position={[(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2]} material={proxy} onClick={click}
         onPointerOver={event => { event.stopPropagation(); if (event.pointerType === 'mouse') { hand(true); field?.light?.(place.islandId); } }} onPointerOut={() => { hand(false); field?.light?.(null); }}>
-        <boxGeometry args={[box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z]}/>
-      </mesh>
+        <boxGeometry args={[b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z]}/>
+      </mesh>)}
       {chosen && <mesh rotation-x={-Math.PI / 2} position={[x, box.min.y + .05, z]} raycast={() => undefined}>
         <ringGeometry args={[.98, 1.12, 40]}/><meshBasicMaterial color={subject.accent} transparent opacity={.9} depthWrite={false}/>
       </mesh>}

@@ -9,7 +9,7 @@ import { IslandsWorldExplorer } from '@/components/islands/hex-world/islands-wor
 import { MoreRegions } from '@/components/regions/more-regions';
 import { P9Home } from '@/components/p9/p9-home';
 import { p9PrototypeEnabled } from '@/lib/p9/flag';
-import { SAMPLE_ISLANDS, foundationsSubjectId, homeRegionId } from '@/lib/islands/home-map';
+import { SUBJECT_ISLANDS, homeRegionId, unitSubjectId } from '@/lib/islands/home-map';
 import type { IslandSubject, LearningIsland } from '@/lib/islands/types';
 import { REGION_ACCENT } from '@/lib/world/region-accents';
 import { regionEntries, regionOverviewIslands } from '@/lib/world/region-overview';
@@ -37,8 +37,8 @@ const unitsOf=(id:string)=>UNITS[id as IslandId]?.map(unit=>({title:unit.title,s
   if(!lesson) throw new Error(`Unknown curriculum lesson: ${id}`);
   return {id,slug:lesson.slug,title:lesson.title};
 })}));
-// World Redesign P1, sample islands only: what each landmark opens. Names, order, lessons and links are the registry's.
-const subjectsOf=(islandId:string,accent:string):IslandSubject[]=>(unitsOf(islandId)??[]).map((unit,i)=>({id:foundationsSubjectId(i),name:unit.title,short:unit.title,summary:unit.summary,accent,units:[unit],curriculumHref:'/curriculum'}));
+// World Redesign P1: what each landmark opens. Names, order, lessons and links are the registry's.
+const subjectsOf=(islandId:string,accent:string):IslandSubject[]=>(unitsOf(islandId)??[]).map((unit,i)=>({id:unitSubjectId(islandId,i),name:unit.title,short:unit.title,summary:unit.summary,accent,units:[unit],curriculumHref:'/curriculum'}));
 const subjectIslandsOf=(region:Parameters<typeof regionOverviewIslands>[0]):IslandSubject[]=>regionOverviewIslands(region).map(i=>({id:i.id,name:i.name,short:i.name.replace(/\s*島$/,''),
   summary:getIsland(i.id)!.description,accent:i.accent,units:unitsOf(i.id)??[],curriculumHref:i.href??'/curriculum',unopened:unopenedCount(i.id)}));
 const learningIslands=[...islands,labIsland,databaseIsland].map(island=>({...island,...(island.id===databaseIsland.id?fromPlan(island.id):{}),unopened:unopenedCount(island.id),lessons:island.courseSlugs.map(slug=>{
@@ -47,7 +47,7 @@ const learningIslands=[...islands,labIsland,databaseIsland].map(island=>({...isl
   return {slug:course.slug,title:course.title,subtitle:course.subtitle};
 }),
 // Each island is a subject area: its curriculum lessons by unit, shown when the island is chosen.
-units:unitsOf(island.id),...(island.id==='foundations'?{subjects:subjectsOf(island.id,island.accent)}:{}),
+units:unitsOf(island.id),...(SUBJECT_ISLANDS.includes(island.id)?{subjects:subjectsOf(island.id,island.accent)}:{}),
 // 互動實驗島: the labs of /learn, grouped by course category in course order.
 labGroups:island.id===labIsland.id?[...new Set(courses.map(c=>c.category))].map(title=>({title,
   labs:courses.filter(c=>c.category===title).map(c=>({slug:c.slug,title:c.title,subtitle:c.subtitle}))})):undefined,...PLACES[island.id]}));
@@ -59,7 +59,7 @@ const regionIslands=regionEntries().map((r):LearningIsland=>({
   description:`${r.islandCount} 座學科島，從母島搭船前往。`,landmark:`群島 · ${r.islandCount} 座學科島`,mapTag:`${r.islandCount} 座島`,
   place:{short:'群島',note:r.id==='cs'?`群島：共 ${r.islandCount} 座學科島。其中${onMap(r.id).map(i=>i.name).join('、')}在地圖上另有自己的位置，課程和進度是同一份。`:`群島：共 ${r.islandCount} 座學科島。`},
   modelId:'data-harbor',position:[0,0,0],bounds:{min:[-3,-2,-3],max:[3,3,3]},
-  ...(SAMPLE_ISLANDS.includes(homeRegionId(r.id))?{subjects:subjectIslandsOf(r.id)}:{}),
+  subjects:subjectIslandsOf(r.id),
   region:{href:r.href,published:r.published,total:r.lessonCount,islands:regionOverviewIslands(r.id).map(i=>({...i,onMap:Boolean(PLACES[i.id])}))},
 }));
 const mapIslands=[...learningIslands,...regionIslands];

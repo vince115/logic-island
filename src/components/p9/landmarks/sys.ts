@@ -31,7 +31,7 @@ function linuxSystems(accent: string): Piece[] {
 
 /** 網路與伺服器島: the Network Comms Tower, a server hall, the DNS/TLS security gate and a cable house. */
 function networkServers(accent: string): Piece[] {
-  const comms: Part[] = [...plinth(.8, .8), cyl(.08, .16, 2.6, C.steel, [0, 1.44, 0], 6), ...[1.1, 1.7, 2.2].flatMap((y, i): Part[] => [cyl(.2, .2, .06, i === 1 ? accent : C.steel, [0, y, 0], 8), cone(.18, .1, C.white, [.2, y + .05, 0], 10, { roll: -Math.PI / 2.4, turn: i * 2 })]), ball(.07, '#ff6b5a', [0, 2.8, 0], { glow: true })];
+  const comms: Part[] = [...plinth(.8, .8), cyl(.08, .16, 1.6, C.steel, [0, .94, 0], 6), ...[.75, 1.12, 1.48].flatMap((y, i): Part[] => [cyl(.2, .2, .06, i === 1 ? accent : C.steel, [0, y, 0], 8), cone(.18, .1, C.white, [.2, y + .05, 0], 10, { roll: -Math.PI / 2.4, turn: i * 2 })]), ball(.07, '#ff6b5a', [0, 1.8, 0], { glow: true })];
   const hallParts: Part[] = [...plinth(1.15, .8), ...group(hall({ w: 1, d: .7, h: .6, wall: CONCRETE, roof: RACK, kind: 'flat', windows: null }), [0, .14, 0]), ...racks(5, -.4, .58)];
   // Security gate: two pylons, a lintel, a padlock in the accent, barrier arm.
   const gate: Part[] = [box(.3, .03, .9, C.path, [0, .015, 0]), box(.14, .9, .14, CONCRETE, [-.35, .45, 0]), box(.14, .9, .14, CONCRETE, [.35, .45, 0]), box(.9, .14, .18, RACK, [0, .97, 0]),

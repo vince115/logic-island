@@ -5,7 +5,7 @@ import { islandsInRegion } from '../src/content/world';
 import { chooseIsland, withoutWebGL } from './fallbacks';
 
 /*
- * World Redesign P1: semantic zoom on the home map's sample islands. From afar only the ten places are named; in focus
+ * World Redesign P1: semantic zoom on the home map's islands. From afar only the ten places are named; in focus
  * an island names its subjects at their landmarks; a subject opens its units, lessons and progress; and each step leads back.
  * One map all the way: the canvas is never replaced.
  */
@@ -24,11 +24,14 @@ const subjects = (page: Page) => page.locator('[data-map-subject]');
 const subject = (page: Page, id: string) => page.locator(`[data-map-subject="${id}"]`);
 const press = (page: Page, target: ReturnType<Page['locator']>) => phone() ? target.tap() : target.click();
 const AI = islandsInRegion('ai');
-const SAMPLES = [
-  { id: 'foundations', name: '基礎程式島', aside: '基礎程式島科目清單', ids: UNITS.foundations.map((_, i) => `foundations-${i + 1}`) },
-  { id: 'region-ai', name: 'AI 人工智慧群島', aside: 'AI 人工智慧群島學科島清單', ids: AI.map(i => i.id) },
-  { id: 'region-web', name: '網頁與應用開發群島', aside: '網頁與應用開發群島學科島清單', ids: islandsInRegion('web').map(i => i.id) },
+const NEAR = [['foundations', '基礎程式島'], ['structures', '資料結構島'], ['algorithms', '演算法島'], ['databases', '資料庫應用島']] as const;
+const REGIONS = [['ai', 'AI 人工智慧群島'], ['cs', '程式與資訊群島'], ['design', '數位設計群島'], ['web', '網頁與應用開發群島'], ['sys', '系統與雲端工程群島']] as const;
+/** Every place with subjects: an island's units, an archipelago's islands (but those with a place of their own on the map). */
+const PLACES = [
+  ...NEAR.map(([id, name]) => ({ id: id as string, name: name as string, aside: `${name}科目清單`, ids: UNITS[id]!.map((_, i) => `${id}-${i + 1}`) })),
+  ...REGIONS.map(([id, name]) => ({ id: `region-${id}`, name: name as string, aside: `${name}學科島清單`, ids: islandsInRegion(id).map(i => i.id as string).filter(i => !NEAR.some(([n]) => n === i)) })),
 ];
+const MOTHER = PLACES[0], AI_PLACE = PLACES[4];
 async function load(page: Page, url = '/') {
   await page.goto(url);
   await expect(page.locator('canvas')).toBeVisible({ timeout: 30_000 });
@@ -47,7 +50,7 @@ function expectApart(boxes: Boxes) {
     expect(a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h, `${a.name}／${b.name}`).toBe(false);
 }
 
-for (const sample of SAMPLES) {
+for (const sample of PLACES) {
   test(`${sample.name}：全景只有地點名稱，聚焦後出現學科地標名稱，互不遮擋、都在地圖可見範圍內`, async ({ page }) => {
     await load(page);
     await expect(subjects(page)).toHaveCount(0);
@@ -86,7 +89,7 @@ test('點選學科地標：顯示單元、課程與進度，課程網址不變�
   await press(page, subject(page, 'machine-learning'));
   await expect(page).toHaveURL(/\?island=region-ai&subject=machine-learning$/);
   await expect(subject(page, 'machine-learning')).toHaveAttribute('aria-pressed', 'true');
-  const panel = page.getByRole('complementary', { name: SAMPLES[1].aside });
+  const panel = page.getByRole('complementary', { name: AI_PLACE.aside });
   await expect(panel.getByRole('heading', { name: '機器學習島' })).toBeVisible();
   await expect(panel.getByText('機器學習島：已完成 1／25 堂')).toBeVisible();
   await expect(panel.getByRole('list', { name: '機器學習島的單元' }).locator(':scope > li')).toHaveCount(units.length);
@@ -111,16 +114,28 @@ for (const width of [820, 1024]) test(`平板寬度 ${width}：學科名稱都�
   await page.setViewportSize({ width, height: 1100 });
   await load(page, '/?island=region-ai&subject=deep-learning');
   await expect(subjects(page)).toHaveCount(7, { timeout: 15_000 });
-  const boxes = await settledBoxes(page, '[data-map-subject]'), panel = (await page.getByRole('complementary', { name: SAMPLES[1].aside }).boundingBox())!;
+  const boxes = await settledBoxes(page, '[data-map-subject]'), panel = (await page.getByRole('complementary', { name: AI_PLACE.aside }).boundingBox())!;
   expectApart(boxes);
   for (const b of boxes) expect(b.x + b.w <= panel.x || b.x >= panel.x + panel.width || b.y + b.h <= panel.y || b.y >= panel.y + panel.height, b.name).toBe(true);
   await expect(page.getByRole('link', { name: /開始學習.*DL01/ })).toBeInViewport({ ratio: 1 });
 });
 
+test('程式與資訊群島的清單：在地圖上有自己位置的島，會前往那座島；堆疊與佇列的兩座地標都能點', async ({ page }) => {
+  await load(page, '/?island=region-cs');
+  await expect(subjects(page)).toHaveCount(4, { timeout: 15_000 });
+  await press(page, page.locator('[data-subject-choice="structures"]'));
+  await expect(page).toHaveURL(/\?island=structures$/);
+  await expect(subjects(page)).toHaveCount(5, { timeout: 15_000 });
+  await settledBoxes(page, '[data-map-subject]');
+  await press(page, subject(page, 'structures-2'));
+  await expect(page).toHaveURL(/\?island=structures&subject=structures-2$/);
+  await expect(page.getByRole('complementary', { name: '資料結構島科目清單' }).getByRole('heading', { name: '堆疊與佇列' })).toBeVisible();
+});
+
 test('母島的科目：每個地標開啟自己的單元；沒有進度時是開始學習', async ({ page }) => {
   await load(page, '/?island=foundations');
   await expect(subjects(page)).toHaveCount(5, { timeout: 15_000 });
-  const panel = page.getByRole('complementary', { name: SAMPLES[0].aside });
+  const panel = page.getByRole('complementary', { name: MOTHER.aside });
   for (const [i, unit] of UNITS.foundations.entries()) {
     await settledBoxes(page, '[data-map-subject]');
     await press(page, subject(page, `foundations-${i + 1}`));
@@ -188,7 +203,7 @@ test('關掉面板、回到全景後，再點島會重新打開面板；點島�
   const name = (await place(page, 'AI 人工智慧群島').boundingBox())!;
   await page.mouse.click(name.x + name.width / 2 - 30, name.y - 60);
   await expect(page).toHaveURL(/\?island=region-ai$/);
-  await expect(page.getByRole('complementary', { name: SAMPLES[1].aside })).toBeVisible();
+  await expect(page.getByRole('complementary', { name: AI_PLACE.aside })).toBeVisible();
   await subject(page, 'ai-agents').click();
   await expect(page).toHaveURL(/subject=ai-agents$/);
   await settledBoxes(page, '[data-map-subject]');

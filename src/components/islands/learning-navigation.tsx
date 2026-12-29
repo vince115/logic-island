@@ -73,7 +73,7 @@ function SubjectChoices({island,region,subjects,onSubject}:{island:LearningIslan
     <ul className={`${styles.unitLessons} ${status.subjectChoices}`} aria-label={`${island.name}的學科島`}>{subjects.map(s=>{
       const all=lessonsOf(s.units),done=all.filter(l=>statusOf(progress.lessons[l.id])==='completed').length;
       return <li key={s.id}><button type="button" data-subject-choice={s.id} onClick={()=>onSubject(s.id)}>
-        <span className={styles.statusDot} style={{background:s.accent}} aria-hidden/><span className={styles.unitLessonTitle}>{s.name}</span><span className={styles.labSubtitle}>{done?`${done}／`:''}{all.length} 堂課</span><ArrowRight size={14} aria-hidden/>
+        <span className={styles.statusDot} style={{background:s.accent}} aria-hidden/><span className={styles.unitLessonTitle}>{s.name}</span><span className={styles.labSubtitle}>{done?`${done}／`:''}{all.length} 堂課{region.islands.find(i=>i.id===s.id)?.onMap&&' · 地圖上另有位置'}</span><ArrowRight size={14} aria-hidden/>
       </button></li>;
     })}</ul>
     <Link className={styles.unitAll} href={region.href}>進入群島總覽<ArrowRight size={14}/></Link>

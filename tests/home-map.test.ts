@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hexDistance, hexKey, hexToWorld, worldToHex } from '@/lib/islands/hex';
-import { SAMPLE_ISLANDS, homeMap, homeRegionId, type HomeShape } from '@/lib/islands/home-map';
+import { SUBJECT_ISLANDS, homeMap, homeRegionId, type HomeShape } from '@/lib/islands/home-map';
 import { BOAT, boatAt, bridgeRun, deckHeight, drawnPiers, lanePath, routeCrossings } from '@/lib/islands/home-routes';
 import { roadProfiles } from '@/lib/islands/hex-terrain';
 import { roundTurns } from '@/lib/islands/hex-route-parts';
@@ -9,6 +9,7 @@ import { landmarkPieces } from '@/components/p9/landmarks';
 import { foundationsPieces } from '@/components/islands/hex-world/foundations-landmarks';
 import { UNITS } from '@/content/curriculum/units';
 import { COAST_SWELL, buildNaturalTerrain, reservedEdges } from '@/lib/islands/hex-terrain-natural';
+import { nearPieces } from '@/components/islands/hex-world/near-landmarks';
 import { clearTiles } from '@/lib/p9/island-sites';
 import { islandsInRegion, orderedRegions } from '@/content/world';
 import { regionEntries } from '@/lib/world/region-overview';
@@ -106,8 +107,40 @@ describe.each<HomeShape>(['wide', 'tall'])('home map, %s', shape => {
     for (const s of sites) expect(clear, s.islandId).toContain(hexKey(s.tiles[0]));
   });
 
-  it('draws the sample islands’ coast without a gap: every edge of the land is shared, or ends under water', () => {
-    for (const id of SAMPLE_ISLANDS) {
+  it('gives every unit of the three near islands a landmark of its own, clear of the roads', () => {
+    for (const id of ['structures', 'algorithms', 'databases'] as const) {
+      const site = landmarkSites.find(s => s.on === id)!, own = landmarkPieces(id, '#000000').filter(p => p.tile < site.own!), near = nearPieces(id, '#000000', site.own!);
+      expect([...new Set(site.units!.filter(u => u !== null))].sort(), id).toEqual(UNITS[id]!.map((_, i) => i));
+      expect(site.units).toHaveLength(site.tiles.length);
+      // Every tile has pieces, and no piece is left without a tile.
+      expect([...new Set([...own, ...near].map(p => p.tile))].sort(), id).toEqual(site.tiles.map((_, i) => i));
+      const settlement = world.settlements.find(s => s.islandId === id)!, clear = clearTiles(world, settlement).map(hexKey);
+      for (const t of site.tiles) expect(clear, `${id} ${hexKey(t)}`).toContain(hexKey(t));
+    }
+  });
+
+  it('closes the sand round every corner between two beaches: no strip ends beside open water', () => {
+    const at = (p: readonly number[]) => p.map(v => Math.round(v * 1e3)).join();
+    for (const settlement of world.settlements) {
+      const { triangles, walls } = buildNaturalTerrain(world, settlement), sand = triangles.filter(t => t.part === 'beach');
+      const used = new Map<string, number>(), key = (p: readonly number[], q: readonly number[]) => [at(p), at(q)].sort().join('|');
+      const edges = sand.flatMap(t => [[t.a, t.b, t], [t.b, t.c, t], [t.c, t.a, t]] as const);
+      for (const [p, q] of edges) used.set(key(p, q), (used.get(key(p, q)) ?? 0) + 1);
+      const corners = new Map<string, { x: number; z: number; coasts: string[] }>();
+      for (const w of walls.filter(w => w.kind === 'coast')) for (const [x, y, z] of [w.grid[0][0], w.grid[3][0]]) { const k = at([x, y * 0, z]), c = corners.get(k) ?? { x, z, coasts: [] }; c.coasts.push(w.coast!); corners.set(k, c); }
+      const inside = (t: typeof sand[number], x: number, z: number) => { const s = [[t.a, t.b], [t.b, t.c], [t.c, t.a]].map(([p, q]) => (q[0] - p[0]) * (z - p[2]) - (q[2] - p[2]) * (x - p[0])); return s.every(v => v >= -1e-6) || s.every(v => v <= 1e-6); };
+      for (const [p, q, own] of edges) {
+        // The side of a strip: used once, and running down the sand.
+        if (used.get(key(p, q)) !== 1 || Math.abs(p[1] - q[1]) < .02) continue;
+        const x = (p[0] + q[0]) / 2, z = (p[2] + q[2]) / 2, near = [...corners.values()].reduce((a, b) => Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b);
+        if (near.coasts.some(c => c !== 'beach')) continue;
+        expect(sand.some(t => t !== own && inside(t, x, z)), `${settlement.islandId} at ${x.toFixed(2)}, ${z.toFixed(2)}`).toBe(true);
+      }
+    }
+  });
+
+  it('draws every island’s natural coast without a gap: every edge of the land is shared, or ends under water', () => {
+    for (const id of SUBJECT_ISLANDS) {
       const settlement = world.settlements.find(s => s.islandId === id)!, plain = buildNaturalTerrain(world, { ...settlement, coast: undefined }), swollen = buildNaturalTerrain(world, settlement);
       const at = (p: readonly number[]) => p.map(v => Math.round(v * 1e4)).join();
       // The rim of the top surfaces: an edge used by one top triangle only must be the top of a wall.
@@ -116,9 +149,8 @@ describe.each<HomeShape>(['wide', 'tall'])('home map, %s', shape => {
       // A step's wall is drawn in thirds and the higher top in one piece, on the same straight line: only the coast is compared.
       const coast = swollen.walls.filter(w => w.kind === 'coast').flatMap(w => [0, 1, 2].map(c => [at(w.grid[c][0]), at(w.grid[c + 1][0])].sort().join('|'))), rims = new Set(rim(swollen));
       for (const k of coast) expect(rims.has(k), `${id}: ${k}`).toBe(true);
-      // An island with steps has walls inland as well; a level one (the web archipelago) has its coast only.
+      // An island with steps has walls inland as well; a level one (the web archipelago, for one) has its coast only.
       if (swollen.walls.some(w => w.kind !== 'coast')) expect(walls.size).toBeGreaterThan(coast.length); else expect(walls.size).toBe(coast.length);
-      expect(swollen.walls.some(w => w.kind !== 'coast'), id).toBe(id !== 'region-web');
       // Nothing moves far, and the ends of bridges and piers not at all.
       const reserved = reservedEdges(world, id);
       let moved = 0;

@@ -271,7 +271,11 @@ export function buildNaturalTerrain(world: HexWorld, settlement: HexSettlement):
     const [cx, cz] = hexToWorld(w.tile, R), [mx, mz] = hexEdgeMidpoint(w.tile, w.edge, R);
     const moved = (corner: number, column: number): [number, number] => { const [x, z] = hexCorner(w.tile, R, corner), [dx, dz] = swell.edge(w.tile, w.edge, column); return [x + dx, z + dz]; };
     const A = moved((w.edge + 5) % 6, 0), B = moved(w.edge, 3);
-    return { A, B, n: [(mx - cx) / apothem, (mz - cz) / apothem] as [number, number] };
+    const n: [number, number] = [(mx - cx) / apothem, (mz - cz) / apothem];
+    if (settlement.coast !== 'natural') return { A, B, n };
+    // A coast edge whose ends moved has turned a little; sand runs out square to it, so it meets the corner's fan.
+    const l = Math.hypot(B[0] - A[0], B[1] - A[1]), across: [number, number] = [(B[1] - A[1]) / l, (A[0] - B[0]) / l], out = Math.sign(across[0] * n[0] + across[1] * n[1]);
+    return { A, B, n: [across[0] * out, across[1] * out] as [number, number] };
   };
   // Rounded (and -0 folded into 0) so the two coast edges meeting at a corner find each other.
   const pointKey = ([x, z]: [number, number]) => `${Math.round(x * 1e4) / 1e4 + 0},${Math.round(z * 1e4) / 1e4 + 0}`;

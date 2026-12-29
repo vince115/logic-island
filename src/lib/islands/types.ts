@@ -97,7 +97,7 @@ export interface LearningIsland extends IslandDefinition {
    */
   place?: { short: string; note: string };
   /**
-   * World Redesign P1 (the two sample islands): its subjects, each with a landmark on the map that opens it. On the mother
+   * World Redesign P1: its subjects, each with a landmark on the map that opens it. On the mother
    * island they are the units of its own lessons, on an archipelago its subject islands; ids, names and lessons are the
    * registry's and the curriculum's.
    */
