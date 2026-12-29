@@ -1,0 +1,48 @@
+/* Planet View P0. The sky behind the planet follows the site's time of day; the canvas is transparent. */
+.planet {
+  background: radial-gradient(circle at 42% 38%, #f7fcff 0%, #dff1fb 42%, #bfe0f3 100%);
+  outline-offset: -3px;
+}
+.planet[data-time='morning'] {
+  background: radial-gradient(circle at 42% 38%, #fffdf6 0%, #e9f1fb 45%, #cadff2 100%);
+}
+.planet[data-time='sunset'] {
+  background: radial-gradient(circle at 40% 42%, #fff1e2 0%, #f8d8cb 45%, #d9c3e2 100%);
+}
+.planet[data-time='dusk'] {
+  background:
+    radial-gradient(1.2px 1.2px at 12% 22%, #ffffffd0, transparent), radial-gradient(1px 1px at 27% 68%, #ffffffa0, transparent),
+    radial-gradient(1.4px 1.4px at 44% 12%, #ffffffc0, transparent), radial-gradient(1px 1px at 61% 83%, #ffffff90, transparent),
+    radial-gradient(1.2px 1.2px at 73% 26%, #ffffffb0, transparent), radial-gradient(1px 1px at 86% 58%, #ffffffa0, transparent),
+    radial-gradient(1px 1px at 8% 88%, #ffffff90, transparent), radial-gradient(circle at 42% 40%, #2c3c69 0%, #1b2748 48%, #111a33 100%);
+}
+.names {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* A name at its point on the stage; the label in it takes the same steps aside as on the chart (islands.module.css). */
+.at {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  width: max-content;
+  visibility: hidden;
+  opacity: 0;
+}
+.at[data-shown='true'] {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.18s;
+}
+.at > button[data-hovered='true'] {
+  border-color: var(--island-accent, #2563c5);
+  box-shadow: 0 0 0 2px var(--island-accent, #2563c5), 0 6px 18px #172b4830;
+}
+@media (prefers-reduced-motion: reduce) {
+  .at[data-shown='true'] {
+    transition: none;
+  }
+}

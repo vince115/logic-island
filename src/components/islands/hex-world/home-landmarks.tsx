@@ -24,7 +24,8 @@ import { HomeSubjects, type HomeSubjectsProps } from './home-subjects';
  * `subjects`: the places whose landmarks can be chosen one by one (home-subjects.tsx), each at its box as drawn here
  * (a subject with more than one landmark has a box for each, the one that carries its name first).
  */
-export function HomeLandmarks({ world, sites, accents, subjects }: { world: HexWorld; sites: readonly LandmarkSite[]; accents: Record<string, string>; subjects?: HomeSubjectsProps }) {
+export function HomeLandmarks({ world, sites, accents, subjects, onBoxes }: { world: HexWorld; sites: readonly LandmarkSite[]; accents: Record<string, string>; subjects?: HomeSubjectsProps;
+  /** Planet view: where each landmark stands, for a scene that names them itself. */ onBoxes?: (boxes: ReadonlyMap<string, readonly Box3[]>) => void }) {
   const { solid, lit, boxes } = useMemo(() => {
     const boxes = new Map<string, Box3[]>();
     const solid: BufferGeometry[] = [], lit: BufferGeometry[] = [], ground = new Map(world.settlements.flatMap(s => s.tiles.map(t => [hexKey(t), t] as const)));
@@ -53,6 +54,7 @@ export function HomeLandmarks({ world, sites, accents, subjects }: { world: HexW
   }, [world, sites, accents]);
   const names = useContext(NameField);
   useEffect(() => { names?.see([...boxes.values()].flat()); }, [names, boxes]);
+  useEffect(() => { onBoxes?.(boxes); }, [onBoxes, boxes]);
   useEffect(() => () => { solid.dispose(); lit.dispose(); }, [solid, lit]);
   const strength = glowStrength(useGlowLevel());
   return <>

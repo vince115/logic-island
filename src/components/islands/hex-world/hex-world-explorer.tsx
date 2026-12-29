@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { createPortal } from 'react-dom';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useReducedMotion } from 'motion/react';
-import { Globe2, Hexagon, List, Orbit, RotateCcw, X } from 'lucide-react';
+import { Earth, Globe2, Hexagon, House, List, Map as MapIcon, Orbit, RotateCcw, X } from 'lucide-react';
 import { hexWorld, type HexWorld } from '@/lib/islands/hex-world';
 import { ENVIRONMENTS, type EnvironmentId } from '@/lib/islands/environments';
 import { pageInteractions } from '@/lib/islands/island-interactions';
@@ -81,6 +81,14 @@ const TIME_OF_DAY:Record<EnvironmentId,string>={morning:'清晨',noon:'中午',s
 /** What the focused island's panel lists. */
 const listOf=(island:LearningIsland)=>island.region?'學科島':island.units?'科目':'實驗';
 
+/** Planet View P0: what a scene that takes the chart's place is given: the explorer's own state, so nothing is lost between the two. */
+export interface AlternativeSceneProps {
+  islands:LearningIsland[];selectedId:string|null;onSelect:(id:string)=>void;reducedMotion:boolean;onReady:()=>void;onUnavailable:()=>void;
+  environmentId:EnvironmentId;insetRight:number;room?:{top:number;bottom:number;left?:number};resetKey:number;onViewChange:(changed:boolean)=>void;orbit:boolean;onOrbitStop:()=>void;
+}
+/** Another way of showing the world: `on` draws `render` in place of the chart (never both), and `onChange` is the switch between them. */
+export interface AlternativeView {on:boolean;onChange:(on:boolean)=>void;render:(props:AlternativeSceneProps)=>ReactNode;hint:string;/** The island 返回母島 leads to. */home:string}
+
 function StageColumn({wrap,children}:{wrap:boolean;children:ReactNode}) {
   return wrap?<div className={styles.hexStageColumn}>{children}</div>:<>{children}</>;
 }
@@ -111,7 +119,7 @@ export function useMediaQuery(query:string) {
     ()=>matchMedia(query).matches,()=>false);
 }
 
-export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,captionAbove=false,controlsBelow=false,layout='card',modeSwitchTarget,copy,toolbar,footer,listMore,listSummary,selectedId:selectedFromUrl,onSelectedChange,subjectId=null,onSubjectChange,baseAzimuth,cameraHandover,sharedCanvas}:{
+export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,captionAbove=false,controlsBelow=false,layout='card',modeSwitchTarget,copy,toolbar,footer,listMore,listSummary,selectedId:selectedFromUrl,onSelectedChange,subjectId=null,onSubjectChange,baseAzimuth,cameraHandover,sharedCanvas,alternative}:{
   islands:LearningIsland[];world?:HexWorld;options?:HexSceneOptions;
   /** Show the HTML list of the focused island's places (touch and keyboard equivalent of the 3D targets). */
   poiPanel?:boolean;
@@ -142,6 +150,8 @@ export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,
   baseAzimuth?:number;
   /** P9.8b: the pose the map's camera starts from when its scene mounts (hex-camera.tsx `handover`); unset, as before. */
   cameraHandover?:CameraHandover;
+  /** Planet View P0: a second way of showing the same places, and the switch for it among the map's buttons. */
+  alternative?:AlternativeView;
   /** P9.8c: draw the map in the shared canvas (hex-world-scene.tsx `sharedCanvas`); unset, a canvas of its own. */
   sharedCanvas?:{frame:SceneFrame};
 }) {
@@ -190,6 +200,9 @@ export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,
     document.addEventListener('visibilitychange',hidden);
     return ()=>document.removeEventListener('visibilitychange',hidden);
   },[orbiting]);
+  // The other view starts from the same place, so only what belongs to one scene starts again.
+  const planet=Boolean(alternative?.on),[viewFor,setViewFor]=useState(planet);
+  if(viewFor!==planet){setViewFor(planet);setReady(false);setViewChanged(false);setOrbiting(false);}
   const router=useRouter();
   const navigate=useCallback((href:string)=>router.push(href),[router]);
   const listMode=mode==='list';
@@ -267,13 +280,18 @@ export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,
     ?<><span>{selected.englishName}</span><strong>{selected.name}</strong></>
     :<><span>{text.eyebrow}</span><strong>{text.title}</strong></>;
   // The hint and the map buttons: over the map, or with `controlsBelow` in a row of their own on narrow screens.
-  const bottom=<div className={`${styles.stageBottom}${controlsBelow?` ${styles.stageDock}`:''}`}><span><i/>{ready?text.hint:'準備 3D 場景中 · 也可以用清單導航'}</span>{freeCamera
+  const bottom=<div className={`${styles.stageBottom}${controlsBelow?` ${styles.stageDock}`:''}`}><span><i/>{ready?(planet&&alternative?alternative.hint:text.hint):'準備 3D 場景中 · 也可以用清單導航'}</span>{freeCamera
     ?<div className={styles.stageActions}>
       {timeOfDay&&!modeSwitchTarget&&<select aria-label="時間情境" value={environmentId} onChange={event=>setEnvironmentId(event.target.value as EnvironmentId)}>
         {(Object.keys(ENVIRONMENTS) as EnvironmentId[]).map(id=><option key={id} value={id}>{TIME_OF_DAY[id]}</option>)}
       </select>}
+      {alternative&&<div className={styles.viewSwitch} role="group" aria-label="世界檢視方式">
+        <button type="button" aria-pressed={!planet} onClick={()=>alternative.onChange(false)}><MapIcon size={14}/>海圖</button>
+        <button type="button" aria-pressed={planet} onClick={()=>alternative.onChange(true)}><Earth size={14}/>星球</button>
+      </div>}
+      {planet&&alternative&&<button type="button" onClick={()=>select(alternative.home)} disabled={!ready||selectedId===alternative.home}><House size={14}/>返回母島</button>}
       {!selectedId&&<button type="button" aria-pressed={orbiting} disabled={!ready} onClick={()=>setOrbiting(on=>!on)}><Orbit size={14}/>自動旋轉</button>}
-      <button type="button" onClick={overview} disabled={!selectedId&&!viewChanged&&!orbiting}><RotateCcw size={14}/>返回全景</button>
+      <button type="button" onClick={overview} disabled={!selectedId&&!viewChanged&&!orbiting}><RotateCcw size={14}/>{planet?'星球全景':'返回全景'}</button>
     </div>
     :<button type="button" onClick={overview} disabled={!selectedId&&!viewChanged}><RotateCcw size={14}/>返回全景</button>}</div>;
   const modeSwitch=<div className={styles.modeSwitch} role="group" aria-label="地圖導航模式">
@@ -305,13 +323,14 @@ export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,
       <div className={`${styles.stage} ${styles.hexStage}`} data-focused={selectedId?'true':undefined} data-environment={timeOfDay?environmentId:undefined}>
         {/* The map names the focused island itself: its large label gives way to the anchors once focused. */}
         <div className={`${styles.stageCaption}${captionAbove?` ${styles.stageCaptionWide}`:''}`}>{caption}</div>
-        <SceneBoundary onUnavailable={unavailable}>
+        <SceneBoundary key={planet?'planet':'chart'} onUnavailable={unavailable}>
           <LoadingCopy.Provider value={text.loading}>
-            <HexWorldScene world={world} islands={islands} selectedId={selectedId} onSelect={select} onNavigate={navigate}
+            {planet&&alternative?alternative.render({islands,selectedId,onSelect:select,reducedMotion:Boolean(reducedMotion),onReady:markReady,onUnavailable:unavailable,environmentId,insetRight,room,resetKey,onViewChange:setViewChanged,orbit:orbiting,onOrbitStop:stopOrbit})
+            :<HexWorldScene world={world} islands={islands} selectedId={selectedId} onSelect={select} onNavigate={navigate}
               reducedMotion={Boolean(reducedMotion)} onReady={markReady} onUnavailable={unavailable} options={options} label={text.canvas}
               infoNode={poiPanel?infoNode:undefined} onInfoChange={poiPanel?setInfoNode:undefined}
               resetKey={resetKey} onViewChange={setViewChanged} orbit={orbiting} onOrbitStop={stopOrbit} environmentId={environmentId} insetRight={insetRight} baseAzimuth={baseAzimuth} cameraHandover={cameraHandover} sharedCanvas={sharedCanvas}
-              onResetRequest={options?.mapControls?overview:undefined} room={room} onArrive={onArrival?arrive:undefined}/>
+              onResetRequest={options?.mapControls?overview:undefined} room={room} onArrive={onArrival?arrive:undefined}/>}
           </LoadingCopy.Provider>
         </SceneBoundary>
         {!controlsBelow&&bottom}

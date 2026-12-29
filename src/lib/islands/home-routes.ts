@@ -34,7 +34,7 @@ export function drawnPiers(world: HexWorld): PierRun[] {
 }
 
 /** Where a boat lies at a pier (beside its outer end), and the way it leaves. */
-function berth(world: HexWorld, end: HexLaneEnd) {
+export function berth(world: HexWorld, end: HexLaneEnd) {
   const p = pierRun(world, end.islandId, end.spurId), [nx, nz] = p.out, off = p.model ? .95 : .8;
   const at = (d: number): [number, number] => [p.shore[0] + nx * d + nz * off * end.side, p.shore[1] + nz * d - nx * off * end.side];
   return { at: at(p.reach - .55), clear: at(p.reach + .8), turn: at(p.reach + 1.9) };

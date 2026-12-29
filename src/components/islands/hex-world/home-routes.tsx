@@ -119,7 +119,7 @@ function dashes(paths: [number, number][][]) {
 }
 
 /** A small boat, bow toward +x, standing on the water at y 0: a sailing boat for the near islands, a ferry for the archipelagos. */
-function boat(kind: 'sail' | 'ferry', accent: string) {
+export function boat(kind: 'sail' | 'ferry', accent: string) {
   const parts: BufferGeometry[] = [], add = (g: BufferGeometry, color: string) => parts.push(painted(g, color));
   const hull = (length: number, width: number, grow: number) => { const s = new Shape(), l = length / 2, w = width / 2 * grow;
     s.moveTo(-l * grow, -w * .72); s.lineTo(l * .25, -w); s.quadraticCurveTo(l * .8, -w * .75, l * grow, 0); s.quadraticCurveTo(l * .8, w * .75, l * .25, w); s.lineTo(-l * grow, w * .72); s.closePath(); return s; };
@@ -148,7 +148,7 @@ function boat(kind: 'sail' | 'ferry', accent: string) {
   return merged;
 }
 /** Two thin lines opening behind the stern. */
-function wake() {
+export function wake() {
   const p = [-1, 1].flatMap(s => [-.45, 0, s * .1, -1.35, 0, s * .34, -1.3, 0, s * .25]), g = new BufferGeometry();
   // The same turn for both, so each faces up.
   const fixed = [...p.slice(0, 3), ...p.slice(3, 9), ...p.slice(9, 12), ...p.slice(15, 18), ...p.slice(12, 15)];
@@ -207,21 +207,30 @@ function Boats({ world, accents }: { world: HexWorld; accents: Record<string, st
   </group>)}</group>;
 }
 
-/** Bridges, piers, lamps, boat lines and boats, in map coordinates (the scene's `extras`). */
-export function HomeRoutes({ world, accents }: { world: HexWorld; accents: Record<string, string> }) {
-  const { solid, lamps, line } = useMemo(() => {
+/** The bridges and piers and their lamps, in map coordinates. */
+export function HomeWays({ world }: { world: HexWorld }) {
+  const { solid, lamps } = useMemo(() => {
     const solid: BufferGeometry[] = [], lamps: BufferGeometry[] = [];
     const into = (list: BufferGeometry[], frame: Matrix4): Add => (g, color) => { list.push(painted(g, color, frame)); };
     for (const b of world.bridges) { const run = bridgeRun(world, b), frame = frameOf(run.from, run.direction); bridge(run, into(solid, frame), into(lamps, frame)); }
     for (const p of drawnPiers(world)) { const frame = frameOf(p.shore, p.out); pier(p, into(solid, frame), into(lamps, frame)); }
     const merge = (list: BufferGeometry[]) => { const m = mergeGeometries(list)!; list.forEach(g => g.dispose()); m.computeVertexNormals(); return m; };
-    return { solid: merge(solid), lamps: merge(lamps), line: dashes((world.lanes ?? []).map(l => lanePath(world, l))) };
+    return { solid: merge(solid), lamps: merge(lamps) };
   }, [world]);
-  useEffect(() => () => { solid.dispose(); lamps.dispose(); line.dispose(); }, [solid, lamps, line]);
+  useEffect(() => () => { solid.dispose(); lamps.dispose(); }, [solid, lamps]);
   const glow = glowStrength(useGlowLevel());
-  return <group>
+  return <>
     <mesh geometry={solid} castShadow receiveShadow raycast={noRaycast}><meshStandardMaterial vertexColors flatShading roughness={.88}/></mesh>
     <mesh geometry={lamps} raycast={noRaycast}><meshStandardMaterial vertexColors flatShading roughness={.6} emissive="#ffc978" emissiveIntensity={.2 + glow}/></mesh>
+  </>;
+}
+
+/** Bridges, piers, lamps, boat lines and boats, in map coordinates (the scene's `extras`). */
+export function HomeRoutes({ world, accents }: { world: HexWorld; accents: Record<string, string> }) {
+  const line = useMemo(() => dashes((world.lanes ?? []).map(l => lanePath(world, l))), [world]);
+  useEffect(() => () => line.dispose(), [line]);
+  return <group>
+    <HomeWays world={world}/>
     <mesh geometry={line} raycast={noRaycast}><meshBasicMaterial color="#ffffff" transparent opacity={.62} depthWrite={false}/></mesh>
     <Boats world={world} accents={accents}/>
   </group>;

@@ -339,6 +339,20 @@
   color: #1a4fa0;
   box-shadow: inset 0 0 0 1px #2563c5;
 }
+/* Planet View P0: 海圖 and 星球, one of the two always pressed, as one control. */
+.viewSwitch {
+  display: flex;
+}
+.viewSwitch button:first-child {
+  border-radius: 6px 0 0 6px;
+}
+.viewSwitch button:last-child {
+  margin-left: -1px;
+  border-radius: 0 6px 6px 0;
+}
+.viewSwitch button[aria-pressed='true'] {
+  position: relative;
+}
 /* D.3-6b time-of-day select (lab): styled like the buttons beside it. */
 .stageActions select {
   pointer-events: auto;
@@ -1228,6 +1242,26 @@
     background: var(--panel);
     color: var(--text);
     font-size: var(--text-sm);
+  }
+  /* The switch is a row of its own, its two halves the size of the buttons under it. */
+  .stageDock .stageActions > .viewSwitch {
+    flex-basis: 100%;
+    background: none;
+  }
+  .stageDock .viewSwitch button {
+    flex: 1;
+    justify-content: center;
+    min-height: 44px;
+    border-color: var(--border-strong);
+    background: var(--panel);
+    color: var(--text);
+    font-size: var(--text-sm);
+  }
+  .stageDock .viewSwitch button[aria-pressed='true'] {
+    border-color: var(--accent);
+    background: var(--accent-soft, var(--panel));
+    color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
   }
   .stageDock .stageActions select {
     padding: 0 10px;

@@ -14,7 +14,7 @@ export interface ForestPatch { islandId: string; tiles: Axial[]; density: number
 const at = (a: Axial, b: Axial) => a.q === b.q && a.r === b.r;
 
 /** Deterministic 0–1 value per position and salt. */
-function hash(x: number, z: number, salt: number) {
+export function hash(x: number, z: number, salt: number) {
   const s = Math.sin(x * 12.9898 + z * 78.233 + salt * 37.719) * 43758.5453;
   return s - Math.floor(s);
 }

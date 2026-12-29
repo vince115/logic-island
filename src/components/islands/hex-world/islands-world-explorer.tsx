@@ -1,13 +1,18 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { SUBJECT_ISLANDS, homeMap, type HomeShape } from '@/lib/islands/home-map';
 import { LAB_ISLAND_ID, islandsWorld } from '@/lib/islands/islands-world';
 import type { LearningIsland } from '@/lib/islands/types';
-import { HexWorldExplorer, useMediaQuery, type ExplorerCopy } from './hex-world-explorer';
+import { HexWorldExplorer, useMediaQuery, type AlternativeSceneProps, type ExplorerCopy } from './hex-world-explorer';
 import { SCENE_PRESETS, sceneOptions } from './hex-scene-presets';
 import { HomeLandmarks } from './home-landmarks';
 import { HomeRoutes } from './home-routes';
+import { setWorldView, useWorldView } from '@/lib/planet/world-view';
+
+/** Loaded only when someone asks for the planet: the chart's own code does not grow by it. */
+const PlanetScene = dynamic(() => import('../../planet/planet-scene'), { ssr: false });
 
 /** The production wording, carried over from the current /islands explorer. */
 const ISLANDS_COPY: ExplorerCopy = {
@@ -78,6 +83,10 @@ export function IslandsWorldExplorer({islands,layout,islandInAddress=false,listM
     const places=islands.flatMap(i=>i.subjects?[{islandId:i.id,subjects:i.subjects}]:[]);
     return {options:homeOptions(shape),world,sites,accents,places};
   },[home,islands,shape]);
+  // Planet View P0: the same places on a round world, on the full-screen home map only.
+  const view=useWorldView(),planet=useMemo(()=>drawn&&islandInAddress&&layout==='fullscreen'?{on:view==='planet',onChange:(on:boolean)=>setWorldView(on?'planet':'chart'),home:'foundations',
+    hint:'拖曳旋轉星球 · 滾輪或雙指縮放 · 點擊島嶼或名牌探索',
+    render:(props:AlternativeSceneProps)=><PlanetScene {...props} subjectId={subjectId} places={drawn.places} accents={drawn.accents} onSubject={change}/>}:undefined,[drawn,islandInAddress,layout,view,subjectId,change]);
   const listOver=useMediaQuery('(min-width: 781px)');
   const options=useMemo(()=>{
     if(!drawn) return OPTIONS;
@@ -85,7 +94,7 @@ export function IslandsWorldExplorer({islands,layout,islandInAddress=false,listM
     return {...drawn.options,extras:<><HomeLandmarks world={world} sites={sites} accents={accents}
       subjects={islandInAddress?{places,selectedId,subjectId,onSubject:change,onPlace:choosePlace,insetRight:listOver?300:0}:undefined}/><HomeRoutes world={world} accents={accents}/></>};
   },[drawn,islandInAddress,selectedId,subjectId,change,choosePlace,listOver]);
-  return <HexWorldExplorer islands={islands} world={(home?homeMap(shape).layout:islandsWorld).world} options={options} poiPanel captionAbove controlsBelow layout={layout} modeSwitchTarget={layout==='fullscreen'?HEADER_TOOLS_ID:undefined} copy={home?{...HOME_COPY,...(summary?{eyebrow:summary}:{})}:ISLANDS_COPY}
+  return <HexWorldExplorer alternative={planet} islands={islands} world={(home?homeMap(shape).layout:islandsWorld).world} options={options} poiPanel captionAbove controlsBelow layout={layout} modeSwitchTarget={layout==='fullscreen'?HEADER_TOOLS_ID:undefined} copy={home?{...HOME_COPY,...(summary?{eyebrow:summary}:{})}:ISLANDS_COPY}
     {...islandInAddress?{selectedId:address.selectedId,onSelectedChange:choosePlace,subjectId,onSubjectChange:chooseSubject}:{}} listMore={listMore} listSummary={summary}
     // The island and lesson counts stay with the inner map page; the full-screen home map leaves them out.
     footer={layout==='fullscreen'?undefined:<span>{islands.length} 座主題島嶼 <b>/</b> {lessons} 份教材入口 <b>/</b> 一步步建立理解</span>}/>;
