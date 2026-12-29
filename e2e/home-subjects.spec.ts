@@ -279,29 +279,29 @@ test('關掉面板、回到全景後，再點島會重新打開面板；點島�
   await expect(page).toHaveURL(/subject=ai-agents$/);
 });
 
-test('拖曳不會被當成點擊：在學科名牌或建築上拖曳只旋轉地圖', async ({ page }) => {
+// One test for each place to drag from, and one for the still map: every redraw is slow on a runner without a graphics card.
+for (const on of ['學科名牌', '建築'] as const) test(`拖曳不會被當成點擊：在${on}上拖曳只旋轉地圖`, async ({ page }) => {
   test.skip(phone(), '以滑鼠檢查；觸控的旋轉由同一個控制器處理');
   await load(page, '/?island=region-ai');
   await expect(subjects(page)).toHaveCount(7, { timeout: 15_000 });
   await settledBoxes(page, '[data-map-subject]');
   const name = (await subject(page, 'ai-agents').boundingBox())!, x = name.x + name.width / 2;
-  // On the name, and on the dome under it.
-  for (const y of [name.y + name.height / 2, name.y + name.height + 90]) {
-    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 60, y, { steps: 6 }); await page.mouse.up();
-    await settledBoxes(page, '[data-map-subject]');
-    await expect(page).toHaveURL(/\?island=region-ai$/);
-    expectApart(await settledBoxes(page, '[data-map-subject]'));
-    await page.reload();
-    await expect(subjects(page)).toHaveCount(7, { timeout: 15_000 });
-    await settledBoxes(page, '[data-map-subject]');
-  }
-  // Without the drag, the building itself opens its subject.
-  await page.mouse.click(x, name.y + name.height + 90);
+  // On the name, or on the dome under it.
+  const y = on === '學科名牌' ? name.y + name.height / 2 : name.y + name.height + 90;
+  await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 60, y, { steps: 6 }); await page.mouse.up();
+  await settledBoxes(page, '[data-map-subject]');
+  await expect(page).toHaveURL(/\?island=region-ai$/);
+  expectApart(await settledBoxes(page, '[data-map-subject]'));
+  await page.reload();
+  await expect(subjects(page)).toHaveCount(7, { timeout: 15_000 });
+  await settledBoxes(page, '[data-map-subject]');
+  // Without the drag, the same place opens its subject.
+  await page.mouse.click(x, y);
   await expect(page).toHaveURL(/subject=ai-agents$/);
 });
 
-test('語意縮放：不選島只放大，也會出現學科名稱；縮回就收起', async ({ page }) => {
-  test.skip(phone(), '以滾輪檢查');
+/** The map's opening view, zoomed in on the mother island with the wheel until its subjects have names. */
+async function zoomedIn(page: Page) {
   await load(page);
   await settledBoxes(page, '[data-map-place]');
   // The wheel zooms in on what is under the pointer: here the mother island, whose name hangs just below it.
@@ -309,7 +309,18 @@ test('語意縮放：不選島只放大，也會出現學科名稱；縮回就�
   await page.mouse.move(name.x + name.width / 2 + 40, name.y - 90);
   for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -240);
   await expect(subjects(page)).toHaveCount(5, { timeout: 15_000 });
+}
+test('語意縮放：不選島只放大，也會出現學科名稱；縮回就收起', async ({ page }) => {
+  test.skip(phone(), '以滾輪檢查');
+  await zoomedIn(page);
   await expect(page).toHaveURL(/\/$/);
+  for (let i = 0; i < 20; i++) await page.mouse.wheel(0, 240);
+  await expect(subjects(page)).toHaveCount(0, { timeout: 15_000 });
+});
+
+test('語意縮放：放大停下來之後，地圖不再重畫', async ({ page }) => {
+  test.skip(phone(), '以滾輪檢查');
+  await zoomedIn(page);
   // Once it has come to rest a still map draws nothing (Reduced Motion: no boats).
   await settledBoxes(page, '[data-map-subject]');
   await page.waitForTimeout(1000);
@@ -320,8 +331,6 @@ test('語意縮放：不選島只放大，也會出現學科名稱；縮回就�
   });
   await page.waitForTimeout(600);
   expect(await page.evaluate(() => (window as unknown as { __draws: number }).__draws), '停下來之後不再重畫').toBe(0);
-  for (let i = 0; i < 20; i++) await page.mouse.wheel(0, 240);
-  await expect(subjects(page)).toHaveCount(0, { timeout: 15_000 });
 });
 
 base('減少動態效果：聚焦直接到位，學科名稱照樣出現，地圖停下來', async ({ page }) => {

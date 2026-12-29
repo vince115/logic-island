@@ -203,9 +203,13 @@ for (const [width, height] of [...SIZES.desktop, ...SIZES.phone]) {
         const r = tip.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
         const clear = x > 0 && y > 0 && x < innerWidth && y < innerHeight && !covers.some(c => c.width > 0 && x > c.left && x < c.right && y > c.top && y < c.bottom);
         style.textContent = `${scene} * { pointer-events: auto !important }`;
-        const painted = tip.contains(document.elementFromPoint(x, y));
+        // A subject's name takes a finger a little outside itself (44 px, island-status.module.css). Nothing is painted there, so a tip
+        // may stand in it; under the name itself it may not.
+        const touchArea = (e: Element | null) => { const b = e?.closest('[data-map-subject]')?.getBoundingClientRect(); return !!b && (x < b.left || x > b.right || y < b.top || y > b.bottom); };
+        const on = document.elementFromPoint(x, y), painted = tip.contains(on) || touchArea(on);
         style.textContent = '';
-        return { name: tip.textContent, clear, painted, reachesMap: document.elementFromPoint(x, y) === canvas };
+        const under = document.elementFromPoint(x, y);
+        return { name: tip.textContent, clear, painted, reachesMap: under === canvas || touchArea(under) };
       });
       style.remove();
       return tips;
