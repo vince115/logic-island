@@ -57,9 +57,9 @@ export const MAP_TONES: Readonly<Record<string, Tone>> = {
 export const mapTone = (id: string): Tone | undefined => TONES[id] ?? MAP_TONES[id] ?? MAP_TONES[id.replace(/-\d+$/, '')];
 
 /**
- * The names on the map itself (2026-12-29, the owner's choice): two layers, and the same at every time of day and in both
- * themes. From outside, an island's name is dark text (`ink`) on a macaron pastel (`soft`); inside, a subject's name is white
- * on a toy-brick colour (`brick`), as bright as white text at 4.5:1 lets it be. All three keep the hue of the tone.
+ * The names on the map itself (2026-12-29, the owner's choice), an island's and a subject's alike. By day dark text (`ink`)
+ * on a macaron pastel (`soft`), and under the pointer or chosen white on a toy-brick colour (`brick`), as bright as white
+ * text at 4.5:1 lets it be. At dusk the tone's dark pair, which lights up to its bright pair. All keep the hue of the tone.
  */
 export interface MapTag { soft: string; ink: string; brick: string }
 const tag = (soft: string, ink: string, brick: string): MapTag => ({ soft, ink, brick });
@@ -112,8 +112,10 @@ export function toneProps(id: string | undefined, accent?: string): { 'data-tone
 export const mapToneProps: typeof toneProps = (id, accent) => props(id, id === undefined ? undefined : mapTone(id), accent);
 /** The colours of a name on the map, an island's or a subject's: islands.module.css `.placeTone` and `.subjectLabel`. */
 export function mapTagProps(id: string, accent: string): { style: CSSProperties } {
-  const own = MAP_TAGS[id] ?? MAP_TAGS[id.replace(/-\d+$/, '')];
-  return { style: { '--island-accent': accent, ...(own && { '--tag-soft': own.soft, '--tag-ink': own.ink, '--tag-brick': own.brick }) } as CSSProperties };
+  const day = MAP_TAGS[id] ?? MAP_TAGS[id.replace(/-\d+$/, '')], own = mapTone(id);
+  return { style: { '--island-accent': accent,
+    ...(day && { '--tag-soft': day.soft, '--tag-ink': day.ink, '--tag-brick': day.brick }),
+    ...(own && { '--tag-night': own.dark.bg, '--tag-night-ink': own.dark.fg, '--tag-glow': own.light.bg, '--tag-glow-ink': own.light.fg }) } as CSSProperties };
 }
 function props(id: string | undefined, own: Tone | undefined, accent: string | undefined): ReturnType<typeof toneProps> {
   const base: Record<string, string> = accent === undefined ? {} : { '--island-accent': accent };

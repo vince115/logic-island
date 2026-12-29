@@ -3,7 +3,7 @@ import { UNITS } from '../src/content/curriculum/units';
 import { getLessonById } from '../src/content/curriculum';
 import { islandsInRegion } from '../src/content/world';
 import { contrastRatio, parseHex, type Rgb } from '../src/lib/contrast';
-import { MAP_TAGS, TONES } from '../src/lib/world/tones';
+import { MAP_TAGS, TONES, mapTone } from '../src/lib/world/tones';
 import { chooseIsland, withoutWebGL } from './fallbacks';
 
 /*
@@ -144,23 +144,37 @@ async function colours(target: ReturnType<Page['locator']>) {
   return { bg, fg, ratio: contrastRatio(rgb(bg), rgb(fg)) };
 }
 // Without the console guard: leaving a lesson at once cuts its links' prefetches short, which WebKit reports as errors.
-for (const theme of ['light', 'dark'] as const) base(`AI 群島配色（${theme}）：地圖上的名牌外層淡底深字、點進去積木色底白字，不隨明暗改變；課程頁與側欄用自己的色票，文字對比都在 4.5:1 以上`, async ({ page }) => {
+for (const theme of ['light', 'dark'] as const) base(`AI 群島配色（${theme}）：地圖上的名牌${theme === 'light' ? '白天淡底深字，滑過與選取反白' : '夜裡深底淺字，滑過與選取加亮'}；課程頁與側欄用自己的色票，文字對比都在 4.5:1 以上`, async ({ page }) => {
   await page.addInitScript(t => localStorage.setItem('logiclab-theme', t), theme);
   const css = (hex: string) => `rgb(${parseHex(hex)!.join(', ')})`;
+  const pair = (bg: string, fg: string) => ({ bg: css(bg), fg: css(fg) });
+  const rest = (id: string) => theme === 'light' ? pair(MAP_TAGS[id].soft, MAP_TAGS[id].ink) : pair(mapTone(id)!.dark.bg, mapTone(id)!.dark.fg);
+  const lit = (id: string) => theme === 'light' ? pair(MAP_TAGS[id].brick, '#ffffff') : pair(mapTone(id)!.light.bg, mapTone(id)!.light.fg);
   await load(page, '/');
   await expect(page.locator('[data-map-place]')).toHaveCount(10);
   for (const [id, name] of [...NEAR, ...REGIONS.map(([r, n]) => [`region-${r}`, n] as const), ['labs', '互動實驗島'] as const])
-    expect(await colours(place(page, name)), name).toMatchObject({ bg: css(MAP_TAGS[id].soft), fg: css(MAP_TAGS[id].ink) });
+    expect(await colours(place(page, name)), name).toMatchObject(rest(id));
+  if (!phone()) {
+    await settledBoxes(page, '[data-map-place]');
+    await place(page, 'AI 人工智慧群島').hover();
+    await expect.poll(() => colours(place(page, 'AI 人工智慧群島'))).toMatchObject(lit('region-ai'));
+  }
   await load(page, '/?island=region-ai');
   await expect(subjects(page)).toHaveCount(7, { timeout: 15_000 });
   const seen = new Set<string>();
   for (const id of AI_PLACE.ids) {
     const shown = await colours(subject(page, id));
     expect(shown.ratio, `${id} ${shown.bg} ${shown.fg}`).toBeGreaterThanOrEqual(4.5);
-    expect(shown, id).toMatchObject({ bg: css(MAP_TAGS[id].brick), fg: 'rgb(255, 255, 255)' });
+    expect(shown, id).toMatchObject(rest(id));
     seen.add(shown.bg);
   }
   expect(seen.size).toBe(7);
+  await settledBoxes(page, '[data-map-subject]');
+  await press(page, subject(page, 'machine-learning'));
+  await expect(subject(page, 'machine-learning')).toHaveAttribute('aria-pressed', 'true');
+  // Away from it, so what shows is that it is chosen, not that the pointer is on it.
+  if (!phone()) await page.mouse.move(2, 2);
+  await expect.poll(() => colours(subject(page, 'machine-learning'))).toMatchObject(lit('machine-learning'));
   await page.goto('/curriculum/linear-regression');
   const capsule = page.locator('main header[data-tone] .eyebrow');
   await expect(capsule).toContainText('機器學習島');
@@ -174,7 +188,7 @@ for (const theme of ['light', 'dark'] as const) base(`AI 群島配色（${theme}
   for (const id of ['web-foundations', 'frontend', 'responsive-design', 'mobile-apps']) {
     const shown = await colours(subject(page, id));
     expect(shown.ratio, id).toBeGreaterThanOrEqual(4.5);
-    expect(shown, id).toMatchObject({ bg: css(MAP_TAGS[id].brick), fg: 'rgb(255, 255, 255)' });
+    expect(shown, id).toMatchObject(rest(id));
   }
   await page.goto('/curriculum/how-the-web-works');
   await expect(page.locator('main header').first()).toBeVisible();

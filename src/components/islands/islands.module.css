@@ -1149,17 +1149,10 @@
   pointer-events: auto;
   gap: 6px;
   padding: 4px 10px 4px 8px;
-  /* The map's second layer: white on the subject's toy-brick colour, whatever the time of day (src/lib/world/tones.ts MAP_TAGS). */
-  border-color: #ffffff;
-  background: var(--tag-brick, #1d2b42);
-  color: #ffffff;
   transform: translate(var(--name-dx, 0px), calc(-50% - 10px + var(--name-dy, 0px)));
   /* It appears where it belongs, instead of sliding there from under another. */
   transition: box-shadow 0.2s;
   animation: subjectName 0.22s ease-out;
-}
-.subjectLabel > span {
-  background: #ffffff;
 }
 @keyframes subjectName {
   from {
@@ -1174,7 +1167,7 @@
   width: 2px;
   height: max(0px, calc(10px - var(--name-dy, 0px)));
   margin-left: -1px;
-  background: var(--tag-brick, #1d2b42);
+  background: var(--tag-line);
   pointer-events: none;
 }
 @media (max-width: 700px) {
@@ -1186,20 +1179,6 @@
 .subjectLabel:hover,
 .subjectLabel[aria-pressed='true'] {
   transform: translate(var(--name-dx, 0px), calc(-50% - 10px + var(--name-dy, 0px)));
-  border-color: #ffffff;
-  box-shadow: 0 0 0 2px var(--tag-brick, #1d2b42), 0 6px 18px #172b4830;
-}
-/* The one opened: a wide white band and a dark line around it, so it does not depend on the colour. */
-.subjectLabel[aria-pressed='true'] {
-  box-shadow: 0 0 0 2px #ffffff, 0 0 0 5px #1d2b42, 0 6px 18px #172b4840;
-}
-.subjectLabel:hover,
-.subjectLabel:active {
-  background: color-mix(in srgb, #000000 14%, var(--tag-brick, #1d2b42));
-}
-.subjectLabel:focus-visible {
-  outline: 2px solid #1d2b42;
-  outline-offset: 3px;
 }
 .hexLabelCompact[data-side='above'] {
   transform: translateY(-60%);
@@ -1210,30 +1189,79 @@
   border-color: var(--island-accent, #2563c5);
   box-shadow: 0 0 0 2px var(--island-accent, #2563c5), 0 6px 18px #172b4830;
 }
-/* Home map and planet, the first layer: an island's name in dark text on its macaron pastel (src/lib/world/tones.ts MAP_TAGS).
-   No theme and no time of day changes it. */
+/* Home map and planet: every name, an island's and a subject's, has the same states (src/lib/world/tones.ts mapTagProps).
+   By day dark text on a pastel, reversed to white on a deep colour under the pointer and when chosen; at dusk (the dark theme)
+   light text on a deep ground, which lights up instead. */
+.subjectLabel,
 .hexLabel.placeTone {
-  border-color: color-mix(in srgb, var(--tag-ink) 32%, var(--tag-soft));
-  background: var(--tag-soft);
-  color: var(--tag-ink);
+  --tag-bg: var(--tag-soft, #ffffff);
+  --tag-fg: var(--tag-ink, #1d2b42);
+  --tag-on-bg: var(--tag-brick, #1d2b42);
+  --tag-on-fg: #ffffff;
+  --tag-line: var(--tag-on-bg);
+  --tag-rim: #ffffffd9;
+  border-color: color-mix(in srgb, var(--tag-fg) 32%, var(--tag-bg));
+  background: var(--tag-bg);
+  color: var(--tag-fg);
   /* A thin light rim outside the border keeps a pale name apart from a pale sea. */
-  box-shadow: 0 0 0 1.5px #ffffffd9, 0 2px 6px #172b4826;
+  box-shadow: 0 0 0 1.5px var(--tag-rim), 0 2px 6px #172b4826;
 }
+:global([data-theme='dark']) .subjectLabel,
+:global([data-theme='dark']) .hexLabel.placeTone {
+  --tag-bg: var(--tag-night, #1d2b42);
+  --tag-fg: var(--tag-night-ink, #ffffff);
+  --tag-on-bg: var(--tag-glow, #ffffff);
+  --tag-on-fg: var(--tag-glow-ink, #1d2b42);
+  --tag-rim: transparent;
+}
+.subjectLabel > span,
 .hexLabel.placeTone > span {
-  background: var(--tag-brick);
+  background: var(--tag-line);
 }
+.subjectLabel strong,
 .hexLabel.placeTone strong,
 .hexLabel.placeTone small {
   color: inherit;
 }
 .hexLabel.placeTone em {
-  background: var(--tag-ink);
-  color: var(--tag-soft);
+  background: var(--tag-fg);
+  color: var(--tag-bg);
 }
-.hexLabel.placeTone[data-hovered='true'],
-.hexLabel.placeTone:hover {
-  border-color: var(--tag-ink);
-  background: color-mix(in srgb, #ffffff 45%, var(--tag-soft));
+.subjectLabel:hover,
+.subjectLabel:active,
+.subjectLabel[aria-pressed='true'],
+.hexLabel.placeTone:hover,
+.hexLabel.placeTone:active,
+.hexLabel.placeTone[data-hovered='true'] {
+  border-color: var(--tag-on-fg);
+  background: var(--tag-on-bg);
+  color: var(--tag-on-fg);
+  box-shadow: 0 0 0 2px var(--tag-on-bg), 0 6px 18px #172b4830;
+}
+.subjectLabel:hover > span,
+.subjectLabel:active > span,
+.subjectLabel[aria-pressed='true'] > span,
+.hexLabel.placeTone:hover > span,
+.hexLabel.placeTone:active > span,
+.hexLabel.placeTone[data-hovered='true'] > span {
+  background: var(--tag-on-fg);
+}
+.hexLabel.placeTone:hover em,
+.hexLabel.placeTone:active em,
+.hexLabel.placeTone[data-hovered='true'] em {
+  background: var(--tag-on-fg);
+  color: var(--tag-on-bg);
+}
+/* The one opened: a wide white band and a dark line around it, so it does not depend on the colour. */
+.subjectLabel[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 5px #1d2b42, 0 6px 18px #172b4840;
+}
+.subjectLabel:focus-visible {
+  outline: 2px solid #1d2b42;
+  outline-offset: 3px;
+}
+:global([data-theme='dark']) .subjectLabel:focus-visible {
+  outline-color: #ffffff;
 }
 /* Production hex explorer: on phones the caption and the mode switch share one row; the small tag gives way. */
 @media (max-width: 430px) {
