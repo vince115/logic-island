@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { AdditiveBlending, BackSide, Color, PCFShadowMap, Vector3, type Box3, type DirectionalLight, type Group, type HemisphereLight, type Mesh, type MeshStandardMaterial, type PerspectiveCamera } from 'three';
+import { AdditiveBlending, BackSide, Color, NeutralToneMapping, PCFShadowMap, Vector3, type Box3, type DirectionalLight, type Group, type HemisphereLight, type Mesh, type MeshStandardMaterial, type PerspectiveCamera } from 'three';
 import { ENVIRONMENTS } from '@/lib/islands/environments';
 import { boatAt, BOAT } from '@/lib/islands/home-routes';
 import { tagColour } from '@/lib/islands/name-places';
 import { TURN, planetMap, type PlanetMap } from '@/lib/planet/planet-map';
 import { FOV, clampView, ground, sunOver, zoomFor, type PlanetView } from '@/lib/planet/planet-view';
 import { RADIUS, add, angle, cross, hidden, scale, slerp, unit, type V3 } from '@/lib/planet/sphere';
-import { toneProps } from '@/lib/world/tones';
+import { mapToneProps } from '@/lib/world/tones';
 import { glowStrength } from '../p9/landmarks/style';
 import type { AlternativeSceneProps } from '../islands/hex-world/hex-world-explorer';
 import type { SubjectPlace } from '../islands/hex-world/home-subjects';
@@ -17,7 +17,7 @@ import { boat, wake } from '../islands/hex-world/home-routes';
 import { PlanetDriver, marksOf, type Mark } from './planet-driver';
 import { clouds, facing, laneDashes, reefs, seaTexture } from './planet-sea';
 import { PlanetSource } from './planet-source';
-import type { BakedIsland } from './planet-bake';
+import { vividPaint, type BakedIsland } from './planet-bake';
 import styles from '../islands/islands.module.css';
 import status from '../islands/island-status.module.css';
 import planetStyles from './planet.module.css';
@@ -34,14 +34,14 @@ const noRaycast = () => undefined;
 const FRAME_MS = 42;
 /** The whole planet is seen from a little south of what it faces, so buildings show their fronts and not only their roofs. */
 const FROM_SOUTH = -14;
-/** The light, less than on the chart: here the sun stands over what the camera looks at, wherever that is. */
-const LIGHT = .8;
+/** The light against the chart's: by day a little more, for the bright colours; at dusk less, since here the light stands over what the camera looks at. */
+const lightAt = (time: string) => time === 'dusk' ? .85 : 1.05;
 /** How high a landmark may stand over the sea (map units), so an island behind the edge is drawn as long as a roof of it shows. */
 const TALLEST = 4.5;
 
 function Boats({ map, accents, still }: { map: PlanetMap; accents: Record<string, string>; still: boolean }) {
   const { gl, invalidate } = useThree(), clock = useRef(0), groups = useRef<(Group | null)[]>([]), wakes = useRef<(Mesh | null)[]>([]);
-  const fleet = useMemo(() => map.lanes.map((lane, i) => ({ ...lane, start: (i * .37 % 1) * 2 * (lane.length / BOAT.speed + BOAT.rest), hull: boat(lane.to.startsWith('region-') ? 'ferry' : 'sail', accents[lane.to] ?? '#4285f4') })), [map, accents]);
+  const fleet = useMemo(() => map.lanes.map((lane, i) => ({ ...lane, start: (i * .37 % 1) * 2 * (lane.length / BOAT.speed + BOAT.rest), hull: vividPaint(boat(lane.to.startsWith('region-') ? 'ferry' : 'sail', accents[lane.to] ?? '#4285f4')) })), [map, accents]);
   const foam = useMemo(() => wake(), []);
   useEffect(() => () => fleet.forEach(b => b.hull.dispose()), [fleet]);
   useEffect(() => () => foam.dispose(), [foam]);
@@ -98,7 +98,7 @@ const SKY: Record<string, [string, number]> = { morning: ['#fff6e6', .9], noon: 
 
 function World({ map, baked, marks, driver, props, still }: { map: PlanetMap; baked: BakedIsland[]; marks: Mark[]; driver: PlanetDriver; props: PlanetSceneProps; still: boolean }) {
   const invalidate = useThree(s => s.invalidate);
-  const env = ENVIRONMENTS[props.environmentId], glow = glowStrength(env.glow);
+  const env = ENVIRONMENTS[props.environmentId], glow = glowStrength(env.glow), light = lightAt(env.id);
   const made = useMemo(() => ({ sea: seaTexture(map), reefs: reefs(map), clouds: clouds(map), lines: laneDashes(map) }), [map]);
   useEffect(() => () => { Object.values(made).forEach(m => m.dispose()); }, [made]);
   const air = useMemo(() => { const [tint, strength] = SKY[env.id] ?? SKY.noon; return { tint: { value: new Color(tint) }, strength: { value: strength } }; }, [env.id]);
@@ -130,10 +130,10 @@ function World({ map, baked, marks, driver, props, still }: { map: PlanetMap; ba
     const g = ground(view.zoom);
     if (sky.current) sky.current.position.set(...unit(pose.eye));
     if (sun.current) {
-      const light = sun.current, from = sunOver(view, env.sun.position, TURN), at = scale(pose.target, 1), extent = (RADIUS + 5) * (1 - g) + 15 * g;
-      light.target.position.set(...at); light.target.updateMatrixWorld();
-      light.position.set(...add(at, scale(from, 58)));
-      const box = light.shadow.camera; box.left = box.bottom = -extent; box.right = box.top = extent; box.near = 8; box.far = 96; box.updateProjectionMatrix();
+      const lamp = sun.current, from = sunOver(view, env.sun.position, TURN), at = scale(pose.target, 1), extent = (RADIUS + 5) * (1 - g) + 15 * g;
+      lamp.target.position.set(...at); lamp.target.updateMatrixWorld();
+      lamp.position.set(...add(at, scale(from, 58)));
+      const box = lamp.shadow.camera; box.left = box.bottom = -extent; box.right = box.top = extent; box.near = 8; box.far = 96; box.updateProjectionMatrix();
       gl.shadowMap.needsUpdate = true;
     }
     if (cloud.current) { const m = cloud.current.material as MeshStandardMaterial; m.opacity = .94 * Math.max(0, 1 - view.zoom / .42); cloud.current.visible = m.opacity > .02; }
@@ -143,9 +143,9 @@ function World({ map, baked, marks, driver, props, still }: { map: PlanetMap; ba
   useFrame(({ camera }) => { driver.placeNames(camera as PerspectiveCamera, marks, selectedId); }, -1);
 
   return <>
-    <ambientLight color={env.ambient.color} intensity={env.ambient.intensity * LIGHT}/>
-    <hemisphereLight ref={sky} args={[env.hemisphere.sky, env.hemisphere.ground, env.hemisphere.intensity * LIGHT]}/>
-    <directionalLight ref={sun} color={env.sun.color} intensity={env.sun.intensity * LIGHT} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-.0006} shadow-normalBias={.05}/>
+    <ambientLight color={env.ambient.color} intensity={env.ambient.intensity * light}/>
+    <hemisphereLight ref={sky} args={[env.hemisphere.sky, env.hemisphere.ground, env.hemisphere.intensity * light]}/>
+    <directionalLight ref={sun} color={env.sun.color} intensity={env.sun.intensity * light} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-.0006} shadow-normalBias={.05}/>
     <mesh receiveShadow raycast={noRaycast} name="planet-sea"><sphereGeometry args={[RADIUS, 96, 48]}/><meshStandardMaterial map={made.sea} color={env.sea.tint} roughness={.62}/></mesh>
     <mesh scale={1.09} raycast={noRaycast}><sphereGeometry args={[RADIUS, 48, 32]}/><shaderMaterial key={env.id} {...AIR} uniforms={air} side={BackSide} transparent depthWrite={false} blending={AdditiveBlending}/></mesh>
     <mesh scale={1.0015} raycast={noRaycast}><sphereGeometry args={[RADIUS, 96, 48]}/><shaderMaterial key={env.id} {...HAZE} uniforms={air} transparent depthWrite={false}/></mesh>
@@ -272,18 +272,18 @@ export default function PlanetScene(props: PlanetSceneProps) {
   return <div ref={wrapper} className={styles.canvasWrap} style={{ outlineOffset: -3 }} data-camera="free" data-planet={ready ? 'ready' : 'loading'} tabIndex={0} role="group" aria-label="海洋星球：方向鍵旋轉，加減鍵縮放">
     <div className={planetStyles.sky} data-time={environmentId}/>
     <Canvas frameloop="demand" dpr={[1, 1.5]} shadows={{ enabled: true, type: PCFShadowMap, autoUpdate: false }} camera={{ fov: FOV, position: [0, 0, 120], near: 1, far: 300 }}
-      gl={{ antialias: true, alpha: true, powerPreference: 'low-power' }} fallback={<p className={styles.canvasFallback}>此裝置無法顯示 3D，請使用清單導航。</p>}>
+      gl={{ antialias: true, alpha: true, powerPreference: 'low-power', toneMapping: NeutralToneMapping }} fallback={<p className={styles.canvasFallback}>此裝置無法顯示 3D，請使用清單導航。</p>}>
       <Lifecycle label="Logic Islands 海洋星球：十個地點分布在不同海域，拖曳可旋轉到背面，亦可使用場景外的清單導航" onUnavailable={onUnavailable}/>
       {made ? <World map={map} baked={made.islands} marks={made.marks} driver={driver} props={props} still={still}/> : <PlanetSource map={map} islands={islands} accents={accents} onBaked={baked}/>}
     </Canvas>
     {!ready && <div className={styles.loading} role="status"><span className={styles.loadingMark}>⬡</span>正在準備海洋星球…<small>也可以先用清單選擇教材。</small></div>}
     <div ref={el => { driver.setLayer(el); }} className={planetStyles.names}>
       {made && islands.map((island, i) => <div key={island.id} className={planetStyles.at} data-at data-rank={20 + i} data-shown="false">
-        <button type="button" data-map-place={island.id} className={`${styles.islandLabel} ${styles.hexLabel} ${styles.hexLabelCompact} ${styles.hexLabelNamed} ${status.largeTarget}`} style={{ '--island-accent': island.accent } as CSSProperties} data-side="below"
+        <button type="button" data-map-place={island.id} className={`${styles.islandLabel} ${styles.hexLabel} ${styles.hexLabelCompact} ${styles.hexLabelNamed} ${planetStyles.place} ${status.largeTarget}`} {...mapToneProps(island.id, island.accent)} data-side="below"
           aria-label={`聚焦${island.name}`} {...pressed} onClick={e => { if (acts(e)) onSelect(island.id); }}><span/><strong className={styles.hexLabelText}>{island.name}</strong>{island.mapTag && <em className={styles.mapTag}>{island.mapTag}</em>}</button>
       </div>)}
       {made && places.flatMap(place => place.subjects.filter(s => made.marks.some(m => m.id === s.id && m.islandId === place.islandId)).map(s => {
-        const chosen = subjectId === s.id && selectedId === place.islandId, own = toneProps(s.id, s.accent);
+        const chosen = subjectId === s.id && selectedId === place.islandId, own = mapToneProps(s.id, s.accent);
         return <div key={`${place.islandId}/${s.id}`} className={planetStyles.at} data-at data-rank={chosen ? 0 : 20 - Math.min(18, s.short.length)} data-shown="false">
           <button type="button" data-map-subject={s.id} className={`${styles.islandLabel} ${styles.subjectLabel} ${status.largeTarget}`} {...own} style={{ ...own.style, '--tag': tagColour(s.accent) } as CSSProperties}
             aria-pressed={chosen} aria-label={`${s.name}：查看單元與課程`} {...pressed} onClick={e => { if (acts(e)) onSubject(place.islandId, s.id); }}><span/><strong>{s.short}</strong></button>

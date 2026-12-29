@@ -15,7 +15,7 @@
 |---|---|
 | 島嶼、學科、課程、進度、網址（`?island=`、`?subject=`） | 十個地點的經緯度與航線（`src/lib/planet/planet-map.ts`） |
 | 地形、步道、植栽、地標、橋、碼頭、船的元件與 GLB | 展開到球面（`planet-bake.ts`、`planet-source.tsx`） |
-| 馬卡龍 Design Tokens、學科名牌樣式與避讓規則 | 相機、旋轉、縮放、遮蔽（`planet-view.ts`、`planet-driver.ts`） |
+| 鮮明主色系 Design Tokens、學科名牌樣式與避讓規則 | 相機、旋轉、縮放、遮蔽（`planet-view.ts`、`planet-driver.ts`） |
 | 右側導覽、左側面板、日夜時段、減少動態、清單備援 | 海洋、礁石、雲、大氣（`planet-sea.ts`、`planet-scene.tsx`） |
 
 `HexWorldExplorer` 只多一個選用的 `alternative` 參數；沒有傳入的頁面行為不變。偏好存在 `localStorage` 的 `logic-island.world-view`；`?view=planet` 可直接開啟星球，使用者一按切換鈕就以選擇為準。
@@ -40,6 +40,14 @@
 ## 4. 互動
 
 拖曳、單指水平滑動、滾輪、雙指縮放、方向鍵、`+`／`-`；水平 360°，緯度限制 ±58°。選島後自動轉到正面並推近，只顯示該島學科名牌；提供「返回母島」「星球全景」「自動旋轉」（動手操作即停）。手機單指上下滑仍捲動頁面，要上下轉動用雙指。減少動態時船不動、聚焦直接到位、畫面不重畫。沒有 WebGL 時改用清單。
+
+### 配色（同日修訂）
+
+依 Product Owner 回饋（原色明度太低；馬卡龍太粉），改為兒童喜愛的鮮明主色系：
+
+- 十個地點與全部學科的名牌、面板、右側導覽都用新色票，文字對比至少 4.5:1；見 `SUBJECT_COLOUR_TOKENS.md`。
+- 3D 顏色在展開到球面時以 Oklch 換算（`vivid()`）：保留色相，提高明度與彩度；深色屋頂與機具提亮，明暗順序不變。GLB 原檔與海圖的 3D 顏色不變。
+- 色調映射改用 Neutral，避免明度與彩度被壓低。
 
 ## 5. 效能（M 系列 Mac、正式建置、DPR 2；手機為模擬尺寸加 CPU 4 倍降速，各量一次）
 

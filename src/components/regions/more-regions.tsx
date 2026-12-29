@@ -1,8 +1,8 @@
-import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { REGION_ACCENT } from '@/components/curriculum/region-overview';
 import { regionEntries } from '@/lib/world/region-overview';
+import { mapToneProps } from '@/lib/world/tones';
 import styles from './more-regions.module.css';
 
 /*
@@ -14,7 +14,7 @@ export function MoreRegions() {
   const regions = regionEntries();
   return <nav className={styles.more} aria-label="更多學習群島">
     <h2>更多學習群島<small>{regions.length} 個群島的課程總覽</small></h2>
-    <ul>{regions.map(r => <li key={r.id}><Link href={r.href} style={{ '--island-accent': REGION_ACCENT[r.id] } as CSSProperties}>
+    <ul>{regions.map(r => <li key={r.id}><Link href={r.href} {...mapToneProps(`region-${r.id}`, REGION_ACCENT[r.id])}>
       <span><strong>{r.name}</strong><small>{r.islandCount} 座學科島 · {r.status === 'planned' ? <><em>規劃中</em> {r.lessonCount} 堂大綱</> : `已開放 ${r.published}／${r.lessonCount} 堂`}</small></span>
       <ArrowRight size={14} aria-hidden/>
     </Link></li>)}</ul>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LAT_LIMIT, between, clampView, degreesPerPixel, moveTime, poseAt, zoomFor, type FreeStage } from '@/lib/planet/planet-view';
 import { planetMap } from '@/lib/planet/planet-map';
+import { vivid } from '@/components/planet/planet-bake';
 import { RADIUS, angle, direction, dot, hidden, scale, unit } from '@/lib/planet/sphere';
 
 const desktop: FreeStage = { width: 1100, height: 836, left: 390, right: 0, top: 60, bottom: 60 }, phone: FreeStage = { width: 390, height: 616, left: 0, right: 0, top: 60, bottom: 300 };
@@ -47,5 +48,16 @@ describe('the planet’s camera', () => {
     const behind = map.places.filter(p => hidden(eye, scale(p.tangent.up, RADIUS + .5))).map(p => p.id);
     expect(behind).not.toContain('foundations');
     expect(behind.length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('the planet’s bright colours', () => {
+  const light = ([r, g, b]: number[]) => .2126 * r + .7152 * g + .0722 * b;
+  it('makes deep colours much lighter, and keeps lighter lighter than darker', () => {
+    // Linear: a violet dome, a black tower, a deep blue roof.
+    for (const [r, g, b] of [[.144, .011, .323], [.02, .025, .04], [.04, .14, .54]]) expect(light(vivid(r, g, b))).toBeGreaterThan(light([r, g, b]) * 1.8);
+    expect(light(vivid(.3, .3, .3))).toBeGreaterThan(light(vivid(.05, .05, .05)));
+    expect(vivid(1, 1, 1).every(v => v > .98)).toBe(true);
+    expect(vivid(0, 0, 0).every(Number.isFinite)).toBe(true);
   });
 });

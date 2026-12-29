@@ -3,7 +3,7 @@ import { UNITS } from '../src/content/curriculum/units';
 import { getLessonById } from '../src/content/curriculum';
 import { islandsInRegion } from '../src/content/world';
 import { contrastRatio, parseHex, type Rgb } from '../src/lib/contrast';
-import { TONES } from '../src/lib/world/tones';
+import { MAP_TONES, TONES } from '../src/lib/world/tones';
 import { chooseIsland, withoutWebGL } from './fallbacks';
 
 /*
@@ -143,7 +143,7 @@ async function colours(target: ReturnType<Page['locator']>) {
   return { bg, fg, ratio: contrastRatio(rgb(bg), rgb(fg)) };
 }
 // Without the console guard: leaving a lesson at once cuts its links' prefetches short, which WebKit reports as errors.
-for (const theme of ['light', 'dark'] as const) base(`AI 群島配色（${theme}）：七個名牌各用自己的色票，課程頁與側欄同一組顏色，文字對比都在 4.5:1 以上；其他群島不變`, async ({ page }) => {
+for (const theme of ['light', 'dark'] as const) base(`AI 群島配色（${theme}）：七個名牌各用自己的色票，課程頁與側欄同一組顏色，文字對比都在 4.5:1 以上；其他群島只在地圖上有`, async ({ page }) => {
   await page.addInitScript(t => localStorage.setItem('logiclab-theme', t), theme);
   await load(page, '/?island=region-ai');
   await expect(subjects(page)).toHaveCount(7, { timeout: 15_000 });
@@ -162,10 +162,17 @@ for (const theme of ['light', 'dark'] as const) base(`AI 群島配色（${theme}
   expect(here.bg).toBe(seen.get('machine-learning'));
   expect(here.ratio).toBeGreaterThanOrEqual(4.5);
   if (!phone()) expect((await colours(page.locator('#site-sidebar a[aria-current="page"]'))).bg).toBe(here.bg);
-  // What has no tokens yet looks as it did.
+  // The other places have theirs on the home map; their lessons look as they did until the palette is chosen for the site.
   await load(page, '/?island=region-web');
   await expect(subjects(page)).toHaveCount(4, { timeout: 15_000 });
-  await expect(page.locator('[data-tone]')).toHaveCount(0);
+  for (const id of ['web-foundations', 'frontend', 'responsive-design', 'mobile-apps']) {
+    const shown = await colours(subject(page, id));
+    expect(shown.ratio, id).toBeGreaterThanOrEqual(4.5);
+    expect(shown.bg, id).toBe(`rgb(${parseHex(MAP_TONES[id][theme].bg)!.join(', ')})`);
+  }
+  await page.goto('/curriculum/how-the-web-works');
+  await expect(page.locator('main header').first()).toBeVisible();
+  await expect(page.locator('main header[data-tone]')).toHaveCount(0);
 });
 
 test('航行指南：聚焦後先顯示目前所在，左右不重複；可以直接切換到其他群島與島嶼', async ({ page }) => {
