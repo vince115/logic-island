@@ -1,12 +1,11 @@
 import { test as base, expect, type Page } from '@playwright/test';
-import { Vector3 } from 'three';
 import { UNITS } from '../src/content/curriculum/units';
 import { getLessonById } from '../src/content/curriculum';
 import { HEX_EDGES, hexDistance, hexKey, hexNeighbor, hexSpiral, hexCorner, hexToWorld, type Axial } from '../src/lib/islands/hex';
-import { VIEW, CAPTION_ASIDE, captionBelow } from '../src/lib/islands/hex-framing';
 import { LAND_TOP, WATER_LEVEL, tileHeight } from '../src/lib/islands/hex-world';
 import { homeMap } from '../src/lib/islands/home-map';
 import { chooseIsland, withoutWebGL } from './fallbacks';
+import { LABEL_OF, mapOnScreen, worldHere, type Settlement } from './home-places';
 
 /*
  * Phase F.2 (2026-11-02): 資料庫應用島 on the home map, the fifth island, next to the four that were there. Visible,
@@ -93,36 +92,6 @@ test('鍵盤：名牌可以聚焦並以 Enter 選取資料庫應用島，返回�
   for (const name of ISLANDS) await expect(label(page, name)).toBeVisible();
 });
 
-/** The label of each island on the home map, written out here so that a label on the wrong island is noticed. */
-const LABEL_OF: Record<string, string> = { foundations: '基礎程式島', structures: '資料結構島', algorithms: '演算法島', labs: '互動實驗島', databases: '資料庫應用島',
-  'region-cs': '程式與資訊群島', 'region-ai': 'AI 人工智慧群島', 'region-design': '數位設計群島', 'region-web': '網頁與應用開發群島', 'region-sys': '系統與雲端工程群島' };
-// The project decides the arrangement: a phone held upright shows the tall one.
-const worldHere = () => homeMap(phone() ? 'tall' : 'wide').layout.world;
-type Settlement = ReturnType<typeof worldHere>['settlements'][number];
-const captionOf = (world: ReturnType<typeof worldHere>, s: Settlement) => captionBelow(world, s, undefined, CAPTION_ASIDE[s.islandId]);
-/**
- * Where a point of the map is on the screen. The camera looks along VIEW without perspective, so two labels give the
- * scale and the position; the others must agree. A label hangs off its point by a CSS transform, taken off here.
- */
-async function mapOnScreen(page: Page) {
-  const world = worldHere();
-  const right = new Vector3().crossVectors(new Vector3(0, 1, 0), VIEW).normalize(), up = new Vector3().crossVectors(VIEW, right);
-  const flat = (x: number, y: number, z: number) => { const p = new Vector3(x, y, z); return [p.dot(right), -p.dot(up)]; };
-  const read = () => Promise.all(world.settlements.map(s => label(page, LABEL_OF[s.islandId]).evaluate(button => {
-    const box = button.getBoundingClientRect(), own = new DOMMatrix(getComputedStyle(button).transform);
-    return [box.x + box.width / 2 - own.e, box.y + box.height / 2 - own.f];
-  })));
-  let shown = await read();
-  await expect.poll(async () => { const before = shown; shown = await read(); return JSON.stringify(shown) === JSON.stringify(before); }, { message: '名牌停在定位', intervals: [100] }).toBe(true);
-  const points = world.settlements.map(s => { const [x, z] = captionOf(world, s).point; return flat(x, WATER_LEVEL, z); });
-  const scale = Math.hypot(shown[1][0] - shown[0][0], shown[1][1] - shown[0][1]) / Math.hypot(points[1][0] - points[0][0], points[1][1] - points[0][1]);
-  const onScreen = (x: number, y: number, z: number) => flat(x, y, z).map((v, i) => shown[0][i] + scale * (v - points[0][i]));
-  for (const [i, s] of world.settlements.entries()) {
-    const [x, z] = captionOf(world, s).point, [px, py] = onScreen(x, WATER_LEVEL, z);
-    expect(Math.hypot(px - shown[i][0], py - shown[i][1]), `${LABEL_OF[s.islandId]}的名牌在它的島旁邊`).toBeLessThan(2);
-  }
-  return { shown, onScreen };
-}
 /** What the mouse does where it is now: the lit labels, and whether the map shows that a click would act. */
 const pointerState = (page: Page) => page.evaluate(async () => {
   await new Promise(resolve => requestAnimationFrame(resolve));
@@ -139,7 +108,8 @@ const pointerState = (page: Page) => page.evaluate(async () => {
  * then some sea: the map is drawn again only when the lit label changes, and that is what takes long there.
  * Not checked, then or now: that all of an island's land answers; some next to each label does not (KNOWN_ISSUES, 2026-12-14).
  */
-test('滑鼠 hover：每座島只點亮自己的名牌並顯示可點擊游標，移到海面就熄滅', async ({ page }) => {
+// Ten islands since World Redesign P1: five in each test, because one test for all of them took more than its 30 s on a runner without a graphics card.
+for (const [half, part] of [['前五座', 0], ['後五座', 1]] as const) test(`滑鼠 hover（${half}）：每座島只點亮自己的名牌並顯示可點擊游標，移到海面就熄滅`, async ({ page }) => {
   test.skip(phone(), '觸控沒有 hover');
   await load(page);
   const world = worldHere(), { shown, onScreen } = await mapOnScreen(page);
@@ -160,7 +130,8 @@ test('滑鼠 hover：每座島只點亮自己的名牌並顯示可點擊游標�
     await expect.poll(() => pointerState(page), `${where} (${Math.round(x)}, ${Math.round(y)})`).toEqual(expected);
   };
   const lit = new Set<string>();
-  for (const [i, s] of world.settlements.entries()) {
+  const here = world.settlements.map((s, i) => [i, s] as const).filter(([i]) => Math.floor(i / 5) === part);
+  for (const [i, s] of here) {
     const name = LABEL_OF[s.islandId];
     for (const tile of inland(s)) {
       await hover(at(tile, LAND_TOP + tileHeight(tile)), name, { lit: [`聚焦${name}`], clickable: true });
@@ -168,7 +139,8 @@ test('滑鼠 hover：每座島只點亮自己的名牌並顯示可點擊游標�
     }
     for (const point of sea.filter((_, k) => k % world.settlements.length === i)) await hover(point, `離開${name}，海面`, { lit: [], clickable: false });
   }
-  expect([...lit].sort()).toEqual(Object.values(LABEL_OF).map(name => `聚焦${name}`).sort());
+  expect([...lit].sort()).toEqual(here.map(([, s]) => `聚焦${LABEL_OF[s.islandId]}`).sort());
+  expect(world.settlements).toHaveLength(10);
 });
 
 test('學習群島：在地圖上點選，面板列出它的學科島並可進入群島總覽；清單仍是五座島', async ({ page }) => {

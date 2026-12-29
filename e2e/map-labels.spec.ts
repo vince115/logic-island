@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { ON, phone, test } from './world-helpers';
 import { tabKey } from './browser-input';
+import { LABEL_OF, landByName, untilStill } from './home-places';
 
 /*
  * The island labels of the hex maps (2026-12-14). A label is drawn beside the coast: the map puts it on a point near
@@ -9,10 +10,12 @@ import { tabKey } from './browser-input';
  * while the label itself still answers the mouse, touch and the keyboard. `sea`: labels whose box lies on open sea.
  */
 const MAPS: { path: string; islands: number; sea?: string[] }[] = [
-  { path: '/', islands: 5 }, { path: '/islands/candidate', islands: 3 }, { path: '/islands/hex/scale/37', islands: 3 },
+  { path: '/', islands: 10 }, { path: '/islands/candidate', islands: 3 }, { path: '/islands/hex/scale/37', islands: 3 },
   { path: '/world/cs', islands: 8 }, { path: '/world/ai', islands: 7 }, { path: '/world/sys', islands: 6, sea: ['聚焦網路與伺服器島'] },
 ];
-const HOME = ['基礎程式島', '資料結構島', '演算法島', '互動實驗島', '資料庫應用島'].map(name => `聚焦${name}`);
+/** The home map's ten places (World Redesign P1), in the order of the Tab key. While one is open the map names no other. */
+const HOME = Object.values(LABEL_OF).map(name => `聚焦${name}`);
+const idOf = (name: string) => Object.keys(LABEL_OF).find(id => `聚焦${LABEL_OF[id]}` === name);
 const labels = (page: Page) => page.locator('button[aria-label^="聚焦"][data-side]');
 async function load(page: Page, { path, islands }: Pick<(typeof MAPS)[number], 'path' | 'islands'>) {
   await page.goto(path);
@@ -21,11 +24,8 @@ async function load(page: Page, { path, islands }: Pick<(typeof MAPS)[number], '
   await expect(page.locator('button[data-model-source="loading"]')).toHaveCount(0, { timeout: 30_000 });
   await settled(page);
 }
-/** The view is settled when no label has moved between two looks. */
-async function settled(page: Page) {
-  let seen = '';
-  await expect.poll(async () => { const before = seen; seen = JSON.stringify(await uncovered(page)); return seen === before; }, { message: '名牌停在定位', intervals: [100] }).toBe(true);
-}
+/** The view is settled when no label moves while the map is drawn a few times more. */
+const settled = (page: Page) => untilStill(page, () => uncovered(page));
 /** For each label, the point of the box it was moved out of that lies deepest in its island: the box's inner edge. */
 const uncovered = (page: Page) => labels(page).evaluateAll(all => all.map(button => {
   const now = button.getBoundingClientRect(), own = new DOMMatrix(getComputedStyle(button).transform);
@@ -43,7 +43,9 @@ const pointerState = (page: Page) => page.evaluate(async () => {
   };
 });
 
-for (const map of MAPS) {
+// Not the home map: its names hang below the coast, so what they were moved out of is shore or sea. There the land itself is
+// checked, tile by tile, in home-databases.spec.ts, and below that no name's old box takes the pointer.
+for (const map of MAPS.slice(1)) {
   test(`${map.path}：名牌旁邊的陸地，滑鼠移上去會點亮自己的島`, async ({ page }) => {
     test.skip(phone(), '觸控沒有 hover');
     test.skip(map.path.startsWith('/world') && !ON, 'built without LOGIC_ISLAND_REGIONAL_WORLD=1');
@@ -55,20 +57,26 @@ for (const map of MAPS) {
   });
 }
 
-// One test for each island, and one for each distance below: every redraw is slow on a runner without a graphics card.
-for (const name of HOME) test(`首頁：點${name.slice(2)}的名牌、點名牌旁邊的陸地，都選取那座島，不會選到別座`, async ({ page }) => {
+test('首頁：名牌原來的位置不攔截滑鼠與觸控，按下去是地圖', async ({ page }) => {
+  await load(page, MAPS[0]);
+  // On a phone a name takes a finger in a square of 44 px around its middle, which may reach that far (island-status.module.css).
+  const taken = await page.evaluate(({ points, reach }) => points.filter(p => {
+    const name = document.elementFromPoint(p.x, p.y)?.closest('button[aria-label^="聚焦"]'), r = name?.getBoundingClientRect();
+    return r && name!.getAttribute('aria-label') === p.name && Math.max(Math.abs(p.x - r.x - r.width / 2), Math.abs(p.y - r.y - r.height / 2)) > reach;
+  }).map(p => p.name), { points: await uncovered(page), reach: phone() ? 22 : 0 });
+  expect(taken).toEqual([]);
+});
+
+// One test for each island and each place to press, and one for each distance below: every redraw is slow on a runner without a
+// graphics card. The way back to the whole map is in the test after these.
+for (const name of HOME) for (const where of ['名牌', '名牌旁邊的陸地']) test(`首頁：點${name.slice(2)}的${where}，選取那座島，不會選到別座`, async ({ page }) => {
   await load(page, MAPS[0]);
   expect((await uncovered(page)).map(point => point.name)).toEqual(HOME);
-  for (const where of ['名牌', '旁邊的陸地']) {
-    // Looked up each time: on a phone the page has scrolled a little after an island was open.
-    const { x, y } = where === '名牌' ? await middle(page, name) : (await uncovered(page)).find(point => point.name === name)!;
-    if (phone()) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
-    // The chosen island's own label gives way; the other four stay.
-    await expect.poll(() => names(page), `${where} (${Math.round(x)}, ${Math.round(y)})`).toEqual(HOME.filter(other => other !== name).sort());
-    await page.getByRole('button', { name: '返回全景' }).click();
-    await expect(labels(page)).toHaveCount(5);
-    await settled(page);
-  }
+  const { x, y } = where === '名牌' ? await middle(page, name) : await landByName(page, name.slice(2));
+  if (phone()) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
+  // Its own island and no other: the address names it, and the map names no island meanwhile.
+  await expect.poll(() => new URL(page.url()).searchParams.get('island'), `${where} (${Math.round(x)}, ${Math.round(y)})`).toBe(idOf(name));
+  await expect(labels(page)).toHaveCount(0);
 });
 
 test('首頁：名牌本身照常接收滑鼠與觸控，Tab 依序聚焦，Enter 選取', async ({ page }) => {
@@ -82,12 +90,12 @@ test('首頁：名牌本身照常接收滑鼠與觸控，Tab 依序聚焦，Ente
   await labels(page).first().focus();
   for (const name of HOME) { if (name !== HOME[0]) await page.keyboard.press(tabKey(page)); expect(await focused()).toEqual([name, true]); }
   await page.keyboard.press('Enter');
-  await expect(labels(page)).toHaveCount(4);
+  await expect(labels(page)).toHaveCount(0);
   await page.getByRole('button', { name: '返回全景' }).click();
-  await expect(labels(page)).toHaveCount(5);
-  const last = labels(page).nth(4);
+  await expect(labels(page)).toHaveCount(10, { timeout: 15_000 });
+  const last = labels(page).nth(9);
   if (phone()) await last.tap(); else await last.click();
-  await expect(page).toHaveURL(/island=databases$/);
+  await expect(page).toHaveURL(/island=region-sys$/);
 });
 
 /** Fingers on the screen, through the browser's own touch handling: `down` and `move` give where each one is, `up` lifts the rest. */
@@ -119,9 +127,10 @@ for (const far of [8, 12, 40]) test(`首頁：從名牌橫向拖 ${far} px（超
 test('首頁：按在名牌旁邊 6 px，瀏覽器把點擊移到名牌上，仍然會選取', async ({ page }) => {
   test.skip(!phone(), '只有觸控會移動點擊的位置');
   await load(page, MAPS[0]);
-  const box = (await labels(page).first().boundingBox())!;
+  // Chromium moves the press for some of the names only (it weighs what else is under the finger): 資料結構島 is one of them.
+  const box = (await labels(page).nth(1).boundingBox())!;
   await page.touchscreen.tap(box.x + box.width + 6, box.y + box.height / 2);
-  await expect(page).toHaveURL(/island=foundations$/);
+  await expect(page).toHaveURL(/island=structures$/);
 });
 
 // Finger A rests on the label or beside it while finger B moves away; then B is lifted first, A first, or both at once.
@@ -131,7 +140,7 @@ for (const start of ['名牌', '名牌旁邊的陸地']) test(`首頁：一指�
   const touch = await fingers(page);
   for (const lift of ['另一指先放開', '這一指先放開', '同時放開']) {
     const before = await places(page);
-    const a = start === '名牌' ? await middle(page, HOME[0]) : (await uncovered(page)).find(point => point.name === HOME[0])!, b = (moved: number) => ({ x: a.x + 90 + moved, y: a.y });
+    const a = start === '名牌' ? await middle(page, HOME[0]) : await landByName(page, HOME[0].slice(2)), b = (moved: number) => ({ x: a.x + 90 + moved, y: a.y });
     await touch.down(a); await touch.down(a, b(0));
     for (const moved of [10, 20, 30, 40]) await touch.move(a, b(moved));
     if (lift === '另一指先放開') await touch.up(a); else if (lift === '這一指先放開') await touch.up(b(40));
