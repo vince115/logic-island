@@ -67,21 +67,16 @@ test('首頁：名牌原來的位置不攔截滑鼠與觸控，按下去是地�
   expect(taken).toEqual([]);
 });
 
-// One test for each island, and one for each distance below: every redraw is slow on a runner without a graphics card.
-for (const name of HOME) test(`首頁：點${name.slice(2)}的名牌、點名牌旁邊的陸地，都選取那座島，不會選到別座`, async ({ page }) => {
+// One test for each island and each place to press, and one for each distance below: every redraw is slow on a runner without a
+// graphics card. The way back to the whole map is in the test after these.
+for (const name of HOME) for (const where of ['名牌', '名牌旁邊的陸地']) test(`首頁：點${name.slice(2)}的${where}，選取那座島，不會選到別座`, async ({ page }) => {
   await load(page, MAPS[0]);
   expect((await uncovered(page)).map(point => point.name)).toEqual(HOME);
-  for (const where of ['名牌', '旁邊的陸地']) {
-    // Looked up each time: on a phone the page has scrolled a little after an island was open.
-    const { x, y } = where === '名牌' ? await middle(page, name) : await landByName(page, name.slice(2));
-    if (phone()) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
-    // Its own island and no other: the address names it, and the map names no island meanwhile.
-    await expect.poll(() => new URL(page.url()).searchParams.get('island'), `${where} (${Math.round(x)}, ${Math.round(y)})`).toBe(idOf(name));
-    await expect(labels(page)).toHaveCount(0);
-    await page.getByRole('button', { name: '返回全景' }).click();
-    await expect(labels(page)).toHaveCount(10);
-    await settled(page);
-  }
+  const { x, y } = where === '名牌' ? await middle(page, name) : await landByName(page, name.slice(2));
+  if (phone()) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
+  // Its own island and no other: the address names it, and the map names no island meanwhile.
+  await expect.poll(() => new URL(page.url()).searchParams.get('island'), `${where} (${Math.round(x)}, ${Math.round(y)})`).toBe(idOf(name));
+  await expect(labels(page)).toHaveCount(0);
 });
 
 test('首頁：名牌本身照常接收滑鼠與觸控，Tab 依序聚焦，Enter 選取', async ({ page }) => {
@@ -97,7 +92,7 @@ test('首頁：名牌本身照常接收滑鼠與觸控，Tab 依序聚焦，Ente
   await page.keyboard.press('Enter');
   await expect(labels(page)).toHaveCount(0);
   await page.getByRole('button', { name: '返回全景' }).click();
-  await expect(labels(page)).toHaveCount(10);
+  await expect(labels(page)).toHaveCount(10, { timeout: 15_000 });
   const last = labels(page).nth(9);
   if (phone()) await last.tap(); else await last.click();
   await expect(page).toHaveURL(/island=region-sys$/);

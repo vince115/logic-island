@@ -322,6 +322,8 @@ async function zoomedIn(page: Page) {
 }
 test('語意縮放：不選島只放大，也會出現學科名稱；縮回就收起', async ({ page }) => {
   test.skip(phone(), '以滾輪檢查');
+  // Each turn of the wheel is a redraw of the whole map, and they cannot be split over tests: up to 40 s on a slow runner.
+  test.setTimeout(90_000);
   await zoomedIn(page);
   await expect(page).toHaveURL(/\/$/);
   await wheelUntil(page, 240, async () => await subjects(page).count() === 0);
@@ -330,6 +332,8 @@ test('語意縮放：不選島只放大，也會出現學科名稱；縮回就�
 
 test('語意縮放：放大停下來之後，地圖不再重畫', async ({ page }) => {
   test.skip(phone(), '以滾輪檢查');
+  // Each turn of the wheel is a redraw of the whole map, and they cannot be split over tests: up to 40 s on a slow runner.
+  test.setTimeout(90_000);
   await zoomedIn(page);
   // Once it has come to rest a still map draws nothing (Reduced Motion: no boats).
   await settledBoxes(page, '[data-map-subject]');
