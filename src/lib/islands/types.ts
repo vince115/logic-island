@@ -63,12 +63,17 @@ export interface IslandDefinition {
    * (src/lib/world/island-registry.ts). Pages that pass none show the home map's set (island-interactions.ts).
    */
   interactions?: IslandInteractionSpec;
+  /** Home map: a word on this place's map label that says what kind of place it is (母島, or how many islands an archipelago has). */
+  mapTag?: string;
 }
 export interface LearningLink { slug: Course['slug']; title: string; subtitle: string }
 /** 2026-11-01: a subject unit of the island's curriculum lessons (src/content/curriculum/units.ts). */
 export interface LearningUnit { title: string; summary: string; lessons: { id: string; slug: string; title: string }[] }
 /** 2026-11-01: a group of /learn labs (by course category), listed by 互動實驗島. */
 export interface LabGroup { title: string; labs: LearningLink[] }
+/** One subject of a place on the home map (LearningIsland.subjects). `short` is its name on the map. */
+export interface IslandSubject { id: string; name: string; short: string; summary: string; accent: string; units: LearningUnit[]; curriculumHref: `/curriculum${string}`; unopened?: number;
+  /** 互動實驗島: a kind of lab, which has these labs and no lessons. */ labs?: LearningLink[] }
 /**
  * Shown when the island is chosen (home page): `units`, the island's curriculum by subject; or `labGroups`, the labs
  * of 互動實驗島.
@@ -87,4 +92,20 @@ export interface LearningIsland extends IslandDefinition {
   unopened?: number;
   /** P8.2 (D4): a planned island's outline on its region's 2D overview (topics only; no lesson page exists yet). */
   outlineHref?: `/regions/${string}`;
+  /**
+   * Home map: what this place is among the others. `short` ends its line in the list, `note` opens its panel; both say
+   * that 基礎程式島 and the islands beside it are part of 程式與資訊群島, not a second set of courses.
+   */
+  place?: { short: string; note: string };
+  /**
+   * World Redesign P1: its subjects, each with a landmark on the map that opens it. On the mother
+   * island they are the units of its own lessons, on an archipelago its subject islands; ids, names and lessons are the
+   * registry's and the curriculum's.
+   */
+  subjects?: IslandSubject[];
+  /**
+   * Home map (2026-12-28): this entry is a whole region, drawn as an archipelago. Choosing it opens its islands (each to
+   * its syllabus) and the way to the region's own page; it is not one of the numbered islands of the list.
+   */
+  region?: { href: `/regions/${string}`; published: number; total: number; islands: { id: string; name: string; accent: string; published: number; total: number; href?: `/curriculum#${string}`; /** It also has a place of its own on the map. */ onMap?: boolean }[] };
 }

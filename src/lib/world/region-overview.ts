@@ -58,6 +58,10 @@ export function regionOverview(id: RegionId): RegionOverview {
   };
 }
 
+/** A region's islands with what the home map's panel shows of each. */
+export const regionOverviewIslands = (id: RegionId) => islandsInRegion(id).map(islandSummary)
+  .map(({ id, name, accent, published, lessonCount, href }) => ({ id, name, accent, published, total: lessonCount, ...href ? { href } : {} }));
+
 /** Every region in order, for the entry points (home, /curriculum, /world): what it holds and where its overview is. */
 export const regionEntries = () => orderedRegions.map(r => {
   const o = regionOverview(r.id);

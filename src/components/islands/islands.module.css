@@ -339,6 +339,53 @@
   color: #1a4fa0;
   box-shadow: inset 0 0 0 1px #2563c5;
 }
+/* Planet View: 海圖 and 星球, one of the two always pressed, as one control at the map's top right corner. */
+.viewSwitch {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  display: flex;
+}
+.viewSwitch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  border: 1px solid #b6c7dd;
+  background: #fff;
+  color: #1d2b42;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  padding: 6px 13px;
+}
+.viewSwitch button:first-child {
+  border-radius: 8px 0 0 8px;
+}
+.viewSwitch button:last-child {
+  margin-left: -1px;
+  border-radius: 0 8px 8px 0;
+}
+.viewSwitch button[aria-pressed='true'] {
+  position: relative;
+  border-color: #2563c5;
+  background: #e8f0fe;
+  color: #1a4fa0;
+  box-shadow: inset 0 0 0 1px #2563c5;
+}
+@media (max-width: 780px) {
+  .stage .viewSwitch {
+    display: none;
+  }
+  .stageCaptionAbove .viewSwitch {
+    position: static;
+    flex: none;
+  }
+  .viewSwitch button {
+    min-height: 44px;
+    padding: 6px 10px;
+  }
+}
 /* D.3-6b time-of-day select (lab): styled like the buttons beside it. */
 .stageActions select {
   pointer-events: auto;
@@ -351,6 +398,10 @@
   font-weight: 600;
   height: auto;
   padding: 5px 6px;
+}
+/* Home map in its bright colours: the small line is dark enough to read on the brighter sea. */
+.hexStage[data-vivid] .stageCaption span {
+  color: #12356f;
 }
 /* At sunset and dusk the sea behind the map caption darkens, so the caption gets a backing that keeps it readable over
  * any part of the map: light like the hint at sunset, dark with light text at dusk. */
@@ -446,6 +497,12 @@
   color: var(--muted);
 }
 
+.navigationSummary {
+  margin: -8px 0 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
 .islandChoices {
   display: grid;
   gap: 8px;
@@ -490,6 +547,48 @@
 .choiceSelected {
   border-color: var(--accent-ink, var(--accent));
   background: var(--soft);
+}
+/* Home map, a place in focus: where one is comes first, then short ways to the other places. */
+.current {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--tone-border, var(--border-strong));
+  border-radius: 10px;
+  background: var(--tone-bg, var(--soft));
+  color: var(--tone-fg, var(--text));
+}
+.current small {
+  font-size: var(--text-xs);
+}
+.current h2 {
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+.switches {
+  display: grid;
+  gap: 8px;
+}
+/* The second heading stands apart from the list above it. */
+.switches > div + h3 {
+  margin-top: 8px;
+}
+.switches h3 {
+  font-size: var(--text-xs);
+  font-weight: 650;
+  color: var(--muted);
+}
+.compactChoices {
+  gap: 6px;
+}
+.compactChoices .choice {
+  min-height: 40px;
+  gap: 10px;
+  padding: 6px 12px;
+}
+.compactChoices .choice small {
+  display: none;
 }
 .choiceNumber {
   font: 600 var(--text-xs) ui-monospace, monospace;
@@ -739,6 +838,16 @@
     line-height: 1.45;
     font-weight: 700;
   }
+  .stageCaptionAbove:has(> .viewSwitch) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px 8px 16px;
+  }
+  .stageCaptionAbove:has(> .viewSwitch) span {
+    letter-spacing: 0.4px;
+  }
   /* One line: the row is wide enough, and the map below keeps its full height. */
   .stageCaptionAbove br {
     display: none;
@@ -987,6 +1096,42 @@
     padding: 2px 6px;
   }
 }
+/* Home map: what kind of place a label names (the mother island, an archipelago). The label is white in both themes. */
+.mapTag {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #1d2b42;
+  color: #ffffff;
+  font-size: var(--text-xs);
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1.5;
+}
+@media (max-width: 700px) {
+  .hexLabel .mapTag {
+    display: none;
+  }
+  /* Home map, held upright: two columns leave room for the names, so the labels stay labels. */
+  .hexLabel.hexLabelNamed {
+    gap: 4px;
+    padding: 1px 7px 1px 5px;
+  }
+  .hexLabelNamed .hexLabelText {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+  .hexLabel.hexLabelNamed > span {
+    width: 8px;
+    height: 8px;
+  }
+  /* How many islands an archipelago has is in the list; the mother island's own word stays. */
+  .hexLabelNamed[data-map-place='foundations'] .mapTag {
+    display: inline;
+  }
+}
 /* D.2c-1 compact labels: captions off each island's outer coast, hanging outward so they never cover the outline. */
 .hexLabelCompact[data-side='left'] {
   transform: translateX(-50%);
@@ -995,7 +1140,90 @@
   transform: translateX(50%);
 }
 .hexLabelCompact[data-side='below'] {
-  transform: translateY(60%);
+  /* Home map: a name steps aside for another (hex-names.tsx); without the variables it hangs where it did. */
+  transform: translate(var(--name-dx, 0px), calc(60% + var(--name-dy, 0px)));
+}
+/* World Redesign P1: a subject's name above its landmark, with a stem down to the roof (10 px: hex-names.tsx STEM). */
+.subjectLabel {
+  position: relative;
+  pointer-events: auto;
+  gap: 6px;
+  padding: 4px 10px 4px 8px;
+  /* In the island's own colour, reversed: white on it, dark enough to read (`--tag`, name-places.ts tagColour). */
+  border-color: #ffffff;
+  background: var(--tag);
+  color: #ffffff;
+  transform: translate(var(--name-dx, 0px), calc(-50% - 10px + var(--name-dy, 0px)));
+  /* It appears where it belongs, instead of sliding there from under another. */
+  transition: box-shadow 0.2s;
+  animation: subjectName 0.22s ease-out;
+}
+.subjectLabel > span {
+  background: #ffffff;
+}
+@keyframes subjectName {
+  from {
+    opacity: 0;
+  }
+}
+.subjectLabel::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: calc(50% - var(--name-dx, 0px));
+  width: 2px;
+  height: max(0px, calc(10px - var(--name-dy, 0px)));
+  margin-left: -1px;
+  background: var(--tag);
+  pointer-events: none;
+}
+@media (max-width: 700px) {
+  .subjectLabel {
+    gap: 4px;
+    padding: 1px 7px 1px 5px;
+  }
+}
+.subjectLabel:hover,
+.subjectLabel[aria-pressed='true'] {
+  transform: translate(var(--name-dx, 0px), calc(-50% - 10px + var(--name-dy, 0px)));
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px var(--tag), 0 6px 18px #172b4830;
+}
+/* The one opened: a wide white band and a dark line around it, so it does not depend on the colour. */
+.subjectLabel[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 5px #1d2b42, 0 6px 18px #172b4840;
+}
+/* A subject with colour tokens (src/lib/world/tones.ts): its soft background, dark text of the same hue, a fine border. */
+.subjectLabel[data-tone] {
+  border-color: var(--tone-border);
+  background: var(--tone-bg);
+  color: var(--tone-fg);
+  /* A thin light rim outside the border keeps a pale name apart from a pale sea. */
+  box-shadow: 0 0 0 1.5px #ffffffd9, 0 2px 5px #172b4826;
+}
+.subjectLabel[data-tone] > span,
+.subjectLabel[data-tone]::after {
+  background: var(--tone-line);
+}
+.subjectLabel[data-tone]:hover {
+  border-color: var(--tone-fg);
+  background: var(--tone-hover);
+}
+:global([data-theme='dark']) .subjectLabel[data-tone]:not([aria-pressed='true']) {
+  box-shadow: 0 2px 5px #0000004d;
+}
+.subjectLabel[data-tone]:active {
+  background: var(--tone-active);
+}
+.subjectLabel[data-tone][aria-pressed='true'] {
+  border-color: var(--tone-fg);
+  background: var(--tone-active);
+  font-weight: 750;
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--tone-ring);
+}
+.subjectLabel[data-tone]:focus-visible {
+  outline: 2px solid var(--tone-ring);
+  outline-offset: 3px;
 }
 .hexLabelCompact[data-side='above'] {
   transform: translateY(-60%);
@@ -1005,6 +1233,32 @@
 .hexLabelCompact[data-hovered='true'] {
   border-color: var(--island-accent, #2563c5);
   box-shadow: 0 0 0 2px var(--island-accent, #2563c5), 0 6px 18px #172b4830;
+}
+/* Home map and planet: a place's name in its own tone (src/lib/world/tones.ts), as its subjects' names are. */
+.hexLabel.placeTone {
+  border-color: var(--tone-border);
+  background: var(--tone-bg);
+  color: var(--tone-fg);
+  box-shadow: 0 0 0 1.5px #ffffffd9, 0 2px 6px #172b4826;
+}
+:global([data-theme='dark']) .hexLabel.placeTone {
+  box-shadow: 0 2px 6px #0000004d;
+}
+.hexLabel.placeTone > span {
+  background: var(--tone-line);
+}
+.hexLabel.placeTone strong,
+.hexLabel.placeTone small {
+  color: inherit;
+}
+.hexLabel.placeTone em {
+  background: var(--tone-fg);
+  color: var(--tone-bg);
+}
+.hexLabel.placeTone[data-hovered='true'],
+.hexLabel.placeTone:hover {
+  border-color: var(--tone-fg);
+  background: var(--tone-hover);
 }
 /* Production hex explorer: on phones the caption and the mode switch share one row; the small tag gives way. */
 @media (max-width: 430px) {
@@ -1087,6 +1341,9 @@
 }
 /* The navbar (--header-h) floats over the top of the map on wide screens: the caption and the list start below it. */
 @media (min-width: 781px) {
+  .explorer[data-layout='fullscreen'] .viewSwitch {
+    top: calc(var(--header-h) + 16px);
+  }
   .explorer[data-layout='fullscreen'] .stageCaption {
     top: calc(var(--header-h) + 22px);
   }
@@ -1277,6 +1534,12 @@
     max-height: calc(100svh - var(--header-h) - 190px);
   }
 }
+@media (min-width: 781px) and (max-width: 999px) {
+  /* World Redesign P1: no room beside the panel, so the island is framed above it; one height for every subject keeps the view still. */
+  .explorer[data-layout='fullscreen'] .subjectsFloating[data-named] {
+    height: 44%;
+  }
+}
 @media (max-width: 780px) {
   .explorer[data-layout='fullscreen'] .subjectsFloating {
     left: 8px;
@@ -1284,6 +1547,22 @@
     bottom: 8px;
     max-height: 56%;
     padding: 12px 0 10px;
+  }
+  /* World Redesign P1: the island and the names of its subjects keep the larger part of the map. */
+  .explorer[data-layout='fullscreen'] .subjectsFloating[data-named] {
+    max-height: 46%;
+  }
+  /* A subject's panel begins with the way back to its island, which names it; the lesson to go on with stays in sight. */
+  .explorer[data-layout='fullscreen'] .subjectsFloating[data-subject] .subjectsHead {
+    position: absolute;
+    z-index: 1;
+    top: 10px;
+    right: 0;
+    padding: 0 12px 0 0;
+    border: 0;
+  }
+  .explorer[data-layout='fullscreen'] .subjectsFloating[data-subject] .subjectsHead > span {
+    display: none;
   }
   .explorer[data-layout='fullscreen'] .subjectsHead {
     padding: 0 12px 8px;
@@ -1388,7 +1667,7 @@
   .explorer[data-layout='fullscreen'] .sideNavigation .choiceSelected {
     background: color-mix(in srgb, var(--soft) 80%, transparent);
   }
-  .explorer[data-layout='fullscreen'] .explorerBody:not([data-list='hidden']) .stageBottom {
+  .explorer[data-layout='fullscreen'] .explorerBody:not([data-list='hidden']) :is(.stageBottom, .viewSwitch) {
     right: calc(340px + 16px);
   }
 }
@@ -1396,7 +1675,7 @@
   .explorer[data-layout='fullscreen'] .sideNavigation {
     width: 300px;
   }
-  .explorer[data-layout='fullscreen'] .explorerBody:not([data-list='hidden']) .stageBottom {
+  .explorer[data-layout='fullscreen'] .explorerBody:not([data-list='hidden']) :is(.stageBottom, .viewSwitch) {
     right: calc(300px + 16px);
   }
 }

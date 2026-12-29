@@ -24,7 +24,7 @@ export function HexTerrainMesh({world,settlement,onSelect,onHover,style='a2'}:{
       :buildSettlementTerrain(world,settlement);
     // Palette hex values are sRGB; Color converts them to the linear working space for the attribute.
     // The natural palette contains the A2 palette, so it covers both styles.
-    const linear=Object.fromEntries(Object.entries(NATURAL_PALETTE).map(([k,v])=>[k,new Color(v)])) as Record<NaturalKey,Color>;
+    const linear=Object.fromEntries(Object.entries({...NATURAL_PALETTE,...settlement.palette}).map(([k,v])=>[k,new Color(v)])) as Record<NaturalKey,Color>;
     const positions:number[]=[],colors:number[]=[];
     for(const t of triangles){
       const shade='shade' in t?t.shade??1:1,c=linear[t.color];

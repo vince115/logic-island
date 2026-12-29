@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Vector3 } from 'three';
+import { NeutralToneMapping, Vector3 } from 'three';
 import { Canvas, useThree } from '@react-three/fiber';
 import { hexToWorld } from '@/lib/islands/hex';
 import { WATER_LEVEL, settlementFrames, worldCenter, type HexWorld } from '@/lib/islands/hex-world';
@@ -9,7 +9,7 @@ import { ENVIRONMENTS, PREVIEW_NOON, type EnvironmentId } from '@/lib/islands/en
 import { pageInteractions } from '@/lib/islands/island-interactions';
 import type { IslandDefinition } from '@/lib/islands/types';
 import { HexCamera, VIEW, viewAt, type CameraHandover, type CameraView, type ExploreView, type StageRoom } from './hex-camera';
-import { captionPoint, fitPoints } from '@/lib/islands/hex-framing';
+import { CAPTION_ASIDE, captionBelow, captionPoint, fitPoints } from '@/lib/islands/hex-framing';
 import { HexTiles, WATER_Y } from './hex-tiles';
 import { HexTerrainMesh, type TerrainStyle } from './hex-terrain-mesh';
 import { HexBridges, HexRoads } from './hex-routes';
@@ -22,9 +22,13 @@ import { HexGlbBuildings, type AnchorStyle, type TargetOptions } from './hex-glb
 import { MergedRoutes } from './hex-routes-merged';
 import { HexForest, HexRocks } from './hex-nature';
 import { HexNaturalOcean, HexOcean } from './hex-ocean';
+import { VividColours } from './vivid-colours';
+import { VIVID_SEA } from '@/lib/world/vivid';
+import { mapToneProps } from '@/lib/world/tones';
 import { HexPlaza } from './hex-plaza';
 import { GlowProvider, HexEnvironment, STATIC_SHADOW_MAP } from './hex-environment';
 import { NameHtml, useOverlaysReady } from './scene-html';
+import { NameArranger, NameField, NameFieldMap, nameRef } from './hex-names';
 import { canvasSlot } from './canvas-slot';
 import { handoverFor, type SceneFrame } from '@/lib/islands/stage-pose';
 import styles from '../islands.module.css';
@@ -42,6 +46,8 @@ export interface HexSceneOptions {
   /** D.2c-1: precomputed clustered trees and rocks (replace the per-tile forest and coast rocks), the plaza
    * layout and the main route width. */
   nature?: NonNullable<WorldLayout['natural']>;
+  /** Home map: bright toy-box colours for the islands and the sea (vivid-colours.tsx); the models keep theirs. */
+  vivid?: boolean;
   anchorStyle?: AnchorStyle;
   forests?: ForestPatch[];
   rocks?: boolean;
@@ -51,11 +57,14 @@ export interface HexSceneOptions {
   lighting?: 'preview' | 'contrast';
   /** `merged`: one road mesh and instanced bridge parts instead of a mesh per segment and plank. */
   routes?: 'meshes' | 'merged';
+  /** Home map (`merged` only): roads turn in curves, and the bridges are left to `extras` (home-routes.tsx). */
+  roundedRoutes?: boolean;
   /** Invisible hit proxies and focus pads for GLB targets. */
   hitProxies?: boolean;
   targetPads?: boolean;
-  /** `compact` (D.2c-1) puts each overview label off the island's outer coast, hanging outward, so no tile is covered. */
-  labels?: 'default' | 'compact';
+  /** `compact` (D.2c-1) puts each overview label off the island's outer coast, hanging outward, so no tile is covered;
+   * `below` (home map) hangs it under its island. */
+  labels?: 'default' | 'compact' | 'below';
   /** `content` (D.2c-1) frames the islands' own outline and buildings instead of their bounding boxes. */
   cameraFit?: 'bounds' | 'content';
   /** `static` (D.2c-2) draws the shadow map only when the shadow casters change, not on every camera frame. */
@@ -85,7 +94,7 @@ export interface HexSceneOptions {
    * the height of a sheet over the map's lower part, so a focused island is framed above it. Wide screens and every
    * explorer that does not set this keep the camera's own allowances.
    */
-  phoneRoom?: { top: number; bottom: number };
+  phoneRoom?: { top: number; bottom: number; pad?: number };
   /**
    * P8.4 (regional world): the overview labels are pins (a colored dot; the name stays as the accessible name, a
    * tooltip and in the list) on any screen, not only on phones. A region map sets it when its stage is too narrow for
@@ -93,6 +102,11 @@ export interface HexSceneOptions {
    * or a small laptop the captions ended up under the island list, outside the map or over each other.
    */
   pins?: boolean;
+  /** Home map, held upright: the overview labels keep their names on a phone too, instead of turning into pins. */
+  phoneNames?: boolean;
+  /** Home map: names step aside for one another (hex-names.tsx), and while an island is focused the others' step
+   * back. The places listed name their subjects close up (home-subjects.tsx): on a phone the other islands' names leave then. */
+  arrangeNames?: readonly string[];
   /**
    * P9.1 visual prototype: more of the map, drawn inside the map's own group (map coordinates, after the terrain and
    * routes), e.g. the landscapes of a region's planned islands. Nothing the explorer knows about: no label, no target.
@@ -191,7 +205,7 @@ export function HexWorldContent({world,islands,selectedId,onSelect,onNavigate,re
   const frames=useMemo(()=>settlementFrames(world,islands),[world,islands]);
   const [ox,oz]=useMemo(()=>worldCenter(world),[world]);
   const base=useMemo(()=>baseAzimuth?viewAt(Math.atan2(VIEW.x,VIEW.z)+baseAzimuth*Math.PI/180,Math.acos(VIEW.y)):VIEW,[baseAzimuth]);
-  const fit=useMemo(()=>options.cameraFit==='content'?fitPoints(world,glbLayouts,[ox,oz],options.labels==='compact',options.labelReach,base):undefined,
+  const fit=useMemo(()=>options.cameraFit==='content'?fitPoints(world,glbLayouts,[ox,oz],options.labels==='below'?'below':options.labels==='compact',options.labelReach,base):undefined,
     [options.cameraFit,options.labels,options.labelReach,world,glbLayouts,ox,oz,base]);
   // Which model each settlement shows: GLB buildings, or the placeholders while loading / on failure.
   const [sources,setSources]=useState<Record<string,ModelSource>>({});
@@ -212,6 +226,7 @@ export function HexWorldContent({world,islands,selectedId,onSelect,onNavigate,re
   },[onViewChange,base]);
   // Where the pointer went down on a label, and how far from there it was lifted.
   const press=useRef<{from:[number,number];moved?:number}|null>(null);
+  const names=useMemo(()=>options.arrangeNames?new NameFieldMap(options.hover?setHovered:undefined):null,[options.arrangeNames,options.hover]);
   const hand=Boolean(pointer);
   useEffect(()=>{onPointerChange?.(hand);},[hand,onPointerChange]);
   return <>
@@ -221,22 +236,23 @@ export function HexWorldContent({world,islands,selectedId,onSelect,onNavigate,re
       {!continuousOcean&&<mesh rotation-x={-Math.PI/2} position-y={WATER_Y} receiveShadow raycast={()=>undefined}>
         <planeGeometry args={[250,250]}/><meshStandardMaterial color="#3db2e6" roughness={.7}/>
       </mesh>}
-      <GlowProvider value={environment}><group position={[-ox,0,-oz]}>
-        {options.ocean==='natural'?<HexNaturalOcean world={world} tint={environment.sea.tint}/>:continuousOcean?<HexOcean world={world}/>:<HexTiles world={world} onSelect={onSelect}/>}
+      {options.vivid&&<VividColours/>}
+      <GlowProvider value={environment}><NameField.Provider value={names}><group position={[-ox,0,-oz]}>
+        {options.ocean==='natural'?<HexNaturalOcean world={world} tint={environment.sea.tint} colours={options.vivid?BRIGHT_SEA:undefined}/>:continuousOcean?<HexOcean world={world}/>:<HexTiles world={world} onSelect={onSelect}/>}
         {options.forests&&<HexForest world={world} patches={options.forests} trees={options.nature?.trees} lod={options.treeLod}/>}
         {options.rocks&&<HexRocks world={world} rocks={options.nature?.rocks}/>}
         {world.settlements.filter(s=>s.surface==='continuous').map(s=><HexTerrainMesh key={s.islandId} world={world} settlement={s} onSelect={onSelect} style={options.terrain}
           onHover={options.hover?setHovered:undefined}/>)}
-        {options.routes==='merged'?<MergedRoutes world={world} widths={options.nature?.roadWidths}/>:<><HexRoads world={world}/><HexBridges world={world}/></>}
+        {options.routes==='merged'?<MergedRoutes world={world} widths={options.nature?.roadWidths} rounded={options.roundedRoutes}/>:<><HexRoads world={world}/><HexBridges world={world}/></>}
         {/* P9 S1: one plaza for each island that has one, in that island's accent. */}
         {options.nature?.plazas.map(plaza=><HexPlaza key={plaza.islandId} layout={plaza} accent={islands.find(i=>i.id===plaza.islandId)?.accent??'#4285f4'}/>)}
         {options.extras}
-        {world.settlements.map(settlement=>{
+        {world.settlements.map((settlement,order)=>{
           const island=islands.find(i=>i.id===settlement.islandId);
           const layout=glbLayouts.find(l=>l.islandId===settlement.islandId);
           // Compact labels sit off the coast facing away from the other islands, so the overview shows each outline whole.
-          const compact=options.labels==='compact';
-          const caption=compact?captionPoint(world,settlement,1.2,view):null;
+          const compact=options.labels==='compact'||options.labels==='below';
+          const caption=options.labels==='below'?captionBelow(world,settlement,view,CAPTION_ASIDE[settlement.islandId]):compact?captionPoint(world,settlement,1.2,view):null;
           const [x,z]=caption?caption.point:hexToWorld(layout?.label?.tile??settlement.center,world.size);
           const placeholders=<HexLandmarks world={world} settlement={settlement} markerAccent={options.plannedMarkers?island?.accent:undefined}/>;
           const selected=selectedId===settlement.islandId;
@@ -249,9 +265,11 @@ export function HexWorldContent({world,islands,selectedId,onSelect,onNavigate,re
             {/* A focused settlement hands its space to the anchor labels; the toolbar still names it. */}
             {/* The box around a label stays on the coast when CSS moves a compact label off it: it lets the mouse and touch through
               to the land there, and only the label itself takes them (.hexLabel). */}
-            {island&&!selected&&<group position={[x,0,z]}><NameHtml side={caption?.side} insetRight={insetRight} position={[0,compact?WATER_LEVEL:layout?.label?.height??3.4,0]} center zIndexRange={[15,0]} style={{pointerEvents:'none'}}>
-              <button type="button" className={`${styles.islandLabel} ${styles.hexLabel}${compact?` ${styles.hexLabelCompact}`:''}${island.planned?` ${status.plannedLabel}`:''}${options.largeTargets?` ${status.largeTarget}`:''}${options.pins?` ${styles.hexLabelPin} ${status.pinLabel}`:''}`}
-                style={{'--island-accent':island.accent} as React.CSSProperties} title={options.pins?island.name:undefined}
+            {/* Home map: with a place in focus, the map names what is on it and no other place; the list beside it leads to those. */}
+            {island&&!selected&&!(names&&selectedId)&&<group position={[x,0,z]}><NameHtml side={caption?.side} insetRight={insetRight} position={[0,compact?WATER_LEVEL:layout?.label?.height??3.4,0]} center zIndexRange={[15,0]} style={{pointerEvents:'none'}}>
+              <button type="button" ref={nameRef(names,settlement.islandId,{at:[x,WATER_LEVEL,z],side:'below',caption:caption?.side,rank:20+order})} data-map-place={names?island.id:undefined}
+                className={`${styles.islandLabel} ${styles.hexLabel}${options.vivid?` ${styles.placeTone}`:''}${compact?` ${styles.hexLabelCompact}`:''}${island.planned?` ${status.plannedLabel}`:''}${options.phoneNames?` ${styles.hexLabelNamed}`:''}${options.largeTargets?` ${status.largeTarget}`:''}${options.pins?` ${styles.hexLabelPin} ${status.pinLabel}`:''}`}
+                {...(options.vivid?mapToneProps(island.id,island.accent):{style:{'--island-accent':island.accent} as React.CSSProperties})} title={options.pins?island.name:undefined}
                 aria-pressed={false} aria-label={`聚焦${island.name}${island.planned?'（規劃中）':''}`} data-model-source={layout?sources[island.id]??'loading':'geometry'} data-side={caption?.side}
                 data-hovered={lit===island.id?'true':undefined}
                 onPointerDown={free?event=>{press.current={from:[event.clientX,event.clientY]};}:undefined}
@@ -264,18 +282,21 @@ export function HexWorldContent({world,islands,selectedId,onSelect,onNavigate,re
                 <span/>{island.planned
                   // M3.1: the name with「規劃中」under it (a narrower label); on phones a hollow pin, the words in the list.
                   ?<span className={status.plannedName}><strong className={styles.hexLabelText}>{island.name}</strong><em className={`${status.plannedTag} ${status.plannedMapTag}`}>規劃中</em></span>
-                  :<strong className={styles.hexLabelText}>{island.name}</strong>}<small>{'↗\uFE0E'}</small>
+                  :<strong className={styles.hexLabelText}>{island.name}</strong>}{island.mapTag&&<em className={styles.mapTag}>{island.mapTag}</em>}<small>{'↗\uFE0E'}</small>
               </button>
             </NameHtml></group>}
           </group>;
         })}
-      </group></GlowProvider>
+      </group></NameField.Provider></GlowProvider>
+      {names&&<NameArranger field={names} ox={ox} oz={oz} insetRight={insetRight} room={room}/>}
       <HexCamera frames={frames} selectedId={selectedId} reducedMotion={reducedMotion} fit={fit}
         free={free} resetKey={resetKey} onViewChange={free?viewChange:undefined} orbit={free&&orbit} onOrbitStop={free?onOrbitStop:undefined} insetRight={insetRight} view={base}
         pan={free&&options.mapControls} onResetRequest={onResetRequest} room={room} explore={free?options.explore:undefined} onArrive={onArrive}
         handover={cameraHandover} onHandover={onCameraHandover}/>
   </>;
 }
+
+const BRIGHT_SEA={shallow:VIVID_SEA[0],mid:VIVID_SEA[1],deep:VIVID_SEA[2]};
 
 /**
  * P9.8b canvas shell: the map's element and canvas (renderer, shadows, pixel ratio, the fallback when WebGL cannot
@@ -288,7 +309,7 @@ export function HexCanvasShell({options={},label,onUnavailable,pointer,handover,
     data-camera-handover={handover}>
     <Canvas orthographic frameloop="demand" dpr={[1,1.5]} shadows={options.shadows==='static'?STATIC_SHADOW_MAP:'soft'}
       camera={{position:[20,19,24],zoom:27,near:.1,far:400}}
-      gl={{antialias:true,alpha:false,powerPreference:'low-power'}}
+      gl={{antialias:true,alpha:false,powerPreference:'low-power',...(options.vivid?{toneMapping:NeutralToneMapping}:{})}}
       fallback={<p className={styles.canvasFallback}>此裝置無法顯示 3D，請使用清單導航。</p>}>
       <CanvasLifecycle label={label} onUnavailable={onUnavailable}/>
       {children}

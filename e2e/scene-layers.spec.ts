@@ -163,13 +163,20 @@ for (const [width, height] of [...SIZES.desktop, ...SIZES.phone]) {
     // 1. As the page opens: the tips of the island's places are there, and what the menu covers is under it.
     const opened = await expectLayersOnTop(page, '開啟時');
     await shot(page, `menu-open-${width}x${height}`);
-    const underMenu = opened.filter(o => o.layer === 'menu');
-    expect(underMenu.length, '開啟時有標示在科目選單底下（這個測試要有東西可量）').toBeGreaterThan(0);
+    let underMenu = opened.filter(o => o.layer === 'menu');
+    // The island is framed clear of its menu and the map names no other place meanwhile (World Redesign P1), so the map is
+    // moved until a tip goes under it.
+    for (const move of [() => zoom(page, 3), () => drag(page, 70), () => drag(page, -140), () => drag(page, -140)]) {
+      if (underMenu.length) break;
+      await move();
+      underMenu = (await expectLayersOnTop(page, '放大或轉動後')).filter(o => o.layer === 'menu');
+    }
+    expect(underMenu.length, '有標示在科目選單底下（這個測試要有東西可量）').toBeGreaterThan(0);
     // A real press where a tip lies under the menu reaches the menu.
     expect(await pressAt(page, underMenu[0].at), `按在「${underMenu[0].overlay}」與選單重疊處`).toMatch(/aside\[基礎程式島科目清單\]/);
 
     // 2. The camera turned, zoomed and turned back: the layers hold in every view, and the other layers get their turn.
-    const seen = [...opened];
+    const seen = [...opened, ...underMenu];
     if (phone()) {
       for (const dx of [70, -140, 110]) { await drag(page, dx); seen.push(...await expectLayersOnTop(page, `拖曳 ${dx}px 後`)); }
     } else {
