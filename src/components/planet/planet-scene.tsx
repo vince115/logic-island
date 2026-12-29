@@ -1,15 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { AdditiveBlending, BackSide, Color, NeutralToneMapping, PCFShadowMap, Vector3, type Box3, type DirectionalLight, type Group, type HemisphereLight, type Mesh, type MeshStandardMaterial, type PerspectiveCamera } from 'three';
 import { ENVIRONMENTS } from '@/lib/islands/environments';
 import { boatAt, BOAT } from '@/lib/islands/home-routes';
-import { tagColour } from '@/lib/islands/name-places';
 import { TURN, planetMap, type PlanetMap } from '@/lib/planet/planet-map';
 import { FOV, clampView, ground, sunOver, zoomFor, type PlanetView } from '@/lib/planet/planet-view';
 import { RADIUS, add, angle, cross, hidden, scale, slerp, unit, type V3 } from '@/lib/planet/sphere';
-import { mapToneProps } from '@/lib/world/tones';
+import { mapTagProps } from '@/lib/world/tones';
 import { glowStrength } from '../p9/landmarks/style';
 import type { AlternativeSceneProps } from '../islands/hex-world/hex-world-explorer';
 import type { SubjectPlace } from '../islands/hex-world/home-subjects';
@@ -279,13 +278,13 @@ export default function PlanetScene(props: PlanetSceneProps) {
     {!ready && <div className={styles.loading} role="status"><span className={styles.loadingMark}>⬡</span>正在準備海洋星球…<small>也可以先用清單選擇教材。</small></div>}
     <div ref={el => { driver.setLayer(el); }} className={planetStyles.names}>
       {made && islands.map((island, i) => <div key={island.id} className={planetStyles.at} data-at data-rank={20 + i} data-shown="false">
-        <button type="button" data-map-place={island.id} className={`${styles.islandLabel} ${styles.hexLabel} ${styles.hexLabelCompact} ${styles.hexLabelNamed} ${styles.placeTone} ${status.largeTarget}`} {...mapToneProps(island.id, island.accent)} data-side="below"
+        <button type="button" data-map-place={island.id} className={`${styles.islandLabel} ${styles.hexLabel} ${styles.hexLabelCompact} ${styles.hexLabelNamed} ${styles.placeTone} ${status.largeTarget}`} {...mapTagProps(island.id, island.accent)} data-side="below"
           aria-label={`聚焦${island.name}`} {...pressed} onClick={e => { if (acts(e)) onSelect(island.id); }}><span/><strong className={styles.hexLabelText}>{island.name}</strong>{island.mapTag && <em className={styles.mapTag}>{island.mapTag}</em>}</button>
       </div>)}
       {made && places.flatMap(place => place.subjects.filter(s => made.marks.some(m => m.id === s.id && m.islandId === place.islandId)).map(s => {
-        const chosen = subjectId === s.id && selectedId === place.islandId, own = mapToneProps(s.id, s.accent);
+        const chosen = subjectId === s.id && selectedId === place.islandId;
         return <div key={`${place.islandId}/${s.id}`} className={planetStyles.at} data-at data-rank={chosen ? 0 : 20 - Math.min(18, s.short.length)} data-shown="false">
-          <button type="button" data-map-subject={s.id} className={`${styles.islandLabel} ${styles.subjectLabel} ${status.largeTarget}`} {...own} style={{ ...own.style, '--tag': tagColour(s.accent) } as CSSProperties}
+          <button type="button" data-map-subject={s.id} className={`${styles.islandLabel} ${styles.subjectLabel} ${status.largeTarget}`} {...mapTagProps(s.id, s.accent)}
             aria-pressed={chosen} aria-label={`${s.name}：查看${s.labs ? '互動實驗' : '單元與課程'}`} {...pressed} onClick={e => { if (acts(e)) onSubject(place.islandId, s.id); }}><span/><strong>{s.short}</strong></button>
         </div>;
       }))}

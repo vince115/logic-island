@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { getIsland, islandsInRegion, regions, worldIslands } from '@/content/world';
 import { contrastRatio, parseHex, type Rgb } from '@/lib/contrast';
-import { MAP_TONES, TONES, mapTone, mapToneProps, toneProps } from '@/lib/world/tones';
+import { MAP_TAGS, MAP_TONES, TONES, mapTagProps, mapTone, mapToneProps, toneProps } from '@/lib/world/tones';
 
 const css = readFileSync('src/app/globals.css', 'utf8');
 /** What color-mix(in srgb, a share%, b) gives. */
@@ -46,6 +46,22 @@ describe('subject colour tokens', () => {
     for (const [id, tone] of subjects) for (const theme of ['light', 'dark'] as const) for (const colour of [tone[theme].bg, tone[theme].fg])
       expect(apart(hue(colour), hue(getIsland(id)!.theme.accent)), `${id} ${theme} ${colour}`).toBeLessThanOrEqual(30);
     for (const { id: region } of regions) { const own = islandsInRegion(region).map(i => mapTone(i.id)!); for (const theme of ['light', 'dark'] as const) expect(new Set(own.map(t => t[theme].bg)).size, region).toBe(own.length); }
+  });
+
+  it('give the names on the map two fixed layers: dark text on a pastel outside, white on a brick colour inside', () => {
+    expect(Object.keys(MAP_TAGS).sort()).toEqual(Object.keys({ ...TONES, ...MAP_TONES }).sort());
+    const white: Rgb = [255, 255, 255], light = (hex: string) => contrastRatio(parseHex(hex)!, [0, 0, 0]);
+    for (const [id, { soft, ink, brick }] of Object.entries(MAP_TAGS)) {
+      const [s, i, b] = [soft, ink, brick].map(c => parseHex(c)!);
+      expect(contrastRatio(i, s), `${id} outside`).toBeGreaterThanOrEqual(7);
+      expect(contrastRatio(white, b), `${id} inside`).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(b, s), `${id} dot`).toBeGreaterThanOrEqual(3);
+      expect(light(soft), `${id} is a pastel`).toBeGreaterThan(light(mapTone(id)!.light.bg));
+      for (const colour of [soft, ink, brick]) expect(apart(hue(colour), hue(mapTone(id)!.light.bg)), `${id} ${colour}`).toBeLessThanOrEqual(30);
+    }
+    for (const { id: region } of regions) for (const layer of ['soft', 'brick'] as const) { const own = islandsInRegion(region).map(i => MAP_TAGS[i.id][layer]); expect(new Set(own).size, `${region} ${layer}`).toBe(own.length); }
+    // A near island's units have its colours, and nothing in them names a theme.
+    expect(mapTagProps('foundations-2', '#2563c5').style).toEqual({ '--island-accent': '#2563c5', '--tag-soft': MAP_TAGS.foundations.soft, '--tag-ink': MAP_TAGS.foundations.ink, '--tag-brick': MAP_TAGS.foundations.brick });
   });
 
   it('leave a subject without a tone as it was', () => {

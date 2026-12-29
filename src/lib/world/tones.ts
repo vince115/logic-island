@@ -57,6 +57,51 @@ export const MAP_TONES: Readonly<Record<string, Tone>> = {
 export const mapTone = (id: string): Tone | undefined => TONES[id] ?? MAP_TONES[id] ?? MAP_TONES[id.replace(/-\d+$/, '')];
 
 /**
+ * The names on the map itself (2026-12-29, the owner's choice): two layers, and the same at every time of day and in both
+ * themes. From outside, an island's name is dark text (`ink`) on a macaron pastel (`soft`); inside, a subject's name is white
+ * on a toy-brick colour (`brick`), as bright as white text at 4.5:1 lets it be. All three keep the hue of the tone.
+ */
+export interface MapTag { soft: string; ink: string; brick: string }
+const tag = (soft: string, ink: string, brick: string): MapTag => ({ soft, ink, brick });
+export const MAP_TAGS: Readonly<Record<string, MapTag>> = {
+  'region-ai': tag('#e2d9ff', '#352556', '#8853e4'),
+  'ai-foundations': tag('#bceecb', '#003c1d', '#07844a'),
+  'machine-learning': tag('#f4ddab', '#3e2d00', '#9c6800'),
+  'deep-learning': tag('#fed3db', '#521a2a', '#d82a69'),
+  'large-language-models': tag('#e8d7fe', '#3b2352', '#994ddb'),
+  'generative-ai': tag('#ffd6bf', '#502100', '#b75805'),
+  'ai-agents': tag('#d5dfff', '#222b5b', '#5063f0'),
+  'ai-engineering': tag('#b8e8ff', '#003649', '#027da3'),
+  'region-cs': tag('#cee1ff', '#152f5b', '#1a6cee'),
+  'region-design': tag('#ffd3d9', '#521a28', '#d92964'),
+  'region-web': tag('#ffd5c6', '#521e08', '#c84807'),
+  'region-sys': tag('#a8edf8', '#00383f', '#0b7f8d'),
+  'foundations': tag('#cee1ff', '#152f5b', '#1a6cee'),
+  'structures': tag('#c1edc6', '#043b15', '#008635'),
+  'algorithms': tag('#ffd4cd', '#531b15', '#db2d24'),
+  'programming-languages': tag('#dfdbfe', '#312657', '#7e56e9'),
+  'databases': tag('#abefe4', '#003933', '#098175'),
+  'networks': tag('#b2eaff', '#003646', '#037d9b'),
+  'systems-analysis': tag('#f3deab', '#3e2e00', '#946c00'),
+  'information-systems': tag('#ffd7b9', '#4c2400', '#af5f08'),
+  'ui-design': tag('#ffd3d9', '#521a28', '#d92964'),
+  'ux-research': tag('#f4d2fe', '#42204c', '#ab43c8'),
+  'interaction-design': tag('#a8eef5', '#00383d', '#07808a'),
+  'design-systems': tag('#fed5c8', '#521d0a', '#cc4608'),
+  'web-foundations': tag('#ffd5c6', '#521e08', '#c84807'),
+  'frontend': tag('#c6e4ff', '#003356', '#0278c0'),
+  'responsive-design': tag('#ccebbc', '#1c3904', '#458208'),
+  'mobile-apps': tag('#ffd2dd', '#511a2d', '#d62a71'),
+  'linux-systems': tag('#c4edc3', '#0d3b11', '#0b861f'),
+  'docker-containers': tag('#cce2fe', '#0e305a', '#0771de'),
+  'network-servers': tag('#a8eef7', '#00383e', '#047f8a'),
+  'cloud-infrastructure': tag('#e4d9ff', '#362455', '#8d52e3'),
+  'devops-cicd': tag('#fed6c2', '#511f00', '#be5402'),
+  'kubernetes-reliability': tag('#d4dfff', '#212c5b', '#4e65f1'),
+  'labs': tag('#efd4fe', '#3f214e', '#a547d0'),
+};
+
+/**
  * What an element needs to take a subject's colours: spread it on the element that draws them. `--island-accent` is set as
  * before when `accent` is given. Keep it on what belongs to that subject alone: everything inside inherits it.
  */
@@ -65,6 +110,11 @@ export function toneProps(id: string | undefined, accent?: string): { 'data-tone
 }
 /** The same on the home map (its names, its panel and the guide beside it), where every place has a tone. */
 export const mapToneProps: typeof toneProps = (id, accent) => props(id, id === undefined ? undefined : mapTone(id), accent);
+/** The colours of a name on the map, an island's or a subject's: islands.module.css `.placeTone` and `.subjectLabel`. */
+export function mapTagProps(id: string, accent: string): { style: CSSProperties } {
+  const own = MAP_TAGS[id] ?? MAP_TAGS[id.replace(/-\d+$/, '')];
+  return { style: { '--island-accent': accent, ...(own && { '--tag-soft': own.soft, '--tag-ink': own.ink, '--tag-brick': own.brick }) } as CSSProperties };
+}
 function props(id: string | undefined, own: Tone | undefined, accent: string | undefined): ReturnType<typeof toneProps> {
   const base: Record<string, string> = accent === undefined ? {} : { '--island-accent': accent };
   if (!own) return accent === undefined ? {} : { style: base as CSSProperties };
