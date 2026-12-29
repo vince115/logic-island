@@ -300,6 +300,16 @@ for (const on of ['學科名牌', '建築'] as const) test(`拖曳不會被當�
   await expect(page).toHaveURL(/subject=ai-agents$/);
 });
 
+/**
+ * Turns the wheel until `done`, at most 20 times, a drawn frame apart: a turn zooms from the zoom the last frame left, so turns
+ * within one slow frame count as one. No more turns than it takes, as each is a redraw.
+ */
+async function wheelUntil(page: Page, by: number, done: () => Promise<boolean>) {
+  for (let i = 0; i < 20 && !await done(); i++) {
+    await page.mouse.wheel(0, by);
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  }
+}
 /** The map's opening view, zoomed in on the mother island with the wheel until its subjects have names. */
 async function zoomedIn(page: Page) {
   await load(page);
@@ -307,14 +317,14 @@ async function zoomedIn(page: Page) {
   // The wheel zooms in on what is under the pointer: here the mother island, whose name hangs just below it.
   const name = (await place(page, '基礎程式島').boundingBox())!;
   await page.mouse.move(name.x + name.width / 2 + 40, name.y - 90);
-  for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -240);
+  await wheelUntil(page, -240, async () => await subjects(page).count() === 5);
   await expect(subjects(page)).toHaveCount(5, { timeout: 15_000 });
 }
 test('語意縮放：不選島只放大，也會出現學科名稱；縮回就收起', async ({ page }) => {
   test.skip(phone(), '以滾輪檢查');
   await zoomedIn(page);
   await expect(page).toHaveURL(/\/$/);
-  for (let i = 0; i < 20; i++) await page.mouse.wheel(0, 240);
+  await wheelUntil(page, 240, async () => await subjects(page).count() === 0);
   await expect(subjects(page)).toHaveCount(0, { timeout: 15_000 });
 });
 

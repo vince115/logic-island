@@ -202,7 +202,8 @@ for (const [width, height] of [...SIZES.desktop, ...SIZES.phone]) {
       const tips = [...document.querySelectorAll<HTMLElement>(`${scene} [data-anchor]`)].map(tip => {
         const r = tip.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
         const clear = x > 0 && y > 0 && x < innerWidth && y < innerHeight && !covers.some(c => c.width > 0 && x > c.left && x < c.right && y > c.top && y < c.bottom);
-        style.textContent = `${scene} * { pointer-events: auto !important }`;
+        // What is drawn has a class of its own; the bare boxes that hold it are empty where a name has been moved out of them.
+        style.textContent = `${scene} [class] { pointer-events: auto !important }`;
         // A subject's name takes a finger a little outside itself (44 px, island-status.module.css). Nothing is painted there, so a tip
         // may stand in it; under the name itself it may not.
         const touchArea = (e: Element | null) => { const b = e?.closest('[data-map-subject]')?.getBoundingClientRect(); return !!b && (x < b.left || x > b.right || y < b.top || y > b.bottom); };
