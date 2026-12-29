@@ -148,3 +148,16 @@ test('沒有 WebGL 時改用清單，十個地點都在', async ({ page }) => {
   await expect(page.locator('[data-planet="ready"]')).toHaveCount(0);
   for (const name of ['基礎程式島', '演算法島', 'AI 人工智慧群島', '系統與雲端工程群島']) await expect(page.getByText(name).first()).toBeVisible({ timeout: 30_000 });
 });
+
+test('海圖與星球的切換在右上角，不被頁首或清單蓋住，也不擋到名牌', async ({ page }) => {
+  await open(page, '/?view=planet&island=region-ai');
+  await expect(page.locator('[data-planet] [data-map-subject="ai-agents"]')).toBeVisible();
+  const group = page.getByRole('group', { name: '世界檢視方式' });
+  await expect(group).toHaveCount(1);
+  const box = (await group.boundingBox())!, stage = (await page.locator('[data-planet]').boundingBox())!, width = page.viewportSize()!.width;
+  expect(box.x + box.width / 2).toBeGreaterThan(width / 2);
+  expect(box.y).toBeLessThan(stage.y + 120);
+  for (const name of ['海圖', '星球']) expect(await control(page, name).evaluate(e => { const b = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)); }), name).toBe(true);
+  for (const b of await page.locator('[data-planet] button').evaluateAll(all => all.filter(e => getComputedStyle(e).visibility === 'visible').map(e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })))
+    expect(b.x + b.w <= box.x || b.x >= box.x + box.width || b.y + b.h <= box.y || b.y >= box.y + box.height).toBe(true);
+});

@@ -31,6 +31,7 @@ const REGIONS = [['ai', 'AI 人工智慧群島'], ['cs', '程式與資訊群島'
 const PLACES = [
   ...NEAR.map(([id, name]) => ({ id: id as string, name: name as string, aside: `${name}科目清單`, ids: UNITS[id]!.map((_, i) => `${id}-${i + 1}`) })),
   ...REGIONS.map(([id, name]) => ({ id: `region-${id}`, name: name as string, aside: `${name}學科島清單`, ids: islandsInRegion(id).map(i => i.id as string).filter(i => !NEAR.some(([n]) => n === i)) })),
+  { id: 'labs', name: '互動實驗島', aside: '互動實驗島實驗清單', ids: ['labs-1', 'labs-2', 'labs-3'] },
 ];
 const MOTHER = PLACES[0], AI_PLACE = PLACES[4];
 async function load(page: Page, url = '/') {
@@ -351,4 +352,18 @@ base('沒有 WebGL：清單一樣能走到學科、單元與課程', async ({ pa
   await expect(page.getByRole('link', { name: /開始學習.*GEN01/ })).toBeVisible();
   await chooseIsland(page, '基礎程式島').click();
   await expect(page.getByRole('region', { name: '基礎程式島教材入口' }).getByRole('link', { name: /程式與演算法入門/ })).toBeVisible();
+});
+
+test('互動實驗島：三座地標各是一類實驗，點選後列出該類的實驗，返回回到整座島', async ({ page }) => {
+  await load(page, '/?island=labs');
+  const panel = page.getByRole('complementary', { name: '互動實驗島實驗清單' });
+  await expect(subject(page, 'labs-2')).toHaveText('搜尋與排序', { timeout: 30_000 });
+  await settledBoxes(page, '[data-map-subject]');
+  await press(page, subject(page, 'labs-2'));
+  await expect(page).toHaveURL(/island=labs&subject=labs-2$/);
+  await expect(panel.getByRole('heading', { name: '搜尋與排序' })).toBeVisible();
+  await expect(panel.locator('a[href^="/learn/"]')).toHaveCount(2);
+  await expect(panel.locator('a[href="/learn/binary-search"]')).toBeVisible();
+  await press(page, panel.locator('[data-subject-back]'));
+  await expect(panel.locator('a[href^="/learn/"]')).toHaveCount(6);
 });

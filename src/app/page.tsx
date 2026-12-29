@@ -41,16 +41,17 @@ const unitsOf=(id:string)=>UNITS[id as IslandId]?.map(unit=>({title:unit.title,s
 const subjectsOf=(islandId:string,accent:string):IslandSubject[]=>(unitsOf(islandId)??[]).map((unit,i)=>({id:unitSubjectId(islandId,i),name:unit.title,short:unit.title,summary:unit.summary,accent,units:[unit],curriculumHref:'/curriculum'}));
 const subjectIslandsOf=(region:Parameters<typeof regionOverviewIslands>[0]):IslandSubject[]=>regionOverviewIslands(region).map(i=>({id:i.id,name:i.name,short:i.name.replace(/\s*島$/,''),
   summary:getIsland(i.id)!.description,accent:i.accent,units:unitsOf(i.id)??[],curriculumHref:i.href??'/curriculum',unopened:unopenedCount(i.id)}));
+const LAB_GROUPS=[...new Set(courses.map(c=>c.category))].map(title=>({title,
+  labs:courses.filter(c=>c.category===title).map(c=>({slug:c.slug,title:c.title,subtitle:c.subtitle}))}));
 const learningIslands=[...islands,labIsland,databaseIsland].map(island=>({...island,...(island.id===databaseIsland.id?fromPlan(island.id):{}),unopened:unopenedCount(island.id),lessons:island.courseSlugs.map(slug=>{
   const course=getCourse(slug);
   if(!course) throw new Error(`Unknown island course: ${slug}`);
   return {slug:course.slug,title:course.title,subtitle:course.subtitle};
 }),
 // Each island is a subject area: its curriculum lessons by unit, shown when the island is chosen.
-units:unitsOf(island.id),...(SUBJECT_ISLANDS.includes(island.id)?{subjects:subjectsOf(island.id,island.accent)}:{}),
-// 互動實驗島: the labs of /learn, grouped by course category in course order.
-labGroups:island.id===labIsland.id?[...new Set(courses.map(c=>c.category))].map(title=>({title,
-  labs:courses.filter(c=>c.category===title).map(c=>({slug:c.slug,title:c.title,subtitle:c.subtitle}))})):undefined,...PLACES[island.id]}));
+units:unitsOf(island.id),...(SUBJECT_ISLANDS.includes(island.id)&&unitsOf(island.id)?{subjects:subjectsOf(island.id,island.accent)}:{}),
+// 互動實驗島: the labs of /learn, grouped by course category in course order; each group has its landmark on the map.
+...(island.id===labIsland.id?{labGroups:LAB_GROUPS,subjects:LAB_GROUPS.map((g,i):IslandSubject=>({id:unitSubjectId(island.id,i),name:g.title,short:g.title,summary:`${g.labs.length} 個互動實驗`,accent:island.accent,units:[],curriculumHref:'/curriculum',labs:g.labs}))}:{}),...PLACES[island.id]}));
 // 2026-12-28: the regions are on the map too, each an archipelago reached by boat. Its panel lists its islands, so the
 // ones that have no place of their own on this map can be found from it.
 const onMap=(id:Parameters<typeof regionOverviewIslands>[0])=>regionOverviewIslands(id).filter(i=>PLACES[i.id]);

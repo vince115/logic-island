@@ -67,10 +67,10 @@ const ARRANGEMENTS: Record<HomeShape, Arrangement> = {
   },
 };
 /**
- * World Redesign P1: the places with subjects of their own, which are named at their landmarks close up. All but
- * 互動實驗島, which holds labs. (Two samples first; the rest followed at the Product Owner's request, 2026-12-29.)
+ * World Redesign P1: the places with subjects of their own, which are named at their landmarks close up. On
+ * 互動實驗島 they are its kinds of labs. (Two samples first; the rest followed at the Product Owner's request, 2026-12-29.)
  */
-export const SUBJECT_ISLANDS: readonly string[] = ['foundations', 'structures', 'algorithms', 'databases', 'region-cs', 'region-ai', 'region-design', 'region-web', 'region-sys'];
+export const SUBJECT_ISLANDS: readonly string[] = ['foundations', 'structures', 'algorithms', 'databases', 'labs', 'region-cs', 'region-ai', 'region-design', 'region-web', 'region-sys'];
 /** A subject of one island, by the order of the island's units: `foundations-1` … `foundations-5`. */
 export const unitSubjectId = (islandId: string, index: number) => `${islandId}-${index + 1}`;
 const FOUNDATIONS_SITES = [A(-1, 0), A(-2, -1), A(0, 2), A(2, -3), A(-2, 2)];
@@ -166,6 +166,8 @@ export const NEAR_SITES: Record<'structures' | 'algorithms' | 'databases', { til
   algorithms: { tiles: [A(0, 1), A(3, -3), A(0, -2), A(2, -1), A(-3, 1), A(-2, 3)], units: [0, 1, 4, 2, 3, 5], own: 3 },
   databases: { tiles: [A(0, 1), A(-2, 1), A(1, -2), A(0, 2), A(2, 0), A(-1, -1)], units: [0, 3, 1, 2, 4, 5], own: 3 },
 };
+/** 互動實驗島's landmarks (src/components/p9/landmarks/labs.ts) and the kind of lab each is, in the order of its panel; the dome is the island's own. */
+const LAB_UNITS: (number | null)[] = [null, 2, 1, 0];
 /** The rises under 資料結構島's landmarks. */
 const STRUCTURES_RISE: Record<string, number> = { '0,-2': .9, '0,-1': .45, '-1,-1': .45, '1,-1': .3 };
 
@@ -187,7 +189,7 @@ function build({ centers: C, regions, piers, landings, boats }: Arrangement): Ho
   const sites: LandmarkSite[] = [
     ...FOUNDATIONS_SITES.map((tile, i): LandmarkSite => ({ islandId: unitSubjectId(F, i), on: F, region: 'hub', tiles: [tile] })),
     ...(['structures', 'algorithms', 'databases'] as const).map((id): LandmarkSite => ({ ...NEAR_SITES[id], islandId: id, on: id, region: 'cs', tiles: shift(NEAR_SITES[id].tiles, C[id]) })),
-    { islandId: 'labs', on: 'labs', region: 'cs', tiles: pickSites(rough, of('labs'), 4) },
+    { islandId: 'labs', on: 'labs', region: 'cs', tiles: pickSites(rough, of('labs'), 4), units: LAB_UNITS },
     ...regionSites,
   ];
   // The ground under the landmarks: 資料結構島's rises, and each other island's main site a step up.

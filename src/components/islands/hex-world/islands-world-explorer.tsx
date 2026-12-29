@@ -28,7 +28,7 @@ const ISLANDS_COPY: ExplorerCopy = {
 const OPTIONS = sceneOptions(islandsWorld, SCENE_PRESETS.production);
 // 2026-12-28: given 互動實驗島 (the home page), the map is the home page's own: every bridge and boat starts at the mother island.
 // On a phone the caption and the buttons are outside the map, so the islands may use nearly all of its height.
-const homeOptions = (shape: HomeShape) => ({ ...sceneOptions(homeMap(shape).layout, SCENE_PRESETS.production), roundedRoutes: true, labels: 'below', arrangeNames: SUBJECT_ISLANDS, explore: { elevation: 36, zoom: 1, minElevation: 28, zoomIn: 1.6, toCursor: true }, phoneRoom: { top: 6, bottom: 12, pad: 1.03 }, largeTargets: true, phoneNames: shape === 'tall' }) as const;
+const homeOptions = (shape: HomeShape) => ({ ...sceneOptions(homeMap(shape).layout, SCENE_PRESETS.production), roundedRoutes: true, vivid: true, labels: 'below', arrangeNames: SUBJECT_ISLANDS, explore: { elevation: 36, zoom: 1, minElevation: 28, zoomIn: 1.6, toCursor: true }, phoneRoom: { top: 6, bottom: 12, pad: 1.03 }, largeTargets: true, phoneNames: shape === 'tall' }) as const;
 /** A phone (or a small tablet) held upright gets the map's tall arrangement (src/lib/islands/home-map.ts). */
 const UPRIGHT = '(max-width: 780px) and (orientation: portrait)';
 const HOME_COPY: ExplorerCopy = { ...ISLANDS_COPY, title: <>從母島出發，<br/>走橋或搭船到每一座島。</>, canvas: 'Logic Islands 地圖：母島基礎程式島居中，以橋通往資料結構島與演算法島，以船通往資料庫應用島、互動實驗島與五個學習群島，亦可使用場景外的清單導航' };

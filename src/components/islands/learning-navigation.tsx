@@ -68,6 +68,7 @@ export function LearningNavigation({islands,selectedId,onSelect,listMode,more,su
 
 /** What the focused place holds: an archipelago's islands, an island's subjects, or the labs. */
 export function IslandPanel({island,subject,onSubject}:{island:LearningIsland;subject?:IslandSubject|null;onSubject?:(id:string|null)=>void}) {
+  if(subject?.labs&&onSubject) return <LabsPanel key={subject.id} island={island} subject={subject} labs={subject.labs} onBack={()=>onSubject(null)}/>;
   if(subject&&onSubject) return <SubjectPanel key={subject.id} island={island} subject={subject} onBack={()=>onSubject(null)}/>;
   return <>{island.place&&<p className={status.placeNote}>{island.place.note}</p>}
     {island.region&&island.subjects&&onSubject?<SubjectChoices island={island} region={island.region} subjects={island.subjects} onSubject={onSubject}/>
@@ -110,6 +111,20 @@ function SubjectPanel({island,subject,onBack}:{island:LearningIsland;subject:Isl
     <Link className={styles.unitAll} href={subject.curriculumHref}>查看完整課綱<ArrowRight size={14}/></Link>
   </div>;
 }
+
+/** 互動實驗島, the third level: the labs of one kind, each its own page. Labs keep no progress. */
+function LabsPanel({island,subject,labs,onBack}:{island:LearningIsland;subject:IslandSubject;labs:NonNullable<IslandSubject['labs']>;onBack:()=>void}) {
+  return <div {...mapToneProps(subject.id,subject.accent)} className={`${styles.subjects} ${status.subjectPanel}`}>
+    <button type="button" className={status.subjectBack} data-subject-back onClick={onBack}><ArrowLeft size={14} aria-hidden/>{island.name}</button>
+    <h3>{subject.name}</h3>
+    <p className={status.subjectSummary}>{subject.summary}</p>
+    <LabLinks labs={labs}/>
+    <Link className={styles.unitAll} href="/learn">前往互動實驗島<ArrowRight size={14}/></Link>
+  </div>;
+}
+const LabLinks=({labs}:{labs:LabGroup['labs']})=><ul className={styles.unitLessons}>{labs.map(lab=><li key={lab.slug}><Link href={`/learn/${lab.slug}`}>
+  <span className={styles.unitLessonTitle}>{lab.title}</span><span className={styles.labSubtitle}>{lab.subtitle}</span>
+</Link></li>)}</ul>;
 
 /** The island's subjects (units), each opening to its lessons with this learner's progress; then its labs. */
 export function IslandSubjects({island,units}:{island:LearningIsland;units:LearningUnit[]}) {
@@ -161,9 +176,7 @@ export function IslandLabs({island,groups}:{island:LearningIsland;groups:LabGrou
     <ol className={styles.unitList} aria-label={`${island.name}的實驗`}>{groups.map((group,i)=><li key={group.title}><details open>
       <summary><span className={styles.unitNumber} style={{color:island.accent}}>{String(i+1).padStart(2,'0')}</span>
         <span><strong>{group.title}</strong><small>{group.labs.length} 個互動實驗</small></span></summary>
-      <ul className={styles.unitLessons}>{group.labs.map(lab=><li key={lab.slug}><Link href={`/learn/${lab.slug}`}>
-        <span className={styles.unitLessonTitle}>{lab.title}</span><span className={styles.labSubtitle}>{lab.subtitle}</span>
-      </Link></li>)}</ul>
+      <LabLinks labs={group.labs}/>
     </details></li>)}</ol>
     <Link className={styles.unitAll} href="/learn">前往互動實驗島<ArrowRight size={14}/></Link>
   </div>;

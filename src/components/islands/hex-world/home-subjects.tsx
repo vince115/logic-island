@@ -12,7 +12,7 @@ import { SceneHtml } from './scene-html';
 import styles from '../islands.module.css';
 import status from '../island-status.module.css';
 
-export interface MapSubject { id: string; name: string; short: string; accent: string }
+export interface MapSubject { id: string; name: string; short: string; accent: string; /** A kind of lab, not of lessons. */ labs?: readonly unknown[] }
 /** A place whose subjects can be chosen on the map, each at its landmark. */
 export interface SubjectPlace { islandId: string; subjects: readonly MapSubject[] }
 export interface HomeSubjectsProps {
@@ -87,7 +87,7 @@ export function HomeSubjects({ world, boxes, places, selectedId, subjectId, onSu
       {close && <SceneHtml position={top} center zIndexRange={chosen ? [18, 17] : [16, 0]} style={{ pointerEvents: 'none' }}>
         <button type="button" ref={nameRef(field, subject.id, { at: top, side: 'above', rank: chosen ? 0 : 20 - Math.min(18, subject.short.length) })}
           className={`${styles.islandLabel} ${styles.subjectLabel} ${status.largeTarget}`} {...own} style={{ ...own.style, '--tag': tagColour(subject.accent) } as CSSProperties}
-          aria-pressed={chosen} aria-label={`${subject.name}：查看單元與課程`} data-map-subject={subject.id}
+          aria-pressed={chosen} aria-label={`${subject.name}：查看${subject.labs ? '互動實驗' : '單元與課程'}`} data-map-subject={subject.id}
           onPointerDown={event => { press.current = { from: [event.clientX, event.clientY], moved: 0 }; }}
           onPointerUp={event => { const p = press.current; if (p) p.moved = Math.hypot(event.clientX - p.from[0], event.clientY - p.from[1]); }}
           onClick={event => { event.stopPropagation(); if (event.detail > 0 && (press.current?.moved ?? 0) >= 6) return; onSubject(place.islandId, subject.id); }}>

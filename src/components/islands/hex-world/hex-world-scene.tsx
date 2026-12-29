@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Vector3 } from 'three';
+import { NeutralToneMapping, Vector3 } from 'three';
 import { Canvas, useThree } from '@react-three/fiber';
 import { hexToWorld } from '@/lib/islands/hex';
 import { WATER_LEVEL, settlementFrames, worldCenter, type HexWorld } from '@/lib/islands/hex-world';
@@ -22,6 +22,9 @@ import { HexGlbBuildings, type AnchorStyle, type TargetOptions } from './hex-glb
 import { MergedRoutes } from './hex-routes-merged';
 import { HexForest, HexRocks } from './hex-nature';
 import { HexNaturalOcean, HexOcean } from './hex-ocean';
+import { VividColours } from './vivid-colours';
+import { VIVID_SEA } from '@/lib/world/vivid';
+import { mapToneProps } from '@/lib/world/tones';
 import { HexPlaza } from './hex-plaza';
 import { GlowProvider, HexEnvironment, STATIC_SHADOW_MAP } from './hex-environment';
 import { NameHtml, useOverlaysReady } from './scene-html';
@@ -43,6 +46,8 @@ export interface HexSceneOptions {
   /** D.2c-1: precomputed clustered trees and rocks (replace the per-tile forest and coast rocks), the plaza
    * layout and the main route width. */
   nature?: NonNullable<WorldLayout['natural']>;
+  /** Home map: bright toy-box colours for the islands and the sea (vivid-colours.tsx); the models keep theirs. */
+  vivid?: boolean;
   anchorStyle?: AnchorStyle;
   forests?: ForestPatch[];
   rocks?: boolean;
@@ -231,8 +236,9 @@ export function HexWorldContent({world,islands,selectedId,onSelect,onNavigate,re
       {!continuousOcean&&<mesh rotation-x={-Math.PI/2} position-y={WATER_Y} receiveShadow raycast={()=>undefined}>
         <planeGeometry args={[250,250]}/><meshStandardMaterial color="#3db2e6" roughness={.7}/>
       </mesh>}
+      {options.vivid&&<VividColours/>}
       <GlowProvider value={environment}><NameField.Provider value={names}><group position={[-ox,0,-oz]}>
-        {options.ocean==='natural'?<HexNaturalOcean world={world} tint={environment.sea.tint}/>:continuousOcean?<HexOcean world={world}/>:<HexTiles world={world} onSelect={onSelect}/>}
+        {options.ocean==='natural'?<HexNaturalOcean world={world} tint={environment.sea.tint} colours={options.vivid?BRIGHT_SEA:undefined}/>:continuousOcean?<HexOcean world={world}/>:<HexTiles world={world} onSelect={onSelect}/>}
         {options.forests&&<HexForest world={world} patches={options.forests} trees={options.nature?.trees} lod={options.treeLod}/>}
         {options.rocks&&<HexRocks world={world} rocks={options.nature?.rocks}/>}
         {world.settlements.filter(s=>s.surface==='continuous').map(s=><HexTerrainMesh key={s.islandId} world={world} settlement={s} onSelect={onSelect} style={options.terrain}
@@ -262,8 +268,8 @@ export function HexWorldContent({world,islands,selectedId,onSelect,onNavigate,re
             {/* Home map: with a place in focus, the map names what is on it and no other place; the list beside it leads to those. */}
             {island&&!selected&&!(names&&selectedId)&&<group position={[x,0,z]}><NameHtml side={caption?.side} insetRight={insetRight} position={[0,compact?WATER_LEVEL:layout?.label?.height??3.4,0]} center zIndexRange={[15,0]} style={{pointerEvents:'none'}}>
               <button type="button" ref={nameRef(names,settlement.islandId,{at:[x,WATER_LEVEL,z],side:'below',caption:caption?.side,rank:20+order})} data-map-place={names?island.id:undefined}
-                className={`${styles.islandLabel} ${styles.hexLabel}${compact?` ${styles.hexLabelCompact}`:''}${island.planned?` ${status.plannedLabel}`:''}${options.phoneNames?` ${styles.hexLabelNamed}`:''}${options.largeTargets?` ${status.largeTarget}`:''}${options.pins?` ${styles.hexLabelPin} ${status.pinLabel}`:''}`}
-                style={{'--island-accent':island.accent} as React.CSSProperties} title={options.pins?island.name:undefined}
+                className={`${styles.islandLabel} ${styles.hexLabel}${options.vivid?` ${styles.placeTone}`:''}${compact?` ${styles.hexLabelCompact}`:''}${island.planned?` ${status.plannedLabel}`:''}${options.phoneNames?` ${styles.hexLabelNamed}`:''}${options.largeTargets?` ${status.largeTarget}`:''}${options.pins?` ${styles.hexLabelPin} ${status.pinLabel}`:''}`}
+                {...(options.vivid?mapToneProps(island.id,island.accent):{style:{'--island-accent':island.accent} as React.CSSProperties})} title={options.pins?island.name:undefined}
                 aria-pressed={false} aria-label={`聚焦${island.name}${island.planned?'（規劃中）':''}`} data-model-source={layout?sources[island.id]??'loading':'geometry'} data-side={caption?.side}
                 data-hovered={lit===island.id?'true':undefined}
                 onPointerDown={free?event=>{press.current={from:[event.clientX,event.clientY]};}:undefined}
@@ -290,6 +296,8 @@ export function HexWorldContent({world,islands,selectedId,onSelect,onNavigate,re
   </>;
 }
 
+const BRIGHT_SEA={shallow:VIVID_SEA[0],mid:VIVID_SEA[1],deep:VIVID_SEA[2]};
+
 /**
  * P9.8b canvas shell: the map's element and canvas (renderer, shadows, pixel ratio, the fallback when WebGL cannot
  * start), the canvas's lifecycle and the cursor its content asks for. `children` is the content (HexWorldContent).
@@ -301,7 +309,7 @@ export function HexCanvasShell({options={},label,onUnavailable,pointer,handover,
     data-camera-handover={handover}>
     <Canvas orthographic frameloop="demand" dpr={[1,1.5]} shadows={options.shadows==='static'?STATIC_SHADOW_MAP:'soft'}
       camera={{position:[20,19,24],zoom:27,near:.1,far:400}}
-      gl={{antialias:true,alpha:false,powerPreference:'low-power'}}
+      gl={{antialias:true,alpha:false,powerPreference:'low-power',...(options.vivid?{toneMapping:NeutralToneMapping}:{})}}
       fallback={<p className={styles.canvasFallback}>此裝置無法顯示 3D，請使用清單導航。</p>}>
       <CanvasLifecycle label={label} onUnavailable={onUnavailable}/>
       {children}

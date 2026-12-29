@@ -279,16 +279,18 @@ export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,
   const caption=selected
     ?<><span>{selected.englishName}</span><strong>{selected.name}</strong></>
     :<><span>{text.eyebrow}</span><strong>{text.title}</strong></>;
+  // Which world: at the map's top right corner, apart from the buttons that move within it; on narrow screens at the right
+  // of the caption's row, where it covers no name. As with the captions, only one of the two shows (CSS).
+  const viewSwitch=alternative&&<div className={styles.viewSwitch} role="group" aria-label="世界檢視方式">
+    <button type="button" aria-pressed={!planet} onClick={()=>alternative.onChange(false)}><MapIcon size={15}/>海圖</button>
+    <button type="button" aria-pressed={planet} onClick={()=>alternative.onChange(true)}><Earth size={15}/>星球</button>
+  </div>;
   // The hint and the map buttons: over the map, or with `controlsBelow` in a row of their own on narrow screens.
   const bottom=<div className={`${styles.stageBottom}${controlsBelow?` ${styles.stageDock}`:''}`}><span><i/>{ready?(planet&&alternative?alternative.hint:text.hint):'準備 3D 場景中 · 也可以用清單導航'}</span>{freeCamera
     ?<div className={styles.stageActions}>
       {timeOfDay&&!modeSwitchTarget&&<select aria-label="時間情境" value={environmentId} onChange={event=>setEnvironmentId(event.target.value as EnvironmentId)}>
         {(Object.keys(ENVIRONMENTS) as EnvironmentId[]).map(id=><option key={id} value={id}>{TIME_OF_DAY[id]}</option>)}
       </select>}
-      {alternative&&<div className={styles.viewSwitch} role="group" aria-label="世界檢視方式">
-        <button type="button" aria-pressed={!planet} onClick={()=>alternative.onChange(false)}><MapIcon size={14}/>海圖</button>
-        <button type="button" aria-pressed={planet} onClick={()=>alternative.onChange(true)}><Earth size={14}/>星球</button>
-      </div>}
       {planet&&alternative&&<button type="button" onClick={()=>select(alternative.home)} disabled={!ready||selectedId===alternative.home}><House size={14}/>返回母島</button>}
       {!selectedId&&<button type="button" aria-pressed={orbiting} disabled={!ready} onClick={()=>setOrbiting(on=>!on)}><Orbit size={14}/>自動旋轉</button>}
       <button type="button" onClick={overview} disabled={!selectedId&&!viewChanged&&!orbiting}><RotateCcw size={14}/>{planet?'星球全景':'返回全景'}</button>
@@ -318,11 +320,12 @@ export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,
       {/* With the target panel, stage and panel share the first grid column. */}
       {!listMode&&<StageColumn wrap={poiPanel}>
       {/* Only one of the two captions shows at a time (CSS), so screen readers meet one. */}
-      {captionAbove&&<div className={styles.stageCaptionAbove}>{caption}</div>}
+      {captionAbove&&<div className={styles.stageCaptionAbove}>{viewSwitch?<><div>{caption}</div>{viewSwitch}</>:caption}</div>}
       <StageFrame wrap={controlsBelow}>
-      <div className={`${styles.stage} ${styles.hexStage}`} data-focused={selectedId?'true':undefined} data-environment={timeOfDay?environmentId:undefined}>
+      <div className={`${styles.stage} ${styles.hexStage}`} data-focused={selectedId?'true':undefined} data-vivid={options?.vivid||undefined} data-environment={timeOfDay?environmentId:undefined}>
         {/* The map names the focused island itself: its large label gives way to the anchors once focused. */}
         <div className={`${styles.stageCaption}${captionAbove?` ${styles.stageCaptionWide}`:''}`}>{caption}</div>
+        {viewSwitch}
         <SceneBoundary key={planet?'planet':'chart'} onUnavailable={unavailable}>
           <LoadingCopy.Provider value={text.loading}>
             {planet&&alternative?alternative.render({islands,selectedId,onSelect:select,reducedMotion:Boolean(reducedMotion),onReady:markReady,onUnavailable:unavailable,environmentId,insetRight,room,resetKey,onViewChange:setViewChanged,orbit:orbiting,onOrbitStop:stopOrbit})

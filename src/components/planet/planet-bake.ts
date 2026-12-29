@@ -3,6 +3,7 @@ import { hexKey, hexToWorld, worldToHex } from '@/lib/islands/hex';
 import { WATER_LEVEL } from '@/lib/islands/hex-world';
 import type { PlanetMap } from '@/lib/planet/planet-map';
 import { RADIUS, wrap } from '@/lib/planet/sphere';
+import { vivid } from '@/lib/world/vivid';
 
 /*
  * Planet View P0: the home map's islands, laid on the planet. The scene mounts the map's own components once, unseen
@@ -12,26 +13,6 @@ import { RADIUS, wrap } from '@/lib/planet/sphere';
  */
 export interface BakedIsland { id: string; solid: BufferGeometry; glow: BufferGeometry | null; triangles: number }
 
-/**
- * Bright toy-box colours, for the planet (2026-12-29): the landmarks' own colours are deep, and on a small round world
- * they read as dark spots. In Oklch, which keeps the hue: a strong colour becomes light and vivid, a dark one (a roof, a
- * machine) is lifted and shows its hue, and grass, trees, sand and stone are lifted as well. Lighter against darker stays
- * so throughout.
- */
-export function vivid(r: number, g: number, b: number): [number, number, number] {
-  const l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b), s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b);
-  const L = .2104542553 * l + .793617785 * m - .0040720468 * s, A = 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, B = .0259040371 * l + .7827717662 * m - .808675766 * s, C = Math.hypot(A, B);
-  const strong = Math.max(0, Math.min(1, (C - .07) / .06)), dark = Math.max(0, Math.min(1, (.62 - L) / .2)) * (1 - strong);
-  const rise = L + (1 - L) * .4 * Math.min(1, L / .5), light = rise + (Math.max(L, .65 + L * .12) - rise) * strong + Math.max(0, .56 + L * .3 - rise) * dark;
-  // Grey stays grey; what has a hue shows it.
-  const rich = C * (C < .012 ? 1 : 1.8 + .3 * dark), chroma = rich + (Math.max(C, .185) - rich) * strong;
-  // As vivid as the screen can show at that lightness, never past it: past it the hue would turn.
-  for (let k = C > 0 ? chroma / C : 1; ; k *= .94) {
-    const a = A * k, c = B * k, p = (light + .3963377774 * a + .2158037573 * c) ** 3, q = (light - .1055613458 * a - .0638541728 * c) ** 3, u = (light - .0894841775 * a - 1.291485548 * c) ** 3;
-    const out: [number, number, number] = [4.0767416621 * p - 3.3077115913 * q + .2309699292 * u, -1.2684380046 * p + 2.6097574011 * q - .3413193965 * u, -.0041960863 * p - .7034186147 * q + 1.707614701 * u];
-    if (k < .05 || out.every(v => v > -.004 && v < 1.004)) return out.map(v => Math.max(0, Math.min(1, v))) as [number, number, number];
-  }
-}
 /** Repaints a geometry with colours in its corners (a boat's). */
 export function vividPaint(geometry: BufferGeometry): BufferGeometry {
   const c = geometry.getAttribute('color') as BufferAttribute;

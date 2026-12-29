@@ -72,7 +72,8 @@ export interface LearningUnit { title: string; summary: string; lessons: { id: s
 /** 2026-11-01: a group of /learn labs (by course category), listed by 互動實驗島. */
 export interface LabGroup { title: string; labs: LearningLink[] }
 /** One subject of a place on the home map (LearningIsland.subjects). `short` is its name on the map. */
-export interface IslandSubject { id: string; name: string; short: string; summary: string; accent: string; units: LearningUnit[]; curriculumHref: `/curriculum${string}`; unopened?: number }
+export interface IslandSubject { id: string; name: string; short: string; summary: string; accent: string; units: LearningUnit[]; curriculumHref: `/curriculum${string}`; unopened?: number;
+  /** 互動實驗島: a kind of lab, which has these labs and no lessons. */ labs?: LearningLink[] }
 /**
  * Shown when the island is chosen (home page): `units`, the island's curriculum by subject; or `labGroups`, the labs
  * of 互動實驗島.

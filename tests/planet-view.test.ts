@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LAT_LIMIT, between, clampView, degreesPerPixel, moveTime, poseAt, zoomFor, type FreeStage } from '@/lib/planet/planet-view';
 import { planetMap } from '@/lib/planet/planet-map';
-import { vivid } from '@/components/planet/planet-bake';
+import { VIVID_GLSL, vivid } from '@/lib/world/vivid';
 import { RADIUS, angle, direction, dot, hidden, scale, unit } from '@/lib/planet/sphere';
 
 const desktop: FreeStage = { width: 1100, height: 836, left: 390, right: 0, top: 60, bottom: 60 }, phone: FreeStage = { width: 390, height: 616, left: 0, right: 0, top: 60, bottom: 300 };
@@ -59,5 +59,11 @@ describe('the planet’s bright colours', () => {
     expect(light(vivid(.3, .3, .3))).toBeGreaterThan(light(vivid(.05, .05, .05)));
     expect(vivid(1, 1, 1).every(v => v > .98)).toBe(true);
     expect(vivid(0, 0, 0).every(Number.isFinite)).toBe(true);
+  });
+  it('is the same recipe in the chart’s shader, number for number', () => {
+    const numbers = (text: string) => new Set([...text.matchAll(/\d*\.\d+/g)].map(m => Number(m[0])).filter(n => n !== 0 && n !== 1));
+    const shader = numbers(VIVID_GLSL), source = numbers(vivid.toString());
+    expect([...shader].filter(n => !source.has(n))).toEqual([]);
+    expect([...source].filter(n => !shader.has(n))).toEqual([]);
   });
 });

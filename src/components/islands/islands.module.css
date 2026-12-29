@@ -339,19 +339,52 @@
   color: #1a4fa0;
   box-shadow: inset 0 0 0 1px #2563c5;
 }
-/* Planet View P0: 海圖 and 星球, one of the two always pressed, as one control. */
+/* Planet View: 海圖 and 星球, one of the two always pressed, as one control at the map's top right corner. */
 .viewSwitch {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
   display: flex;
 }
+.viewSwitch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  border: 1px solid #b6c7dd;
+  background: #fff;
+  color: #1d2b42;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  padding: 6px 13px;
+}
 .viewSwitch button:first-child {
-  border-radius: 6px 0 0 6px;
+  border-radius: 8px 0 0 8px;
 }
 .viewSwitch button:last-child {
   margin-left: -1px;
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 8px 8px 0;
 }
 .viewSwitch button[aria-pressed='true'] {
   position: relative;
+  border-color: #2563c5;
+  background: #e8f0fe;
+  color: #1a4fa0;
+  box-shadow: inset 0 0 0 1px #2563c5;
+}
+@media (max-width: 780px) {
+  .stage .viewSwitch {
+    display: none;
+  }
+  .stageCaptionAbove .viewSwitch {
+    position: static;
+    flex: none;
+  }
+  .viewSwitch button {
+    min-height: 44px;
+    padding: 6px 10px;
+  }
 }
 /* D.3-6b time-of-day select (lab): styled like the buttons beside it. */
 .stageActions select {
@@ -365,6 +398,10 @@
   font-weight: 600;
   height: auto;
   padding: 5px 6px;
+}
+/* Home map in its bright colours: the small line is dark enough to read on the brighter sea. */
+.hexStage[data-vivid] .stageCaption span {
+  color: #12356f;
 }
 /* At sunset and dusk the sea behind the map caption darkens, so the caption gets a backing that keeps it readable over
  * any part of the map: light like the hint at sunset, dark with light text at dusk. */
@@ -801,6 +838,16 @@
     line-height: 1.45;
     font-weight: 700;
   }
+  .stageCaptionAbove:has(> .viewSwitch) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px 8px 16px;
+  }
+  .stageCaptionAbove:has(> .viewSwitch) span {
+    letter-spacing: 0.4px;
+  }
   /* One line: the row is wide enough, and the map below keeps its full height. */
   .stageCaptionAbove br {
     display: none;
@@ -1187,6 +1234,32 @@
   border-color: var(--island-accent, #2563c5);
   box-shadow: 0 0 0 2px var(--island-accent, #2563c5), 0 6px 18px #172b4830;
 }
+/* Home map and planet: a place's name in its own tone (src/lib/world/tones.ts), as its subjects' names are. */
+.hexLabel.placeTone {
+  border-color: var(--tone-border);
+  background: var(--tone-bg);
+  color: var(--tone-fg);
+  box-shadow: 0 0 0 1.5px #ffffffd9, 0 2px 6px #172b4826;
+}
+:global([data-theme='dark']) .hexLabel.placeTone {
+  box-shadow: 0 2px 6px #0000004d;
+}
+.hexLabel.placeTone > span {
+  background: var(--tone-line);
+}
+.hexLabel.placeTone strong,
+.hexLabel.placeTone small {
+  color: inherit;
+}
+.hexLabel.placeTone em {
+  background: var(--tone-fg);
+  color: var(--tone-bg);
+}
+.hexLabel.placeTone[data-hovered='true'],
+.hexLabel.placeTone:hover {
+  border-color: var(--tone-fg);
+  background: var(--tone-hover);
+}
 /* Production hex explorer: on phones the caption and the mode switch share one row; the small tag gives way. */
 @media (max-width: 430px) {
   .singleRowToolbar {
@@ -1243,26 +1316,6 @@
     color: var(--text);
     font-size: var(--text-sm);
   }
-  /* The switch is a row of its own, its two halves the size of the buttons under it. */
-  .stageDock .stageActions > .viewSwitch {
-    flex-basis: 100%;
-    background: none;
-  }
-  .stageDock .viewSwitch button {
-    flex: 1;
-    justify-content: center;
-    min-height: 44px;
-    border-color: var(--border-strong);
-    background: var(--panel);
-    color: var(--text);
-    font-size: var(--text-sm);
-  }
-  .stageDock .viewSwitch button[aria-pressed='true'] {
-    border-color: var(--accent);
-    background: var(--accent-soft, var(--panel));
-    color: var(--accent);
-    box-shadow: inset 0 0 0 1px var(--accent);
-  }
   .stageDock .stageActions select {
     padding: 0 10px;
     text-align-last: center;
@@ -1288,6 +1341,9 @@
 }
 /* The navbar (--header-h) floats over the top of the map on wide screens: the caption and the list start below it. */
 @media (min-width: 781px) {
+  .explorer[data-layout='fullscreen'] .viewSwitch {
+    top: calc(var(--header-h) + 16px);
+  }
   .explorer[data-layout='fullscreen'] .stageCaption {
     top: calc(var(--header-h) + 22px);
   }
@@ -1611,7 +1667,7 @@
   .explorer[data-layout='fullscreen'] .sideNavigation .choiceSelected {
     background: color-mix(in srgb, var(--soft) 80%, transparent);
   }
-  .explorer[data-layout='fullscreen'] .explorerBody:not([data-list='hidden']) .stageBottom {
+  .explorer[data-layout='fullscreen'] .explorerBody:not([data-list='hidden']) :is(.stageBottom, .viewSwitch) {
     right: calc(340px + 16px);
   }
 }
@@ -1619,7 +1675,7 @@
   .explorer[data-layout='fullscreen'] .sideNavigation {
     width: 300px;
   }
-  .explorer[data-layout='fullscreen'] .explorerBody:not([data-list='hidden']) .stageBottom {
+  .explorer[data-layout='fullscreen'] .explorerBody:not([data-list='hidden']) :is(.stageBottom, .viewSwitch) {
     right: calc(300px + 16px);
   }
 }

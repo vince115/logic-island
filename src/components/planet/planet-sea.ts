@@ -3,13 +3,14 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { hash } from '@/lib/islands/hex-nature-data';
 import { toLand, type PlanetMap } from '@/lib/planet/planet-map';
 import { RADIUS, add, angle, cross, direction, eastOf, scale, unit, type V3 } from '@/lib/planet/sphere';
+import { VIVID_SEA } from '@/lib/world/vivid';
 import { painted } from '../islands/hex-world/hex-plaza';
 
 /** Everything of the planet's sea that is worked out once: its colours by depth, reefs, clouds and the boats' lines. */
 
 const TEXTURE = [768, 384] as const;
 /** Shallow to deep: clearer than the chart's blues, since here the sea is most of the picture and is seen in full sun. */
-const DEPTHS = ['#b9ecee', '#7fd3ea', '#4fb6e6', '#3a9edb'];
+const DEPTHS = VIVID_SEA;
 /**
  * The sea's colour by depth, as an equirectangular picture for three's sphere: shallow at the shores, deeper further out
  * then slow banks and basins far from land, so the open sea is not one flat blue.
