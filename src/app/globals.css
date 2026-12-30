@@ -43,7 +43,7 @@ legend{width:fit-content}
    one button more), the version steps aside first. */
 @media(max-width:352px),(min-width:781px) and (max-width:840px){.version{display:none}}
 :root{--header-h:64px}@media(max-width:780px){:root{--header-h:88px}.header-inner{align-content:center;row-gap:2px}}
-.site-header{background:color-mix(in srgb,var(--panel) 72%,transparent);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4)}
+.site-header-home{--glass:92%}.site-header{background:color-mix(in srgb,var(--panel) var(--glass,72%),transparent);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4)}
 @media(min-width:781px){.site-header-over{position:absolute;top:0;left:0;right:0;z-index:40}}
 /*
  * 2026-11-02 syntax colours, shared by every code view (lessons, labs, traces, quiz snippets). Code panels are dark in
