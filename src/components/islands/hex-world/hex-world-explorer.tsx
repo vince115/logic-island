@@ -320,7 +320,7 @@ export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,
       {/* Only one of the two captions shows at a time (CSS), so screen readers meet one. */}
       {captionAbove&&<div className={styles.stageCaptionAbove}>{viewSwitch?<><div>{caption}</div>{viewSwitch}</>:caption}</div>}
       <StageFrame wrap={controlsBelow}>
-      <div className={`${styles.stage} ${styles.hexStage}`} data-focused={selectedId?'true':undefined} data-vivid={options?.vivid||undefined} data-environment={timeOfDay?environmentId:undefined}>
+      <div className={`${styles.stage} ${styles.hexStage}`} data-focused={selectedId?'true':undefined} data-vivid={options?.vivid?(planet?'planet':'chart'):undefined} data-environment={timeOfDay?environmentId:undefined}>
         {/* The map names the focused island itself: its large label gives way to the anchors once focused. */}
         <div className={`${styles.stageCaption}${captionAbove?` ${styles.stageCaptionWide}`:''}`}>{caption}</div>
         {viewSwitch}

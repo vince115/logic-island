@@ -388,8 +388,8 @@
   height: auto;
   padding: 5px 6px;
 }
-/* Home map in its bright colours: the small line is dark enough to read on the brighter sea. */
-.hexStage[data-vivid] .stageCaption span {
+/* Home map as a planet: the caption lies over the sky, so its small line stays dark. */
+.hexStage[data-vivid='planet'] .stageCaption span {
   color: #12356f;
 }
 /* At sunset and dusk the sea behind the map caption darkens, so the caption gets a backing that keeps it readable over
@@ -410,6 +410,18 @@
 }
 .hexStage[data-environment='dusk'] .stageCaption span {
   color: #b4c8ff;
+}
+/* Home map as a chart: its sea is deep blue at every time of day, so the caption is white on the sea itself, with no backing. The
+ * soft dark edge keeps it readable where an island's shore comes near. */
+.hexStage[data-vivid='chart'] .stageCaption {
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: #fff;
+  text-shadow: 0 0 2px #0a2450, 0 1px 5px #0a2450, 0 0 12px #0a2450;
+}
+.hexStage[data-vivid='chart'] .stageCaption span {
+  color: #e3eeff;
 }
 /* D.3-6d (candidate): on single-column screens the caption leaves the map for a row above it (see the 780 px rule). */
 .stageCaptionAbove {
