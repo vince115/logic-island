@@ -1008,7 +1008,7 @@ ol.list {
   max-width: 260px;
   height: 8px;
   border-radius: 4px;
-  background: var(--soft);
+  background: var(--bar-track, var(--soft));
   border: 1px solid var(--border);
   overflow: hidden;
 }

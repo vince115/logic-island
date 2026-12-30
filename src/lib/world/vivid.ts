@@ -1,3 +1,5 @@
+import type { EnvironmentId, HexColor } from '../islands/environments';
+
 /**
  * Bright toy-box colours, for the home page's world (2026-12-29): the landmarks' own colours are deep, and in the whole
  * world they read as dark spots. In Oklch, which keeps the hue: a strong colour becomes light and vivid, a dark one (a roof, a
@@ -19,8 +21,14 @@ export function vivid(r: number, g: number, b: number): [number, number, number]
   }
 }
 
-/** The seas' colours, shallow to deep, to go with them. The planet has the fourth, far from land. */
-export const VIVID_SEA = ['#b9ecee', '#7fd3ea', '#4fb6e6', '#3a9edb'] as const;
+/**
+ * The seas' colours, shallow to deep (2026-12-30, the owner's choice): cyan at the shore, straight into a calm deep blue,
+ * with nothing pale between. The planet has the fourth, far from land. The light and the tone mapping change them: at noon
+ * the open sea is seen as `#275fa0` (measured), so a colour wanted on the screen is not the one to write here.
+ */
+export const VIVID_SEA = ['#4ca0b0', '#3d77a3', '#3a6199', '#305891'] as const;
+/** What multiplies them at each time of day. The home map's own: under the environments' tints a deep sea turns violet at sunset. */
+export const VIVID_SEA_TINT: Readonly<Record<EnvironmentId, HexColor>> = { morning: '#f8faff', noon: '#ffffff', sunset: '#fbf3ff', dusk: '#b8b4c4' };
 
 /** `vivid` for a shader, on linear colours: the sea chart paints with it as it draws, and no model or texture changes. */
 export const VIVID_GLSL = `

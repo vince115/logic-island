@@ -306,7 +306,7 @@ export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,
   // navbar); the camera frames the islands left of it. The widths match islands.module.css.
   const listOver=useMediaQuery('(min-width: 781px)'),narrowList=useMediaQuery('(max-width: 1050px)');
   const insetRight=modeSwitchTarget&&showList&&!listMode&&listOver?(narrowList?300:340):0;
-  return <section ref={section} className={styles.explorer} aria-label={text.section} data-layout={layout==='fullscreen'?'fullscreen':undefined}>
+  return <section ref={section} className={styles.explorer} aria-label={text.section} data-layout={layout==='fullscreen'?'fullscreen':undefined} data-vivid={options?.vivid||undefined}>
     {modeSwitchTarget?<HeaderSlot id={modeSwitchTarget}>{listToggle}</HeaderSlot>:<div className={`${styles.toolbar}${toolbar?'':` ${styles.singleRowToolbar}`}`}>
       <div className={styles.viewCaption}><Hexagon size={15}/><span>{selected?selected.name:text.overview}</span><small>{listMode?'LEARNING INDEX':text.tag}</small></div>
       <div className={styles.previewLinks}>{toolbar}
@@ -320,9 +320,10 @@ export function HexWorldExplorer({islands,world=hexWorld,options,poiPanel=false,
       {/* Only one of the two captions shows at a time (CSS), so screen readers meet one. */}
       {captionAbove&&<div className={styles.stageCaptionAbove}>{viewSwitch?<><div>{caption}</div>{viewSwitch}</>:caption}</div>}
       <StageFrame wrap={controlsBelow}>
-      <div className={`${styles.stage} ${styles.hexStage}`} data-focused={selectedId?'true':undefined} data-vivid={options?.vivid||undefined} data-environment={timeOfDay?environmentId:undefined}>
-        {/* The map names the focused island itself: its large label gives way to the anchors once focused. */}
-        <div className={`${styles.stageCaption}${captionAbove?` ${styles.stageCaptionWide}`:''}`}>{caption}</div>
+      <div className={`${styles.stage} ${styles.hexStage}`} data-focused={selectedId?'true':undefined} data-vivid={options?.vivid?(planet?'planet':'chart'):undefined} data-environment={timeOfDay?environmentId:undefined}>
+        {/* The map names the focused island itself: its large label gives way to the anchors once focused. On the home map the
+            panel names it, and the caption is for the whole view only. */}
+        {!(options?.vivid&&(selected||viewChanged))&&<div className={`${styles.stageCaption}${captionAbove?` ${styles.stageCaptionWide}`:''}`}>{caption}</div>}
         {viewSwitch}
         <SceneBoundary key={planet?'planet':'chart'} onUnavailable={unavailable}>
           <LoadingCopy.Provider value={text.loading}>

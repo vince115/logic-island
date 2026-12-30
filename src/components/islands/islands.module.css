@@ -388,8 +388,8 @@
   height: auto;
   padding: 5px 6px;
 }
-/* Home map in its bright colours: the small line is dark enough to read on the brighter sea. */
-.hexStage[data-vivid] .stageCaption span {
+/* Home map as a planet: the caption lies over the sky, so its small line stays dark. */
+.hexStage[data-vivid='planet'] .stageCaption span {
   color: #12356f;
 }
 /* At sunset and dusk the sea behind the map caption darkens, so the caption gets a backing that keeps it readable over
@@ -410,6 +410,29 @@
 }
 .hexStage[data-environment='dusk'] .stageCaption span {
   color: #b4c8ff;
+}
+/* The home map's deep sea would tint the panels over it blue (grey at sunset), so they let less of it through; the
+ * navbar over it does the same (.site-header-home). */
+.explorer[data-vivid] {
+  --glass: 92%;
+  --bar-track: color-mix(in srgb, var(--border-strong) 45%, var(--border)); /* the panels are lighter now, and an empty bar would be lost on them */
+}
+/* Home map as a planet: no backing either. The words are dark on the light sky (light at dusk, on the night sky). */
+.hexStage[data-vivid='planet'] .stageCaption {
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+/* Home map as a chart: its sea is deep blue at every time of day, so the caption is white on the sea itself, with no backing.
+ * Both captions belong to the whole view alone: closer in, islands lie there, and the panel names the chosen one. */
+.hexStage[data-vivid='chart'] .stageCaption {
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: #fff;
+}
+.hexStage[data-vivid='chart'] .stageCaption span {
+  color: #ffd47a;
 }
 /* D.3-6d (candidate): on single-column screens the caption leaves the map for a row above it (see the 780 px rule). */
 .stageCaptionAbove {
@@ -1513,7 +1536,7 @@
   padding: 14px 0 12px;
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: color-mix(in srgb, var(--panel) 72%, transparent);
+  background: color-mix(in srgb, var(--panel) var(--glass, 72%), transparent);
   -webkit-backdrop-filter: blur(12px) saturate(1.4);
   backdrop-filter: blur(12px) saturate(1.4);
   box-shadow: 0 14px 40px #172b4826;
@@ -1649,7 +1672,7 @@
     z-index: 4;
     width: 340px;
     border-left: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
-    background: color-mix(in srgb, var(--panel) 72%, transparent);
+    background: color-mix(in srgb, var(--panel) var(--glass, 72%), transparent);
     -webkit-backdrop-filter: blur(12px) saturate(1.4);
     backdrop-filter: blur(12px) saturate(1.4);
   }

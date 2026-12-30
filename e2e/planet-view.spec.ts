@@ -162,3 +162,24 @@ test('海圖與星球的切換是右上角的一顆按鈕，不被頁首或清�
   for (const b of await page.locator('[data-planet] button').evaluateAll(all => all.filter(e => getComputedStyle(e).visibility === 'visible').map(e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })))
     expect(b.x + b.w <= box.x || b.x >= box.x + box.width || b.y + b.h <= box.y || b.y >= box.y + box.height).toBe(true);
 });
+
+test('左上角的介紹只在全景出現：選島或放大後不顯示，回到全景再出現', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) <= 780, '手機的介紹在地圖上方，不在地圖上');
+  const caption = page.locator('[data-environment] > [class*="stageCaption"]').filter({ visible: true });
+  await page.goto('/');
+  await expect(caption).toContainText('從母島出發', { timeout: 45_000 });
+  await page.locator('[data-map-place="foundations"]').click();
+  await expect(page.locator('[data-panel-close]')).toBeVisible({ timeout: 45_000 });
+  await expect(caption).toHaveCount(0);
+  await control(page, '返回全景').click();
+  await expect(caption).toContainText('從母島出發');
+
+  await control(page, '切換到星球').click();
+  await expect(planet(page)).toBeVisible({ timeout: 45_000 });
+  await expect(caption).toContainText('從母島出發');
+  await page.locator('[data-planet]').focus();
+  for (let i = 0; i < 4; i++) await page.keyboard.press('+');
+  await expect(caption).toHaveCount(0);
+  await control(page, '星球全景').click();
+  await expect(caption).toContainText('從母島出發');
+});
