@@ -411,16 +411,11 @@
 .hexStage[data-environment='dusk'] .stageCaption span {
   color: #b4c8ff;
 }
-/* Home map as a planet: no backing either. The words are dark on the light sky (light at dusk, on the night sky), with an
- * edge in the sky's own tone for when the planet comes near. */
+/* Home map as a planet: no backing either. The words are dark on the light sky (light at dusk, on the night sky). */
 .hexStage[data-vivid='planet'] .stageCaption {
   margin: 0;
   padding: 0;
   background: none;
-  text-shadow: 0 0 2px #fff, 0 0 6px #fff, 0 0 12px #fff;
-}
-.hexStage[data-vivid='planet'][data-environment='dusk'] .stageCaption {
-  text-shadow: 0 0 2px #0a1330, 0 1px 5px #0a1330, 0 0 12px #0a1330;
 }
 /* Home map as a chart: its sea is deep blue at every time of day, so the caption is white on the sea itself, with no backing. The
  * soft dark edge keeps it readable where an island's shore comes near. */
