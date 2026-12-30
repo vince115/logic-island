@@ -17,6 +17,7 @@ import { PlanetDriver, marksOf, type Mark } from './planet-driver';
 import { clouds, facing, laneDashes, reefs, seaTexture } from './planet-sea';
 import { PlanetSource } from './planet-source';
 import { vividPaint, type BakedIsland } from './planet-bake';
+import { VIVID_SEA_TINT } from '@/lib/world/vivid';
 import styles from '../islands/islands.module.css';
 import status from '../islands/island-status.module.css';
 import planetStyles from './planet.module.css';
@@ -37,6 +38,9 @@ const FROM_SOUTH = -14;
 const lightAt = (time: string) => time === 'dusk' ? .85 : 1.05;
 /** How high a landmark may stand over the sea (map units), so an island behind the edge is drawn as long as a roof of it shows. */
 const TALLEST = 4.5;
+
+/** The chart's, with less red at sunset: there the low orange sun shines full on one side of the round sea. No highlight either (`roughness` 1), for the same reason. */
+const PLANET_SEA_TINT = { ...VIVID_SEA_TINT, sunset: '#d8f3ff' } as const;
 
 function Boats({ map, accents, still }: { map: PlanetMap; accents: Record<string, string>; still: boolean }) {
   const { gl, invalidate } = useThree(), clock = useRef(0), groups = useRef<(Group | null)[]>([]), wakes = useRef<(Mesh | null)[]>([]);
@@ -145,7 +149,7 @@ function World({ map, baked, marks, driver, props, still }: { map: PlanetMap; ba
     <ambientLight color={env.ambient.color} intensity={env.ambient.intensity * light}/>
     <hemisphereLight ref={sky} args={[env.hemisphere.sky, env.hemisphere.ground, env.hemisphere.intensity * light]}/>
     <directionalLight ref={sun} color={env.sun.color} intensity={env.sun.intensity * light} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-.0006} shadow-normalBias={.05}/>
-    <mesh receiveShadow raycast={noRaycast} name="planet-sea"><sphereGeometry args={[RADIUS, 96, 48]}/><meshStandardMaterial map={made.sea} color={env.sea.tint} roughness={.62}/></mesh>
+    <mesh receiveShadow raycast={noRaycast} name="planet-sea"><sphereGeometry args={[RADIUS, 96, 48]}/><meshStandardMaterial map={made.sea} color={PLANET_SEA_TINT[env.id]} roughness={1}/></mesh>
     <mesh scale={1.09} raycast={noRaycast}><sphereGeometry args={[RADIUS, 48, 32]}/><shaderMaterial key={env.id} {...AIR} uniforms={air} side={BackSide} transparent depthWrite={false} blending={AdditiveBlending}/></mesh>
     <mesh scale={1.0015} raycast={noRaycast}><sphereGeometry args={[RADIUS, 96, 48]}/><shaderMaterial key={env.id} {...HAZE} uniforms={air} transparent depthWrite={false}/></mesh>
     {baked.map(b => <group key={b.id} name={`planet-island:${b.id}`} ref={g => { if (g) islands.current.set(b.id, g); else islands.current.delete(b.id); }}>

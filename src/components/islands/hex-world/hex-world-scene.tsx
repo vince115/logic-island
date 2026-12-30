@@ -23,7 +23,7 @@ import { MergedRoutes } from './hex-routes-merged';
 import { HexForest, HexRocks } from './hex-nature';
 import { HexNaturalOcean, HexOcean } from './hex-ocean';
 import { VividColours } from './vivid-colours';
-import { VIVID_SEA } from '@/lib/world/vivid';
+import { VIVID_SEA, VIVID_SEA_TINT } from '@/lib/world/vivid';
 import { mapTagProps } from '@/lib/world/tones';
 import { HexPlaza } from './hex-plaza';
 import { GlowProvider, HexEnvironment, STATIC_SHADOW_MAP } from './hex-environment';
@@ -238,7 +238,7 @@ export function HexWorldContent({world,islands,selectedId,onSelect,onNavigate,re
       </mesh>}
       {options.vivid&&<VividColours/>}
       <GlowProvider value={environment}><NameField.Provider value={names}><group position={[-ox,0,-oz]}>
-        {options.ocean==='natural'?<HexNaturalOcean world={world} tint={environment.sea.tint} colours={options.vivid?BRIGHT_SEA:undefined}/>:continuousOcean?<HexOcean world={world}/>:<HexTiles world={world} onSelect={onSelect}/>}
+        {options.ocean==='natural'?<HexNaturalOcean world={world} tint={options.vivid?VIVID_SEA_TINT[environment.id]:environment.sea.tint} colours={options.vivid?BRIGHT_SEA:undefined}/>:continuousOcean?<HexOcean world={world}/>:<HexTiles world={world} onSelect={onSelect}/>}
         {options.forests&&<HexForest world={world} patches={options.forests} trees={options.nature?.trees} lod={options.treeLod}/>}
         {options.rocks&&<HexRocks world={world} rocks={options.nature?.rocks}/>}
         {world.settlements.filter(s=>s.surface==='continuous').map(s=><HexTerrainMesh key={s.islandId} world={world} settlement={s} onSelect={onSelect} style={options.terrain}
