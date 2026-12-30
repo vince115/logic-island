@@ -421,7 +421,7 @@
   text-shadow: 0 0 2px #0a2450, 0 1px 5px #0a2450, 0 0 12px #0a2450;
 }
 .hexStage[data-vivid='chart'] .stageCaption span {
-  color: #e3eeff;
+  color: #ffd47a;
 }
 /* D.3-6d (candidate): on single-column screens the caption leaves the map for a row above it (see the 780 px rule). */
 .stageCaptionAbove {
