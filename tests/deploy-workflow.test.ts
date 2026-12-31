@@ -59,7 +59,7 @@ describe('the deployment', () => {
 });
 
 describe('decide.mjs: is there anything to deploy', () => {
-  let repo = '', server: Server, origin = '', online: string | undefined, summary = '';
+  let repo = '', server: Server, origin = '', online: string | undefined, robots = '', summary = '';
   const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.test', ...args], { cwd: repo, encoding: 'utf8' }).trim();
   const commit = (name: string, text = `${Math.random()}`) => { mkdirSync(path.dirname(path.join(repo, name)), { recursive: true }); writeFileSync(path.join(repo, name), text); git('add', '-A'); git('commit', '-qm', name); return git('rev-parse', 'HEAD'); };
   // The script asks for https; here it is given a plain local address through a copy with that one check widened.
@@ -72,7 +72,7 @@ describe('decide.mjs: is there anything to deploy', () => {
   };
   beforeAll(async () => {
     repo = mkdtempSync(path.join(os.tmpdir(), 'decide-')); git('init', '-q');
-    server = createServer((_, r) => { r.statusCode = online ? 200 : 404; r.end(online ? JSON.stringify({ commit: online }) : ''); });
+    server = createServer((q, r) => { if (q.url === '/robots.txt') { r.statusCode = robots ? 200 : 404; r.end(robots); return; } r.statusCode = online ? 200 : 404; r.end(online ? JSON.stringify({ commit: online }) : ''); });
     await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
     origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
@@ -93,6 +93,13 @@ describe('decide.mjs: is there anything to deploy', () => {
     expect(await run(site, 'staging')).toEqual([0, says(true, site)]);
     online = 'not a commit"}]'; expect(await run(docs, 'staging')).toEqual([0, says(true, docs)]);
     expect(await run(site)).toEqual([1, '']);
+  });
+  it('yes for documents only when the pages online name another address of the site', async () => {
+    const site = commit('src/moved.ts'), docs = commit('docs/moved.md'); online = site;
+    robots = `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`; expect(await run(docs)).toEqual([0, says(false, docs)]);
+    robots = 'User-agent: *\nAllow: /\n\nSitemap: https://before.example/sitemap.xml\n'; expect(await run(docs)).toEqual([0, says(true, docs, site)]);
+    expect(summary).toMatch(/^## Two steps\n\n.*another address/);
+    robots = ''; expect(await run(docs)).toEqual([0, says(false, docs)]);
   });
   const DOWN = 'scripts/deploy/TAKEN_DOWN.md', table = (words: string, ...rows: string[]) => `${words}\n\n| 日期 | 原因 | PR |\n|---|---|---|\n${rows.map(r => `${r}\n`).join('')}`;
   it('carries no old file when the commit, or one before it that is not online yet, adds a row to TAKEN_DOWN.md', async () => {

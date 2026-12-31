@@ -33,6 +33,8 @@ else {
   else {
     const changed = git('diff', '--name-only', online, commit).split('\n').filter(f => f && !/^(docs|tests|e2e|perf)\//.test(f) && !/^[^/]+\.md$/.test(f));
     const had = new Set(rows(online)), down = rows(commit).some(r => !had.has(r));
-    say(changed.length > 0, changed.length ? `${changed.length} files of the site changed since ${online}.${down ? ` ${TAKEN_DOWN} has a new row: no file of the version before stays online.` : ''}` : `Only documents and tests changed since ${online}: the site stays as it is.`, changed.length && !down ? online : '');
+    // The site's address is built into its pages. When PRODUCTION_ORIGIN has changed, those online still name the one before.
+    const robots = await fetch(`${origin}/robots.txt`, { redirect: 'manual' }).then(r => r.ok ? r.text() : ''), named = /^Sitemap: (\S+)\/sitemap\.xml\s*$/m.exec(robots)?.[1], moved = named !== undefined && named !== origin;
+    say(changed.length > 0 || moved, changed.length ? `${changed.length} files of the site changed since ${online}.${down ? ` ${TAKEN_DOWN} has a new row: no file of the version before stays online.` : ''}` : moved ? `The site has another address than the one its pages name: they are built again.${down ? ` ${TAKEN_DOWN} has a new row: no file of the version before stays online.` : ''}` : `Only documents and tests changed since ${online}: the site stays as it is.`, (changed.length || moved) && !down ? online : '');
   }
 }
