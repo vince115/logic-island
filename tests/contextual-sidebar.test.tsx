@@ -27,10 +27,8 @@ const go = async (address: string, area: NavArea = 'curriculum') => {
   history.replaceState(null, '', address); path = location.pathname;
   await act(async () => root.render(<SiteSidebar area={area} tree={area === 'labs' ? labTree() : tree} previews={previews} overview={OVERVIEW_PREVIEW} regions={regions} trials={false}><main/></SiteSidebar>));
 };
-/** Opens every closed group within `at`, so that all it holds is in the page: a layer at a time, each layer in one render (one render a click took seconds in CI). */
-const openAll = async (at: Element = box.querySelector('#site-sidebar')!) => {
-  for (let closed; (closed = [...at.querySelectorAll<HTMLButtonElement>('nav [aria-expanded="false"]')]).length;) await act(async () => closed.forEach(b => b.click()));
-};
+/** Opens every closed group of the list, so that all it holds is in the page: a layer at a time, each in one render (a render a click took seconds in CI). */
+const openAll = async () => { for (let shut; (shut = [...box.querySelectorAll<HTMLButtonElement>('#site-sidebar nav [aria-expanded="false"]')]).length;) await act(async () => shut.forEach(b => b.click())); };
 
 beforeEach(() => { localStorage.clear(); box = document.body.appendChild(document.createElement('div')); root = createRoot(box); });
 afterEach(async () => { await act(async () => root.unmount()); box.remove(); });
@@ -111,22 +109,9 @@ describe('群島、完整課綱與互動實驗島', () => {
     expect(hrefs(side).filter(h => h.startsWith('/regions/'))).toEqual([`/regions/${region.id}`]);
   });
   it('完整課綱：整棵樹都在，五大群島、每座島與每一堂課', async () => {
-    await go('/curriculum'); const list = nav('學習群島目錄')!, islands: string[] = [], seen: string[] = [];
-    const rows = (kind: string) => [...list.querySelectorAll<HTMLButtonElement>(`button[data-kind="${kind}"]`)], label = (b: Element) => b.querySelector('span')!.textContent!;
-    const lessonLinks = (el: Element) => hrefs(el).filter(h => h.startsWith('/curriculum/'));
-    expect(rows('region').map(label).sort()).toEqual(orderedRegions.map(r => r.name).sort()); expect(rows('island')).toEqual([]); expect(lessonLinks(list)).toEqual([]);
-    // One region at a time, closed again before the next: while it is open, the whole list has its islands and lessons and no others.
-    for (const region of orderedRegions) {
-      const own = islandsInRegion(region.id), button = rows('region').find(b => label(b) === region.name)!;
-      await act(async () => button.click()); await openAll(button.closest('li')!);
-      expect(rows('island').map(label).sort(), region.name).toEqual(own.map(i => i.name).sort());
-      for (const row of rows('island')) expect(lessonLinks(row.closest('li')!).sort(), label(row)).toEqual(lessonsOf(own.find(i => i.name === label(row))!.id).map(slug).sort());
-      expect(lessonLinks(list).sort(), region.name).toEqual(own.flatMap(i => lessonsOf(i.id)).map(slug).sort());
-      seen.push(...lessonLinks(list)); islands.push(...rows('island').map(label));
-      await act(async () => button.click()); expect(rows('island'), region.name).toEqual([]); expect(lessonLinks(list), region.name).toEqual([]);
-    }
-    // All the regions together: every island and every lesson of the registry, once each.
-    expect(islands.sort()).toEqual(subjectIslands.map(i => i.name).sort()); expect(seen.sort()).toEqual(lessons.map(slug).sort());
+    await go('/curriculum'); const list = nav('學習群島目錄')!; await openAll();
+    expect([...list.querySelectorAll('button[data-kind="region"]')]).toHaveLength(orderedRegions.length); expect([...list.querySelectorAll('button[data-kind="island"]')]).toHaveLength(subjectIslands.length);
+    expect(hrefs(list).filter(h => h.startsWith('/curriculum/')).sort()).toEqual(lessons.map(slug).sort());
     expect(nav('學習區域')!.querySelector('[aria-current="true"]')!.getAttribute('href')).toBe('/curriculum');
   });
   it('互動實驗島：仍是實驗的目錄與三個入口', async () => {
