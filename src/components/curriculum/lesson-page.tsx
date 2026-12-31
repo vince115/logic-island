@@ -8,6 +8,7 @@ import { hasProgramCode, hasCapability, type Block, type CodeExample, type Exerc
 import { catalogCounts, getCatalogLesson, unopenedCount } from '@/content/world/catalog';
 import { lessonNavigation, type LessonNavigation } from '@/content/world/navigation';
 import { lessonPlace } from '@/lib/nav/site-nav';
+import { toneProps } from '@/lib/world/tones';
 import { WEB_FRAMES } from '@/lib/webcode/lesson';
 import { CodeTabs, LessonLanguages } from './code';
 import { highlight, highlightAll } from '@/lib/highlight/server';
@@ -46,7 +47,7 @@ export function LessonPage({ lesson }: { lesson: LessonMeta }) {
     {/* 2026-11-12: 探索群島 / island (its part of the curriculum) / level / this lesson. */}
     {/* Multi-archipelago v2: World / Region / Island / Level / Lesson. */}
     <Breadcrumbs items={[{ label: '探索群島', href: '/' }, ...place ? [{ label: place.region.name, href: place.regionHref }] : [], { label: island.name, href: `/curriculum#island-${island.id}` }, { label: DIFFICULTY_LABELS[lesson.difficulty] }, { label: `${lesson.lessonId} ${lesson.title}` }]}/>
-    <header className={styles.lessonHeader}>
+    <header {...toneProps(island.id)} className={styles.lessonHeader}>
       <span className="eyebrow">{island.name} · {lesson.lessonId}</span>
       <h1>{lesson.title}</h1>
       <p className={styles.intro}>{lesson.summary}</p>
@@ -216,7 +217,7 @@ function Complete({ lesson, content }: { lesson: LessonMeta; content: LessonCont
     </section> : null}
     {!terminal && devopsPart}
     <LessonCompletion lessonId={lesson.lessonId} quizTotal={content.quiz.length}
-      island={{ name: islands.find(i => i.id === lesson.islandId)!.name, lessonIds: lessons.filter(l => l.islandId === lesson.islandId && l.lessonStatus === 'complete').map(l => l.lessonId), unopened: unopenedCount(lesson.islandId) }}/>
+      island={{ id: lesson.islandId, name: islands.find(i => i.id === lesson.islandId)!.name, lessonIds: lessons.filter(l => l.islandId === lesson.islandId && l.lessonStatus === 'complete').map(l => l.lessonId), unopened: unopenedCount(lesson.islandId) }}/>
   </LessonLanguages>;
 }
 

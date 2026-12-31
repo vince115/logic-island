@@ -25,7 +25,8 @@ import type { Piece } from './landmarks/kit';
 export const landscapePieceCount = (islandId: string, detail: 'region' | 'world') =>
   landmarkPieces(islandId, '#000000').filter(p => detail === 'region' || !p.fine).length;
 
-function place(piece: Piece, x: number, y: number, z: number, SCALE: number, tall: number): BufferGeometry {
+/** One piece on the ground at (x, y, z), scaled and coloured, ready to merge (also used by the home map's landmarks). */
+export function place(piece: Piece, x: number, y: number, z: number, SCALE: number, tall: number): BufferGeometry {
   const g = piece.geometry.index ? piece.geometry.toNonIndexed() : piece.geometry.clone();
   const up = new Vector3(0, 1, 0), side = new Vector3(1, 0, 0), front = new Vector3(0, 0, 1);
   const q = piece.quat ?? new Quaternion().setFromAxisAngle(up, piece.turn ?? 0).multiply(new Quaternion().setFromAxisAngle(side, piece.tilt ?? 0)).multiply(new Quaternion().setFromAxisAngle(front, piece.roll ?? 0));

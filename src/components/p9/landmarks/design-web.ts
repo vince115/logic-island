@@ -96,13 +96,13 @@ function webFoundations(accent: string): Piece[] {
   return [...on(0, workshop), ...on(1, arch), ...on(2, shelves), ...on(3, lantern)];
 }
 
-/** 行動應用島: the Phone Tower (a phone standing on end, its screen lit), app-icon tiles, a charging pad and an antenna. */
+/** 行動應用島: the Phone Tower (a phone standing on end, about as high as the houses beside it, its screen lit), app-icon tiles, a charging pad and an antenna. */
 function mobileApps(accent: string): Piece[] {
   const phone: Part[] = [
     ...plinth(.9, .7),
-    box(.6, 1.6, .16, C.ink, [0, .94, 0]), box(.52, 1.4, .012, '#bfe3ff', [0, .94, .086], { glow: true }),
-    ...[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i): Part => box(.12, .12, .014, [...CODE, ...CODE][i], [-.15 + (i % 3) * .15, 1.38 - Math.floor(i / 3) * .2, .094])),
-    box(.18, .03, .014, accent, [0, .32, .094]),
+    box(.56, 1.05, .16, C.ink, [0, .665, 0]), box(.48, .89, .012, '#bfe3ff', [0, .665, .086], { glow: true }),
+    ...[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i): Part => box(.12, .12, .014, [...CODE, ...CODE][i], [-.15 + (i % 3) * .15, 1 - Math.floor(i / 3) * .17, .094])),
+    box(.18, .03, .014, accent, [0, .33, .094]),
   ];
   const tiles: Part[] = [box(1, .03, .8, '#e9e2d4', [0, .015, 0]), ...[0, 1, 2, 3, 4, 5].map((i): Part => box(.22, .12, .22, [...CODE, accent][i], [-.3 + (i % 3) * .3, .09, -.15 + Math.floor(i / 3) * .3], { turn: .1 }))];
   const pad: Part[] = [cyl(.5, .55, .1, C.wallCool, [0, .05, 0], 16), ring(.4, .03, '#34a853', [0, .11, 0], { glow: true }), box(.3, .5, .06, C.ink, [0, .4, 0], { tilt: -.4 })];

@@ -326,6 +326,6 @@ export function DatabaseLessonBody({ lesson, content, renderSection }: {
       {cases.exercises.map(e => <CaseExerciseView key={e.id} exercise={e} content={cases}/>)}
     </section>}
     <LessonCompletion lessonId={lesson.lessonId} quizTotal={content.quiz.length}
-      island={{ name: island.name, lessonIds: lessons.filter(l => l.islandId === lesson.islandId && l.lessonStatus === 'complete').map(l => l.lessonId), unopened: unopenedCount(lesson.islandId) }}/>
+      island={{ id: lesson.islandId, name: island.name, lessonIds: lessons.filter(l => l.islandId === lesson.islandId && l.lessonStatus === 'complete').map(l => l.lessonId), unopened: unopenedCount(lesson.islandId) }}/>
   </>;
 }

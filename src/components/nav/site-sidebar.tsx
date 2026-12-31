@@ -3,9 +3,10 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import { ArrowLeft, BookOpen, CheckCircle2, ChevronRight, Circle, CircleDot, ClipboardCheck, FlaskConical, Globe2, Map as MapIcon, Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import { statusOf } from '@/lib/progress';
+import { toneProps } from '@/lib/world/tones';
 import { isDisabled, isGroup, islandHref, lessonIdsIn, locate, nodesOf, PREVIEW_LEVEL_LABELS, registryId, scopeOf, type IslandPreview, type NavArea, type NavGroup, type NavNode, type RegionCardData } from '@/lib/nav/nav-model';
 import { useProgress } from '@/components/curriculum/use-progress';
 import { useLinksWaiting } from './links-wait';
@@ -110,7 +111,7 @@ export function SiteSidebar({ area, tree, previews, overview, regions, trials, c
         <Icon size={16} aria-hidden/>{id === 'curriculum' ? '五大群島 · 完整課綱' : label}</Link>)}
     </div>)}
   </nav>;
-  const list = <nav key="list" aria-label={`${scope.kind === 'island' ? scope.island.label : region?.label ?? AREAS.find(a => a.id === area)!.label}目錄`} className={styles.tree}>
+  const list = <nav key="list" aria-label={`${scope.kind === 'island' ? scope.island.label : region?.label ?? AREAS.find(a => a.id === area)!.label}目錄`} {...toneProps(scope.kind === 'island' ? islandId : undefined)} className={styles.tree}>
     <Tree nodes={nodes} depth={0} onPath={new Set(pathIds)} shown={new Set(shown)} current={found.leaf?.id} currentRef={currentRef}/>
     {area === 'trials' && <ul className={styles.list}><li><Link href="/trials/review" className={styles.leaf} aria-current={pathname === '/trials/review' ? 'page' : undefined} ref={pathname === '/trials/review' ? currentRef : undefined}><span className={styles.leafLabel}>錯題本（跨考試）</span></Link></li></ul>}
   </nav>;
@@ -163,7 +164,7 @@ function Progress({ ids }: { ids: string[] }) {
 
 /** V1.0.1: beside a region's overview, the region's name and this learner's progress in it. It has no picture of its own. */
 function RegionCard({ region, card }: { region: NavGroup; card?: RegionCardData }) {
-  return <div className={styles.card} style={{ '--island-accent': card?.accent } as CSSProperties}>
+  return <div {...toneProps(`region-${registryId(region)}`, card?.accent)} className={styles.card}>
     <div className={styles.cardBody}>
       <span className={styles.cardLevel} data-level="region">{PREVIEW_LEVEL_LABELS.region}</span>
       {card && <small>{card.nameEn}</small>}
@@ -179,7 +180,7 @@ function RegionCard({ region, card }: { region: NavGroup; card?: RegionCardData 
  * does not show yet says 返回 3D 世界, and its picture leads to its lessons.
  */
 function IslandCard({ island }: { island: IslandPreview }) {
-  return <div className={styles.card} style={{ '--island-accent': island.accent } as CSSProperties}>
+  return <div {...toneProps(island.id, island.accent)} className={styles.card}>
     <Link href={island.onMap ? island.mapHref : islandHref(island.id)} className={styles.cardImage} tabIndex={-1} aria-hidden>
       <Image src={island.image} alt="" width={480} height={270} sizes="240px" loading="lazy" unoptimized/>
     </Link>

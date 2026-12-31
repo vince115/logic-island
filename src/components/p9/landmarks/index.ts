@@ -2,6 +2,7 @@ import type { Piece } from './kit';
 import { AI_LANDMARKS } from './ai';
 import { CS_LANDMARKS } from './cs';
 import { DESIGN_LANDMARKS, WEB_LANDMARKS } from './design-web';
+import { labsPieces } from './labs';
 import { structuresPieces } from './structures';
 import { SYS_LANDMARKS } from './sys';
 
@@ -11,6 +12,7 @@ import { SYS_LANDMARKS } from './sys';
  */
 const LANDMARKS: Record<string, (accent: string) => Piece[]> = {
   structures: structuresPieces,
+  labs: labsPieces,
   ...CS_LANDMARKS,
   ...AI_LANDMARKS,
   ...DESIGN_LANDMARKS,
