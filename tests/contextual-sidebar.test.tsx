@@ -27,8 +27,8 @@ const go = async (address: string, area: NavArea = 'curriculum') => {
   history.replaceState(null, '', address); path = location.pathname;
   await act(async () => root.render(<SiteSidebar area={area} tree={area === 'labs' ? labTree() : tree} previews={previews} overview={OVERVIEW_PREVIEW} regions={regions} trials={false}><main/></SiteSidebar>));
 };
-/** Opens every closed group of the list, so that all it holds is in the page. */
-const openAll = async () => { for (let b; (b = box.querySelector<HTMLButtonElement>('#site-sidebar nav [aria-expanded="false"]'));) await act(async () => b.click()); };
+/** Opens every closed group of the list, so that all it holds is in the page: a layer at a time, each in one render (a render a click took seconds in CI). */
+const openAll = async () => { for (let shut; (shut = [...box.querySelectorAll<HTMLButtonElement>('#site-sidebar nav [aria-expanded="false"]')]).length;) await act(async () => shut.forEach(b => b.click())); };
 
 beforeEach(() => { localStorage.clear(); box = document.body.appendChild(document.createElement('div')); root = createRoot(box); });
 afterEach(async () => { await act(async () => root.unmount()); box.remove(); });
