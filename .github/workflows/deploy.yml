@@ -1,4 +1,6 @@
-# INFRA-CF-01, INFRA-CF-02 (docs/planning/INFRA_CF_01.md, INFRA_CF_02.md): the static site on Cloudflare Workers Static Assets.
+# INFRA-CF-01, INFRA-CF-02, INFRA-CF-04 (docs/planning/): the static site on Cloudflare Pages, uploaded as files. No code runs
+# there, so no request counts against the account's daily limit. One Pages project: its branch `main` is the public site,
+# its branch `staging` the test site.
 # A pull request never deploys: its checks are trials-ci. The public site follows main, and only a commit whose whole
 # trials-ci run succeeded; a test site is deployed by hand. Cloudflare builds nothing: the files are built here.
 # The job that installs packages and builds holds no secret; the job that holds the token runs only the files it was given
@@ -35,7 +37,9 @@ env:
   NEXT_TELEMETRY_DISABLED: '1'
   WRANGLER_SEND_METRICS: 'false'
   SITE: ${{ github.event_name == 'workflow_run' && 'production' || 'staging' }}
-  # The sites' addresses are repository variables, so that the public one can become the site's own domain later.
+  # The sites' addresses and the project's name (which is an address too) are repository variables, not written here.
+  PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+  BRANCH: ${{ github.event_name == 'workflow_run' && 'main' || 'staging' }}
   SITE_ORIGIN: ${{ github.event_name == 'workflow_run' && vars.PRODUCTION_ORIGIN || vars.STAGING_ORIGIN }}
   COMMIT: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
 
@@ -43,10 +47,11 @@ jobs:
   # What is online decides: an older commit never replaces a newer one, and a commit that changes nothing of the site
   # (documents and tests only) is not built again; version.json then keeps naming the commit the site was built from.
   decide:
-    # CLOUDFLARE_PRODUCTION is a repository variable: until it is `on` (the owner's decision to switch) main deploys nothing.
+    # Repository variables of the owner: until CLOUDFLARE_PAGES_PROJECT names the project nothing is deployed, and until
+    # CLOUDFLARE_PRODUCTION is `on` main deploys nothing.
     if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (vars.CLOUDFLARE_PRODUCTION == 'on' && vars.PRODUCTION_ORIGIN != '' && github.event.workflow_run.conclusion == 'success' &&
+      vars.CLOUDFLARE_PAGES_PROJECT != '' && (github.event_name == 'workflow_dispatch' ||
+      vars.CLOUDFLARE_PRODUCTION == 'on' && vars.PRODUCTION_ORIGIN != '' && github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' &&
        github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
@@ -137,20 +142,18 @@ jobs:
         run: node scripts/deploy/visitors.mjs known "$SITE_ORIGIN" own.json --site out
       - name: Note the version that is online now
         run: |
-          { echo "Replaces:"; echo '```'; curl -s "$SITE_ORIGIN/version.json" || echo nothing; tools/deploy/node_modules/.bin/wrangler deployments status --env "$SITE" 2>&1 || echo "no earlier deployment"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "Replaces:"; echo '```'; curl -s "$SITE_ORIGIN/version.json" || echo nothing; tools/deploy/node_modules/.bin/wrangler pages deployment list --project-name "$PROJECT" --environment "$([ "$SITE" = production ] && echo production || echo preview)" 2>&1 | head -8 || echo "no earlier deployment"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-      # The version that this leaves behind is the one to go back to (INFRA_CF_02.md §4): old pages, files of both.
+      # The deployment that this leaves behind is the one to go back to (INFRA_CF_04.md): old pages, files of both.
       - name: First step, the pages that are online with the files of both versions
-        id: first
         if: needs.decide.outputs.online != ''
         shell: bash # with pipefail, so that tee does not hide a failure
         run: |
-          tools/deploy/node_modules/.bin/wrangler deploy --env "$SITE" --assets online --message "$ONLINE, with the files of $COMMIT" | tee first.log
-          version=$(sed -n 's/^Current Version ID: \([0-9a-f-]\{36\}\)$/\1/p' first.log); test -n "$version"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          { echo "If the new version is wrong, this goes back to the pages of $ONLINE and loses no file:"; echo '```'; echo "wrangler rollback $version --env $SITE"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          tools/deploy/node_modules/.bin/wrangler pages deploy online --project-name "$PROJECT" --branch "$BRANCH" --commit-hash "$ONLINE" --commit-message "$ONLINE, with the files of $COMMIT" --commit-dirty=true | tee first.log
+          deployment=$(sed -n 's#.*https://\([0-9a-f]\{8\}\)\..*#\1#p' first.log | head -1); test -n "$deployment"
+          echo "If the new version is wrong: \`Rollback to this deployment\` on the deployment \`$deployment\` of the Pages project goes back to the pages of $ONLINE and loses no file (INFRA_CF_04.md)." >> "$GITHUB_STEP_SUMMARY"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -161,7 +164,7 @@ jobs:
         run: node scripts/deploy/visitors.mjs arrived "$SITE_ORIGIN" own.json | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Second step, the new pages
         if: inputs.rehearse != 'stop after the first step'
-        run: tools/deploy/node_modules/.bin/wrangler deploy --env "$SITE" --message "$COMMIT"
+        run: tools/deploy/node_modules/.bin/wrangler pages deploy out --project-name "$PROJECT" --branch "$BRANCH" --commit-hash "$COMMIT" --commit-message "$COMMIT" --commit-dirty=true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -174,17 +177,23 @@ jobs:
         if: inputs.rehearse != 'stop after the first step'
         shell: bash
         run: node scripts/deploy/smoke.mjs "$SITE_ORIGIN" --commit "$COMMIT" --site "$SITE" | tee -a "$GITHUB_STEP_SUMMARY"
+      # The public site has two addresses that both must work: the official one, and the project's own. The pages of both name
+      # the official one as theirs (INFRA_CF_04.md).
+      - name: Check the project's own address too
+        if: env.SITE == 'production'
+        shell: bash
+        run: node scripts/deploy/smoke.mjs "https://${PROJECT}.pages.dev" --commit "$COMMIT" --site production --official "$SITE_ORIGIN" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Rehearsal, stopped after the first step
         if: github.event_name == 'workflow_dispatch' && inputs.rehearse == 'stop after the first step' && needs.decide.outputs.online != ''
         shell: bash
         run: node scripts/deploy/smoke.mjs "$SITE_ORIGIN" --commit "$ONLINE" --site "$SITE" | tee -a "$GITHUB_STEP_SUMMARY"
+      # Pages rolls back only the public site, by hand; a test site goes back when the same files are deployed again.
       - name: Rehearsal, back to the first step
         if: github.event_name == 'workflow_dispatch' && inputs.rehearse == 'both steps and back to the first' && needs.decide.outputs.online != ''
-        run: tools/deploy/node_modules/.bin/wrangler rollback "$FIRST" --env "$SITE" --yes --message rehearsal
+        run: tools/deploy/node_modules/.bin/wrangler pages deploy online --project-name "$PROJECT" --branch staging --commit-hash "$ONLINE" --commit-message rehearsal --commit-dirty=true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          FIRST: ${{ steps.first.outputs.version }}
       - name: Rehearsal, visit the site while it goes back
         if: github.event_name == 'workflow_dispatch' && inputs.rehearse == 'both steps and back to the first' && needs.decide.outputs.online != ''
         shell: bash

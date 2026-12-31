@@ -1,5 +1,6 @@
-// INFRA-CF-01 (docs/planning/INFRA_CF_01.md): the static site (out/) on Cloudflare Workers Static Assets, the successor of
-// Pages. There is no `main`: no code runs, and requests to assets are free. Never add a secret here.
+// The address before Cloudflare Pages (docs/planning/INFRA_CF_04.md): the static site (out/) on Workers Static Assets. The deploy
+// workflow no longer uses this file. It stays for the old address and as the way back, by hand (INFRA_CF_04.md).
+// There is no `main`: no code runs, and requests to assets are free. Never add a secret here.
 // `wrangler deploy --env staging` is the test site, `--env production` the public one: two Workers, so a test deployment
 // cannot touch the public site. Both want the site finished first (pnpm site:build, pnpm site:finish).
 {

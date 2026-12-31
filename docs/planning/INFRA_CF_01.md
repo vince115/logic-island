@@ -3,6 +3,7 @@
 - 日期：2026-12-12。分支：`infra/cloudflare-migration`，以 main `1ecb2b2d`（396 課）為基準。負責：Coordinator。
 - 狀態：使用者 2026-12-12 批准採用 Workers Static Assets；#216 已合併（`1ab7df2d`）。正式站 2026-12-14 上線（`98f9041c`），網址不公開（repository 變數 `PRODUCTION_ORIGIN`）。沒有修改 DNS、沒有刪除 Vercel 專案、沒有開通付費服務。
 - 測試站：網址在 repository 變數 `STAGING_ORIGIN`（回應帶 `X-Robots-Tag: noindex`）。
+- **2026-12-28 起 `deploy.yml` 改為部署到 Cloudflare Pages**，正式站等使用者批准後切換；Token、變數、切換與回滾以 [INFRA_CF_04](INFRA_CF_04.md) 為準，下文第 4、5、10 節是 Workers 時期的做法。
 
 ## 1. 為什麼
 

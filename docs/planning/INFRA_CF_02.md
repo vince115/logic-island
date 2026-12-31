@@ -2,6 +2,7 @@
 
 - 日期：2026-12-15。分支：`infra/deploy-skew`，以 main `284a5c5d` 為基準。狀態：方案已審（2026-12-15），分三步進行。
 - 限制照舊：免費方案、不加 Worker 程式、不改 Token 權限、DNS 與 `CLOUDFLARE_PRODUCTION`。
+- 2026-12-28 起部署目標改為 Cloudflare Pages：兩步照用，在 Pages 上的量測與回滾方法見 [INFRA_CF_04](INFRA_CF_04.md)。
 
 ## 1. 結論
 
