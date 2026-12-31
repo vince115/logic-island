@@ -3,8 +3,8 @@ import path from 'node:path';
 import { chromium } from '@playwright/test';
 import { orderedRegions, islandsInRegion } from '@/content/world';
 import { hexCorner, hexKey } from '@/lib/islands/hex';
+import { homeMap } from '@/lib/islands/home-map';
 import { LAND_TOP, tileHeight, worldCenter } from '@/lib/islands/hex-world';
-import { islandsHomeWorld } from '@/lib/islands/islands-world';
 import { MAP_VIEW } from '@/lib/islands/map-view';
 import { pickSites } from '@/lib/p9/island-sites';
 import { regionScene } from '@/lib/p9/region-scene';
@@ -20,29 +20,31 @@ import { regionScene } from '@/lib/p9/region-scene';
  *   LOGIC_ISLAND_P9_PROTOTYPE=1 pnpm build && pnpm start --hostname 127.0.0.1 --port 3197
  *
  * Without ids or --all it takes the islands that are not on the home map. The home map's islands keep the pictures of
- * the map their 3D link opens, which draws them differently:
+ * the map their 3D link opens, which draws them differently. With them come the lab island and `overview`, the whole
+ * map, which the sidebar shows (2026-12-31: aimed with the home page's own layout, `homeMap`, which moved the islands):
  *
- *   pnpm island-covers --home --base-url <a site whose / is the home map: a build without that flag, or the public site> [<island id> …]
+ *   pnpm island-covers --home --base-url <a site whose / is the home map: a build without that flag, or the public site> [<island id> | labs | overview …]
  *
  * Chromium writes the WebP files; nothing else has to be installed.
  */
-const HOME = ['foundations', 'structures', 'algorithms', 'databases'];
+const HOME = ['foundations', 'structures', 'algorithms', 'databases'], HOME_ONLY = ['labs', 'overview'];
+const homeWorld = homeMap('wide').layout.world;
 const W = 960, H = 540, LANDMARK = 2.7;
 /** What stays free around an island (px) and how high its trees are. Tall woods and wide beaches reach past the tiles: on the home map, and on two islands of the region maps. */
-const roomOf = (id: string) => HOME.includes(id) || ['programming-languages', 'networks'].includes(id) ? { x: 34, top: 20, bottom: 46, trees: 2 } : { x: 26, top: 22, bottom: 22, trees: 1.2 };
+const roomOf = (id: string) => id === 'labs' ? { x: 34, top: 20, bottom: 66, trees: 2 } : [...HOME, ...HOME_ONLY].includes(id) || ['programming-languages', 'networks'].includes(id) ? { x: 34, top: 20, bottom: 46, trees: 2 } : { x: 26, top: 22, bottom: 22, trees: 1.2 };
 /** The islands whose main landmark is taller than LANDMARK. */
-const TALL: Record<string, number> = { 'network-servers': 7, 'cloud-infrastructure': 3.5, 'devops-cicd': 3.1 };
+const TALL: Record<string, number> = { 'network-servers': 7, 'cloud-infrastructure': 3.5, 'devops-cicd': 3.1, structures: 5 };
 /** The tiles of the home map whose landmark is taller than the trees. */
-const HOME_TALL: Record<string, { q: number; r: number }[]> = { foundations: [{ q: 0, r: -4 }] };
+const HOME_TALL: Record<string, { q: number; r: number }[]> = { foundations: [{ q: 0, r: -4 }], structures: [{ q: 9, r: -11 }] };
 const args = process.argv.slice(2), take = (name: string) => { const i = args.indexOf(name); return i < 0 ? undefined : args.splice(i, 2)[1]; };
 const base = take('--base-url')?.replace(/\/$/, ''), out = take('--out') ?? 'public/images/islands';
 const all = args.includes('--all'), home = args.includes('--home'), ids = args.filter(a => !['--all', '--home'].includes(a));
-const known = orderedRegions.flatMap(r => islandsInRegion(r.id).map(i => i.id)), wrong = ids.filter(i => !known.includes(i));
+const known = [...orderedRegions.flatMap(r => islandsInRegion(r.id).map(i => i.id)), ...home ? HOME_ONLY : []], wrong = ids.filter(i => !known.includes(i));
 const fail = (why: string): never => { console.error(why); process.exit(1); };
 if (!base) fail('用法：pnpm island-covers --base-url <已啟動的網站> [島嶼 id …]');
 if (wrong.length) fail(`沒有這座島：${wrong.join('、')}`);
-if (home && ids.some(i => !HOME.includes(i))) fail(`--home 只拍首頁地圖上的島：${HOME.join('、')}`);
-const wanted = (id: string) => ids.length ? ids.includes(id) : all || home === HOME.includes(id);
+if (home && ids.some(i => ![...HOME, ...HOME_ONLY].includes(i))) fail(`--home 只拍首頁地圖上的島：${[...HOME, ...HOME_ONLY].join('、')}`);
+const wanted = (id: string) => ids.length ? ids.includes(id) : all || home === [...HOME, ...HOME_ONLY].includes(id);
 mkdirSync(out, { recursive: true });
 
 type Probe = HTMLCanvasElement & { __hexProject(x: number, y: number, z: number): [number, number]; __hexView(x: number, y: number, z: number, zoom: number): void; __hexZoom(): number };
@@ -84,7 +86,7 @@ const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle
 const writer = await browser.newPage();
 try {
   // Opened on one island the home map draws its trees in full; from the overview it would draw the distant ones.
-  const maps = home ? [{ id: `?island=${HOME[0]}`, islands: HOME.map(id => ({ id })), world: () => islandsHomeWorld.world }]
+  const maps = home ? [{ id: `?island=${HOME[0]}`, islands: [...HOME, ...HOME_ONLY].map(id => ({ id })), world: () => homeWorld }]
     : orderedRegions.map(r => ({ id: r.id as string, islands: islandsInRegion(r.id), world: () => regionScene(r.id).region.layout.world }));
   for (const region of maps) {
     const islands = region.islands.filter(i => wanted(i.id));
@@ -92,7 +94,7 @@ try {
     const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 2, reducedMotion: 'reduce', colorScheme: 'light' });
     const errors: string[] = [];
     page.on('pageerror', e => errors.push(e.message));
-    if (home) await page.addInitScript(homeHooks, { center: worldCenter(islandsHomeWorld.world), view: MAP_VIEW });
+    if (home) await page.addInitScript(homeHooks, { center: worldCenter(homeWorld), view: MAP_VIEW });
     const answer = await page.goto(`${base}/${region.id}`);
     if (answer?.status() !== 200) fail(`/${region.id} 回應 ${answer?.status()}：網站要用 LOGIC_ISLAND_P9_PROTOTYPE=1 建置。`);
     if (home && (await page.request.get(`${base}/cs`)).status() === 200) fail('這個網站的首頁是 P9 的世界總覽，不是首頁地圖：--home 要用沒有 LOGIC_ISLAND_P9_PROTOTYPE 的建置。');
@@ -105,11 +107,11 @@ try {
     await page.waitForTimeout(3000);
     const world = region.world();
     for (const island of islands) {
-      const room = roomOf(island.id), s = world.settlements.find(x => x.islandId === island.id)!;
+      const room = roomOf(island.id), s = world.settlements.find(x => x.islandId === island.id)!, tiles = island.id === 'overview' ? world.settlements.flatMap(x => x.tiles) : s.tiles;
       // Every corner of every tile at the sea and at its own ground, and the height a landmark reaches over it.
-      const points = s.tiles.flatMap(t => [0, 1, 2, 3, 4, 5].flatMap(i => { const [x, z] = hexCorner(t, world.size, i), top = LAND_TOP + tileHeight(t); return [[x, 0, z], [x, top, z]]; }));
+      const points = tiles.flatMap(t => [0, 1, 2, 3, 4, 5].flatMap(i => { const [x, z] = hexCorner(t, world.size, i), top = LAND_TOP + tileHeight(t); return [[x, 0, z], [x, top, z]]; }));
       const sites = new Set((home ? HOME_TALL[island.id] ?? [] : pickSites(world, s)).map(hexKey));
-      const high = s.tiles.map(t => { const [x, z] = hexCorner(t, world.size, 0), [x2] = hexCorner(t, world.size, 3); return [(x + x2) / 2, LAND_TOP + tileHeight(t) + (sites.has(hexKey(t)) ? TALL[island.id] ?? LANDMARK : room.trees), z]; });
+      const high = tiles.map(t => { const [x, z] = hexCorner(t, world.size, 0), [x2] = hexCorner(t, world.size, 3); return [(x + x2) / 2, LAND_TOP + tileHeight(t) + (sites.has(hexKey(t)) ? TALL[island.id] ?? LANDMARK : room.trees), z]; });
       const xs = points.map(p => p[0]), zs = points.map(p => p[2]), mid = (v: number[]) => (Math.min(...v) + Math.max(...v)) / 2;
       let at: [number, number] = [mid(xs), mid(zs)], zoom = 30;
       // The camera is orthographic: two passes settle the zoom, then the centre.

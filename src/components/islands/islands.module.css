@@ -411,7 +411,7 @@
 .hexStage[data-environment='dusk'] .stageCaption span {
   color: #b4c8ff;
 }
-/* The home map's deep sea would tint the panels over it blue (grey at sunset), so they let less of it through; the
+/* The home map's sea would tint the panels over it blue, so they let less of it through; the
  * navbar over it does the same (.site-header-home). */
 .explorer[data-vivid] {
   --glass: 92%;
@@ -423,16 +423,18 @@
   padding: 0;
   background: none;
 }
-/* Home map as a chart: its sea is deep blue at every time of day, so the caption is white on the sea itself, with no backing.
+/* Home map as a chart: the caption is white on the sea itself, with no backing. The sea is Design Island's since 2026-12-31 and
+ * lighter by day, so the letters have that map's own shadow; the small line is a paler orange than on the deep sea before.
  * Both captions belong to the whole view alone: closer in, islands lie there, and the panel names the chosen one. */
 .hexStage[data-vivid='chart'] .stageCaption {
   margin: 0;
   padding: 0;
   background: none;
   color: #fff;
+  text-shadow: 0 0 2px #0a2450, 0 1px 5px #0a2450, 0 0 12px #0a2450;
 }
 .hexStage[data-vivid='chart'] .stageCaption span {
-  color: #ffd47a;
+  color: #ffe3a3;
 }
 /* D.3-6d (candidate): on single-column screens the caption leaves the map for a row above it (see the 780 px rule). */
 .stageCaptionAbove {

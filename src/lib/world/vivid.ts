@@ -21,17 +21,35 @@ export function vivid(r: number, g: number, b: number): [number, number, number]
   }
 }
 
+/** Four colours, from the coast to the open sea: shallows, lagoon, coastal water, open sea. */
+export type SeaColours = readonly [HexColor, HexColor, HexColor, HexColor];
 /**
- * The seas' colours, shallow to deep (2026-12-30, the owner's choice): cyan at the shore, straight into a calm deep blue,
- * with nothing pale between. The planet has the fourth, far from land. The light and the tone mapping change them: at noon
- * `#3a6199` is seen as `#275fa0` (measured), so a colour wanted on the screen is not the one to write here.
+ * The home map's sea is seen as Design Island's (2026-12-31, the owner's choice; until then it was a deep blue of its own):
+ * its own four colours for each time of day, not one set under a tint. Design Island writes, for morning, noon, sunset, dusk:
+ *   #bdf5e2 #5fdccf #2fbdf0 #1f8fec · #a4f2dc #3dd6c9 #1b9bd8 #1470c6 · #ffe2c4 #74dfe0 #43a4ee #2c70e2 · #9be3dc #4cb8c4 #3580bd #28519c
+ * The light (environments.ts) and the tone mapping here are not Design Island's, which has none (its canvas is `flat`), so the
+ * colours below are not those: they are the ones that come out the same on the screen, measured in both sites. A change to
+ * the light or the tone mapping asks for new ones; tests/home-sea.test.ts notices it.
  */
-export const VIVID_SEA = ['#4ca0b0', '#3d77a3', '#3a6199', '#305891'] as const;
-/** Morning and noon: the same steps a little nearer cyan (2026-12-31, the owner's choice); sunset and dusk keep the blues above. */
-export const VIVID_SEA_DAY = ['#4aa3b0', '#3981a3', '#336f99', '#2a6590'] as const;
-export const vividSea = (time: EnvironmentId) => time === 'morning' || time === 'noon' ? VIVID_SEA_DAY : VIVID_SEA;
-/** What multiplies them at each time of day. The home map's own: under the environments' tints a deep sea turns violet at sunset. */
-export const VIVID_SEA_TINT: Readonly<Record<EnvironmentId, HexColor>> = { morning: '#f8faff', noon: '#ffffff', sunset: '#fbf3ff', dusk: '#b8b4c4' };
+export const HOME_SEA: Readonly<Record<'chart' | 'planet', Readonly<Record<EnvironmentId, SeaColours>>>> = {
+  chart: {
+    morning: ['#c6fae0', '#70e1ce', '#4dc3ed', '#4198e8'],
+    noon: ['#a5edd3', '#4bc9ba', '#3493c6', '#2f6eb5'],
+    sunset: ['#ffedcf', '#82e9e8', '#5cb2f6', '#4b84e8'],
+    dusk: ['#b6fbfa', '#7ad1e1', '#679bd9', '#5b72b5'],
+  },
+  planet: {
+    morning: ['#a9d3ba', '#5dbdab', '#3da4c5', '#327fc0'],
+    noon: ['#84bea9', '#3ca598', '#2678a2', '#215894'],
+    sunset: ['#ead3af', '#71c6bf', '#4b97c9', '#3c6fc0'],
+    dusk: ['#a6e7e5', '#6dc0cd', '#5c8ec5', '#5267a5'],
+  },
+};
+
+/** The planet's colours are written for water this much brighter: white itself is too dark for the evening's shallows there. */
+export const PLANET_SEA_LIGHT = 1.6;
+/** The foam at the coasts, as it is seen: no light falls on it (Design Island's; at dusk it dims its own to .62). */
+export const FOAM: Readonly<Record<EnvironmentId, HexColor>> = { morning: '#ffffff', noon: '#ffffff', sunset: '#fff4ea', dusk: '#b4bcce' };
 
 /** `vivid` for a shader, on linear colours: the sea chart paints with it as it draws, and no model or texture changes. */
 export const VIVID_GLSL = `

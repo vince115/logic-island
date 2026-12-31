@@ -22,8 +22,8 @@ import { HexGlbBuildings, type AnchorStyle, type TargetOptions } from './hex-glb
 import { MergedRoutes } from './hex-routes-merged';
 import { HexForest, HexRocks } from './hex-nature';
 import { HexNaturalOcean, HexOcean } from './hex-ocean';
+import { HomeOcean } from './home-ocean';
 import { VividColours } from './vivid-colours';
-import { VIVID_SEA, VIVID_SEA_DAY, VIVID_SEA_TINT, vividSea } from '@/lib/world/vivid';
 import { mapTagProps } from '@/lib/world/tones';
 import { HexPlaza } from './hex-plaza';
 import { GlowProvider, HexEnvironment, STATIC_SHADOW_MAP } from './hex-environment';
@@ -238,7 +238,7 @@ export function HexWorldContent({world,islands,selectedId,onSelect,onNavigate,re
       </mesh>}
       {options.vivid&&<VividColours/>}
       <GlowProvider value={environment}><NameField.Provider value={names}><group position={[-ox,0,-oz]}>
-        {options.ocean==='natural'?<HexNaturalOcean world={world} tint={options.vivid?VIVID_SEA_TINT[environment.id]:environment.sea.tint} colours={options.vivid?BRIGHT_SEA.get(vividSea(environment.id)):undefined}/>:continuousOcean?<HexOcean world={world}/>:<HexTiles world={world} onSelect={onSelect}/>}
+        {options.vivid?<HomeOcean world={world} time={environment.id}/>:options.ocean==='natural'?<HexNaturalOcean world={world} tint={environment.sea.tint}/>:continuousOcean?<HexOcean world={world}/>:<HexTiles world={world} onSelect={onSelect}/>}
         {options.forests&&<HexForest world={world} patches={options.forests} trees={options.nature?.trees} lod={options.treeLod}/>}
         {options.rocks&&<HexRocks world={world} rocks={options.nature?.rocks}/>}
         {world.settlements.filter(s=>s.surface==='continuous').map(s=><HexTerrainMesh key={s.islandId} world={world} settlement={s} onSelect={onSelect} style={options.terrain}
@@ -295,8 +295,6 @@ export function HexWorldContent({world,islands,selectedId,onSelect,onNavigate,re
         handover={cameraHandover} onHandover={onCameraHandover}/>
   </>;
 }
-
-const BRIGHT_SEA=new Map([VIVID_SEA,VIVID_SEA_DAY].map(sea=>[sea,{shallow:sea[0],mid:sea[1],deep:sea[2]}] as const));
 
 /**
  * P9.8b canvas shell: the map's element and canvas (renderer, shadows, pixel ratio, the fallback when WebGL cannot
