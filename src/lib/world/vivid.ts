@@ -24,9 +24,12 @@ export function vivid(r: number, g: number, b: number): [number, number, number]
 /**
  * The seas' colours, shallow to deep (2026-12-30, the owner's choice): cyan at the shore, straight into a calm deep blue,
  * with nothing pale between. The planet has the fourth, far from land. The light and the tone mapping change them: at noon
- * the open sea is seen as `#275fa0` (measured), so a colour wanted on the screen is not the one to write here.
+ * `#3a6199` is seen as `#275fa0` (measured), so a colour wanted on the screen is not the one to write here.
  */
 export const VIVID_SEA = ['#4ca0b0', '#3d77a3', '#3a6199', '#305891'] as const;
+/** Morning and noon: the same steps a little nearer cyan (2026-12-31, the owner's choice); sunset and dusk keep the blues above. */
+export const VIVID_SEA_DAY = ['#4aa3b0', '#3981a3', '#336f99', '#2a6590'] as const;
+export const vividSea = (time: EnvironmentId) => time === 'morning' || time === 'noon' ? VIVID_SEA_DAY : VIVID_SEA;
 /** What multiplies them at each time of day. The home map's own: under the environments' tints a deep sea turns violet at sunset. */
 export const VIVID_SEA_TINT: Readonly<Record<EnvironmentId, HexColor>> = { morning: '#f8faff', noon: '#ffffff', sunset: '#fbf3ff', dusk: '#b8b4c4' };
 

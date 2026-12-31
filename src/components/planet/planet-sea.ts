@@ -3,21 +3,19 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { hash } from '@/lib/islands/hex-nature-data';
 import { toLand, type PlanetMap } from '@/lib/planet/planet-map';
 import { RADIUS, add, angle, cross, direction, eastOf, scale, unit, type V3 } from '@/lib/planet/sphere';
-import { VIVID_SEA } from '@/lib/world/vivid';
+import type { vividSea } from '@/lib/world/vivid';
 import { painted } from '../islands/hex-world/hex-plaza';
 
 /** Everything of the planet's sea that is worked out once: its colours by depth, reefs, clouds and the boats' lines. */
 
 const TEXTURE = [768, 384] as const;
-/** Shallow to deep: clearer than the chart's blues, since here the sea is most of the picture and is seen in full sun. */
-const DEPTHS = VIVID_SEA;
 /**
  * The sea's colour by depth, as an equirectangular picture for three's sphere: shallow at the shores, deeper further out
  * then slow banks and basins far from land, so the open sea is not one flat blue.
  */
-export function seaTexture(map: PlanetMap): DataTexture {
+export function seaTexture(map: PlanetMap, depths: ReturnType<typeof vividSea>): DataTexture {
   const [w, h] = TEXTURE, shoals = reefSpots(map).map(r => ({ at: r.d, islandId: '' })), data = new Uint8Array(w * h * 4), out = { r: 0, g: 0, b: 0 };
-  const stops = DEPTHS.map(c => new Color(c)), mixed = new Color();
+  const stops = depths.map(c => new Color(c)), mixed = new Color();
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     // three's sphere starts u at −x and runs through +z; v runs from the south pole.
     const d = direction({ lon: (i + .5) / w * 360 - 90, lat: (j + .5) / h * 180 - 90 });
