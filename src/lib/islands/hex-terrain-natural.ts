@@ -105,11 +105,59 @@ export const tileShade = (tile: HexTile) => 1 + (hash(tile.q, 3, tile.r) - 0.5) 
 export const seamless = (a: HexTile, b: HexTile) =>
   GROUND[a.terrain].group === GROUND[b.terrain].group && Math.abs(tileTop(a) - tileTop(b)) < EPSILON;
 
+/** Home map (`coast: 'natural'`): how far, at most, the coast swells beyond its hex edge (share of the tile size). */
+export const COAST_SWELL = 0.3;
+interface Swell {
+  /** One of a coast edge's four columns. */
+  edge: (tile: { q: number; r: number }, edge: HexEdge, column: number) => [number, number];
+  /** A hex corner, whichever land tile it is asked for: still unless it lies on the coast. */
+  corner: (x: number, z: number) => [number, number];
+}
+const STILL: Swell = { edge: () => [0, 0], corner: () => [0, 0] };
+/**
+ * Where a coast edge's four columns (its two corners and the thirds between) move, always outward, so nothing standing on
+ * the land loses its ground. A corner belongs to two coast edges and moves the same for both; the ends of bridges and
+ * piers stay where they are, and a beach keeps its straight front between its corners.
+ */
+function coastSwell(world: HexWorld, settlement: HexSettlement, land: ReturnType<typeof landIndex>, reserved: Set<string>, bridged: Set<string>): Swell {
+  if (settlement.coast !== 'natural') return STILL;
+  const R = world.size, key = (x: number, z: number) => `${Math.round(x * 1e3) + 0},${Math.round(z * 1e3) + 0}`;
+  const corners = new Map<string, { out: [number, number]; still: boolean }>();
+  const normal = (tile: { q: number; r: number }, edge: HexEdge): [number, number] => {
+    const [cx, cz] = hexToWorld(tile, R), [mx, mz] = hexEdgeMidpoint(tile, edge, R), l = Math.hypot(mx - cx, mz - cz);
+    return [(mx - cx) / l, (mz - cz) / l];
+  };
+  for (const tile of settlement.tiles) for (const edge of HEX_EDGES) {
+    if (land.get(hexKey(hexNeighbor(tile, edge)))) continue;
+    const n = normal(tile, edge), still = reserved.has(edgeKey(tile, edge));
+    for (const c of [(edge + 5) % 6, edge]) {
+      const k = key(...hexCorner(tile, R, c)), before = corners.get(k);
+      corners.set(k, { out: before ? [before.out[0] + n[0], before.out[1] + n[1]] : n, still: still || Boolean(before?.still) });
+    }
+  }
+  const cornerMove = (x: number, z: number): [number, number] => {
+    const c = corners.get(key(x, z));
+    if (!c || c.still) return [0, 0];
+    const l = Math.hypot(...c.out) || 1, d = R * COAST_SWELL * (0.1 + 0.6 * hash(Math.round(x * 1e3), 5, Math.round(z * 1e3)));
+    return [c.out[0] / l * d, c.out[1] / l * d];
+  };
+  const column = (tile: { q: number; r: number }, edge: HexEdge, column: number): [number, number] => {
+    const a = hexCorner(tile, R, (edge + 5) % 6), b = hexCorner(tile, R, edge), ma = cornerMove(...a), mb = cornerMove(...b);
+    if (column === 0) return ma;
+    if (column === 3) return mb;
+    const t = column / 3, straight: [number, number] = [lerp(ma[0], mb[0], t), lerp(ma[1], mb[1], t)];
+    if (reserved.has(edgeKey(tile, edge)) || coastKind(settlement, tile as HexTile, edge, reserved, bridged) === 'beach') return straight;
+    const n = normal(tile, edge), d = R * COAST_SWELL * (0.25 + 0.55 * hash(tile.q * 7 + column, edge, tile.r * 7));
+    return [straight[0] * .6 + n[0] * d, straight[1] * .6 + n[1] * d];
+  };
+  return { edge: column, corner: cornerMove };
+}
+
 /**
  * Wall rows and columns. Corner columns stay on the hex corners and every top point on the hex edge, so
  * neighboring walls and tops meet; the two inner columns lean outward more with depth, so no face overhangs.
  */
-function wallGrid(world: HexWorld, tile: HexTile, edge: HexEdge, top: number, bottom: number, kind: 'coast' | 'step', flat: boolean) {
+function wallGrid(world: HexWorld, tile: HexTile, edge: HexEdge, top: number, bottom: number, kind: 'coast' | 'step', flat: boolean, swell: Swell) {
   const R = world.size, [ax, az] = hexCorner(tile, R, (edge + 5) % 6), [bx, bz] = hexCorner(tile, R, edge);
   const [cx, cz] = hexToWorld(tile, R), [mx, mz] = hexEdgeMidpoint(tile, edge, R), apothem = (R * Math.sqrt(3)) / 2;
   const nx = (mx - cx) / apothem, nz = (mz - cz) / apothem;
@@ -117,7 +165,9 @@ function wallGrid(world: HexWorld, tile: HexTile, edge: HexEdge, top: number, bo
   const split = Math.max(1, Math.round((top - lip - end) / ROW)), spacing = (top - lip - end) / split;
   const rows = [top, top - lip, ...Array.from({ length: split - 1 }, (_, k) => top - lip - spacing * (k + 1)), end, ...(kind === 'coast' ? [SEA_FLOOR] : [])];
   return [0, 1 / 3, 2 / 3, 1].map((t, c) => {
-    const px = lerp(ax, bx, t), pz = lerp(az, bz, t), inner = c === 1 || c === 2;
+    const inner = c === 1 || c === 2;
+    const [sx, sz] = kind === 'coast' ? swell.edge(tile, edge, c) : inner ? [0, 0] : swell.corner(lerp(ax, bx, t), lerp(az, bz, t));
+    const px = lerp(ax, bx, t) + sx, pz = lerp(az, bz, t) + sz;
     let lean = 0;
     return rows.map((row, r) => {
       let y = row;
@@ -156,6 +206,7 @@ export const wallWaterline = (wall: NaturalWall) => wall.grid.map(waterlinePoint
 
 export function buildNaturalTerrain(world: HexWorld, settlement: HexSettlement): NaturalTerrain {
   const R = world.size, land = landIndex(settlement), reserved = reservedEdges(world, settlement.islandId), bridged = bridgeTiles(world, settlement.islandId);
+  const swell = coastSwell(world, settlement, land, reserved, bridged);
   const triangles: NaturalTriangle[] = [], walls: NaturalWall[] = [], beaches: BeachEdge[] = [], foam: Vec3[][] = [];
   const tri = (a: Vec3, b: Vec3, c: Vec3, color: NaturalKey, part: TerrainPart, shade?: number) => {
     const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
@@ -176,14 +227,21 @@ export function buildNaturalTerrain(world: HexWorld, settlement: HexSettlement):
 
   for (const tile of settlement.tiles) {
     const top = tileTop(tile), [cx, cz] = hexToWorld(tile, R), { inner, rim } = GROUND[tile.terrain], shade = tileShade(tile);
-    const outer = [0, 1, 2, 3, 4, 5].map(i => { const [x, z] = hexCorner(tile, R, i); return [x, top, z] as Vec3; });
-    const inset = outer.map(([x, , z]) => [lerp(cx, x, NATURAL_INSET), top, lerp(cz, z, NATURAL_INSET)] as Vec3);
+    const hexes = [0, 1, 2, 3, 4, 5].map(i => { const [x, z] = hexCorner(tile, R, i); return [x, top, z] as Vec3; });
+    const outer = hexes.map(([x, y, z]) => { const [dx, dz] = swell.corner(x, z); return [x + dx, y, z + dz] as Vec3; });
+    const inset = hexes.map(([x, , z]) => [lerp(cx, x, NATURAL_INSET), top, lerp(cz, z, NATURAL_INSET)] as Vec3);
     for (let i = 0; i < 6; i++) {
       const j = (i + 1) % 6;
       tri([cx, top, cz], inset[i], inset[j], inner, 'top', shade);
       // The band between corners i and i + 1 lies along edge i + 1.
       const neighbor = land.get(hexKey(hexNeighbor(tile, ((i + 1) % 6) as HexEdge)));
       if (neighbor && seamless(tile, neighbor)) quad(inset[i], outer[i], outer[j], inset[j], inner, 'top', shade * SEAM_SHADE);
+      else if (!neighbor && settlement.coast === 'natural') {
+        // The top follows the coast's four columns, so it meets the wall below it all along.
+        const edge = ((i + 1) % 6) as HexEdge, shore = [0, 1, 2, 3].map(c => { const [dx, dz] = swell.edge(tile, edge, c); return [lerp(hexes[i][0], hexes[j][0], c / 3) + dx, top, lerp(hexes[i][2], hexes[j][2], c / 3) + dz] as Vec3; });
+        const inland = [0, 1, 2, 3].map(c => [lerp(inset[i][0], inset[j][0], c / 3), top, lerp(inset[i][2], inset[j][2], c / 3)] as Vec3);
+        for (let c = 0; c < 3; c++) quad(inland[c], shore[c], shore[c + 1], inland[c + 1], rim, 'top', shade);
+      }
       else quad(inset[i], outer[i], outer[j], inset[j], rim, 'top', shade);
     }
     for (const edge of HEX_EDGES) {
@@ -194,7 +252,7 @@ export function buildNaturalTerrain(world: HexWorld, settlement: HexSettlement):
       const coast = neighbor ? undefined : coastKind(settlement, tile, edge, reserved, bridged);
       // Behind a beach the wall stays plain too, so no rock pokes through the sand.
       const flat = reserved.has(key) || rampEdges.has(key) || coast === 'beach';
-      const grid = wallGrid(world, tile, edge, top, bottom, kind, flat);
+      const grid = wallGrid(world, tile, edge, top, bottom, kind, flat, swell);
       walls.push({ tile, edge, kind, coast, top, bottom, flat, grid });
       for (let c = 0; c < 3; c++) for (let r = 0; r < grid[c].length - 1; r++) {
         const color = wallColor(tile, kind, r, grid[c][r + 1][1], (grid[c][r][0] + grid[c + 1][r][0]) / 2, (grid[c][r][2] + grid[c + 1][r][2]) / 2);
@@ -211,8 +269,13 @@ export function buildNaturalTerrain(world: HexWorld, settlement: HexSettlement):
   const apothem = (R * Math.sqrt(3)) / 2;
   const geometry = (w: NaturalWall) => {
     const [cx, cz] = hexToWorld(w.tile, R), [mx, mz] = hexEdgeMidpoint(w.tile, w.edge, R);
-    const A = hexCorner(w.tile, R, (w.edge + 5) % 6), B = hexCorner(w.tile, R, w.edge);
-    return { A, B, n: [(mx - cx) / apothem, (mz - cz) / apothem] as [number, number] };
+    const moved = (corner: number, column: number): [number, number] => { const [x, z] = hexCorner(w.tile, R, corner), [dx, dz] = swell.edge(w.tile, w.edge, column); return [x + dx, z + dz]; };
+    const A = moved((w.edge + 5) % 6, 0), B = moved(w.edge, 3);
+    const n: [number, number] = [(mx - cx) / apothem, (mz - cz) / apothem];
+    if (settlement.coast !== 'natural') return { A, B, n };
+    // A coast edge whose ends moved has turned a little; sand runs out square to it, so it meets the corner's fan.
+    const l = Math.hypot(B[0] - A[0], B[1] - A[1]), across: [number, number] = [(B[1] - A[1]) / l, (A[0] - B[0]) / l], out = Math.sign(across[0] * n[0] + across[1] * n[1]);
+    return { A, B, n: [across[0] * out, across[1] * out] as [number, number] };
   };
   // Rounded (and -0 folded into 0) so the two coast edges meeting at a corner find each other.
   const pointKey = ([x, z]: [number, number]) => `${Math.round(x * 1e4) / 1e4 + 0},${Math.round(z * 1e4) / 1e4 + 0}`;

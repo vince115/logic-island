@@ -305,6 +305,19 @@ figcaption.muted > ul {
 .lessonHeader {
   margin: 24px 0 18px;
 }
+/* A lesson of a subject with colour tokens: its subject's name in the same capsule as on the map. */
+.lessonHeader[data-tone] > :global(.eyebrow) {
+  display: inline-block;
+  padding: 3px 12px;
+  border: 1px solid var(--tone-border);
+  border-radius: 999px;
+  background: var(--tone-soft);
+  color: var(--tone-fg);
+}
+.lessonHeader[data-tone] .facts li {
+  border-color: color-mix(in srgb, var(--tone-line) 40%, var(--border));
+  background: var(--tone-muted);
+}
 .facts {
   list-style: none;
   padding: 0;
@@ -995,14 +1008,14 @@ ol.list {
   max-width: 260px;
   height: 8px;
   border-radius: 4px;
-  background: var(--soft);
+  background: var(--bar-track, var(--soft));
   border: 1px solid var(--border);
   overflow: hidden;
 }
 .islandBar span {
   display: block;
   height: 100%;
-  background: var(--cur-ok);
+  background: var(--tone-line, var(--cur-ok));
 }
 .islandProgress strong {
   color: var(--cur-ok);

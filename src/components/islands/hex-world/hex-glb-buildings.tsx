@@ -1,6 +1,6 @@
 'use client';
 
-import { Component, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Component, Suspense, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useGLTF } from '@react-three/drei';
 import type { ThreeEvent } from '@react-three/fiber';
 import { MeshBasicMaterial, Vector3, type Mesh, type Object3D } from 'three';
@@ -15,6 +15,7 @@ import type { GlbAsset, GlbTargetNode, Vec3 } from '@/lib/islands/types';
 import type { ModelSource } from '../glb-island-model';
 import { useGlow } from './hex-environment';
 import { SceneHtml } from './scene-html';
+import { NameField, nameRef } from './hex-names';
 import styles from '../islands.module.css';
 
 class PartsBoundary extends Component<{fallback:ReactNode;onError:()=>void;children:ReactNode},{failed:boolean}> {
@@ -45,6 +46,7 @@ function LoadedParts({world,layout,interactions,selected,anchorStyle,targets,onR
 }) {
   const asset:GlbAsset=glbAssets[layout.asset];
   // Same cached GLB as /islands; no Draco or Meshopt, so no decoder is fetched.
+  const names=useContext(NameField);
   const {scene}=useGLTF(asset.url,false,false);
   const result=useMemo(()=>{
     const full=scene.clone(true);
@@ -118,7 +120,7 @@ function LoadedParts({world,layout,interactions,selected,anchorStyle,targets,onR
       return position?<SceneHtml key={entry.node} position={position} center zIndexRange={[14,0]}
         wrapperClass={styles.anchorWrapper} style={{pointerEvents:'none'}}>
         {anchorStyle==='compact'
-          ?<span className={styles.hexPoi} data-anchor={entry.node}>{named.label}</span>
+          ?<span ref={nameRef(names,`anchor:${entry.node}`,{at:position,side:'below',rank:0,fixed:true})} className={styles.hexPoi} data-anchor={entry.node}>{named.label}</span>
           :<span className={`${styles.anchorLabel} ${styles.hexAnchorLabel}`} data-anchor={entry.node}>{targetLabel(named)}</span>}
       </SceneHtml>:null;
     })}

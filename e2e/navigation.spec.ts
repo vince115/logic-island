@@ -428,7 +428,7 @@ test(`系統與雲端工程群島：首頁「更多學習群島」已開放 ${op
     await page.goto('/');
     const more = page.getByRole('navigation', { name: '更多學習群島' });
     if (!await more.isVisible()) await page.getByRole('button', { name: /清單/ }).first().click();
-    await expect(more.getByRole('link', { name: /系統與雲端工程群島/ })).toContainText(`6 座主題島 · 已開放 ${openInRegion('sys')}／89 堂`);
+    await expect(more.getByRole('link', { name: /系統與雲端工程群島/ })).toContainText(`6 座學科島 · 已開放 ${openInRegion('sys')}／89 堂`);
   }
   await page.goto('/regions/sys');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('系統與雲端工程群島');
