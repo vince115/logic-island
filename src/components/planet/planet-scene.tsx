@@ -17,7 +17,7 @@ import { PlanetDriver, marksOf, type Mark } from './planet-driver';
 import { clouds, facing, laneDashes, reefs, seaTexture } from './planet-sea';
 import { PlanetSource } from './planet-source';
 import { vividPaint, type BakedIsland } from './planet-bake';
-import { VIVID_SEA_TINT } from '@/lib/world/vivid';
+import { VIVID_SEA_TINT, vividSea } from '@/lib/world/vivid';
 import styles from '../islands/islands.module.css';
 import status from '../islands/island-status.module.css';
 import planetStyles from './planet.module.css';
@@ -102,8 +102,10 @@ const SKY: Record<string, [string, number]> = { morning: ['#fff6e6', .9], noon: 
 function World({ map, baked, marks, driver, props, still }: { map: PlanetMap; baked: BakedIsland[]; marks: Mark[]; driver: PlanetDriver; props: PlanetSceneProps; still: boolean }) {
   const invalidate = useThree(s => s.invalidate);
   const env = ENVIRONMENTS[props.environmentId], glow = glowStrength(env.glow), light = lightAt(env.id);
-  const made = useMemo(() => ({ sea: seaTexture(map), reefs: reefs(map), clouds: clouds(map), lines: laneDashes(map) }), [map]);
+  const made = useMemo(() => ({ reefs: reefs(map), clouds: clouds(map), lines: laneDashes(map) }), [map]);
   useEffect(() => () => { Object.values(made).forEach(m => m.dispose()); }, [made]);
+  const depths = vividSea(env.id), sea = useMemo(() => seaTexture(map, depths), [map, depths]);
+  useEffect(() => () => sea.dispose(), [sea]);
   const air = useMemo(() => { const [tint, strength] = SKY[env.id] ?? SKY.noon; return { tint: { value: new Color(tint) }, strength: { value: strength } }; }, [env.id]);
   const islands = useRef(new Map<string, Group>()), sun = useRef<DirectionalLight>(null), sky = useRef<HemisphereLight>(null), cloud = useRef<Mesh>(null);
   const drawn = useRef('');
@@ -149,7 +151,7 @@ function World({ map, baked, marks, driver, props, still }: { map: PlanetMap; ba
     <ambientLight color={env.ambient.color} intensity={env.ambient.intensity * light}/>
     <hemisphereLight ref={sky} args={[env.hemisphere.sky, env.hemisphere.ground, env.hemisphere.intensity * light]}/>
     <directionalLight ref={sun} color={env.sun.color} intensity={env.sun.intensity * light} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-.0006} shadow-normalBias={.05}/>
-    <mesh receiveShadow raycast={noRaycast} name="planet-sea"><sphereGeometry args={[RADIUS, 96, 48]}/><meshStandardMaterial map={made.sea} color={PLANET_SEA_TINT[env.id]} roughness={1}/></mesh>
+    <mesh receiveShadow raycast={noRaycast} name="planet-sea"><sphereGeometry args={[RADIUS, 96, 48]}/><meshStandardMaterial map={sea} color={PLANET_SEA_TINT[env.id]} roughness={1}/></mesh>
     <mesh scale={1.09} raycast={noRaycast}><sphereGeometry args={[RADIUS, 48, 32]}/><shaderMaterial key={env.id} {...AIR} uniforms={air} side={BackSide} transparent depthWrite={false} blending={AdditiveBlending}/></mesh>
     <mesh scale={1.0015} raycast={noRaycast}><sphereGeometry args={[RADIUS, 96, 48]}/><shaderMaterial key={env.id} {...HAZE} uniforms={air} transparent depthWrite={false}/></mesh>
     {baked.map(b => <group key={b.id} name={`planet-island:${b.id}`} ref={g => { if (g) islands.current.set(b.id, g); else islands.current.delete(b.id); }}>
