@@ -423,18 +423,17 @@
   padding: 0;
   background: none;
 }
-/* Home map as a chart: the caption is white on the sea itself, with no backing. The sea is Design Island's since 2026-12-31 and
- * lighter by day, so the letters have that map's own shadow; the small line is a paler orange than on the deep sea before.
+/* Home map as a chart: the caption is white on the sea itself, with no backing and no shadow. The sea is Science Island's since
+ * 2026-12-31: one even colour in the open, on which white is 4.5:1 or more at every time of day; the orange of the small line was not.
  * Both captions belong to the whole view alone: closer in, islands lie there, and the panel names the chosen one. */
 .hexStage[data-vivid='chart'] .stageCaption {
   margin: 0;
   padding: 0;
   background: none;
   color: #fff;
-  text-shadow: 0 0 2px #0a2450, 0 1px 5px #0a2450, 0 0 12px #0a2450;
 }
 .hexStage[data-vivid='chart'] .stageCaption span {
-  color: #ffe3a3;
+  color: #fff;
 }
 /* D.3-6d (candidate): on single-column screens the caption leaves the map for a row above it (see the 780 px rule). */
 .stageCaptionAbove {
