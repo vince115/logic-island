@@ -58,7 +58,7 @@ Pages 只要看到 `_worker.js`、`_routes.json` 或 `functions/` 就會執行�
 
 每一步都要使用者核准。1–5 不影響訪客。
 
-1. 建議先合併 vince115/logic-island#382：舊流程會用新的 canonical 部署 Worker 一次。之後 Worker 停在那一版，舊網址的頁面仍會指向正式網址。
+1. ~~先合併 vince115/logic-island#382~~：2026-12-31 已合併並上線（`53cb79e8`），canonical、sitemap 與 robots.txt 都已指向正式網址。切換後 Worker 停在當時的最後一版。
 2. 合併本分支。變數還沒設定，所以不部署。**從這時起到第 7 步完成，main 的變更不會上線。**
 3. 使用者在 Cloudflare 讓部署 Token 多一項「Cloudflare Pages：編輯」，更新 GitHub 環境 `cloudflare-staging` 與 `cloudflare-production` 的 `CLOUDFLARE_API_TOKEN`。這項權限涵蓋帳號內所有 Pages 專案，無法只限一個。
 4. 設定變數 `CLOUDFLARE_PAGES_PROJECT`（專案名稱）；`STAGING_ORIGIN` 改為 `https://staging.<專案>.pages.dev`。設好專案名稱後，main 的下一次網站變更就會部署到 Pages，所以第 4–7 步要連續做完，期間不合併其他 PR。
