@@ -1,0 +1,14 @@
+// A second address of the public site (docs/planning/INFRA_CF_03.md): a Pages project that holds no page of the site,
+// only a Worker that passes each request to the Worker `logic-island` (wrangler.jsonc, production). So a deployment of
+// the site is online at both addresses at once, and this is deployed again only when it changes itself:
+//   cd tools/deploy/entry && ../node_modules/.bin/wrangler pages deploy --project-name <the project> --branch main
+// The name below is no project, as in wrangler.jsonc: the site's addresses are not written in this public repository.
+// Never add a secret here.
+{
+  "name": "logic-island-entry-unset",
+  "compatibility_date": "2026-12-08",
+  "pages_build_output_dir": "./site",
+  "send_metrics": false,
+  "services": [{ "binding": "SITE", "service": "logic-island" }],
+  "env": { "preview": { "services": [{ "binding": "SITE", "service": "logic-island" }] } }
+}
