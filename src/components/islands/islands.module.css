@@ -411,7 +411,7 @@
 .hexStage[data-environment='dusk'] .stageCaption span {
   color: #b4c8ff;
 }
-/* The home map's deep sea would tint the panels over it blue (grey at sunset), so they let less of it through; the
+/* The home map's sea would tint the panels over it blue, so they let less of it through; the
  * navbar over it does the same (.site-header-home). */
 .explorer[data-vivid] {
   --glass: 92%;
@@ -423,7 +423,8 @@
   padding: 0;
   background: none;
 }
-/* Home map as a chart: its sea is deep blue at every time of day, so the caption is white on the sea itself, with no backing.
+/* Home map as a chart: the caption is white on the sea itself, with no backing and no shadow. The sea is Science Island's since
+ * 2026-12-31: one even colour in the open, on which white is 4.5:1 or more at every time of day; the orange of the small line was not.
  * Both captions belong to the whole view alone: closer in, islands lie there, and the panel names the chosen one. */
 .hexStage[data-vivid='chart'] .stageCaption {
   margin: 0;
@@ -432,7 +433,7 @@
   color: #fff;
 }
 .hexStage[data-vivid='chart'] .stageCaption span {
-  color: #ffd47a;
+  color: #fff;
 }
 /* D.3-6d (candidate): on single-column screens the caption leaves the map for a row above it (see the 780 px rule). */
 .stageCaptionAbove {

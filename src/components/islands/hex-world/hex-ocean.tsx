@@ -28,11 +28,11 @@ function hexSheet(world: HexWorld, hexes: Axial[], y: number) {
   }
   return positions;
 }
-function quads(list: Vec3[][]) {
+export function quads(list: Vec3[][]) {
   return list.flatMap(([a, b, c, d]) => [...a, ...b, ...c, ...a, ...c, ...d]);
 }
 /** A flat, upward-facing rectangle `[x0, z0, x1, z1]` with a rectangular hole, as four strips. */
-function frame([x0, z0, x1, z1]: number[], [hx0, hz0, hx1, hz1]: number[], y: number) {
+export function frame([x0, z0, x1, z1]: number[], [hx0, hz0, hx1, hz1]: number[], y: number) {
   const strip = (a: number, b: number, c: number, d: number) => [a, y, b, a, y, d, c, y, d, a, y, b, c, y, d, c, y, b];
   const positions = [...strip(x0, z0, hx0, z1), ...strip(hx1, z0, x1, z1), ...strip(hx0, z0, hx1, hz0), ...strip(hx0, hz1, hx1, z1)];
   const g = new BufferGeometry();
@@ -40,7 +40,7 @@ function frame([x0, z0, x1, z1]: number[], [hx0, hz0, hx1, hz1]: number[], y: nu
   g.setAttribute('normal', new Float32BufferAttribute(positions.map((_, i) => i % 3 === 1 ? 1 : 0), 3));
   return g;
 }
-function sheet(positions: number[]) {
+export function sheet(positions: number[]) {
   const g = new BufferGeometry();
   g.setAttribute('position', new Float32BufferAttribute(positions, 3));
   g.computeVertexNormals();
@@ -85,10 +85,10 @@ export function HexOcean({world}:{world:HexWorld}) {
  * into a small texture on one quad: a screen-filling mesh of many triangles cost about half the frame rate.
  * D.3-6b: `tint` (the environment's sea tint) multiplies the deep and shaded water; foam keeps its own colour.
  */
-export function HexNaturalOcean({world,tint='#ffffff',colours=OCEAN}:{world:HexWorld;tint?:HexColor;/** Home map: a brighter sea. */colours?:{shallow:string;mid:string;deep:string}}) {
+export function HexNaturalOcean({world,tint='#ffffff'}:{world:HexWorld;tint?:HexColor}) {
   const parts=useMemo(()=>{
     const {nx,nz,points,shade}=seaGrid(world),step=points[1][0]-points[0][0];
-    const stops=[colours.shallow,colours.mid,colours.deep].map(c=>new Color(c)),srgb={r:0,g:0,b:0};
+    const stops=[OCEAN.shallow,OCEAN.mid,OCEAN.deep].map(c=>new Color(c)),srgb={r:0,g:0,b:0};
     // Row j of the texture is grid row j (v runs along +z), so no flip is needed.
     const data=new Uint8Array(points.length*4);
     shade.forEach((v,i)=>{
@@ -112,23 +112,23 @@ export function HexNaturalOcean({world,tint='#ffffff',colours=OCEAN}:{world:HexW
     // reaches one step under the quad, so no crack opens between them.
     const deep=frame([-200,-200,200,200],[x0+step,z0+step,x1-step,z1-step],WATER_LEVEL-.004);
     return {texture,sea,deep,foam:sheet(quads(naturalTerrains(world).flatMap(t=>t.foam)))};
-  },[world,colours]);
+  },[world]);
   const materials=useMemo(()=>({
-    deep:new MeshStandardMaterial({color:colours.deep,roughness:.55,metalness:0,userData:{ownColour:true}}),
-    sea:new MeshStandardMaterial({map:parts.texture,roughness:.5,metalness:0,userData:{ownColour:true}}),
+    deep:new MeshStandardMaterial({color:OCEAN.deep,roughness:.55,metalness:0}),
+    sea:new MeshStandardMaterial({map:parts.texture,roughness:.5,metalness:0}),
     // Opaque, so overlapping foam at concave corners does not double up.
     foam:new MeshStandardMaterial({color:OCEAN.foam,roughness:.45,side:DoubleSide}),
-  }),[parts,colours]);
+  }),[parts]);
   useLayoutEffect(()=>()=>{parts.sea.dispose();parts.deep.dispose();parts.foam.dispose();parts.texture.dispose();Object.values(materials).forEach(m=>m.dispose());},[parts,materials]);
   // A colour is a uniform, so a new tint redraws one frame and compiles nothing; white (noon) leaves them as made.
   const invalidate=useThree(state=>state.invalidate);
   useLayoutEffect(()=>{
-    const by=new Color(tint),deep=new Color(colours.deep).multiply(by);
+    const by=new Color(tint),deep=new Color(OCEAN.deep).multiply(by);
     if(materials.deep.color.equals(deep)&&materials.sea.color.equals(by)) return;
     materials.deep.color.copy(deep);
     materials.sea.color.copy(by);
     invalidate();
-  },[materials,colours,tint,invalidate]);
+  },[materials,tint,invalidate]);
   // Land first, then the sea, then the deep frame, so hidden water fails the depth test early.
   return <group>
     <mesh geometry={parts.deep} material={materials.deep} receiveShadow raycast={noRaycast} renderOrder={2}/>

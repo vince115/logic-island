@@ -14,10 +14,10 @@ import type { AlternativeSceneProps } from '../islands/hex-world/hex-world-explo
 import type { SubjectPlace } from '../islands/hex-world/home-subjects';
 import { boat, wake } from '../islands/hex-world/home-routes';
 import { PlanetDriver, marksOf, type Mark } from './planet-driver';
-import { clouds, facing, laneDashes, reefs, seaTexture } from './planet-sea';
+import { clouds, facing, laneDashes, reefs, seaField, seaTexture } from './planet-sea';
 import { PlanetSource } from './planet-source';
 import { vividPaint, type BakedIsland } from './planet-bake';
-import { VIVID_SEA_TINT, vividSea } from '@/lib/world/vivid';
+import { HOME_SEA } from '@/lib/world/vivid';
 import styles from '../islands/islands.module.css';
 import status from '../islands/island-status.module.css';
 import planetStyles from './planet.module.css';
@@ -38,9 +38,6 @@ const FROM_SOUTH = -14;
 const lightAt = (time: string) => time === 'dusk' ? .85 : 1.05;
 /** How high a landmark may stand over the sea (map units), so an island behind the edge is drawn as long as a roof of it shows. */
 const TALLEST = 4.5;
-
-/** The chart's, with less red at sunset: there the low orange sun shines full on one side of the round sea. No highlight either (`roughness` 1), for the same reason. */
-const PLANET_SEA_TINT = { ...VIVID_SEA_TINT, sunset: '#d8f3ff' } as const;
 
 function Boats({ map, accents, still }: { map: PlanetMap; accents: Record<string, string>; still: boolean }) {
   const { gl, invalidate } = useThree(), clock = useRef(0), groups = useRef<(Group | null)[]>([]), wakes = useRef<(Mesh | null)[]>([]);
@@ -98,15 +95,18 @@ const AIR = {
 const HAZE = { vertexShader: AIR.vertexShader, fragmentShader: 'uniform vec3 tint; uniform float strength; varying vec3 n; varying vec3 v; void main(){ gl_FragColor = vec4(tint, pow(1. - clamp(dot(n, v), 0., 1.), 2.4) * .75 * strength); }' };
 /** The colour of the air at each time of day, and how much of it there is. */
 const SKY: Record<string, [string, number]> = { morning: ['#fff6e6', .9], noon: ['#e2f5ff', 1], sunset: ['#ffd9c2', .9], dusk: ['#7f9ce0', .5] };
+/** The haze is part of how the sea looks, so it is Science Island's too. */
+const OVER_SEA: typeof SKY = { ...SKY, morning: ['#fff3dc', .85], sunset: ['#ffd0c0', .8] };
+const airOf = ([tint, strength]: [string, number]) => ({ tint: { value: new Color(tint) }, strength: { value: strength } });
 
 function World({ map, baked, marks, driver, props, still }: { map: PlanetMap; baked: BakedIsland[]; marks: Mark[]; driver: PlanetDriver; props: PlanetSceneProps; still: boolean }) {
   const invalidate = useThree(s => s.invalidate);
   const env = ENVIRONMENTS[props.environmentId], glow = glowStrength(env.glow), light = lightAt(env.id);
-  const made = useMemo(() => ({ reefs: reefs(map), clouds: clouds(map), lines: laneDashes(map) }), [map]);
-  useEffect(() => () => { Object.values(made).forEach(m => m.dispose()); }, [made]);
-  const depths = vividSea(env.id), sea = useMemo(() => seaTexture(map, depths), [map, depths]);
+  const made = useMemo(() => ({ water: seaField(map), reefs: reefs(map), clouds: clouds(map), lines: laneDashes(map) }), [map]);
+  useEffect(() => () => { [made.reefs, made.clouds, made.lines].forEach(m => m.dispose()); }, [made]);
+  const colours = HOME_SEA.planet[env.id], sea = useMemo(() => seaTexture(made.water, colours), [made, colours]);
   useEffect(() => () => sea.dispose(), [sea]);
-  const air = useMemo(() => { const [tint, strength] = SKY[env.id] ?? SKY.noon; return { tint: { value: new Color(tint) }, strength: { value: strength } }; }, [env.id]);
+  const air = useMemo(() => airOf(SKY[env.id] ?? SKY.noon), [env.id]), haze = useMemo(() => airOf(OVER_SEA[env.id] ?? OVER_SEA.noon), [env.id]);
   const islands = useRef(new Map<string, Group>()), sun = useRef<DirectionalLight>(null), sky = useRef<HemisphereLight>(null), cloud = useRef<Mesh>(null);
   const drawn = useRef('');
   const { selectedId, subjectId, orbit, onSelect, onViewChange } = props;
@@ -151,9 +151,9 @@ function World({ map, baked, marks, driver, props, still }: { map: PlanetMap; ba
     <ambientLight color={env.ambient.color} intensity={env.ambient.intensity * light}/>
     <hemisphereLight ref={sky} args={[env.hemisphere.sky, env.hemisphere.ground, env.hemisphere.intensity * light]}/>
     <directionalLight ref={sun} color={env.sun.color} intensity={env.sun.intensity * light} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-.0006} shadow-normalBias={.05}/>
-    <mesh receiveShadow raycast={noRaycast} name="planet-sea"><sphereGeometry args={[RADIUS, 96, 48]}/><meshStandardMaterial map={sea} color={PLANET_SEA_TINT[env.id]} roughness={1}/></mesh>
+    <mesh receiveShadow raycast={noRaycast} name="planet-sea"><sphereGeometry args={[RADIUS, 96, 48]}/><meshStandardMaterial map={sea} roughness={1}/></mesh>
     <mesh scale={1.09} raycast={noRaycast}><sphereGeometry args={[RADIUS, 48, 32]}/><shaderMaterial key={env.id} {...AIR} uniforms={air} side={BackSide} transparent depthWrite={false} blending={AdditiveBlending}/></mesh>
-    <mesh scale={1.0015} raycast={noRaycast}><sphereGeometry args={[RADIUS, 96, 48]}/><shaderMaterial key={env.id} {...HAZE} uniforms={air} transparent depthWrite={false}/></mesh>
+    <mesh scale={1.0015} raycast={noRaycast}><sphereGeometry args={[RADIUS, 96, 48]}/><shaderMaterial key={env.id} {...HAZE} uniforms={haze} transparent depthWrite={false}/></mesh>
     {baked.map(b => <group key={b.id} name={`planet-island:${b.id}`} ref={g => { if (g) islands.current.set(b.id, g); else islands.current.delete(b.id); }}>
       <mesh geometry={b.solid} castShadow receiveShadow raycast={noRaycast}><meshStandardMaterial vertexColors flatShading roughness={.88}/></mesh>
       {b.glow && <mesh geometry={b.glow} raycast={noRaycast}><meshStandardMaterial vertexColors flatShading roughness={.8} emissive="#ffd49a" emissiveIntensity={glow}/></mesh>}

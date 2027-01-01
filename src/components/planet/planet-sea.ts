@@ -1,37 +1,27 @@
-import { BufferGeometry, Color, ConeGeometry, DataTexture, DodecahedronGeometry, Float32BufferAttribute, IcosahedronGeometry, LinearFilter, Matrix4, Quaternion, RepeatWrapping, SRGBColorSpace, Vector3 } from 'three';
+import { BufferGeometry, ConeGeometry, DataTexture, DodecahedronGeometry, Float32BufferAttribute, IcosahedronGeometry, LinearFilter, Matrix4, Quaternion, RepeatWrapping, SRGBColorSpace, Vector3 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hash } from '@/lib/islands/hex-nature-data';
 import { toLand, type PlanetMap } from '@/lib/planet/planet-map';
 import { RADIUS, add, angle, cross, direction, eastOf, scale, unit, type V3 } from '@/lib/planet/sphere';
-import type { vividSea } from '@/lib/world/vivid';
+import { paintSea, planetSea, type SeaField } from '@/lib/world/home-sea';
+import type { SeaColours } from '@/lib/world/vivid';
 import { painted } from '../islands/hex-world/hex-plaza';
 
 /** Everything of the planet's sea that is worked out once: its colours by depth, reefs, clouds and the boats' lines. */
 
-const TEXTURE = [768, 384] as const;
 /**
- * The sea's colour by depth, as an equirectangular picture for three's sphere: shallow at the shores, deeper further out
- * then slow banks and basins far from land, so the open sea is not one flat blue.
+ * The sea's colour by depth, as an equirectangular picture for three's sphere (src/lib/world/home-sea.ts). `field` is worked
+ * out once for a map; another time of day only paints it in other colours.
  */
-export function seaTexture(map: PlanetMap, depths: ReturnType<typeof vividSea>): DataTexture {
-  const [w, h] = TEXTURE, shoals = reefSpots(map).map(r => ({ at: r.d, islandId: '' })), data = new Uint8Array(w * h * 4), out = { r: 0, g: 0, b: 0 };
-  const stops = depths.map(c => new Color(c)), mixed = new Color();
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    // three's sphere starts u at −x and runs through +z; v runs from the south pole.
-    const d = direction({ lon: (i + .5) / w * 360 - 90, lat: (j + .5) / h * 180 - 90 });
-    const bank = Math.sin(d[0] * 5.1 + d[1] * 3.3 + 1) * Math.sin(d[2] * 4.7 - d[1] * 2.9) + .5 * Math.sin(d[0] * 9.7 - d[2] * 8.3) * Math.sin(d[1] * 11 + 2);
-    const off = Math.max(0, toLand(map.tiles, d, 9) - 1.15), near = Math.min(1, off / 5.2), t = near * near * (3 - 2 * near) * 2 + Math.max(0, Math.min(1, (off - 3) / 5)) * Math.max(0, .45 + bank * .5);
-    const shoal = Math.min(1, toLand(shoals, d, 3) / 2.6), k = Math.min(2.999, t * (.25 + .75 * shoal * shoal * (3 - 2 * shoal))), s = Math.floor(k);
-    mixed.copy(stops[s]).lerp(stops[s + 1], k - s).getRGB(out, SRGBColorSpace);
-    data.set([out.r * 255, out.g * 255, out.b * 255, 255].map(Math.round), (j * w + i) * 4);
-  }
-  const texture = new DataTexture(data, w, h);
+export function seaTexture(field: SeaField, colours: SeaColours): DataTexture {
+  const texture = new DataTexture(paintSea(field, colours), field.width, field.height);
   texture.colorSpace = SRGBColorSpace;
   texture.magFilter = texture.minFilter = LinearFilter;
   texture.wrapS = RepeatWrapping;
   texture.needsUpdate = true;
   return texture;
 }
+export const seaField = (map: PlanetMap) => planetSea(map, reefSpots(map).map(r => r.d));
 
 /** Stands something made upright at the origin on the planet at `d`, `high` above the sea, turned by `yaw`. */
 export function standing(d: V3, high: number, yaw = 0, size = 1): Matrix4 {
