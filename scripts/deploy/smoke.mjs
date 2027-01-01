@@ -1,13 +1,14 @@
 /**
  * The check after a deployment (docs/planning/INFRA_CF_01.md): some thirty requests, not a scan.
- *   node scripts/deploy/smoke.mjs <origin> [--commit <sha>] [--site production|staging] [/curriculum/<changed lesson> ...]
+ *   node scripts/deploy/smoke.mjs <origin> [--commit <sha>] [--site production|staging] [--official <origin>] [/curriculum/<changed lesson> ...]
+ * --official: the address that the pages, robots.txt and the sitemap must name, when <origin> is another address of the same site.
  * Prints what it cost (requests, bytes, seconds) for the acceptance record. Exits 1 when anything differs.
  */
 import { SAMPLE_PAGES } from './pages.mjs';
 
 const [origin, ...rest] = process.argv.slice(2), option = name => { const at = rest.indexOf(name); return at >= 0 ? rest.splice(at, 2)[1] : undefined; };
-const commit = option('--commit'), site = option('--site');
-if (!/^https?:\/\/[^/]+$/.test(origin ?? '')) { console.error('usage: smoke.mjs <origin> [--commit <sha>] [paths]'); process.exit(2); }
+const commit = option('--commit'), site = option('--site'), official = option('--official') ?? origin;
+if (!/^https?:\/\/[^/]+$/.test(origin ?? '')) { console.error('usage: smoke.mjs <origin> [--commit <sha>] [--site production|staging] [--official <origin>] [paths]'); process.exit(2); }
 const PAGES = [...SAMPLE_PAGES, ...rest];
 // Behind a flag that is off, or no page at all.
 const GONE = ['/trials', '/trials/review', '/world', '/world/cs', '/cs', '/p9', '/preview/network-protocol', '/off', '/curriculum/no-such-lesson',
@@ -27,17 +28,22 @@ for (const [from, to] of REDIRECTS) { const a = await ask(from), where = a.r.hea
 expect(assets.length > 0, 'no script found on a lesson page');
 // A browser must ask again, above all for a file it was told is missing: with a long time it keeps that 404 (static-site.ts, headersFile).
 const asksAgain = r => r.headers.get('cache-control') === 'public, max-age=0, must-revalidate';
-for (const p of [assets.find(a => a.endsWith('.js')), assets.find(a => a.endsWith('.css'))].filter(Boolean)) { const a = await ask(p); expect(a.r.status === 200 && asksAgain(a.r), `${p}: ${a.r.status} ${a.r.headers.get('cache-control')}`); }
-const none = await ask('/_next/static/chunks/no-such-file.js'); expect(none.r.status === 404 && asksAgain(none.r), `a missing file: ${none.r.status} ${none.r.headers.get('cache-control')}`);
+// Pages answers a 404 with no-store, whatever the path's rule says: a browser keeps nothing of it.
+const keepsNothing = r => asksAgain(r) || r.headers.get('cache-control') === 'no-store';
+// On a domain of one's own, the zone's Browser Cache TTL (4 h by default) replaces a shorter time of a script or style that is
+// there (INFRA_CF_04.md §3). It does no harm to a hashed file, which never changes; the 404 of a missing one stays as above.
+const found = r => asksAgain(r) || r.headers.get('cache-control') === 'public, max-age=14400, must-revalidate';
+for (const p of [assets.find(a => a.endsWith('.js')), assets.find(a => a.endsWith('.css'))].filter(Boolean)) { const a = await ask(p); expect(a.r.status === 200 && found(a.r), `${p}: ${a.r.status} ${a.r.headers.get('cache-control')}`); }
+const none = await ask('/_next/static/chunks/no-such-file.js'); expect(none.r.status === 404 && keepsNothing(none.r), `a missing file: ${none.r.status} ${none.r.headers.get('cache-control')}`);
 const glb = await ask('/models/islands/basics-island.v2.1.glb'); expect(glb.r.status === 200 && glb.bytes > 500_000, `GLB: ${glb.r.status}, ${glb.bytes} bytes`);
 for (const h of ['strict-transport-security', 'x-content-type-options', 'referrer-policy', 'connection-allowlist']) expect(lessonHeaders.get(h), `no ${h} header`);
 const robots = await ask('/robots.txt'), sitemap = await ask('/sitemap.xml'), noindex = /noindex/.test(lessonHeaders.get('x-robots-tag') ?? ''), canonical = /<link rel="canonical" href="([^"]+)"/.exec(lesson)?.[1];
 if (site === 'production') {
   expect(!noindex, 'the public site says noindex');
-  expect(canonical === `${origin}/curriculum/frontend-testing`, `canonical ${canonical}`);
-  expect(robots.r.status === 200 && robots.text().includes(`Sitemap: ${origin}/sitemap.xml`) && !/^Disallow: \/\s*$/m.test(robots.text()), 'robots.txt does not name the sitemap, or forbids the site');
+  expect(canonical === `${official}/curriculum/frontend-testing`, `canonical ${canonical}`);
+  expect(robots.r.status === 200 && robots.text().includes(`Sitemap: ${official}/sitemap.xml`) && !/^Disallow: \/\s*$/m.test(robots.text()), 'robots.txt does not name the sitemap, or forbids the site');
   const listed = (sitemap.text().match(/<loc>/g) ?? []).length;
-  expect(sitemap.r.status === 200 && listed > 400, `sitemap.xml: ${sitemap.r.status}, ${listed} pages`);
+  expect(sitemap.r.status === 200 && listed > 400 && sitemap.text().includes(`<loc>${official}/curriculum/`), `sitemap.xml: ${sitemap.r.status}, ${listed} pages, or other addresses than ${official}`);
 }
 if (site === 'staging') expect(noindex && !canonical && sitemap.r.status === 404, 'the test site can be indexed');
 const version = await ask('/version.json'), said = version.r.ok ? JSON.parse(version.text()) : {};

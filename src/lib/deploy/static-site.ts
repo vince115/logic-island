@@ -8,7 +8,7 @@ import type { SiteRedirect } from './redirects';
  * Used by scripts/deploy/static-site.ts and tests/static-site.test.ts.
  */
 
-/** Workers Static Assets, free plan (developers.cloudflare.com/workers/static-assets/billing-and-limitations, read 2026-12-12). */
+/** Pages, free plan (developers.cloudflare.com/pages/platform/limits, read 2026-12-28); Workers Static Assets has the same. */
 export const HOST_LIMITS = { files: 20_000, fileBytes: 25 * 1024 * 1024 } as const;
 
 /** What Next.js writes into a prerendered page that called notFound(). */
@@ -92,6 +92,8 @@ export function inspectSite(out: string, environment: SiteEnvironment = 'preview
   if (sizes.length > HOST_LIMITS.files) problems.push(`${sizes.length} files: more than ${HOST_LIMITS.files}`);
   for (const { file } of sizes) {
     if (/(^|\/)(private|\.env|\.git|node_modules)([./]|$)|\.(blend|bundle|pem|key|sqlite|db)$/i.test(file)) problems.push(`${file}: not part of the site`);
+    // With one of these, Pages runs code for requests, which count against the account's daily limit; a site of files has none.
+    if (/^(_worker\.js|_routes\.json|functions)(\/|$)/.test(file)) problems.push(`${file}: would make the host run code`);
     // The bundler leaves an empty map (53 bytes); one with sources would publish them.
     if (file.endsWith('.map') && /"sources":\["|"sourcesContent"/.test(readFileSync(path.join(out, file), 'utf8'))) problems.push(`${file}: a source map with sources`);
     if (file.endsWith('.html')) {
